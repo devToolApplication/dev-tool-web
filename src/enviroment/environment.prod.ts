@@ -24,6 +24,7 @@ export const environment = {
     jobSchedulerAdminUrl: 'https://api.169.58.153.62.nip.io/job-service/v1/admin',
     bpmEngineAdminUrl: 'https://api.169.58.153.62.nip.io/bpm-engine/v1/admin',
     bpmEngineUrl: 'https://api.169.58.153.62.nip.io/bpm-engine/v1',
+    quantServiceUrl: 'https://api.169.58.153.62.nip.io/quant-backtest',
   },
   ws: {
     tradeBotWs: 'wss://api.169.58.153.62.nip.io/trade-bot-mcrs/ws',

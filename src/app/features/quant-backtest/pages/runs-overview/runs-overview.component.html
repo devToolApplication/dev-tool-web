@@ -121,8 +121,8 @@
   @if (row.netReturn != null) {
     <span
       class="tabular-nums font-semibold"
-      [class.text-emerald-600]="row.netReturn > 0"
-      [class.text-rose-600]="row.netReturn < 0"
+      [class.app-text-success]="row.netReturn > 0"
+      [class.app-text-danger]="row.netReturn < 0"
     >
       {{ row.netReturn > 0 ? '+' : '' }}{{ row.netReturn * 100 | number: '1.2-2' }}%
     </span>
@@ -135,7 +135,7 @@
 
 <ng-template #maxDrawdownTpl let-row="row">
   @if (row.maxDrawdown != null) {
-    <span class="tabular-nums text-rose-600 font-medium">
+    <span class="tabular-nums app-text-danger font-medium">
       {{ row.maxDrawdown * 100 | number: '1.2-2' }}%
     </span>
   } @else {

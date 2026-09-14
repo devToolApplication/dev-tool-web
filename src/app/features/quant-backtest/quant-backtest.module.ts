@@ -4,6 +4,10 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '@shared/shared.module';
 
+import { CandleChartComponent } from './candles/components/candle-chart/candle-chart.component';
+import { DatasetDeleteDialogComponent } from './candles/components/dataset-delete-dialog/dataset-delete-dialog.component';
+import { DatasetJobDialogComponent } from './candles/components/dataset-job-dialog/dataset-job-dialog.component';
+import { CandleDataPageComponent } from './candles/pages/candle-data-page.component';
 import { EquityChartComponent } from './components/equity-chart/equity-chart.component';
 import { WizardStepIndicatorComponent } from './components/wizard-step-indicator/wizard-step-indicator.component';
 import { RunCreateComponent } from './pages/run-create/run-create.component';
@@ -19,6 +23,10 @@ const COMPONENTS = [
   StrategiesComponent,
   EquityChartComponent,
   WizardStepIndicatorComponent,
+  CandleDataPageComponent,
+  CandleChartComponent,
+  DatasetJobDialogComponent,
+  DatasetDeleteDialogComponent,
 ];
 
 @NgModule({

@@ -100,7 +100,7 @@
                 title="quantBacktest.strategies.validationFailed"
                 [message]="'quantBacktest.strategies.validationErrorCount' | translateContent"
               ></app-alert>
-              <ul class="list-disc list-inside text-xs text-rose-600 mt-2 space-y-1">
+              <ul class="list-disc list-inside text-xs app-text-danger mt-2 space-y-1">
                 @for (e of vr.errors; track e.field) {
                   <li>
                     <b>{{ e.field }}:</b> {{ e.message }}

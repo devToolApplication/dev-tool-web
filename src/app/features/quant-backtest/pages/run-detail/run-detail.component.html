@@ -318,8 +318,8 @@
 <ng-template #tradePnlTpl let-row="row">
   <span
     class="tabular-nums font-semibold"
-    [class.text-emerald-600]="row.pnlNet > 0"
-    [class.text-rose-600]="row.pnlNet < 0"
+    [class.app-text-success]="row.pnlNet > 0"
+    [class.app-text-danger]="row.pnlNet < 0"
   >
     {{ row.pnlNet == null ? '—' : (row.pnlNet | number: '1.2-2') }}
   </span>

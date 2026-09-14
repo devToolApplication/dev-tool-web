@@ -333,4 +333,22 @@ describe('QuantBacktestApiService', () => {
       'RUN_NOT_FOUND',
     );
   });
+
+  it('throws Error when response.errorMessage is present or data is null/undefined in 200 response', () => {
+    let capturedError: Error | undefined;
+    service.getRunDetail('run-with-error').subscribe({
+      error: (error) => (capturedError = error),
+    });
+
+    const request = httpMock.expectOne(`${baseUrl}/runs/run-with-error`);
+    request.flush({
+      traceId: 'trace-qbt-200-err',
+      path: '/v1/quant-backtest/runs/run-with-error',
+      status: 200,
+      errorMessage: 'Backend processing failed',
+      data: null,
+    });
+
+    expect(capturedError?.message).toBe('Backend processing failed');
+  });
 });

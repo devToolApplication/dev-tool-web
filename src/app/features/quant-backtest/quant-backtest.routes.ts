@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { CandleDataPageComponent } from './candles/pages/candle-data-page.component';
 import { RunCreateComponent } from './pages/run-create/run-create.component';
 import { RunDetailComponent } from './pages/run-detail/run-detail.component';
 import { RunsOverviewComponent } from './pages/runs-overview/runs-overview.component';
@@ -28,6 +29,10 @@ export const quantBacktestRoutes: Routes = [
       {
         path: 'strategies',
         component: StrategiesComponent,
+      },
+      {
+        path: 'candles',
+        component: CandleDataPageComponent,
       },
     ],
   },

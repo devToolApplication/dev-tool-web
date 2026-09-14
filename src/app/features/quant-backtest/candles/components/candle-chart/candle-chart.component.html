@@ -1,0 +1,146 @@
+﻿<div class="candle-chart">
+  <div class="candle-chart__header">
+    <div class="candle-chart__title-area">
+      <span class="candle-chart__instrument font-semibold text-base">{{ instrumentId() }}</span>
+      <span class="candle-chart__count text-xs text-muted-foreground tabular-nums">
+        ({{ candles().length }} {{ 'quantBacktest.candles.chart.bars' | translateContent }})
+      </span>
+    </div>
+
+    <div class="candle-chart__controls">
+      <div
+        class="candle-chart__timeframes"
+        role="group"
+        [attr.aria-label]="'quantBacktest.candles.chart.selectTimeframe' | translateContent"
+      >
+        @for (tf of timeframes; track tf) {
+          <app-button
+            [label]="tf"
+            size="sm"
+            [variant]="selectedTimeframe() === tf ? 'primary' : 'ghost'"
+            [attr.aria-pressed]="selectedTimeframe() === tf"
+            (buttonClick)="onSelectTimeframe(tf)"
+          ></app-button>
+        }
+      </div>
+
+      <app-button
+        [icon]="showTable() ? 'pi pi-chart-bar' : 'pi pi-table'"
+        [label]="
+          (showTable()
+            ? 'quantBacktest.candles.chart.showChart'
+            : 'quantBacktest.candles.chart.showTable'
+          ) | translateContent
+        "
+        size="sm"
+        variant="secondary"
+        (buttonClick)="toggleTable()"
+      ></app-button>
+    </div>
+  </div>
+
+  <div class="candle-chart__range-bar">
+    <div class="candle-chart__range-field flex-1">
+      <label for="candle-range-start" class="candle-chart__range-label">{{
+        'quantBacktest.candles.chart.rangeStart' | translateContent
+      }}</label>
+      <input
+        id="candle-range-start"
+        type="datetime-local"
+        class="candle-chart__range-input w-full"
+        [value]="rangeStartDraft()"
+        (input)="onRangeStartChange($any($event.target).value)"
+      />
+    </div>
+
+    <div class="candle-chart__range-field flex-1">
+      <label for="candle-range-end" class="candle-chart__range-label">{{
+        'quantBacktest.candles.chart.rangeEnd' | translateContent
+      }}</label>
+      <input
+        id="candle-range-end"
+        type="datetime-local"
+        class="candle-chart__range-input w-full"
+        [value]="rangeEndDraft()"
+        (input)="onRangeEndChange($any($event.target).value)"
+      />
+    </div>
+
+    <div class="candle-chart__range-actions">
+      <app-button
+        [label]="'quantBacktest.candles.chart.applyRange' | translateContent"
+        size="sm"
+        variant="primary"
+        (buttonClick)="applyRange()"
+      ></app-button>
+      <app-button
+        [label]="'quantBacktest.candles.chart.resetRange' | translateContent"
+        size="sm"
+        variant="ghost"
+        (buttonClick)="resetRange()"
+      ></app-button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="candle-chart__state-container">
+      <div class="candle-chart__spinner">
+        <i class="pi pi-spin pi-spinner text-2xl text-primary"></i>
+        <span class="text-sm text-muted-foreground">{{
+          'quantBacktest.candles.chart.loading' | translateContent
+        }}</span>
+      </div>
+    </div>
+  } @else if (error()) {
+    <div class="candle-chart__state-container">
+      <div class="candle-chart__error-box" role="alert" aria-live="polite">
+        <i class="pi pi-exclamation-triangle text-xl text-destructive"></i>
+        <div class="candle-chart__error-text">
+          <span class="font-medium text-sm text-destructive">{{
+            errorCode() || ('quantBacktest.candles.chart.errorTitle' | translateContent)
+          }}</span>
+          <span class="text-xs text-muted-foreground">{{ error() }}</span>
+        </div>
+        <app-button
+          [label]="'quantBacktest.common.retry' | translateContent"
+          icon="pi pi-refresh"
+          size="sm"
+          variant="secondary"
+          (buttonClick)="retry.emit()"
+        ></app-button>
+      </div>
+    </div>
+  } @else if (candles().length === 0) {
+    <div class="candle-chart__state-container">
+      <div class="candle-chart__empty-box">
+        <i class="pi pi-inbox text-3xl text-muted-foreground"></i>
+        <span class="text-sm font-medium">{{
+          'quantBacktest.candles.chart.emptyTitle' | translateContent
+        }}</span>
+        <span class="text-xs text-muted-foreground">{{
+          'quantBacktest.candles.chart.emptyDesc' | translateContent
+        }}</span>
+      </div>
+    </div>
+  }
+
+  <div
+    class="candle-chart__viewport"
+    [class.candle-chart__viewport--hidden]="
+      showTable() || loading() || !!error() || candles().length === 0
+    "
+  >
+    <div #chartContainer class="candle-chart__canvas"></div>
+  </div>
+
+  @if (showTable() && !loading() && !error() && candles().length > 0) {
+    <div class="candle-chart__table-view mt-3">
+      <app-table
+        [config]="tableConfig"
+        [data]="candles()"
+        [totalRecords]="candles().length"
+        [rows]="20"
+      ></app-table>
+    </div>
+  }
+</div>

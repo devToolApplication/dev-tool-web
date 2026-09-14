@@ -4,6 +4,7 @@ import { RunsOverviewComponent } from './pages/runs-overview/runs-overview.compo
 import { RunCreateComponent } from './pages/run-create/run-create.component';
 import { RunDetailComponent } from './pages/run-detail/run-detail.component';
 import { StrategiesComponent } from './pages/strategies/strategies.component';
+import { CandleDataPageComponent } from './candles/pages/candle-data-page.component';
 
 describe('quantBacktestRoutes', () => {
   it('defines the quant-backtest root path with expected child routes', () => {
@@ -20,6 +21,7 @@ describe('quantBacktestRoutes', () => {
     expect(paths).toContain('runs/create');
     expect(paths).toContain('runs/:runId');
     expect(paths).toContain('strategies');
+    expect(paths).toContain('candles');
   });
 
   it('redirects root empty path to runs', () => {
@@ -44,5 +46,8 @@ describe('quantBacktestRoutes', () => {
 
     const strategiesRoute = children.find((c) => c.path === 'strategies');
     expect(strategiesRoute?.component).toBe(StrategiesComponent);
+
+    const candlesRoute = children.find((c) => c.path === 'candles');
+    expect(candlesRoute?.component).toBe(CandleDataPageComponent);
   });
 });

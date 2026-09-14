@@ -84,6 +84,11 @@ export const APP_LAYOUT_MENU: AppMenuItem[] = [
         icon: 'pi pi-book',
         routerLink: '/quant-backtest/strategies',
       },
+      {
+        label: 'quantBacktest.nav.candles',
+        icon: 'pi pi-database',
+        routerLink: '/quant-backtest/candles',
+      },
     ],
   },
   {

@@ -191,7 +191,7 @@ export class QuantBacktestApiService {
 }
 
 function unwrapData<T>(response: QuantBaseResponseDto<T>): T {
-  if (response.data === null) {
+  if (response.data == null || response.errorMessage != null) {
     throw new Error(response.errorMessage ?? 'BFF response did not include data');
   }
   return response.data;

@@ -63,13 +63,13 @@
 }
 
 .wizard-step--active .wizard-step__badge {
-  background: var(--app-primary, #0284c7);
+  background: var(--app-primary);
   color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+  box-shadow: 0 0 0 3px var(--app-focus-ring);
 }
 
 .wizard-step--completed .wizard-step__badge {
-  background: #10b981;
+  background: var(--app-chart-success);
   color: #ffffff;
 }
 
@@ -96,7 +96,7 @@
 }
 
 .wizard-step--completed .wizard-step__connector {
-  background: #10b981;
+  background: var(--app-chart-success);
 }
 
 @media (max-width: 640px) {

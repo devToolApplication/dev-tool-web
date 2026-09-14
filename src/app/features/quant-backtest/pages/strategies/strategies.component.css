@@ -11,5 +11,5 @@
 
 .form-input:focus {
   outline: none;
-  border-color: var(--app-primary, #0284c7);
+  border-color: var(--app-primary);
 }

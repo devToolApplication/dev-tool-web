@@ -1,0 +1,227 @@
+<app-page-shell
+  [title]="'quantBacktest.candles.title' | translateContent"
+  [subtitle]="'quantBacktest.candles.subtitle' | translateContent"
+  [breadcrumb]="breadcrumb"
+  layout="wide"
+>
+  <app-action-toolbar
+    page-actions
+    [actions]="pageActions"
+    (actionClick)="onToolbarAction($event)"
+  ></app-action-toolbar>
+
+  <app-responsive-grid page-summary [columns]="4" gap="md">
+    <app-summary-metric-card
+      [label]="'quantBacktest.candles.metrics.totalDatasets' | translateContent"
+      [value]="datasets().length"
+    ></app-summary-metric-card>
+    <app-summary-metric-card
+      [label]="'quantBacktest.candles.metrics.readyDatasets' | translateContent"
+      [value]="readyCount()"
+      trendVariant="success"
+    ></app-summary-metric-card>
+    <app-summary-metric-card
+      [label]="'quantBacktest.candles.metrics.totalBars' | translateContent"
+      [value]="totalBars() | number"
+    ></app-summary-metric-card>
+    <app-summary-metric-card
+      [label]="'quantBacktest.candles.metrics.activeIngestion' | translateContent"
+      [value]="activeCount()"
+      [trendVariant]="activeCount() > 0 ? 'info' : 'default'"
+    ></app-summary-metric-card>
+  </app-responsive-grid>
+
+  <app-section-panel
+    page-toolbar
+    [title]="'quantBacktest.candles.filter.title' | translateContent"
+    [subtitle]="'quantBacktest.candles.filter.subtitle' | translateContent"
+  >
+    <app-filter-panel
+      [filters]="filterFields"
+      [values]="filterValues()"
+      (apply)="onFilterApply($event)"
+      (reset)="onFilterReset()"
+    ></app-filter-panel>
+  </app-section-panel>
+
+  @if (error() && datasets().length > 0) {
+    <div
+      class="inline-error-banner flex items-center justify-between p-3 mb-3 rounded-lg border border-[var(--app-control-danger-border)] bg-[var(--app-control-danger-bg)] text-[var(--app-control-danger-text)]"
+      role="alert"
+      aria-live="assertive"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <i class="pi pi-exclamation-triangle text-base flex-shrink-0"></i>
+        <div class="text-sm truncate">
+          @if (errorCode()) {
+            <span class="font-semibold mr-1">{{ errorCode() }}:</span>
+          }
+          <span>{{ error() }}</span>
+        </div>
+      </div>
+      <app-button
+        [label]="'quantBacktest.common.retry' | translateContent"
+        icon="pi pi-refresh"
+        size="sm"
+        variant="secondary"
+        (buttonClick)="loadDatasets()"
+      ></app-button>
+    </div>
+  }
+
+  <app-table
+    [config]="tableConfig"
+    [data]="datasets()"
+    [loading]="loading()"
+    [error]="datasets().length === 0 ? error() : null"
+    (rowClick)="onRowClick($event)"
+    (actionClick)="onActionClick($event)"
+    (retry)="loadDatasets()"
+    [customTemplates]="{
+      datasetVersion: datasetVersionTpl,
+      marketType: marketTypeTpl,
+      instruments: instrumentsTpl,
+      status: statusTpl,
+      dateRange: dateRangeTpl,
+      ingestionMode: ingestionModeTpl,
+    }"
+  ></app-table>
+</app-page-shell>
+
+<!-- Custom Cell Templates -->
+<ng-template #datasetVersionTpl let-row="row">
+  <div class="dataset-cell min-w-0">
+    <span class="font-mono text-sm font-semibold text-foreground truncate block select-all">{{
+      row.datasetVersion
+    }}</span>
+    <span class="text-xs text-muted-foreground truncate block"
+      >{{ row.provider }} &middot; {{ row.venue }}</span
+    >
+  </div>
+</ng-template>
+
+<ng-template #marketTypeTpl let-row="row">
+  <app-badge
+    [label]="getMarketTypeI18nKey(row.marketType) | translateContent"
+    variant="default"
+    size="sm"
+  ></app-badge>
+</ng-template>
+
+<ng-template #instrumentsTpl let-row="row">
+  <div class="flex flex-wrap gap-1">
+    @for (inst of row.instrumentIds; track inst) {
+      <span class="text-xs font-medium px-1.5 py-0.5 rounded bg-muted/40 text-foreground">{{
+        inst
+      }}</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #statusTpl let-row="row">
+  <app-badge
+    [label]="getStatusI18nKey(row.status) | translateContent"
+    [variant]="getStatusVariant(row.status)"
+    size="sm"
+  ></app-badge>
+</ng-template>
+
+<ng-template #dateRangeTpl let-row="row">
+  <div class="text-xs text-muted-foreground tabular-nums">
+    <div>
+      {{ row.start | date: 'yyyy-MM-dd HH:mm' : 'UTC' }}
+      {{ 'quantBacktest.candles.timezoneUtc' | translateContent }}
+    </div>
+    <div>
+      {{ row.end | date: 'yyyy-MM-dd HH:mm' : 'UTC' }}
+      {{ 'quantBacktest.candles.timezoneUtc' | translateContent }}
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #ingestionModeTpl let-row="row">
+  <app-badge
+    [label]="getIngestionModeI18nKey(row.ingestionMode) | translateContent"
+    [variant]="row.ingestionMode === 'INCREMENTAL' ? 'info' : 'default'"
+    size="sm"
+  ></app-badge>
+</ng-template>
+
+<!-- Inspection Drawer -->
+<app-drawer
+  [open]="drawerOpen()"
+  [title]="selectedDataset()?.datasetVersion"
+  [subtitle]="'quantBacktest.candles.drawer.subtitle' | translateContent"
+  size="xl"
+  (closed)="drawerOpen.set(false)"
+>
+  @if (selectedDataset(); as ds) {
+    <div class="drawer-content flex flex-col gap-4 p-4">
+      <div class="drawer-summary-grid">
+        <div>
+          <span class="text-muted-foreground block">{{
+            'quantBacktest.candles.col.marketType' | translateContent
+          }}</span>
+          <span class="font-medium text-foreground">{{
+            getMarketTypeI18nKey(ds.marketType) | translateContent
+          }}</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground block">{{
+            'quantBacktest.candles.col.barCount' | translateContent
+          }}</span>
+          <span class="font-medium text-foreground tabular-nums">{{ ds.barCount | number }}</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground block">{{
+            'quantBacktest.candles.col.ingestionMode' | translateContent
+          }}</span>
+          <span class="font-medium text-foreground">{{
+            getIngestionModeI18nKey(ds.ingestionMode) | translateContent
+          }}</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground block">{{
+            'quantBacktest.candles.col.status' | translateContent
+          }}</span>
+          <app-badge
+            [label]="getStatusI18nKey(ds.status) | translateContent"
+            [variant]="getStatusVariant(ds.status)"
+            size="sm"
+          ></app-badge>
+        </div>
+      </div>
+
+      <app-candle-chart
+        [candles]="candles()"
+        [instrumentId]="ds.instrumentIds[0] || ''"
+        [selectedTimeframe]="selectedTimeframe()"
+        [loading]="candlesLoading()"
+        [error]="candlesError()"
+        [errorCode]="candlesErrorCode()"
+        [rangeStart]="candleRangeStart()"
+        [rangeEnd]="candleRangeEnd()"
+        (timeframeChange)="onTimeframeChange($event)"
+        (rangeApply)="onCandleRangeApply($event)"
+        (retry)="loadCandles(ds, selectedTimeframe())"
+      ></app-candle-chart>
+    </div>
+  }
+</app-drawer>
+
+<!-- Job Create Dialog -->
+<app-dataset-job-dialog
+  [visible]="jobDialogOpen()"
+  [initialMode]="jobDialogMode()"
+  [baseDataset]="jobBaseDataset()"
+  (visibleChange)="jobDialogOpen.set($event)"
+  (jobCompleted)="onJobCompleted()"
+></app-dataset-job-dialog>
+
+<!-- Delete Confirmation Dialog -->
+<app-dataset-delete-dialog
+  [visible]="deleteDialogOpen()"
+  [dataset]="datasetToDelete()"
+  (visibleChange)="deleteDialogOpen.set($event)"
+  (deleted)="onDatasetDeleted($event)"
+></app-dataset-delete-dialog>
