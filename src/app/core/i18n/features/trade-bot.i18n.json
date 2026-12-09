@@ -1,0 +1,40 @@
+{
+  "vi": {
+    "tradeBot.nav.module": "Trade Bot",
+    "tradeBot.nav.group.pinned": "Ghim",
+    "tradeBot.nav.group.analysis": "Phân tích",
+    "tradeBot.nav.group.research": "Nghiên cứu",
+    "tradeBot.nav.group.system": "Hệ thống",
+    "tradeBot.nav.setups": "Setup",
+    "tradeBot.nav.discussions": "Thảo luận",
+    "tradeBot.nav.chart": "Chart",
+    "tradeBot.nav.signals": "Tín hiệu",
+    "tradeBot.nav.compare": "So sánh lần chạy",
+    "tradeBot.nav.experiments": "Phiên thử nghiệm",
+    "tradeBot.nav.rules": "Thư viện rule",
+    "tradeBot.nav.instruments": "Coin và dữ liệu",
+    "tradeBot.nav.operations": "Vận hành",
+    "tradeBot.nav.aiJobs": "AI job",
+    "tradeBot.common.comingSoon.title": "Màn hình đang được xây dựng",
+    "tradeBot.common.comingSoon.description": "Màn hình này sẽ có trong bản kế tiếp."
+  },
+  "en": {
+    "tradeBot.nav.module": "Trade Bot",
+    "tradeBot.nav.group.pinned": "Pinned",
+    "tradeBot.nav.group.analysis": "Analysis",
+    "tradeBot.nav.group.research": "Research",
+    "tradeBot.nav.group.system": "System",
+    "tradeBot.nav.setups": "Setups",
+    "tradeBot.nav.discussions": "Discussions",
+    "tradeBot.nav.chart": "Chart",
+    "tradeBot.nav.signals": "Signals",
+    "tradeBot.nav.compare": "Compare runs",
+    "tradeBot.nav.experiments": "Experiments",
+    "tradeBot.nav.rules": "Rule library",
+    "tradeBot.nav.instruments": "Instruments and data",
+    "tradeBot.nav.operations": "Operations",
+    "tradeBot.nav.aiJobs": "AI jobs",
+    "tradeBot.common.comingSoon.title": "This screen is under construction",
+    "tradeBot.common.comingSoon.description": "It will be available in an upcoming release."
+  }
+}

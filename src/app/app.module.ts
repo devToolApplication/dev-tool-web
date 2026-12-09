@@ -8,6 +8,7 @@ import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { SharedModule } from './shared/shared.module';
 import { AuthInterceptor } from './core/http/auth.interceptor';
 import { KeycloakService } from './core/auth/keycloak.service';
+import { provideTradeBotBackend } from './features/trade-bot/testing/trade-bot-mock.providers';
 
 export function initializeKeycloak(keycloak: KeycloakService) {
   return () => keycloak.init();
@@ -29,6 +30,7 @@ export function initializeKeycloak(keycloak: KeycloakService) {
       useClass: AuthInterceptor,
       multi: true,
     },
+    ...provideTradeBotBackend(),
   ],
   bootstrap: [AppComponent],
 })

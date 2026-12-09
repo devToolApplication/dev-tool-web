@@ -18,6 +18,6 @@ describe('ModuleRailComponent', () => {
     const links = f.nativeElement.querySelectorAll('a.rail__item');
     expect(links.length).toBe(APP_MODULES.length);
     expect(links[0].getAttribute('aria-current')).toBe('true');
-    expect(links[0].textContent).toContain('tradeBot.nav.module');
+    expect(links[0].textContent).toContain('Trade Bot');
   });
 });
