@@ -134,6 +134,18 @@ export class RunReportPage implements OnInit {
     this.openTrades({ dimension: ref.dimension, bucket: ref.bucket });
   }
 
+  /** Bộ đọc query cho tab Lệnh (chỉ đọc lúc khởi tạo tab). */
+  protected readonly queryGetter = (k: string): string | null => this.query()?.get(k) ?? null;
+
+  protected writeTradesQuery(q: Record<string, string | null>): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: q, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  protected commentTrade(anchor: Anchor): void {
+    this.threads.openComposer(anchor);
+    if (!this.wide()) this.discussOpen.set(true);
+  }
+
   protected commentGroup(ref: LossGroupRef): void {
     this.threads.openComposer({ type: 'LOSS_GROUP', ref: { dimension: ref.dimension, bucket: ref.bucket } });
     if (!this.wide()) this.discussOpen.set(true);

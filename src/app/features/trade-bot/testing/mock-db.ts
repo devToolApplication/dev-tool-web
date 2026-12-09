@@ -231,7 +231,7 @@ export class MockDb {
         handle: (r) => {
           const t = this.trades(r.params['runId']).find((x) => x['tradeNo'] === Number(r.params['tradeNo']));
           return t
-            ? ok({ entryTime: Date.parse(t['entryAt']), exitTime: Date.parse(t['exitAt']), entryPrice: t['entryPrice'], exitPrice: t['exitPrice'], sl: t['sl'], tp: t['tp'] })
+            ? ok({ entryTime: Date.parse(t['entryAt']), exitTime: Date.parse(t['exitAt']), entryPrice: t['entryPrice'], exitPrice: t['exitPrice'], sl: t['sl'], tp: t['tp'], zoneTop: Math.round(t['sl'] * 1.003 * 100) / 100, zoneBottom: Math.round(t['entryPrice'] * 100) / 100 })
             : err(404, 'TRADE_NOT_FOUND', 'Không tìm thấy lệnh');
         },
       },
@@ -242,6 +242,25 @@ export class MockDb {
           const t = this.trades(r.params['runId']).find((x) => x['tradeNo'] === Number(r.params['tradeNo']));
           if (!t) return err(404, 'TRADE_NOT_FOUND', 'Không tìm thấy lệnh');
           return ok({ ...t, groups: [{ dimension: 'volRegime', bucket: t['volRegime'], label: `Biến động ${t['volRegime']}`, count: 87 }, { dimension: 'htfTrend', bucket: t['htfTrend'], label: `D1 ${t['htfTrend']}`, count: 121 }] });
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/candles',
+        handle: (r) => {
+          const instrumentId = r.query.get('instrumentId') ?? '';
+          const from = Number(r.query.get('from'));
+          const to = Number(r.query.get('to'));
+          if (!instrumentId || !Number.isFinite(from) || !Number.isFinite(to) || to < from) return err(422, 'TRADE_BOT_INVALID_RANGE', 'Khoảng thời gian không hợp lệ');
+          let anchor: { time: number; price: number } | null = null;
+          for (const list of this.tradesByRun.values()) {
+            const t = list.find((x) => x['instrumentId'] === instrumentId && Date.parse(x['entryAt']) >= from && Date.parse(x['entryAt']) <= to);
+            if (t) {
+              anchor = { time: Date.parse(t['entryAt']), price: t['entryPrice'] };
+              break;
+            }
+          }
+          return ok(fx.buildCandles(instrumentId, r.query.get('tf') ?? 'H1', from, to, anchor));
         },
       },
       { method: 'GET', pattern: '/runs/:runId/loss-analysis', handle: () => ok(fx.lossAnalysis()) },

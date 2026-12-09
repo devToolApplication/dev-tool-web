@@ -30,6 +30,9 @@ import { RunReportPage } from './pages/run-report/run-report.page';
 import { StickySentinelDirective } from './pages/run-report/sticky-sentinel.directive';
 import { RunHeaderComponent } from './pages/run-report/panels/run-header.component';
 import { RunCompactHeaderComponent } from './pages/run-report/panels/run-compact-header.component';
+import { TradesTabComponent } from './pages/run-report/tabs/trades/trades-tab.component';
+import { TradeChartComponent } from './components/trade/trade-chart.component';
+import { TradeDetailDrawerComponent } from './components/trade/trade-detail-drawer.component';
 import { RunMetricsTabComponent } from './pages/run-report/tabs/metrics-tab.component';
 import { RunInstrumentsTabComponent } from './pages/run-report/tabs/instruments-tab.component';
 import { LossAnalysisTabComponent } from './pages/run-report/tabs/loss-analysis-tab.component';
@@ -43,7 +46,7 @@ import { ThreadCardComponent } from './components/thread/thread-card.component';
 import { ThreadComposerComponent } from './components/thread/thread-composer.component';
 import { ResolveThreadDialogComponent } from './components/thread/resolve-thread-dialog.component';
 @NgModule({
-  declarations: [TbComingSoonPage, ThreadPanelComponent, ThreadCardComponent, ThreadComposerComponent, ResolveThreadDialogComponent, ReviewTabComponent, ReviewVersionSelectComponent, ReviewUpdateBannerComponent, ReviewItemComponent, ReviewShortcutsHintComponent, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+  declarations: [TbComingSoonPage, ThreadPanelComponent, ThreadCardComponent, ThreadComposerComponent, ResolveThreadDialogComponent, ReviewTabComponent, ReviewVersionSelectComponent, ReviewUpdateBannerComponent, ReviewItemComponent, ReviewShortcutsHintComponent, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, TradesTabComponent, TradeChartComponent, TradeDetailDrawerComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
     VerdictBadgeComponent,
     CheckChipRowComponent,
     MetricStripComponent,

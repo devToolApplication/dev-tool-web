@@ -178,6 +178,29 @@ export function buildTrades(runId: string): Rec[] {
   return out;
 }
 
+const TF_MS: Record<string, number> = { M15: 900_000, H1: 3_600_000, H4: 14_400_000, D1: DAY };
+export const MAX_CANDLES = 5000;
+
+/** Nến mock xác định theo (coin, thời điểm): cùng một thời điểm cho giá gần như nhau ở mọi khung. `anchor` neo mức giá quanh lệnh. */
+export function buildCandles(instrumentId: string, tf: string, from: number, to: number, anchor: { time: number; price: number } | null): Rec[] {
+  const step = TF_MS[tf] ?? TF_MS['H1'];
+  const base = anchor?.price ?? 100 + (instrumentId.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 400);
+  const t0 = anchor?.time ?? from;
+  const out: Rec[] = [];
+  const start = Math.ceil(from / step) * step;
+  const wave = (t: number): number => base * (1 + 0.006 * Math.sin((t - t0) / (step * 9)) + 0.003 * Math.sin((t - t0) / (step * 3.1)));
+  for (let t = start; t <= to && out.length < MAX_CANDLES; t += step) {
+    const rnd = seeded(Math.floor(t / 60_000) + instrumentId.length);
+    const o = wave(t);
+    const c = wave(t + step) + (rnd() - 0.5) * base * 0.002;
+    const h = Math.max(o, c) + rnd() * base * 0.0025;
+    const l = Math.min(o, c) - rnd() * base * 0.0025;
+    const r2 = (n: number): number => Math.round(n * 100) / 100;
+    out.push({ t, o: r2(o), h: r2(h), l: r2(l), c: r2(c), v: Math.round(100 + rnd() * 900) });
+  }
+  return out;
+}
+
 export function lossAnalysis(): Rec {
   const g = (bucket: string, label: string, count: number, win: number, avg: number, total: number, share: number): Rec => ({ bucket, label, count, winRatePct: win, avgR: avg, totalR: total, shareOfLossesPct: share });
   return {

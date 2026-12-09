@@ -1,0 +1,4 @@
+:host { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.count { font-size: 0.8125rem; color: var(--app-text-muted); font-variant-numeric: tabular-nums; }

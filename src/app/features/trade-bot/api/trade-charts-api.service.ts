@@ -22,6 +22,9 @@ export interface TradeOverlays {
   readonly exitPrice: number;
   readonly sl: number;
   readonly tp: number | null;
+  /** Vùng tín hiệu (nếu có) để vẽ dải trên chart. */
+  readonly zoneTop?: number | null;
+  readonly zoneBottom?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

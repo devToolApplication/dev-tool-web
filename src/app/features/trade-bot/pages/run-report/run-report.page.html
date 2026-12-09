@@ -69,6 +69,15 @@
                 (retry)="store.reloadLoss()"
               ></tb-loss-analysis-tab>
             }
+            @case ('trades') {
+              <tb-trades-tab
+                [runId]="r.runId"
+                [query]="queryGetter"
+                [totalTrades]="r.summary?.totalTrades ?? null"
+                (queryChange)="writeTradesQuery($event)"
+                (comment)="commentTrade($event)"
+              ></tb-trades-tab>
+            }
             @default {
               <app-empty-state title="tradeBot.common.comingSoon.title" description="tradeBot.common.comingSoon.description"></app-empty-state>
             }
