@@ -1,0 +1,384 @@
+import { Injectable } from '@angular/core';
+import { Subject } from 'rxjs';
+import type { MockHandler, MockRequest, MockResult } from './mock-handler';
+import * as fx from './fixtures';
+
+type Rec = Record<string, any>;
+
+export const JOB_RUNNING_AFTER_MS = 1000;
+export const JOB_DONE_AFTER_MS = 4000;
+
+const LIMITS: Record<string, Rec> = {
+  REVIEW_RUN: { apiCalls: 60, backtests: 0 },
+  REPLY_THREADS: { apiCalls: 80, backtests: 0 },
+  COMPARE_RUNS: { apiCalls: 60, backtests: 0 },
+  DRAFT_RULE: { apiCalls: 40, backtests: 0 },
+  EXPLORE_IDEA: { apiCalls: 300, backtests: 20 },
+};
+
+function page(items: Rec[], q: MockRequest['query'], extra: Rec = {}): Rec {
+  const size = Math.max(1, Number(q.get('size') ?? 10));
+  const current = Math.max(0, Number(q.get('page') ?? 0));
+  return {
+    data: items.slice(current * size, current * size + size),
+    metadata: { totalPages: Math.ceil(items.length / size), totalElements: items.length, size, currentPage: current },
+    ...extra,
+  };
+}
+
+export function targetKeyOf(type: string, target: Rec): string {
+  switch (type) {
+    case 'REVIEW_RUN':
+      return `REVIEW_RUN:${target['runId']}`;
+    case 'REPLY_THREADS':
+      return target['scope'] === 'ALL_AWAITING' ? 'REPLY_THREADS:ALL_AWAITING' : `REPLY_THREADS:${[...(target['threadIds'] ?? [])].sort().join(',')}`;
+    case 'COMPARE_RUNS':
+      return `COMPARE_RUNS:${target['runA']}:${target['runB']}`;
+    default:
+      return `${type}:${JSON.stringify(target).length}`;
+  }
+}
+
+/** CSDL mock trong bộ nhớ, đúng hợp đồng API đợt 1. Tắt `tradeBotMock` là BE thật thay thế, không đổi code gọi. */
+@Injectable({ providedIn: 'root' })
+export class MockDb {
+  private readonly rows: Rec[] = fx.setupRows();
+  private readonly threadList: Rec[] = fx.threads();
+  private readonly noteList: Rec[] = fx.notes('SELL_RES_REJECT');
+  private readonly jobList: Rec[] = fx.mockAiJobs();
+  private readonly tradesByRun = new Map<string, Rec[]>();
+  private seq = 100;
+
+  /** Sự kiện job cho `MockRealtimeClient` (topic `/topic/ai-jobs` và `/topic/ai-jobs.{id}`). */
+  readonly jobEvents$ = new Subject<Rec>();
+
+  private trades(runId: string): Rec[] {
+    let t = this.tradesByRun.get(runId);
+    if (!t) this.tradesByRun.set(runId, (t = fx.buildTrades(runId)));
+    return t;
+  }
+
+  private publish(job: Rec): void {
+    this.jobEvents$.next({ ...job });
+  }
+
+  private startJob(type: string, target: Rec, note: string | null): Rec {
+    const targetKey = targetKeyOf(type, target);
+    const id = `aij_${++this.seq}`;
+    const job: Rec = {
+      id, type, target, targetKey, note, status: 'QUEUED', limits: LIMITS[type] ?? LIMITS['REVIEW_RUN'], usage: { apiCalls: 0, backtests: 0 },
+      lastStep: null, resultLinks: [], errorCode: null, errorMessage: null, createdBy: { name: 'lamld' }, createdAt: fx.iso(0), startedAt: null, finishedAt: null,
+    };
+    this.jobList.unshift(job);
+    setTimeout(() => {
+      if (job['status'] !== 'QUEUED') return;
+      job['status'] = 'RUNNING';
+      job['startedAt'] = fx.iso(0);
+      job['lastStep'] = 'GET /v1/runs';
+      job['usage'] = { apiCalls: 9, backtests: 0 };
+      this.publish(job);
+    }, JOB_RUNNING_AFTER_MS);
+    setTimeout(() => {
+      if (job['status'] !== 'RUNNING') return;
+      job['status'] = 'SUCCEEDED';
+      job['finishedAt'] = fx.iso(0);
+      job['usage'] = { apiCalls: 41, backtests: 0 };
+      job['resultLinks'] = [type === 'REVIEW_RUN' ? { kind: 'REVIEW', ref: 'rev_2' } : { kind: 'THREAD', ref: 'thr_2' }];
+      if (type === 'REPLY_THREADS') this.threadList.filter((t) => t['status'] === 'AWAITING_AI').forEach((t) => (t['status'] = 'AI_REPLIED'));
+      this.publish(job);
+    }, JOB_DONE_AFTER_MS);
+    return job;
+  }
+
+  handlers(): MockHandler[] {
+    const ok = (data: unknown): MockResult => ({ data });
+    const err = (status: number, errorCode: string, errorMessage: string, data?: unknown): MockResult => ({ status, errorCode, errorMessage, data });
+    return [
+      {
+        method: 'GET',
+        pattern: '/setups/summary',
+        handle: (r) => {
+          const q = r.query;
+          let list = [...this.rows];
+          const status = q.get('status');
+          if (status) list = list.filter((s) => s['status'] === status);
+          const side = q.get('side');
+          if (side) list = list.filter((s) => s['side'] === side);
+          const verdict = q.get('verdict');
+          if (verdict) list = list.filter((s) => (verdict === 'PASS' ? s['latestRun']?.['pass'] === true : s['latestRun']?.['pass'] === false));
+          if (q.get('awaitingAi') === 'true') list = list.filter((s) => s['threadsAwaitingAi'] > 0);
+          const text = q.get('q')?.toLowerCase();
+          if (text) list = list.filter((s) => String(s['code']).toLowerCase().includes(text));
+          const sort = q.get('sort');
+          if (sort === 'cagrPct,asc') list.sort((a, b) => (a['latestRun']?.['cagrPct'] ?? -1) - (b['latestRun']?.['cagrPct'] ?? -1));
+          else list.sort((a, b) => (b['latestRun']?.['cagrPct'] ?? -1) - (a['latestRun']?.['cagrPct'] ?? -1));
+          return ok(page(list, q, { counts: fx.setupCounts(this.rows) }));
+        },
+      },
+      { method: 'POST', pattern: '/setups/validate', handle: (r) => ok({ errors: JSON.stringify(r.body ?? {}).includes('"BAD"') ? [{ field: 'entry.rule', message: 'Rule "BAD" không tồn tại' }] : [] }) },
+      {
+        method: 'POST',
+        pattern: '/setups',
+        handle: (r) => {
+          const code = String((r.body as Rec)?.['code'] ?? 'SELL_RES_REJECT');
+          const v = (this.rows.find((s) => s['code'] === code)?.['latestVersion'] ?? 0) + 1;
+          const row = this.rows.find((s) => s['code'] === code);
+          if (row) row['latestVersion'] = v;
+          return ok({ version: v, status: 'DRAFT', changeSummary: 'Bản nháp mới', createdAt: fx.iso(0), bestRun: null, liveParams: null, approvedRunId: null });
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/setups/:code/versions/:version',
+        handle: (r) => {
+          const row = this.rows.find((s) => s['code'] === r.params['code']);
+          if (!row) return err(404, 'SETUP_NOT_FOUND', 'Không tìm thấy setup');
+          return ok({ ...row, spec: fx.setupSpec(row['code'], Number(r.params['version'])) });
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/setups/:code/versions',
+        handle: (r) => {
+          const v = fx.setupVersions(r.params['code']);
+          return v.length ? ok(v) : err(404, 'SETUP_NOT_FOUND', 'Không tìm thấy setup');
+        },
+      },
+      { method: 'GET', pattern: '/setups/:code/live-vs-backtest', handle: (r) => ok(fx.liveVsBacktest(r.params['code'])) },
+      {
+        method: 'GET',
+        pattern: '/setups/:code/notes',
+        handle: (r) => ok(r.params['code'] === 'SELL_RES_REJECT' ? [...this.noteList] : []),
+      },
+      {
+        method: 'PATCH',
+        pattern: '/setups/:code/notes/:id',
+        handle: (r) => {
+          const n = this.noteList.find((x) => x['id'] === r.params['id']);
+          if (!n) return err(404, 'NOTE_NOT_FOUND', 'Không tìm thấy ghi chú');
+          n['conclusion'] = (r.body as Rec)['conclusion'];
+          return ok(n);
+        },
+      },
+      {
+        method: 'DELETE',
+        pattern: '/setups/:code/notes/:id',
+        handle: (r) => {
+          const i = this.noteList.findIndex((x) => x['id'] === r.params['id']);
+          if (i >= 0) this.noteList.splice(i, 1);
+          return ok({});
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/setups/:code/versions/:version/approve',
+        handle: (r) => {
+          const body = r.body as Rec;
+          if (!body?.['reason']) return err(422, 'TRADE_BOT_APPROVE_REJECTED', 'Thiếu lý do', { violations: [{ rule: 'REASON_REQUIRED', message: 'Lý do duyệt không được trống' }] });
+          const run = fx.runDetail(String(body['runId']));
+          if (!run || run['pass'] !== true || run['mode'] !== 'WALK_FORWARD') {
+            return err(422, 'TRADE_BOT_APPROVE_REJECTED', 'Run không đủ điều kiện duyệt', { violations: [{ rule: 'RUN_NOT_PASS', message: 'Run chưa ĐẠT hoặc không phải WALK_FORWARD' }] });
+          }
+          const row = this.rows.find((s) => s['code'] === r.params['code']);
+          if (row) {
+            row['status'] = 'APPROVED';
+            row['approvedVersion'] = Number(r.params['version']);
+          }
+          return ok({ version: Number(r.params['version']), status: 'APPROVED', changeSummary: 'Đã duyệt', createdAt: fx.iso(0), bestRun: null, liveParams: null, approvedRunId: body['runId'] });
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/setups/:code/disable',
+        handle: (r) => {
+          const row = this.rows.find((s) => s['code'] === r.params['code']);
+          if (row) row['status'] = 'DISABLED';
+          return ok({});
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/setups/:code',
+        handle: (r) => {
+          const row = this.rows.find((s) => s['code'] === r.params['code']);
+          return row ? ok({ ...row, spec: fx.setupSpec(row['code'], row['latestVersion']) }) : err(404, 'SETUP_NOT_FOUND', 'Không tìm thấy setup');
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/runs',
+        handle: (r) => {
+          const code = r.query.get('setupCode');
+          const list = this.rows
+            .filter((s) => (code ? s['code'] === code : true) && s['latestRun'])
+            .map((s) => fx.runDetail(s['latestRun']['runId']))
+            .filter((x): x is Rec => !!x);
+          if (code === 'SELL_RES_REJECT') list.push(fx.runDetail('run_3ac') as Rec);
+          return ok(page(list, r.query));
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/runs/:runId/trades',
+        handle: (r) => {
+          let list = this.trades(r.params['runId']);
+          const q = r.query;
+          if (q.get('instrument')) list = list.filter((t) => t['instrumentId'] === q.get('instrument'));
+          if (q.get('exitReason')) list = list.filter((t) => t['exitReason'] === q.get('exitReason'));
+          if (q.get('year')) list = list.filter((t) => t['year'] === Number(q.get('year')));
+          if (q.get('minR')) list = list.filter((t) => t['r'] >= Number(q.get('minR')));
+          if (q.get('maxR')) list = list.filter((t) => t['r'] <= Number(q.get('maxR')));
+          const dim = q.get('dimension');
+          const bucket = q.get('bucket');
+          if (dim && bucket) list = list.filter((t) => String(t[dim] ?? t['exitReason']) === bucket);
+          return ok(page(list, r.query));
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/runs/:runId/trades/:instrumentId/:tradeNo/overlays',
+        handle: (r) => {
+          const t = this.trades(r.params['runId']).find((x) => x['tradeNo'] === Number(r.params['tradeNo']));
+          return t
+            ? ok({ entryTime: Date.parse(t['entryAt']), exitTime: Date.parse(t['exitAt']), entryPrice: t['entryPrice'], exitPrice: t['exitPrice'], sl: t['sl'], tp: t['tp'] })
+            : err(404, 'TRADE_NOT_FOUND', 'Không tìm thấy lệnh');
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/runs/:runId/trades/:instrumentId/:tradeNo',
+        handle: (r) => {
+          const t = this.trades(r.params['runId']).find((x) => x['tradeNo'] === Number(r.params['tradeNo']));
+          if (!t) return err(404, 'TRADE_NOT_FOUND', 'Không tìm thấy lệnh');
+          return ok({ ...t, groups: [{ dimension: 'volRegime', bucket: t['volRegime'], label: `Biến động ${t['volRegime']}`, count: 87 }, { dimension: 'htfTrend', bucket: t['htfTrend'], label: `D1 ${t['htfTrend']}`, count: 121 }] });
+        },
+      },
+      { method: 'GET', pattern: '/runs/:runId/loss-analysis', handle: () => ok(fx.lossAnalysis()) },
+      { method: 'GET', pattern: '/runs/:runId/reviews', handle: (r) => ok(fx.reviews(r.params['runId'])) },
+      { method: 'POST', pattern: '/runs/:runId/report', handle: () => ok({ reportId: 'rep_1' }) },
+      {
+        method: 'GET',
+        pattern: '/runs/:runId',
+        handle: (r) => {
+          const run = fx.runDetail(r.params['runId']);
+          return run ? ok(run) : err(404, 'RUN_NOT_FOUND', 'Không tìm thấy lần chạy');
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/threads',
+        handle: (r) => {
+          const q = r.query;
+          let list = [...this.threadList];
+          if (q.get('runId')) list = list.filter((t) => t['runId'] === q.get('runId'));
+          if (q.get('setupCode')) list = list.filter((t) => t['setupCode'] === q.get('setupCode'));
+          const counts = { AWAITING_AI: 0, AI_REPLIED: 0, RESOLVED: 0 } as Rec;
+          list.forEach((t) => counts[t['status']]++);
+          if (q.get('status')) list = list.filter((t) => t['status'] === q.get('status'));
+          return ok(page(list, q, { counts }));
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/threads',
+        handle: (r) => {
+          const b = r.body as Rec;
+          const t: Rec = {
+            id: `thr_${++this.seq}`, runId: b['runId'], setupCode: 'SELL_RES_REJECT', anchor: b['anchor'], status: 'AWAITING_AI',
+            messages: [{ id: `m_${++this.seq}`, author: { type: 'USER', name: 'lamld' }, body: b['body'], createdAt: fx.iso(0) }],
+            conclusion: null, aiConclusion: null, createdAt: fx.iso(0), updatedAt: fx.iso(0),
+          };
+          this.threadList.unshift(t);
+          return { status: 201, data: t };
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/threads/:id/messages',
+        handle: (r) => {
+          const t = this.threadList.find((x) => x['id'] === r.params['id']);
+          if (!t) return err(404, 'THREAD_NOT_FOUND', 'Không tìm thấy luồng');
+          t['messages'].push({ id: `m_${++this.seq}`, author: { type: 'USER', name: 'lamld' }, body: (r.body as Rec)['body'], createdAt: fx.iso(0) });
+          t['status'] = 'AWAITING_AI';
+          t['updatedAt'] = fx.iso(0);
+          return ok(t);
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/threads/:id/resolve',
+        handle: (r) => {
+          const t = this.threadList.find((x) => x['id'] === r.params['id']);
+          if (!t) return err(404, 'THREAD_NOT_FOUND', 'Không tìm thấy luồng');
+          t['status'] = 'RESOLVED';
+          t['conclusion'] = (r.body as Rec)['conclusion'];
+          this.noteList.unshift({ id: `note_${++this.seq}`, setupCode: t['setupCode'], conclusion: t['conclusion'], sourceThreadId: t['id'], createdAt: fx.iso(0), mine: true });
+          return ok(t);
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/threads/:id/reopen',
+        handle: (r) => {
+          const t = this.threadList.find((x) => x['id'] === r.params['id']);
+          if (!t) return err(404, 'THREAD_NOT_FOUND', 'Không tìm thấy luồng');
+          t['status'] = 'AWAITING_AI';
+          t['conclusion'] = null;
+          return ok(t);
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/threads/:id',
+        handle: (r) => {
+          const t = this.threadList.find((x) => x['id'] === r.params['id']);
+          return t ? ok(t) : err(404, 'THREAD_NOT_FOUND', 'Không tìm thấy luồng');
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/ai-jobs',
+        handle: (r) => {
+          const b = r.body as Rec;
+          const key = targetKeyOf(b['type'], b['target'] ?? {});
+          const running = this.jobList.find((j) => j['targetKey'] === key && (j['status'] === 'QUEUED' || j['status'] === 'RUNNING'));
+          if (running) return err(409, 'AI_JOB_ALREADY_RUNNING', 'Đã có AI job đang chạy cho mục tiêu này', { jobId: running['id'] });
+          return { status: 201, data: this.startJob(b['type'], b['target'] ?? {}, b['note'] ?? null) };
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/ai-jobs',
+        handle: (r) => {
+          let list = [...this.jobList];
+          if (r.query.get('type')) list = list.filter((j) => j['type'] === r.query.get('type'));
+          if (r.query.get('status')) list = list.filter((j) => j['status'] === r.query.get('status'));
+          return ok(page(list, r.query));
+        },
+      },
+      {
+        method: 'POST',
+        pattern: '/ai-jobs/:id/stop',
+        handle: (r) => {
+          const j = this.jobList.find((x) => x['id'] === r.params['id']);
+          if (!j) return err(404, 'AI_JOB_NOT_FOUND', 'Không tìm thấy AI job');
+          if (j['status'] === 'QUEUED' || j['status'] === 'RUNNING') {
+            j['status'] = 'STOPPED';
+            j['finishedAt'] = fx.iso(0);
+            this.publish(j);
+          }
+          return ok(j);
+        },
+      },
+      { method: 'GET', pattern: '/ai-jobs/:id/log', handle: (r) => ok(page(fx.jobCalls(r.params['id']), r.query)) },
+      {
+        method: 'GET',
+        pattern: '/ai-jobs/:id',
+        handle: (r) => {
+          const j = this.jobList.find((x) => x['id'] === r.params['id']);
+          return j ? ok(j) : err(404, 'AI_JOB_NOT_FOUND', 'Không tìm thấy AI job');
+        },
+      },
+    ];
+  }
+}

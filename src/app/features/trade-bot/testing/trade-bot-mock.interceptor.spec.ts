@@ -13,7 +13,6 @@ function setup() {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(withInterceptorsFromDi()),
-      ...provideTradeBotBackend(true),
       {
         provide: TRADE_BOT_MOCK_HANDLERS,
         multi: true,
@@ -22,6 +21,7 @@ function setup() {
           { method: 'POST', pattern: '/x', handle: () => ({ status: 409, errorCode: 'CONFLICT', errorMessage: 'trùng' }) },
         ],
       },
+      ...provideTradeBotBackend(true),
     ],
   });
   return TestBed.inject(HttpClient);

@@ -1,0 +1,78 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../../enviroment/environment';
+import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model';
+import { toPage } from '@core/http/base-response.model';
+import { unwrapData } from '@core/http/error-message';
+import { toHttpParams } from '@core/http/http-params';
+import { toLiveVsBacktest, toSetupCounts, toSetupDetail, toSetupRow, toSetupVersion } from '../models/setup/setup.mapper';
+import type {
+  LiveVsBacktest,
+  SetupCounts,
+  SetupDetail,
+  SetupRow,
+  SetupSearchCriteria,
+  SetupVersion,
+  ValidationIssue,
+} from '../models/setup/setup.model';
+
+const base = () => environment.apiUrl.tradeBotUrl;
+
+@Injectable({ providedIn: 'root' })
+export class SetupsApiService {
+  private readonly http = inject(HttpClient);
+
+  /** API-001. */
+  searchSetups(c: SetupSearchCriteria): Observable<Page<SetupRow, SetupCounts>> {
+    return this.http
+      .get<BaseResponse<PageDto<Record<string, unknown>, Record<string, unknown>>>>(`${base()}/setups/summary`, { params: toHttpParams(c) })
+      .pipe(
+        map((r) => {
+          const page = toPage(unwrapData(r), (d) => toSetupRow(d as never));
+          return { ...page, counts: toSetupCounts(unwrapData(r).counts as never) } as Page<SetupRow, SetupCounts>;
+        }),
+      );
+  }
+
+  getSetup(code: string): Observable<SetupDetail> {
+    return this.http.get<BaseResponse<never>>(`${base()}/setups/${encodeURIComponent(code)}`).pipe(map((r) => toSetupDetail(unwrapData(r))));
+  }
+
+  listVersions(code: string): Observable<SetupVersion[]> {
+    return this.http
+      .get<BaseResponse<never[]>>(`${base()}/setups/${encodeURIComponent(code)}/versions`)
+      .pipe(map((r) => unwrapData(r).map(toSetupVersion)));
+  }
+
+  getVersion(code: string, version: number): Observable<SetupDetail & { spec: Record<string, unknown> }> {
+    return this.http
+      .get<BaseResponse<never>>(`${base()}/setups/${encodeURIComponent(code)}/versions/${version}`)
+      .pipe(map((r) => toSetupDetail(unwrapData(r)) as never));
+  }
+
+  getLiveVsBacktest(code: string): Observable<LiveVsBacktest> {
+    return this.http
+      .get<BaseResponse<never>>(`${base()}/setups/${encodeURIComponent(code)}/live-vs-backtest`)
+      .pipe(map((r) => toLiveVsBacktest(unwrapData(r))));
+  }
+
+  validateSetup(spec: unknown): Observable<ValidationIssue[]> {
+    return this.http.post<BaseResponse<{ errors?: ValidationIssue[] }>>(`${base()}/setups/validate`, spec).pipe(map((r) => unwrapData(r).errors ?? []));
+  }
+
+  createSetup(spec: unknown): Observable<SetupVersion> {
+    return this.http.post<BaseResponse<never>>(`${base()}/setups`, spec).pipe(map((r) => toSetupVersion(unwrapData(r))));
+  }
+
+  /** Hợp đồng spec §13.3: nằm dưới `/v1/setups/...`, không phải `/v1/admin`. Không gửi `approvedBy` (SEC-001). */
+  approveVersion(code: string, version: number, body: { runId: string; reason: string }): Observable<SetupVersion> {
+    return this.http
+      .post<BaseResponse<never>>(`${base()}/setups/${encodeURIComponent(code)}/versions/${version}/approve`, body)
+      .pipe(map((r) => toSetupVersion(unwrapData(r))));
+  }
+
+  disableSetup(code: string, body: { reason: string }): Observable<void> {
+    return this.http.post<BaseResponse<unknown>>(`${base()}/setups/${encodeURIComponent(code)}/disable`, body).pipe(map(() => undefined));
+  }
+}

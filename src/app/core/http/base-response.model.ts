@@ -67,3 +67,31 @@ export function normalizeBasePageResponse<T>(
     metadata: normalizePageMetadata(response?.metadata, page, size),
   };
 }
+
+/** Trang đã chuẩn hoá cho FE. `counts` là tổng hợp kèm theo (ví dụ đếm theo trạng thái), `null` nếu BE không trả. */
+export interface Page<T, C = never> {
+  readonly items: readonly T[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+  readonly counts: C | null;
+}
+
+export interface PageDto<T, C = never> {
+  data?: T[] | null;
+  metadata?: PageMetadata;
+  counts?: C | null;
+}
+
+export function toPage<D, T, C = never>(dto: PageDto<D, C> | null | undefined, mapItem: (d: D) => T): Page<T, C> {
+  const meta = normalizePageMetadata(dto?.metadata);
+  return {
+    items: (dto?.data ?? []).map(mapItem),
+    page: meta.currentPage ?? 0,
+    size: meta.size ?? 10,
+    totalElements: meta.totalElements ?? 0,
+    totalPages: meta.totalPages ?? 0,
+    counts: dto?.counts ?? null,
+  };
+}
