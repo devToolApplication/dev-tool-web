@@ -9,24 +9,28 @@ import { RunsApiService } from '../../api/runs-api.service';
 import type { ProgressState } from '@shared/ui/feedback/realtime-progress-bar/realtime-progress-bar.component';
 import { AiJobsStore } from '../../stores/ai-jobs.store';
 import { RunReportStore } from '../../stores/run-report.store';
+import { ThreadsStore } from '../../stores/threads.store';
+import { reviewItemAnchor } from '../../utils/anchor';
+import type { Anchor } from '../../models/thread/thread.model';
+import { anchorAsEvidence, anchoredItemId } from '../../utils/anchor';
+import { evidenceTarget } from '../../utils/evidence-navigation';
 import type { EvidenceTarget } from '../../utils/evidence-navigation';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import type { LossGroupRef } from './tabs/loss-analysis-tab.component';
 import { RUN_TABS, parseRunTab } from './run-report.vm';
 import type { RunTab } from './run-report.vm';
 
-export type PendingAnchor = { readonly type: 'REVIEW_ITEM'; readonly ref: string } | ({ readonly type: 'LOSS_GROUP' } & LossGroupRef);
-
 @Component({
   selector: 'tb-run-report-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [RunReportStore],
+  providers: [RunReportStore, ThreadsStore],
   templateUrl: './run-report.page.html',
   styleUrl: './run-report.page.css',
 })
 export class RunReportPage implements OnInit {
   protected readonly store = inject(RunReportStore);
+  protected readonly threads = inject(ThreadsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(RunsApiService);
@@ -48,9 +52,6 @@ export class RunReportPage implements OnInit {
   protected readonly wide = signal(false);
   protected readonly discussOpen = signal(false);
   protected readonly reportBusy = signal(false);
-  /** Chỗ gắn cho composer (Task 8) khi bấm "Comment" ở nhóm lệnh thua. */
-  protected readonly pendingAnchor = signal<PendingAnchor | null>(null);
-
   protected readonly highlightWindow = computed(() => {
     const w = this.query()?.get('window');
     return w ? (/^\d+$/.test(w) ? `W${w}` : w) : null;
@@ -62,7 +63,7 @@ export class RunReportPage implements OnInit {
     return dimension && bucket ? { dimension, bucket } : null;
   });
 
-  protected readonly discussLabel = computed(() => `${this.i18n.t('tradeBot.runReport.discuss')} (${this.store.threadCount()})`);
+  protected readonly discussLabel = computed(() => `${this.i18n.t('tradeBot.runReport.discuss')} (${this.threads.threads().length})`);
 
   protected readonly tabItems = computed(() => {
     const locked = this.isActive() || this.run()?.status === 'FAILED';
@@ -90,7 +91,10 @@ export class RunReportPage implements OnInit {
   protected readonly itemQuery = computed(() => this.query()?.get('item') ?? null);
 
   constructor() {
-    effect(() => this.store.setTab(this.tab()));
+    effect(() => {
+      const tab = this.tab();
+      untracked(() => this.store.setTab(tab));
+    });
     // Query → store (mở link có ?item=). Chiều ngược lại do `pickItem`/`stepItem` ghi URL, nên không có vòng lặp.
     effect(() => {
       const fromUrl = this.itemQuery();
@@ -105,13 +109,17 @@ export class RunReportPage implements OnInit {
     this.aiJobs.finished$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((j) => {
-        if (j.type === 'REVIEW_RUN' && j.target['runId'] === this.runId() && j.status === 'SUCCEEDED') this.store.loadReviews(true);
+        if (j.status !== 'SUCCEEDED') return;
+        if (j.type === 'REVIEW_RUN' && j.target['runId'] === this.runId()) this.store.loadReviews(true);
+        // AI trả lời comment có thể kéo theo bản review mới (băng cập nhật).
+        if (j.type === 'REPLY_THREADS') this.store.loadReviews(false);
       });
   }
 
   protected reload(): void {
     this.store.load(this.runId());
     this.store.setTab(this.tab());
+    this.threads.loadForRun(this.runId());
   }
 
   protected setTab(value: string): void {
@@ -127,7 +135,7 @@ export class RunReportPage implements OnInit {
   }
 
   protected commentGroup(ref: LossGroupRef): void {
-    this.pendingAnchor.set({ type: 'LOSS_GROUP', ...ref });
+    this.threads.openComposer({ type: 'LOSS_GROUP', ref: { dimension: ref.dimension, bucket: ref.bucket } });
     if (!this.wide()) this.discussOpen.set(true);
   }
 
@@ -147,7 +155,8 @@ export class RunReportPage implements OnInit {
   }
 
   protected commentItem(id: string): void {
-    this.pendingAnchor.set({ type: 'REVIEW_ITEM', ref: id });
+    this.pickItem(id);
+    this.threads.openComposer(reviewItemAnchor(id));
     if (!this.wide()) this.discussOpen.set(true);
   }
 
@@ -159,8 +168,29 @@ export class RunReportPage implements OnInit {
     }
   }
 
+  /** Chọn luồng đầu tiên mà review mới được cập nhật từ đó (banner "Xem comment đã dẫn tới thay đổi"). */
   protected viewTriggers(): void {
+    const ids = this.store.currentReview()?.triggeredByThreadIds ?? [];
+    const first = ids.find((id) => this.threads.threads().some((t) => t.id === id));
+    if (first) this.threads.selectThread(first);
     if (!this.wide()) this.discussOpen.set(true);
+  }
+
+  /** Luồng được chọn ở khung thảo luận: nếu gắn ý review thì chọn cả ý và ghi `?item=`. */
+  protected onThreadSelected(): void {
+    this.writeItemToUrl();
+  }
+
+  protected onAnchorClick(a: Anchor): void {
+    const item = anchoredItemId(a);
+    if (item) {
+      this.setTab('review');
+      this.pickItem(item);
+      return;
+    }
+    const e = anchorAsEvidence(a);
+    const target = e ? evidenceTarget(e, this.runId()) : null;
+    if (target) this.navigateEvidence(target);
   }
 
   protected approve(): void {

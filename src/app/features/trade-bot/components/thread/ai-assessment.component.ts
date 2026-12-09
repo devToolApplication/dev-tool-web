@@ -50,8 +50,9 @@ interface Point {
     </div>
   `,
   styles: `
+    :host { display: block; container-type: inline-size; }
     .as { display: grid; gap: 10px; }
-    @media (min-width: 640px) { .as { grid-template-columns: 1fr 1fr; } }
+    @container (min-width: 480px) { .as { grid-template-columns: 1fr 1fr; } }
     .as__col { padding: 10px; border-radius: 8px; border: 1px solid var(--app-border); }
     .as__col--ok { background: var(--app-ok-bg); }
     .as__col--bad { background: var(--app-bad-bg); }

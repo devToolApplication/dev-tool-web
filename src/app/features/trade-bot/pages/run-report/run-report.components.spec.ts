@@ -8,6 +8,7 @@ import { TRADE_BOT_REALTIME } from '../../../../core/integrations/stomp/realtime
 import { ReviewsApiService } from '../../api/reviews-api.service';
 import { RunsApiService } from '../../api/runs-api.service';
 import { ThreadsApiService } from '../../api/threads-api.service';
+import { toThread } from '../../models/thread/thread.mapper';
 import { toLossAnalysis, toRun, toRunMetrics } from '../../models/run/run.mapper';
 import { FakeRealtime } from '../../testing/fake-realtime';
 import { TradeBotModule } from '../../trade-bot.module';
@@ -237,7 +238,7 @@ describe('RunReportPage', () => {
         ...base(),
         { provide: ActivatedRoute, useValue: { paramMap: params, queryParamMap: q, snapshot: { queryParamMap: q.value } } },
         { provide: RunsApiService, useValue: { getRun: () => of(run), getLossAnalysis: () => of(toLossAnalysis({ dimensions: [], findings: [] })), createReport: () => of({ reportId: 'x' }) } },
-        { provide: ThreadsApiService, useValue: { searchThreads: () => of({ items: [], totalElements: 3 }) } },
+        { provide: ThreadsApiService, useValue: { searchThreads: () => of({ items: [1, 2, 3].map((n) => toThread({ id: `t${n}`, runId: 'r1', setupCode: 'S', anchor: { type: 'RUN', ref: {} }, status: 'RESOLVED', messages: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' })), totalElements: 3 }) } },
         { provide: ReviewsApiService, useValue: { listReviews: () => of([]) } },
       ],
     });
@@ -250,7 +251,7 @@ describe('RunReportPage', () => {
     const f = make();
     const el = f.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Thảo luận (3)');
-    expect(el.querySelector('[split-aside] .aside-card')).toBeNull();
+    expect(el.querySelector('tb-thread-panel [role="group"]')).toBeNull();
   });
 
   it('run đang chạy: thanh tiến độ, tab khác Review bị khoá', () => {

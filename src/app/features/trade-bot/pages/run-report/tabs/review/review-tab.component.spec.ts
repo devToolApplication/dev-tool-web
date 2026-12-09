@@ -149,4 +149,27 @@ describe('RunReportPage ?item= sync', () => {
     (f.componentInstance as any).pickItem('i3');
     expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { item: 'i3' }, queryParamsHandling: 'merge', replaceUrl: true }));
   });
+
+  it('Comment trên một ý → mở composer gắn đúng ý và chọn ý đó', () => {
+    const { f, nav } = make({});
+    (f.componentInstance as any).commentItem('i2');
+    const threads = (f.componentInstance as any).threads;
+    expect(threads.composer().open).toBe(true);
+    expect(threads.composer().anchor).toEqual({ type: 'REVIEW_ITEM', ref: { reviewItemId: 'i2' } });
+    expect((f.componentInstance as any).store.selectedItemId()).toBe('i2');
+    expect(nav).toHaveBeenCalled();
+  });
+
+  it('bấm chỗ gắn là ý review → chuyển về tab Review và chọn ý', () => {
+    const { f, nav } = make({ tab: 'loss' });
+    (f.componentInstance as any).onAnchorClick({ type: 'REVIEW_ITEM', ref: { reviewItemId: 'i3' } });
+    expect((f.componentInstance as any).store.selectedItemId()).toBe('i3');
+    expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { tab: 'review' } }));
+  });
+
+  it('bấm chỗ gắn là lệnh → mở tab lệnh với tham số trade', () => {
+    const { f, nav } = make({});
+    (f.componentInstance as any).onAnchorClick({ type: 'TRADE', ref: { instrumentId: 'ETHUSDT', tradeNo: 217 } });
+    expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: expect.objectContaining({ tab: 'trades', trade: 'ETHUSDT:217' }) }));
+  });
 });

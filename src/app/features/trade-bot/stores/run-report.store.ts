@@ -5,7 +5,6 @@ import { exhaustMap } from 'rxjs/operators';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
-import { ThreadsApiService } from '../api/threads-api.service';
 import type { Review, ReviewItem } from '../models/review/review.model';
 import type { LossAnalysis, Run } from '../models/run/run.model';
 import { flattenItems } from '../pages/run-report/tabs/review/review-tab.vm';
@@ -18,7 +17,6 @@ const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 export class RunReportStore implements OnDestroy {
   private readonly api = inject(RunsApiService);
   private readonly reviewsApi = inject(ReviewsApiService);
-  private readonly threadsApi = inject(ThreadsApiService);
   private readonly doc = inject(DOCUMENT);
 
   readonly run = signal<Run | null>(null);
@@ -26,8 +24,6 @@ export class RunReportStore implements OnDestroy {
   /** Lỗi tải trang (không phải lỗi của lần chạy). */
   readonly error = signal<string | null>(null);
   readonly activeTab = signal<RunTab>('review');
-  /** Số thảo luận của run (nút "Thảo luận (N)") và đã có review AI hay chưa. Lỗi hai thứ này không chặn trang. */
-  readonly threadCount = signal(0);
   readonly reviews = signal<readonly Review[]>([]);
   readonly reviewsLoading = signal(false);
   readonly reviewsError = signal<string | null>(null);
@@ -53,14 +49,16 @@ export class RunReportStore implements OnDestroy {
   private runId = '';
   private pollSub: Subscription | null = null;
   private loadSeq = 0;
+  /** Đã gọi loss-analysis cho run này (kể cả khi lỗi): không tự gọi lại, chỉ `reloadLoss` mới gọi lại. */
+  private lossRequested = false;
 
   load(runId: string): void {
     this.stopPolling();
     this.runId = runId;
+    this.lossRequested = false;
     this.run.set(null);
     this.lossAnalysis.set(null);
     this.lossError.set(null);
-    this.threadCount.set(0);
     this.reviews.set([]);
     this.reviewsError.set(null);
     this.selectedReviewVersion.set(null);
@@ -75,7 +73,7 @@ export class RunReportStore implements OnDestroy {
         this.isLoading.set(false);
         if (ACTIVE.has(r.status)) this.startPolling();
         this.ensureTabData();
-        this.loadSideCounts(runId, seq);
+        this.loadSideData();
       },
       error: (e: unknown) => {
         if (seq !== this.loadSeq) return;
@@ -85,11 +83,7 @@ export class RunReportStore implements OnDestroy {
     });
   }
 
-  private loadSideCounts(runId: string, seq: number): void {
-    this.threadsApi.searchThreads({ runId, size: 1 }).subscribe({
-      next: (p) => seq === this.loadSeq && this.threadCount.set(p.totalElements),
-      error: () => undefined,
-    });
+  private loadSideData(): void {
     this.loadReviews(false);
   }
 
@@ -146,12 +140,14 @@ export class RunReportStore implements OnDestroy {
 
   reloadLoss(): void {
     this.lossAnalysis.set(null);
+    this.lossRequested = false;
     this.ensureTabData();
   }
 
   /** Chỉ tải dữ liệu tab khi mở lần đầu. Số liệu và theo coin nằm sẵn trong `run`. */
   private ensureTabData(): void {
-    if (this.activeTab() !== 'loss' || !this.run() || this.lossAnalysis() || this.lossLoading()) return;
+    if (this.activeTab() !== 'loss' || !this.run() || this.lossRequested) return;
+    this.lossRequested = true;
     const seq = this.loadSeq;
     this.lossLoading.set(true);
     this.lossError.set(null);

@@ -5,7 +5,6 @@ import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
-import { ThreadsApiService } from '../api/threads-api.service';
 import { toReview } from '../models/review/review.mapper';
 import { toLossAnalysis, toRun } from '../models/run/run.mapper';
 import { RUN_POLL_INTERVAL_MS, RunReportStore } from './run-report.store';
@@ -29,7 +28,6 @@ describe('RunReportStore', () => {
       providers: [
         RunReportStore,
         { provide: RunsApiService, useValue: api },
-        { provide: ThreadsApiService, useValue: { searchThreads: vi.fn().mockReturnValue(of({ items: [], totalElements: 3 })) } },
         { provide: ReviewsApiService, useValue: reviewsApi },
         { provide: DOCUMENT, useValue: doc },
       ],
@@ -96,6 +94,19 @@ describe('RunReportStore', () => {
     expect(api.getLossAnalysis).toHaveBeenCalledTimes(1);
   });
 
+  it('loss-analysis lỗi → không tự gọi lại vô hạn; reloadLoss gọi lại một lần', () => {
+    api.getRun.mockReturnValue(of(run('DONE')));
+    api.getLossAnalysis.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500, error: { errorCode: 'X', errorMessage: 'Hỏng' } })));
+    const s = TestBed.inject(RunReportStore);
+    s.load('r1');
+    s.setTab('loss');
+    s.setTab('loss');
+    expect(api.getLossAnalysis).toHaveBeenCalledTimes(1);
+    expect(s.lossError()).toBe('Hỏng');
+    s.reloadLoss();
+    expect(api.getLossAnalysis).toHaveBeenCalledTimes(2);
+  });
+
   it('lỗi 404 khi tải run → error là thông điệp backend', () => {
     api.getRun.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { errorCode: 'RUN_NOT_FOUND', errorMessage: 'Không tìm thấy lần chạy' } })));
     const s = TestBed.inject(RunReportStore);
@@ -104,11 +115,10 @@ describe('RunReportStore', () => {
     expect(s.run()).toBeNull();
   });
 
-  it('đếm thảo luận và đã có review', () => {
+  it('đã có review sau khi tải', () => {
     api.getRun.mockReturnValue(of(run('DONE')));
     const s = TestBed.inject(RunReportStore);
     s.load('r1');
-    expect(s.threadCount()).toBe(3);
     expect(s.hasReview()).toBe(true);
   });
 
