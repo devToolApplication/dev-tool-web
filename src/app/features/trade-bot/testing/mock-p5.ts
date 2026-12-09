@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import type { MockHandler, MockRequest, MockResult } from './mock-handler';
-import { page } from './mock-db';
+import { MockDb, page } from './mock-db';
 import * as fx from './fixtures';
 
 type Rec = Record<string, any>;
@@ -77,6 +77,7 @@ function previewResult(r: MockRequest): Rec {
 export class MockDbP5 {
   private readonly instruments: Rec[] = seedInstruments();
   private readonly rules: Rec[] = seedRules();
+  private readonly db = inject(MockDb);
 
   handlers(): MockHandler[] {
     const ok = (data: unknown): MockResult => ({ status: 200, data });
@@ -91,6 +92,16 @@ export class MockDbP5 {
     const find = (r: MockRequest): Rec | undefined => this.instruments.find((i) => i['id'] === r.params['id']);
     const findRule = (r: MockRequest): Rec | undefined => this.rules.find((x) => x['code'] === r.params['code']);
     return [
+      {
+        method: 'GET',
+        pattern: '/comparisons',
+        handle: (r) => {
+          const a = r.query.get('runA') ?? '';
+          const b = r.query.get('runB') ?? '';
+          if (!this.db.comparisons.has(`${a}|${b}`)) return err(404, 'TRADE_BOT_NOT_FOUND', 'Chưa có nhận xét so sánh');
+          return ok({ markdown: `**${b}** giảm thụt vốn so với **${a}** nhưng đánh đổi bằng CAGR thấp hơn.\n\n- Tham số \`lookback\` đổi làm số lệnh giảm.\n- Ổn định tham số tốt hơn ở bản mới, nên ưu tiên duyệt bản B nếu chấp nhận CAGR thấp hơn.` });
+        },
+      },
       { method: 'POST', pattern: '/rules/preview', handle: (r) => ok(previewResult(r)) },
       { method: 'POST', pattern: '/setups/preview', handle: (r) => ok(previewResult(r)) },
       { method: 'GET', pattern: '/catalog/rule-types', handle: () => ok(CATALOG) },

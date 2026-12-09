@@ -25,6 +25,7 @@ import { approveBlockedReason, toRunMetricStrip } from '../run-report.vm';
       </p>
       <div class="actions">
         <app-button variant="secondary" size="sm" label="tradeBot.runReport.reportHtml" [loading]="reportBusy()" [disabled]="run().status !== 'DONE'" (buttonClick)="report.emit()"></app-button>
+        <app-button variant="secondary" size="sm" label="tradeBot.compare.with" (buttonClick)="compareWith.emit()"></app-button>
         <app-button variant="secondary" size="sm" label="tradeBot.runReport.openChart" (buttonClick)="openChart.emit()"></app-button>
         @if (run().status === 'DONE') {
           <tb-ai-job-button type="REVIEW_RUN" [target]="{ runId: run().runId }" [labelKey]="reviewLabel()"></tb-ai-job-button>
@@ -65,6 +66,7 @@ export class RunHeaderComponent {
   readonly report = output<void>();
   readonly approve = output<void>();
   readonly openChart = output<void>();
+  readonly compareWith = output<void>();
 
   protected readonly fmtDate = formatDate;
   protected readonly running = computed(() => this.run().status === 'RUNNING' || this.run().status === 'QUEUED');

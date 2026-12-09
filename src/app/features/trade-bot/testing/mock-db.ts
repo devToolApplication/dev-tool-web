@@ -39,6 +39,8 @@ export class MockDb {
   private readonly jobList: Rec[] = fx.mockAiJobs();
   private readonly tradesByRun = new Map<string, Rec[]>();
   private seq = 100;
+  /** Cặp run đã có nhận xét so sánh của AI (`runA|runB`). */
+  readonly comparisons = new Set<string>();
 
   /** Sự kiện job cho `MockRealtimeClient` (topic `/topic/ai-jobs` và `/topic/ai-jobs.{id}`). */
   readonly jobEvents$ = new Subject<Rec>();
@@ -87,7 +89,8 @@ export class MockDb {
       job['status'] = 'SUCCEEDED';
       job['finishedAt'] = fx.iso(0);
       job['usage'] = { apiCalls: 41, backtests: 0 };
-      job['resultLinks'] = [type === 'REVIEW_RUN' ? { kind: 'REVIEW', ref: 'rev_2' } : { kind: 'THREAD', ref: 'thr_2' }];
+      job['resultLinks'] = [type === 'REVIEW_RUN' ? { kind: 'REVIEW', ref: 'rev_2' } : type === 'COMPARE_RUNS' ? { kind: 'COMPARISON', ref: `${target['runA']}|${target['runB']}` } : { kind: 'THREAD', ref: 'thr_2' }];
+      if (type === 'COMPARE_RUNS') this.comparisons.add(`${target['runA']}|${target['runB']}`);
       if (type === 'REPLY_THREADS') this.threadList.filter((t) => t['status'] === 'AWAITING_AI').forEach((t) => (t['status'] = 'AI_REPLIED'));
       this.publish(job);
     }, JOB_DONE_AFTER_MS);

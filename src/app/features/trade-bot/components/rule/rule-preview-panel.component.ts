@@ -23,7 +23,7 @@ const MONTHS = [1, 3, 6, 12];
     .bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
     .stats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8125rem; color: var(--app-text-muted); }
     .stats b { color: var(--app-text); font-family: var(--app-font-mono); }
-    .tag { padding: 2px 8px; border-radius: 999px; background: var(--app-warn-bg, #fef3c7); color: var(--app-warn, #b45309); font-size: 0.75rem; font-weight: 600; }
+    .tag { padding: 2px 8px; border-radius: 999px; background: var(--app-warn-bg); color: var(--app-warn-text); font-size: 0.75rem; font-weight: 600; }
     .err { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--app-bad-bg); color: var(--app-bad); font-size: 0.8125rem; }
     .chart { min-width: 0; max-width: 100%; overflow: hidden; border: 1px solid var(--app-border); border-radius: 12px; }
     .chart app-price-chart { display: block; width: 100%; }

@@ -11,6 +11,7 @@ import { DiscussionsPage } from './pages/discussions/discussions.page';
 import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { ChartPage } from './pages/chart/chart.page';
 import { RulePreviewPage } from './pages/rule-preview/rule-preview.page';
+import { RunComparePage } from './pages/run-compare/run-compare.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
 const READ: AppPermission[] = ['TRADE_BOT_READ'];
@@ -30,7 +31,7 @@ export const tradeBotRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'setups' },
   guarded('setups', READ, 'tradeBot.nav.setups', SetupsListPage),
   { ...guarded('setups/:code', READ, 'tradeBot.nav.setups', SetupDetailPage), canDeactivate: [unsavedChangesGuard] },
-  guarded('runs/compare', READ, 'tradeBot.nav.compare'),
+  guarded('runs/compare', READ, 'tradeBot.nav.compare', RunComparePage),
   guarded('runs/:runId', READ, 'tradeBot.nav.setups', RunReportPage),
   guarded('discussions', READ, 'tradeBot.nav.discussions', DiscussionsPage),
   guarded('ai-jobs', READ, 'tradeBot.nav.aiJobs', AiJobsListPage),

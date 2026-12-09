@@ -8,9 +8,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   styles: `
     :host { display: inline-flex; }
     .flag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--app-text-muted); }
-    .flag i { width: 8px; height: 8px; border-radius: 50%; background: var(--app-ok, #16a34a); }
-    .flag--stale { color: var(--app-warn, #b45309); }
-    .flag--stale i { background: var(--app-warn, #d97706); }
+    .flag i { width: 8px; height: 8px; border-radius: 50%; background: var(--app-ok); }
+    .flag--stale { color: var(--app-warn-text); }
+    .flag--stale i { background: var(--app-warn-text); }
     @media (prefers-reduced-motion: no-preference) { .flag:not(.flag--stale) i { animation: pulse 1.6s ease-in-out infinite; } }
     @keyframes pulse { 50% { opacity: 0.35; } }
   `,

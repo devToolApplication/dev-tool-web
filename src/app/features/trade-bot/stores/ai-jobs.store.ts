@@ -139,6 +139,10 @@ export class AiJobsStore {
     const runId = typeof job.target['runId'] === 'string' ? (job.target['runId'] as string) : null;
     if (link.kind === 'REVIEW' && runId) return TRADE_BOT_ROUTES.run(runId, { tab: 'review' }).path;
     if (link.kind === 'THREAD') return TRADE_BOT_ROUTES.discussions;
+    if (link.kind === 'COMPARISON') {
+      const [ra, rb] = link.ref.split('|');
+      if (ra && rb) return `${TRADE_BOT_ROUTES.compare(ra, rb).path}?a=${encodeURIComponent(ra)}&b=${encodeURIComponent(rb)}`;
+    }
     return TRADE_BOT_ROUTES.aiJob(job.id);
   }
 }

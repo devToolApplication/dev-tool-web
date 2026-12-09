@@ -1,0 +1,19 @@
+<app-page-shell title="tradeBot.compare.title" subtitle="tradeBot.compare.subtitle" layout="wide" [breadcrumb]="breadcrumb()">
+  @if (store.missing()) {
+    <app-error-state title="tradeBot.compare.missingRun" message="tradeBot.compare.missingRunHint"></app-error-state>
+  } @else if (store.error()) {
+    <app-error-state [message]="store.error()!" retryLabel="retry" (retry)="store.load(a()?.run?.runId ?? null, b()?.run?.runId ?? null)"></app-error-state>
+  } @else if (store.isLoading() || !a() || !b()) {
+    <app-skeleton-card></app-skeleton-card>
+  } @else {
+    <div class="grid">
+      <tb-compare-run-column [label]="labelA()" [side]="a()!" [metrics]="store.metrics()" which="a"></tb-compare-run-column>
+      <tb-compare-run-column [label]="labelB()" [side]="b()!" [metrics]="store.metrics()" which="b" [showDelta]="true"></tb-compare-run-column>
+    </div>
+    <div class="stack">
+      <tb-compare-param-diff [rows]="store.paramRows()" [specA]="a()!.spec" [specB]="b()!.spec"></tb-compare-param-diff>
+      <tb-compare-equity-overlay [series]="equity()"></tb-compare-equity-overlay>
+      <tb-compare-ai [runA]="a()!.run.runId" [runB]="b()!.run.runId" [markdown]="store.comparison()"></tb-compare-ai>
+    </div>
+  }
+</app-page-shell>

@@ -30,6 +30,12 @@ import { RuleBranchListComponent } from './components/rule/rule-branch-list.comp
 import { RuleTreeViewComponent } from './components/rule/rule-tree-view.component';
 import { RulePreviewPanelComponent } from './components/rule/rule-preview-panel.component';
 import { RulePreviewPage } from './pages/rule-preview/rule-preview.page';
+import { RunComparePage } from './pages/run-compare/run-compare.page';
+import { CompareRunColumnComponent } from './pages/run-compare/panels/run-column.component';
+import { CompareParamDiffComponent } from './pages/run-compare/panels/param-diff.component';
+import { CompareEquityOverlayComponent } from './pages/run-compare/panels/equity-overlay.component';
+import { CompareAiComponent } from './pages/run-compare/panels/ai-compare.component';
+import { CompareWithDialog } from './pages/run-report/dialogs/compare-with.dialog';
 import { tradeBotRoutes } from './trade-bot.routes';
 
 // Selector prefix của feature: `tb-` (xem TRADE_BOT_SELECTOR_PREFIX).
@@ -62,7 +68,7 @@ import { ThreadCardComponent } from './components/thread/thread-card.component';
 import { ThreadComposerComponent } from './components/thread/thread-composer.component';
 import { ResolveThreadDialogComponent } from './components/thread/resolve-thread-dialog.component';
 @NgModule({
-  declarations: [TbComingSoonPage, RuleBranchListComponent, RuleTreeViewComponent, RulePreviewPanelComponent, RulePreviewPage, ChartPage, ChartLayerPanelComponent, LiveCandleFlagComponent, ThreadPanelComponent, ThreadCardComponent, ThreadComposerComponent, ResolveThreadDialogComponent, ReviewTabComponent, ReviewVersionSelectComponent, ReviewUpdateBannerComponent, ReviewItemComponent, ReviewShortcutsHintComponent, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, TradesTabComponent, TradeChartComponent, TradeDetailDrawerComponent, DiscussionsPage, AwaitingBannerComponent, ThreadGroupComponent, ThreadFullscreenComponent, AiJobsListPage, AiJobDetailPage, JobHeaderComponent, CallLogComponent, JobResultComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+  declarations: [TbComingSoonPage, RunComparePage, CompareRunColumnComponent, CompareParamDiffComponent, CompareEquityOverlayComponent, CompareAiComponent, CompareWithDialog, RuleBranchListComponent, RuleTreeViewComponent, RulePreviewPanelComponent, RulePreviewPage, ChartPage, ChartLayerPanelComponent, LiveCandleFlagComponent, ThreadPanelComponent, ThreadCardComponent, ThreadComposerComponent, ResolveThreadDialogComponent, ReviewTabComponent, ReviewVersionSelectComponent, ReviewUpdateBannerComponent, ReviewItemComponent, ReviewShortcutsHintComponent, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, TradesTabComponent, TradeChartComponent, TradeDetailDrawerComponent, DiscussionsPage, AwaitingBannerComponent, ThreadGroupComponent, ThreadFullscreenComponent, AiJobsListPage, AiJobDetailPage, JobHeaderComponent, CallLogComponent, JobResultComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
     VerdictBadgeComponent,
     CheckChipRowComponent,
     MetricStripComponent,

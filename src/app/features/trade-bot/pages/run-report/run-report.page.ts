@@ -12,6 +12,7 @@ import { RunReportStore } from '../../stores/run-report.store';
 import { ThreadsStore } from '../../stores/threads.store';
 import { reviewItemAnchor } from '../../utils/anchor';
 import type { Anchor } from '../../models/thread/thread.model';
+import type { Run } from '../../models/run/run.model';
 import { anchorAsEvidence, anchoredItemId } from '../../utils/anchor';
 import { evidenceTarget } from '../../utils/evidence-navigation';
 import type { EvidenceTarget } from '../../utils/evidence-navigation';
@@ -222,6 +223,21 @@ export class RunReportPage implements OnInit {
   protected approve(): void {
     const r = this.run();
     if (r) void this.router.navigate([TRADE_BOT_ROUTES.setup(r.setupCode)], { queryParams: { tab: 'overview', approveRun: r.runId } });
+  }
+
+  protected readonly compareOpen = signal(false);
+  protected readonly siblingRuns = signal<readonly Run[]>([]);
+
+  protected openCompare(): void {
+    const r = this.run();
+    this.compareOpen.set(true);
+    if (r) this.api.searchRuns({ setupCode: r.setupCode, size: 50 }).subscribe({ next: (p) => this.siblingRuns.set(p.items), error: () => this.siblingRuns.set([]) });
+  }
+
+  protected compareWithRun(other: string): void {
+    const l = TRADE_BOT_ROUTES.compare(this.runId(), other);
+    this.compareOpen.set(false);
+    void this.router.navigate([l.path], { queryParams: l.queryParams ?? undefined });
   }
 
   protected openChart(instrumentId?: string): void {

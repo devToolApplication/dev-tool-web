@@ -10,12 +10,12 @@ import type { Branch } from '../../models/rule/rule.model';
     :host { display: block; }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 10px; border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-surface); }
-    li.strong { border-color: var(--app-warn, #d97706); }
+    li.strong { border-color: var(--app-warn-text); }
     .desc { flex: 1 1 160px; min-width: 0; display: grid; gap: 2px; }
     .alias { font-family: var(--app-font-mono); font-size: 0.8125rem; font-weight: 600; }
     .meta { font-size: 0.75rem; color: var(--app-text-muted); }
     .count { font-family: var(--app-font-mono); font-size: 0.8125rem; white-space: nowrap; }
-    .hint { margin: 8px 0 0; font-size: 0.8125rem; color: var(--app-warn, #b45309); }
+    .hint { margin: 8px 0 0; font-size: 0.8125rem; color: var(--app-warn-text); }
   `,
   template: `
     <ul role="tree" [attr.aria-label]="'tradeBot.preview.branches' | translateContent">
