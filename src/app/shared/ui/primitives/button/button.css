@@ -123,3 +123,35 @@
   background: var(--app-control-danger-bg-hover, var(--app-control-danger-bg));
   border-color: var(--app-control-danger-border);
 }
+
+.app-button--destructive-outline {
+  background: transparent;
+  color: var(--app-bad-text);
+  border-color: var(--app-bad);
+}
+
+.app-button--destructive-outline:hover:not(:disabled) {
+  background: var(--app-bad-bg);
+}
+
+.app-button--ai {
+  background: var(--app-control-ai-bg);
+  color: var(--app-control-ai-text);
+  border-color: var(--app-control-ai-border);
+}
+
+.app-button--ai:hover:not(:disabled) {
+  border-color: var(--app-control-ai-text);
+}
+
+.app-button[aria-pressed='true'] {
+  background: var(--app-active-bg);
+  border-color: var(--app-active-border);
+  color: var(--app-active-text);
+}
+
+@media (max-width: 767px) {
+  .app-button {
+    min-height: 2.75rem;
+  }
+}

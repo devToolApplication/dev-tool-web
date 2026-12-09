@@ -70,6 +70,10 @@
   width: min(100vw, 72rem);
 }
 
+.app-drawer__panel--wide {
+  width: min(100vw, max(62vw, 56rem));
+}
+
 .app-drawer__panel--full {
   width: 100vw;
 }
@@ -125,6 +129,25 @@
 
 @media (max-width: 768px) {
   .app-drawer__panel {
-    width: 100vw;
+    width: 100vw !important;
   }
+}
+
+.app-drawer--passive {
+  pointer-events: none;
+}
+
+.app-drawer--passive .app-drawer__panel {
+  pointer-events: auto;
+}
+
+.app-drawer__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.app-drawer__actions:empty {
+  display: none;
 }

@@ -77,6 +77,11 @@ import { ResponsiveGridComponent } from './ui/layout/responsive-grid/responsive-
 import { StatusListComponent } from './ui/data-display/status-list/status-list.component';
 import { ErrorPageComponent } from './ui/feedback/error-page/error-page.component';
 
+import { ChipComponent } from './ui/data-display/chip/chip.component';
+import { ProgressMeterComponent } from './ui/feedback/progress-meter/progress-meter.component';
+import { KbdComponent } from './ui/primitives/kbd/kbd.component';
+import { SplitLayoutComponent } from './ui/layout/split-layout/split-layout.component';
+
 const PIPE = [TranslateContentPipe];
 
 const ACTION_COMPONENTS = [
@@ -179,6 +184,10 @@ const DATA_VIEW_COMPONENTS = [
   StatusListComponent,
   SummaryMetricCardComponent,
   RealtimeProgressBarComponent,
+  ChipComponent,
+  ProgressMeterComponent,
+  KbdComponent,
+  SplitLayoutComponent,
 ];
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];

@@ -19,7 +19,7 @@ import type { OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import type { Subscription } from 'rxjs';
 
-export type DrawerSize = 'sm' | 'md' | 'comfortable' | 'lg' | 'xl' | 'full';
+export type DrawerSize = 'sm' | 'md' | 'comfortable' | 'lg' | 'xl' | 'wide' | 'full';
 export type DrawerSide = 'left' | 'right';
 
 export interface DrawerConfig {
@@ -35,6 +35,8 @@ export interface DrawerConfig {
   emptyTitle?: string;
   emptyDescription?: string;
 }
+
+let nextDrawerId = 0;
 
 @Component({
   selector: 'app-drawer',
@@ -55,6 +57,8 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
   @Input() side: DrawerSide = 'right';
   @Input() closeOnBackdrop = true;
   @Input() closeOnEsc = true;
+  /** false: không có backdrop, không giữ focus (ngăn tra cứu song song với trang). */
+  @Input() modal = true;
   @Input() loading = false;
   @Input() error?: string | null;
   @Input() empty = false;
@@ -65,6 +69,7 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
   @Output() closed = new EventEmitter<void>();
   @Output() retry = new EventEmitter<void>();
 
+  readonly titleId = `app-drawer-title-${nextDrawerId++}`;
   private triggerElement: HTMLElement | null = null;
   private overlayRef?: OverlayRef;
   private overlayKeydownSubscription?: Subscription;
@@ -136,6 +141,7 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
       positionStrategy: this.overlayService.position().global().top('0').left('0'),
       scrollStrategy: this.overlayService.scrollStrategies.block(),
       hasBackdrop: false,
+      panelClass: this.modal ? [] : ['app-drawer-overlay--passive'],
     });
     this.overlayKeydownSubscription = this.overlayRef.keydownEvents().subscribe((event) => {
       if (event.key === 'Escape' && this.closeOnEsc && !this.loading) {

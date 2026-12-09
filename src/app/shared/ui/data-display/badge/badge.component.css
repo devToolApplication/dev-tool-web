@@ -64,3 +64,23 @@
   background: var(--app-surface-soft);
   color: var(--app-text-muted);
 }
+
+.app-badge--ai {
+  border-color: var(--app-ai-border);
+  background: var(--app-ai-bg);
+  color: var(--app-ai-text);
+}
+
+.app-badge--neutral {
+  border-color: var(--app-border);
+  background: var(--app-neutral-bg);
+  color: var(--app-neutral-text);
+}
+
+.app-badge__dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}

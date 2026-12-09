@@ -1,6 +1,6 @@
 @if (routerLink) {
   <a class="summary-metric-link" [routerLink]="routerLink" [queryParams]="queryParams">
-    <app-card class="summary-metric-card" [padding]="'md'" [fullHeight]="true">
+    <app-card class="summary-metric-card" [class]="'summary-metric-card summary-metric-card--' + tone + ' summary-metric-card--' + density" [padding]="'md'" [fullHeight]="true">
       <span class="summary-metric-label">{{ label | translateContent }}</span>
       @if (loading) {
         <app-loading-skeleton type="card" [rows]="1"></app-loading-skeleton>
@@ -10,6 +10,9 @@
         <strong class="summary-metric-value"
           >{{ prefix }}{{ displayValue | translateContent }}{{ suffix }}</strong
         >
+        @if (hint) {
+          <small class="summary-metric-hint">{{ hint | translateContent }}</small>
+        }
         @if (trendLabel) {
           <app-badge
             class="summary-metric-trend"
@@ -22,7 +25,7 @@
     </app-card>
   </a>
 } @else {
-  <app-card class="summary-metric-card" [padding]="'md'" [fullHeight]="true">
+  <app-card class="summary-metric-card" [class]="'summary-metric-card summary-metric-card--' + tone + ' summary-metric-card--' + density" [padding]="'md'" [fullHeight]="true">
     <span class="summary-metric-label">{{ label | translateContent }}</span>
     @if (loading) {
       <app-loading-skeleton type="card" [rows]="1"></app-loading-skeleton>
@@ -32,6 +35,9 @@
       <strong class="summary-metric-value"
         >{{ prefix }}{{ displayValue | translateContent }}{{ suffix }}</strong
       >
+      @if (hint) {
+        <small class="summary-metric-hint">{{ hint | translateContent }}</small>
+      }
       @if (trendLabel) {
         <app-badge
           class="summary-metric-trend"

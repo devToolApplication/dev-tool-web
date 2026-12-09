@@ -292,7 +292,10 @@
     "scope": "Scope",
     "feature.placeholder.title": "Tính năng",
     "feature.placeholder.description": "Màn hình này đang được hoàn thiện.",
-    "demo.description": "Mỗi demo có các nút preset để thay đổi tham số component."
+    "demo.description": "Mỗi demo có các nút preset để thay đổi tham số component.",
+    "shared.chip.remove": "Bỏ",
+    "shared.progress.label": "Tiến độ",
+    "shared.drawer.close": "Đóng"
   },
   "en": {
     "title": "My App",
@@ -587,6 +590,9 @@
     "scope": "Scope",
     "feature.placeholder.title": "Feature",
     "feature.placeholder.description": "This screen is being completed.",
-    "demo.description": "Each demo has preset buttons to change component parameters."
+    "demo.description": "Each demo has preset buttons to change component parameters.",
+    "shared.chip.remove": "Remove",
+    "shared.progress.label": "Progress",
+    "shared.drawer.close": "Close"
   }
 }

@@ -1,15 +1,22 @@
-<div class="app-tabs" role="tablist">
+<div class="app-tabs" role="tablist" (keydown)="onKeydown($event)">
   @for (tab of tabs; track tab.value) {
     <button
       type="button"
       class="app-tab"
       role="tab"
+      [id]="tabId(tab)"
       [class.app-tab--active]="tab.value === value"
+      [attr.aria-disabled]="tab.disabled ? 'true' : null"
       [disabled]="tab.disabled"
       [attr.aria-selected]="tab.value === value"
+      [attr.aria-controls]="panelId(tab)"
+      [attr.tabindex]="isTabStop(tab) ? 0 : -1"
       (click)="valueChange.emit(tab.value)"
     >
       {{ tab.label | translateContent }}
+      @if (tab.count !== undefined) {
+        <span class="app-tab__count num">{{ tab.count }}</span>
+      }
     </button>
   }
 </div>

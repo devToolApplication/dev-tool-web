@@ -21,6 +21,9 @@ export class SummaryMetricCardComponent {
   @Input() trendVariant: BadgeVariant = 'default';
   @Input() routerLink?: UiRouterLink;
   @Input() queryParams?: Record<string, unknown>;
+  @Input() hint?: string;
+  @Input() tone: 'default' | 'success' | 'danger' | 'warning' = 'default';
+  @Input() density: 'default' | 'compact' = 'default';
 
   get displayValue(): string | number {
     return this.value ?? this.emptyValue;

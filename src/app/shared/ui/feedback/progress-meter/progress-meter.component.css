@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.meter__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-text-muted);
+}
+
+.meter__track {
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--app-neutral-bg);
+}
+
+.meter--xs .meter__track {
+  height: 0.25rem;
+}
+
+.meter--sm .meter__track {
+  height: 0.5rem;
+}
+
+.meter__bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-primary);
+  transition: width 200ms var(--app-ease-standard);
+}
+
+.meter--success .meter__bar {
+  background: var(--app-ok);
+}
+
+.meter--warning .meter__bar {
+  background: var(--app-warn-text);
+}
+
+.meter--danger .meter__bar {
+  background: var(--app-bad);
+}
+
+.meter--ai .meter__bar {
+  background: var(--app-ai-text);
+}
+
+.meter__bar--indeterminate {
+  width: 40%;
+  animation: meter-slide 1.2s var(--app-ease-standard) infinite;
+}
+
+@keyframes meter-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter__bar,
+  .meter__bar--indeterminate {
+    transition: none;
+    animation: none;
+  }
+}

@@ -38,3 +38,42 @@
 .summary-metric-trend {
   margin-top: 0.5rem;
 }
+
+.summary-metric-hint {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--app-text-muted);
+}
+
+.summary-metric-card--danger {
+  border-color: var(--app-bad-border);
+  background: var(--app-bad-bg);
+}
+
+.summary-metric-card--danger .summary-metric-value {
+  color: var(--app-bad-text);
+}
+
+.summary-metric-card--success {
+  border-color: var(--app-ok);
+  background: var(--app-ok-bg);
+}
+
+.summary-metric-card--success .summary-metric-value {
+  color: var(--app-ok-text);
+}
+
+.summary-metric-card--warning {
+  border-color: var(--app-warn-border);
+  background: var(--app-warn-bg);
+}
+
+.summary-metric-card--warning .summary-metric-value {
+  color: var(--app-warn-text);
+}
+
+.summary-metric-card--compact .summary-metric-value {
+  margin-top: 0.125rem;
+  font-size: 1.125rem;
+}

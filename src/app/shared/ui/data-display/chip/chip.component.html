@@ -1,0 +1,55 @@
+<span class="chip" [class]="'chip chip--' + variant()" [class.chip--selected]="selected()" [class.chip--disabled]="disabled()">
+  @if (routerLink() !== null) {
+    <a
+      class="chip__main"
+      [routerLink]="routerLink()"
+      [queryParams]="queryParams()"
+      [attr.aria-disabled]="disabled() || null"
+      [attr.title]="disabledReason() | translateContent"
+      (click)="onActivate($event)"
+    >
+      <ng-container *ngTemplateOutlet="body"></ng-container>
+    </a>
+  } @else if (interactive()) {
+    <button
+      type="button"
+      class="chip__main"
+      [attr.aria-pressed]="selected()"
+      [attr.aria-disabled]="disabled() || null"
+      [attr.title]="disabledReason() | translateContent"
+      (click)="onActivate($event)"
+    >
+      <ng-container *ngTemplateOutlet="body"></ng-container>
+    </button>
+  } @else {
+    <span class="chip__main" [attr.aria-disabled]="disabled() || null">
+      <ng-container *ngTemplateOutlet="body"></ng-container>
+    </span>
+  }
+  @if (removable()) {
+    <button
+      type="button"
+      class="chip__remove"
+      [attr.aria-label]="'shared.chip.remove' | translateContent"
+      [attr.aria-disabled]="disabled() || null"
+      (click)="onRemove($event)"
+    >
+      ×
+    </button>
+  }
+</span>
+
+<ng-template #body>
+  @if (dot()) {
+    <span class="chip__dot" aria-hidden="true"></span>
+  }
+  <span class="chip__label">{{ label() | translateContent }}</span>
+  @if (count() !== null) {
+    <span class="chip__count num">{{ count() }}</span>
+  }
+  @if (variant() === 'link') {
+    <svg class="chip__ext" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+      <path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  }
+</ng-template>

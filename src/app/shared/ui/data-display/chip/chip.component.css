@@ -1,0 +1,140 @@
+:host {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 1.75rem;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 999px;
+  background: var(--app-neutral-bg);
+  color: var(--app-neutral-text);
+  font-size: var(--app-font-size-xs);
+  line-height: 1.2;
+}
+
+.chip__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-width: 0;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+button.chip__main,
+a.chip__main {
+  cursor: pointer;
+}
+
+/* Vùng bấm 44px trên mobile bằng pseudo-element, không đổi bố cục. */
+button.chip__main::after,
+a.chip__main::after,
+.chip__remove::after {
+  content: '';
+  position: absolute;
+  inset: -0.375rem -0.125rem;
+}
+
+@media (min-width: 768px) {
+  button.chip__main::after,
+  a.chip__main::after,
+  .chip__remove::after {
+    inset: 0;
+  }
+}
+
+.chip__main:focus-visible,
+.chip__remove:focus-visible {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+
+.chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip__count {
+  font-size: 0.6875rem;
+  opacity: 0.85;
+}
+
+.chip__dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.chip__remove {
+  position: relative;
+  padding: 0 0.5rem 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chip--link {
+  border-color: var(--app-active-border);
+  background: var(--app-active-bg);
+  color: var(--app-link);
+}
+
+.chip--success {
+  border-color: var(--app-ok);
+  background: var(--app-ok-bg);
+  color: var(--app-ok-text);
+}
+
+.chip--danger {
+  border-color: var(--app-bad-border);
+  background: var(--app-bad-bg);
+  color: var(--app-bad-text);
+}
+
+.chip--warning {
+  border-color: var(--app-warn-border);
+  background: var(--app-warn-bg);
+  color: var(--app-warn-text);
+}
+
+.chip--ai {
+  border-color: var(--app-ai-border);
+  background: var(--app-ai-bg);
+  color: var(--app-ai-text);
+}
+
+.chip--muted {
+  background: transparent;
+  color: var(--app-text-muted);
+}
+
+.chip--selected {
+  border-color: var(--app-primary);
+  background: var(--app-active-bg);
+  color: var(--app-active-text);
+}
+
+.chip--disabled {
+  opacity: 0.55;
+}
+
+.chip--disabled .chip__main,
+.chip--disabled .chip__remove {
+  cursor: not-allowed;
+}

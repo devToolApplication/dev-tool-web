@@ -9,12 +9,14 @@ export type FilterPanelType =
   | 'date-range'
   | 'number-range'
   | 'boolean'
-  | 'autocomplete';
+  | 'autocomplete'
+  | 'chip-toggle';
 
 export interface FilterPanelOption {
   label: string;
   value: string | number | boolean | null;
   disabled?: boolean;
+  count?: number;
 }
 
 export interface FilterPanelField {
@@ -24,6 +26,7 @@ export interface FilterPanelField {
   options?: FilterPanelOption[];
   placeholder?: string;
   advanced?: boolean;
+  /** chip-toggle: tuỳ chọn có thể kèm `count`. */
   loading?: boolean;
   error?: string | null;
   emptyMessage?: string;
@@ -46,6 +49,8 @@ export class FilterPanelComponent implements OnChanges, OnDestroy {
   @Input() values: Record<string, unknown> = {};
   @Input() initialValues: Record<string, unknown> = {};
   @Input() searchDebounceMs = 250;
+  @Input() layout: 'drawer' | 'inline' = 'drawer';
+  @Input() mode: 'manual' | 'auto' = 'manual';
 
   @Output() apply = new EventEmitter<Record<string, unknown>>();
   @Output() reset = new EventEmitter<void>();
@@ -54,6 +59,7 @@ export class FilterPanelComponent implements OnChanges, OnDestroy {
 
   readonly showAdvanced = signal(false);
   private readonly debounceTimers = new Map<string, number>();
+  private autoApplyTimer?: number;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['advancedCollapsed']) {
@@ -92,6 +98,29 @@ export class FilterPanelComponent implements OnChanges, OnDestroy {
   setValue(key: string, value: unknown): void {
     this.values = { ...this.values, [key]: value };
     this.valueChange.emit(this.values);
+    this.scheduleAutoApply();
+  }
+
+  toggleChip(key: string, optionValue: string | number | boolean | null): void {
+    const current = this.values[key];
+    this.setValue(key, current === optionValue ? null : optionValue);
+  }
+
+  isChipSelected(key: string, optionValue: string | number | boolean | null): boolean {
+    return this.values[key] === optionValue;
+  }
+
+  private scheduleAutoApply(): void {
+    if (this.mode !== 'auto') {
+      return;
+    }
+    if (this.autoApplyTimer !== undefined) {
+      window.clearTimeout(this.autoApplyTimer);
+    }
+    this.autoApplyTimer = window.setTimeout(() => {
+      this.autoApplyTimer = undefined;
+      this.apply.emit(this.values);
+    }, Math.max(0, this.searchDebounceMs));
   }
 
   setDebouncedValue(key: string, value: unknown): void {
@@ -214,5 +243,9 @@ export class FilterPanelComponent implements OnChanges, OnDestroy {
   private clearDebounceTimers(): void {
     this.debounceTimers.forEach((timer) => window.clearTimeout(timer));
     this.debounceTimers.clear();
+    if (this.autoApplyTimer !== undefined) {
+      window.clearTimeout(this.autoApplyTimer);
+      this.autoApplyTimer = undefined;
+    }
   }
 }

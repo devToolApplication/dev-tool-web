@@ -139,7 +139,8 @@ describe('DrawerComponent', () => {
       throw new Error('Drawer panel missing');
     }
     expect(panel.getAttribute('aria-modal')).toBe('true');
-    expect(panel.getAttribute('aria-label')).toBe('Accessible detail');
+    const labelId = panel.getAttribute('aria-labelledby') ?? '';
+    expect(document.getElementById(labelId)?.textContent).toContain('Accessible detail');
 
     component.close();
 
@@ -154,7 +155,7 @@ describe('DrawerComponent', () => {
     const panel = document.body.querySelector<HTMLElement>('[role="dialog"]');
 
     expect(panel).toBeTruthy();
-    expect(panel?.hasAttribute('cdktrapfocus')).toBe(true);
+    expect(document.body.querySelectorAll('.cdk-focus-trap-anchor').length).toBeGreaterThan(0);
   });
 
   function render(inputs: Partial<DrawerComponent>): void {

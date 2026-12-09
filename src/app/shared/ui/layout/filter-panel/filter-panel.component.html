@@ -1,4 +1,8 @@
-<section class="filter-panel" [class.filter-panel--dirty]="dirty">
+<section
+  class="filter-panel"
+  [class.filter-panel--dirty]="dirty"
+  [class.filter-panel--inline]="layout === 'inline'"
+>
   <div class="filter-panel__fields">
     @for (field of simpleFilters; track field.key) {
       <ng-container
@@ -38,6 +42,7 @@
     @if (dirty) {
       <span class="filter-panel__dirty">{{ 'shared.filter.dirty' | translateContent }}</span>
     }
+    @if (mode === 'manual') {
     <app-button
       size="sm"
       variant="primary"
@@ -59,6 +64,8 @@
       label="clear"
       (buttonClick)="clear()"
     ></app-button>
+    }
+    <ng-content select="[filter-actions]"></ng-content>
   </div>
 </section>
 
@@ -125,6 +132,20 @@
           [value]="numberRangeValue(field.key, 'to')"
           (valueChange)="setRangeValue(field.key, 'to', $event)"
         ></app-input-number>
+      </div>
+    }
+    @case ('chip-toggle') {
+      <div class="filter-panel__chips" role="group" [attr.aria-label]="field.label | translateContent">
+        @for (opt of field.options ?? []; track opt.value) {
+          <app-chip
+            [label]="opt.label"
+            [count]="opt.count ?? null"
+            [interactive]="true"
+            [selected]="isChipSelected(field.key, opt.value)"
+            [disabled]="!!opt.disabled"
+            (chipClick)="toggleChip(field.key, opt.value)"
+          ></app-chip>
+        }
       </div>
     }
     @case ('autocomplete') {

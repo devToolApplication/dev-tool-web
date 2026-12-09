@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'destructive-outline' | 'ai';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 @Component({
@@ -22,11 +22,17 @@ export class Button {
   @Input() ariaLabel?: string;
   @Input() tooltip?: string;
   @Input() styleClass?: string;
+  @Input() pressed?: boolean;
+  @Input() shortcut?: string;
 
   @Output() buttonClick = new EventEmitter<void>();
 
   get resolvedAriaLabel(): string | null {
     return this.ariaLabel || this.tooltip || (this.iconOnly ? this.label : undefined) || null;
+  }
+
+  get shortcutKeys(): string[] {
+    return this.shortcut ? this.shortcut.split('+').map((k) => k.trim()) : [];
   }
 
   get computedClasses(): string[] {

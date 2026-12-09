@@ -22,7 +22,7 @@
         "
         (click)="selectOption(opt.value)"
       >
-        {{ opt.label | translateContent }}
+        {{ opt.label | translateContent }}@if (opt.count !== undefined) { · {{ opt.count }} }
       </button>
     }
   </div>

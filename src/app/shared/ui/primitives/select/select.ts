@@ -7,6 +7,7 @@ export interface SelectOption {
   label: string;
   value: SelectValue;
   disabled?: boolean;
+  count?: number;
 }
 
 export interface SelectOptionGroup {

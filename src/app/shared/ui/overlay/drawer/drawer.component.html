@@ -1,38 +1,47 @@
 <ng-template #drawerTemplate>
-  <div class="app-drawer app-drawer--open" [class]="'app-drawer--' + side">
+  <div
+    class="app-drawer app-drawer--open"
+    [class]="'app-drawer--' + side"
+    [class.app-drawer--passive]="!modal"
+  >
+    @if (modal) {
     <button
       type="button"
       class="app-drawer__backdrop"
       [attr.aria-label]="'close' | translateContent"
       (click)="onBackdropClick()"
     ></button>
+    }
 
     <div
       #panel
       class="app-drawer__panel"
       [class]="'app-drawer__panel--' + size + ' app-drawer__panel--' + side"
       role="dialog"
-      aria-modal="true"
-      cdkTrapFocus
-      [cdkTrapFocusAutoCapture]="true"
+      [attr.aria-modal]="modal ? 'true' : null"
+      [cdkTrapFocus]="modal"
+      [cdkTrapFocusAutoCapture]="modal"
       tabindex="-1"
-      [attr.aria-label]="title || 'shared.drawer.title' | translateContent"
+      [attr.aria-labelledby]="title ? titleId : null"
+      [attr.aria-label]="title ? null : ('shared.drawer.title' | translateContent)"
     >
       <header class="app-drawer__header">
         <div class="app-drawer__heading">
           <ng-content select="[drawer-header]"></ng-content>
           @if (title) {
-            <h2>{{ title | translateContent }}</h2>
+            <h2 [id]="titleId">{{ title | translateContent }}</h2>
           }
           @if (subtitle) {
             <p>{{ subtitle | translateContent }}</p>
           }
         </div>
 
+        <div class="app-drawer__actions"><ng-content select="[drawer-actions]"></ng-content></div>
         <app-button
           icon="pi pi-times"
           label="close"
           variant="ghost"
+          ariaLabel="close"
           [disabled]="loading"
           (buttonClick)="close()"
         ></app-button>

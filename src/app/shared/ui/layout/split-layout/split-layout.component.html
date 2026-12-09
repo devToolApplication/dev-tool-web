@@ -1,0 +1,6 @@
+<div class="split" [class]="'split ' + asideClass()" [class.split--wide]="wide()">
+  <div class="split__main"><ng-content select="[split-main]"></ng-content></div>
+  <aside class="split__aside" [class.split__aside--sticky]="stickyAside() && wide()">
+    <ng-content select="[split-aside]"></ng-content>
+  </aside>
+</div>

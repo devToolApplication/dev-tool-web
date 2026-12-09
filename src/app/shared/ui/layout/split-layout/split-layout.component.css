@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-4);
+}
+
+.split--wide {
+  grid-template-columns: minmax(0, 1fr) var(--split-aside, 22rem);
+}
+
+.split--aside-sm {
+  --split-aside: 18rem;
+}
+
+.split--aside-md {
+  --split-aside: 22rem;
+}
+
+.split--aside-lg {
+  --split-aside: 26rem;
+}
+
+.split__main,
+.split__aside {
+  min-width: 0;
+}
+
+.split--wide .split__aside {
+  width: var(--split-aside);
+}
+
+.split__aside--sticky {
+  position: sticky;
+  top: var(--app-space-4);
+  align-self: start;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
-export type BadgeVariant = 'default' | 'info' | 'success' | 'warning' | 'danger' | 'muted';
+export type BadgeVariant = 'default' | 'info' | 'success' | 'warning' | 'danger' | 'muted' | 'ai' | 'neutral';
 export type BadgeSize = 'sm' | 'md';
 
 @Component({
@@ -18,9 +18,11 @@ export class BadgeComponent {
   @Input() tooltip?: string;
   /** Show a pulsing status dot before the label (best used with variant='success') */
   @Input() pulse = false;
+  /** Chấm tròn trước nhãn (trang trí). */
+  @Input() dot = false;
 
   get resolvedVariant(): BadgeVariant {
-    return ['default', 'info', 'success', 'warning', 'danger', 'muted'].includes(this.variant)
+    return ['default', 'info', 'success', 'warning', 'danger', 'muted', 'ai', 'neutral'].includes(this.variant)
       ? this.variant
       : 'default';
   }
