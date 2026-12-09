@@ -59,6 +59,16 @@ export function checkJsonSyntax(text: string): JsonSyntaxError | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ed">
+      @if (tabs()) {
+        <app-tabs [tabs]="tabItems" [value]="tab()" idPrefix="tb-ed-tab" (valueChange)="tab.set($any($event))"></app-tabs>
+      }
+      @if (tabs()) {
+        <!-- Luôn render để giữ kết quả xem trước khi chuyển tab; sửa JSON sẽ đánh dấu "đã cũ". -->
+        <tb-rule-preview-panel [hidden]="tab() !== 'preview'" [specText]="text()" [target]="previewTarget()"></tb-rule-preview-panel>
+      }
+      @if (tab() === 'tree') {
+        <tb-rule-tree-view [value]="parsed()"></tb-rule-tree-view>
+      } @else if (tab() !== 'preview') {
       <app-input-area contentType="json" label="tradeBot.setupDetail.editor.label" [rows]="16" [maxRows]="24" [invalid]="!!syntax()" [value]="text()" (valueChange)="onText($event ?? '')"></app-input-area>
       @if (syntax(); as s) {
         <p class="ed__err" role="alert">{{ 'tradeBot.setupDetail.editor.syntax' | translateContent }} · {{ s.line }}:{{ s.column }} — {{ s.message }}</p>
@@ -70,6 +80,7 @@ export function checkJsonSyntax(text: string): JsonSyntaxError | null {
         </ul>
       } @else if (dirty()) {
         <p class="ed__ok">{{ 'tradeBot.setupDetail.editor.valid' | translateContent }}</p>
+      }
       }
       <div class="ed__actions">
         <app-button variant="secondary" label="tradeBot.setupDetail.editor.reset" [disabled]="!dirty()" (buttonClick)="reset()"></app-button>
@@ -89,10 +100,20 @@ export class JsonConfigEditorComponent {
   readonly value = input.required<unknown>();
   readonly validate = input<(spec: unknown) => Observable<ValidationIssue[]>>(() => of([]));
   readonly saving = input(false);
+  /** Bật 3 tab JSON / Cây / Xem trên chart (màn Thư viện rule). Mặc định chỉ JSON. */
+  readonly tabs = input(false);
+  readonly previewTarget = input<'rule' | 'setup'>('rule');
   readonly save = output<unknown>();
   readonly dirtyChange = output<boolean>();
 
   protected readonly text = signal('');
+  protected readonly tab = signal<'json' | 'tree' | 'preview'>('json');
+  protected readonly tabItems = [
+    { label: 'tradeBot.rules.tab.json', value: 'json' },
+    { label: 'tradeBot.rules.tab.tree', value: 'tree' },
+    { label: 'tradeBot.rules.tab.preview', value: 'preview' },
+  ];
+  protected readonly parsed = computed(() => (checkJsonSyntax(this.text()) ? null : JSON.parse(this.text())));
   protected readonly issues = signal<readonly ValidationIssue[]>([]);
   private baseline = '';
   private readonly typed = new Subject<string>();

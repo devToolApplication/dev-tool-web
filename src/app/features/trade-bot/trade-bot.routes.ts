@@ -10,6 +10,7 @@ import { AiJobDetailPage } from './pages/ai-job-detail/ai-job-detail.page';
 import { DiscussionsPage } from './pages/discussions/discussions.page';
 import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { ChartPage } from './pages/chart/chart.page';
+import { RulePreviewPage } from './pages/rule-preview/rule-preview.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
 const READ: AppPermission[] = ['TRADE_BOT_READ'];
@@ -38,7 +39,7 @@ export const tradeBotRoutes: Routes = [
   guarded('signals', READ, 'tradeBot.nav.signals'),
   guarded('rules', READ, 'tradeBot.nav.rules'),
   guarded('rules/:code', READ, 'tradeBot.nav.rules'),
-  guarded('rules/:code/preview', READ, 'tradeBot.nav.rules'),
+  guarded('rules/:code/preview', READ, 'tradeBot.nav.rules', RulePreviewPage),
   guarded('experiments', READ, 'tradeBot.nav.experiments'),
   guarded('experiments/:id', READ, 'tradeBot.nav.experiments'),
   guarded('instruments', READ, 'tradeBot.nav.instruments'),

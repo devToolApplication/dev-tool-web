@@ -23,10 +23,60 @@ function seedInstruments(): Rec[] {
   });
 }
 
+function seedRules(): Rec[] {
+  const mk = (code: string, name: string, concepts: string[], evaluator: string, version: number, status: string, setupCount: number): Rec => ({
+    code, name, concepts, evaluator, version, status, setupCount,
+    spec: { code, version, evaluator, tf: 'H4', params: { lookback: 20, touchTolerancePct: 0.15 }, when: { all: [{ alias: 'htf.trend', evaluator: 'trend_ma', tf: 'D1' }, { alias: 'rej.touch', evaluator: 'zone_touch', tf: 'H4' }] } },
+  });
+  return [
+    mk('REJ_TOUCH', 'Chạm kháng cự rồi bị từ chối', ['kháng cự', 'từ chối'], 'zone_touch', 3, 'ACTIVE', 2),
+    mk('BRK_RETEST', 'Phá vỡ rồi retest', ['phá vỡ', 'retest'], 'break_retest', 2, 'ACTIVE', 1),
+    mk('TREND_D1_UP', 'Xu hướng D1 tăng', ['xu hướng'], 'trend_ma', 1, 'ACTIVE', 3),
+    mk('VOL_SPIKE', 'Biến động tăng đột ngột', ['biến động'], 'volume_spike', 4, 'ACTIVE', 1),
+    mk('PIN_BAR', 'Nến râu dài (pin bar)', ['nến đảo chiều'], 'candle_pattern', 1, 'DRAFT', 0),
+    mk('RSI_EXTREME', 'RSI quá mua/quá bán', ['động lượng'], 'rsi_threshold', 2, 'DEPRECATED', 0),
+  ];
+}
+
+const CATALOG: Rec[] = [
+  { evaluator: 'zone_touch', concept: 'Vùng S/R', description: 'Giá chạm vùng hỗ trợ/kháng cự đã xác nhận.', params: [{ name: 'lookback', min: 5, max: 100, default: 20 }, { name: 'touchTolerancePct', min: 0.01, max: 1, default: 0.15 }], facts: ['zoneTop', 'zoneBottom', 'touchCount'] },
+  { evaluator: 'trend_ma', concept: 'Xu hướng', description: 'Xu hướng theo độ dốc và vị trí giá so với MA.', params: [{ name: 'maPeriod', min: 5, max: 200, default: 50 }], facts: ['htfTrend', 'maSlope'] },
+  { evaluator: 'break_retest', concept: 'Phá vỡ', description: 'Phá vỡ vùng rồi quay lại kiểm tra.', params: [{ name: 'retestBars', min: 1, max: 30, default: 8 }], facts: ['breakLevel', 'retestDepth'] },
+  { evaluator: 'volume_spike', concept: 'Biến động', description: 'Khối lượng vượt trung bình nhiều lần.', params: [{ name: 'multiple', min: 1.2, max: 10, default: 2.5 }], facts: ['volMultiple'] },
+  { evaluator: 'candle_pattern', concept: 'Nến đảo chiều', description: 'Mẫu nến râu dài, nhấn chìm.', params: [{ name: 'wickRatio', min: 1, max: 6, default: 2 }], facts: ['wickRatio'] },
+  { evaluator: 'rsi_threshold', concept: 'Động lượng', description: 'RSI vượt ngưỡng quá mua/quá bán.', params: [{ name: 'period', min: 2, max: 50, default: 14 }, { name: 'level', min: 50, max: 95, default: 70 }], facts: ['rsi'] },
+];
+
+function previewResult(r: MockRequest): Rec {
+  const b = (r.body ?? {}) as Rec;
+  const from = Number(b['from']);
+  const to = Number(b['to']);
+  const stepMs = ({ M15: 900_000, H1: 3_600_000, H4: 14_400_000, D1: 86_400_000 } as Rec)[String(b['tf'])] ?? 3_600_000;
+  const scanned = Math.max(0, Math.floor((to - from) / stepMs));
+  const spec: Rec[] = [
+    { alias: 'entry', kind: 'event', tf: String(b['tf']), evaluator: 'all_of', description: 'Điều kiện vào lệnh', depth: 0, share: 60 },
+    { alias: 'htf.trend', kind: 'condition', tf: 'D1', evaluator: 'trend_ma', description: 'D1 đang tăng', depth: 1, pct: 62 },
+    { alias: 'rej.touch', kind: 'event', tf: 'H4', evaluator: 'zone_touch', description: 'Giá chạm vùng kháng cự', depth: 1, share: 22 },
+    { alias: 'vol.spike', kind: 'condition', tf: 'H1', evaluator: 'volume_spike', description: 'Khối lượng gấp 2,5 lần', depth: 2, pct: 9 },
+  ];
+  const branches = spec.map((s) => ({
+    alias: s['alias'], kind: s['kind'], tf: s['tf'], evaluator: s['evaluator'], description: s['description'], depth: s['depth'],
+    matches: s['share'] ? Math.floor(scanned / s['share']) : Math.floor((scanned * s['pct']) / 100 / 12), truePct: s['pct'] ?? null,
+  }));
+  const points: Rec = {};
+  for (const br of branches) {
+    const n = Math.min(40, br['matches'] as number);
+    points[br['alias'] as string] = Array.from({ length: n }, (_, i) => from + Math.floor(((i + 1) / (n + 1)) * (to - from)));
+  }
+  const pivots = Array.from({ length: 12 }, (_, i) => ({ time: from + Math.floor(((i + 0.5) / 12) * (to - from)), price: 100 + Math.sin(i) * 3 }));
+  return { matches: branches[0]['matches'], branches, scannedBars: scanned, durationMs: 120 + Math.floor(scanned / 40), strongestFilter: 'vol.spike', points, pivots };
+}
+
 /** Mock đợt 2 (P5): đăng ký riêng qua `TRADE_BOT_MOCK_HANDLERS`, đúng hợp đồng `chart/signal/rule/marketdata`. */
 @Injectable({ providedIn: 'root' })
 export class MockDbP5 {
   private readonly instruments: Rec[] = seedInstruments();
+  private readonly rules: Rec[] = seedRules();
 
   handlers(): MockHandler[] {
     const ok = (data: unknown): MockResult => ({ status: 200, data });
@@ -39,7 +89,49 @@ export class MockDbP5 {
       errors: this.instruments.filter((i) => i['syncState'] === 'ERROR').length,
     });
     const find = (r: MockRequest): Rec | undefined => this.instruments.find((i) => i['id'] === r.params['id']);
+    const findRule = (r: MockRequest): Rec | undefined => this.rules.find((x) => x['code'] === r.params['code']);
     return [
+      { method: 'POST', pattern: '/rules/preview', handle: (r) => ok(previewResult(r)) },
+      { method: 'POST', pattern: '/setups/preview', handle: (r) => ok(previewResult(r)) },
+      { method: 'GET', pattern: '/catalog/rule-types', handle: () => ok(CATALOG) },
+      {
+        method: 'GET',
+        pattern: '/rules',
+        handle: (r) => {
+          let list = [...this.rules];
+          const q = r.query.get('q')?.toLowerCase();
+          if (q) list = list.filter((x) => `${x['code']} ${x['name']} ${x['concepts'].join(' ')}`.toLowerCase().includes(q));
+          const st = r.query.get('status');
+          if (st) list = list.filter((x) => x['status'] === st);
+          return page(list, r.query);
+        },
+      },
+      { method: 'POST', pattern: '/rules/validate', handle: (r) => ok({ errors: JSON.stringify(r.body ?? {}).includes('"BAD"') ? [{ field: 'when.all[0].evaluator', message: 'Evaluator "BAD" không tồn tại' }] : [] }) },
+      {
+        method: 'POST',
+        pattern: '/rules',
+        handle: (r) => {
+          const spec = ((r.body as Rec)?.['spec'] ?? {}) as Rec;
+          const code = String(spec['code'] ?? 'NEW_RULE');
+          const found = this.rules.find((x) => x['code'] === code);
+          const version = (found?.['version'] ?? 0) + 1;
+          if (found) Object.assign(found, { version, status: 'DRAFT', spec });
+          else this.rules.unshift({ code, name: code, concepts: [], evaluator: String(spec['evaluator'] ?? 'zone_touch'), version, status: 'DRAFT', setupCount: 0, spec });
+          return ok({ version, status: 'DRAFT', createdAt: fx.iso(0), createdBy: 'lamld' });
+        },
+      },
+      { method: 'GET', pattern: '/rules/:code/versions', handle: (r) => ok(Array.from({ length: findRule(r)?.['version'] ?? 1 }, (_, i) => ({ version: i + 1, status: i + 1 === findRule(r)?.['version'] ? findRule(r)?.['status'] : 'DEPRECATED', createdAt: fx.iso(-(i + 1) * 86_400_000), createdBy: 'lamld' })).reverse()) },
+      {
+        method: 'POST',
+        pattern: '/rules/:code/versions/:v/activate',
+        handle: (r) => {
+          const row = findRule(r);
+          if (!row) return err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy rule');
+          row['status'] = 'ACTIVE';
+          return ok({ version: Number(r.params['v']), status: 'ACTIVE', createdAt: fx.iso(0), createdBy: 'lamld' });
+        },
+      },
+      { method: 'GET', pattern: '/rules/:code', handle: (r) => (findRule(r) ? ok(findRule(r)) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy rule')) },
       {
         method: 'GET',
         pattern: '/runs/:id/chart-overlays',
