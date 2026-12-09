@@ -47,12 +47,16 @@ describe('PermissionService', () => {
 
   it('hasAny returns true when at least one permission is granted', () => {
     keycloakService.hasRole.mockImplementation((role: string) => role === 'AI_AGENT_ADMIN');
-    expect(service.hasAny(['AI_AGENT_CONFIG_WRITE', 'TRADE_BOT_SECRET_WRITE'])).toBe(true);
+    expect(service.hasAny(['AI_AGENT_CONFIG_WRITE', 'TRADE_BOT_CONFIG_WRITE'])).toBe(true);
   });
 
   it('hasAll returns false when not all permissions are granted', () => {
     keycloakService.hasRole.mockImplementation((role: string) => role === 'AI_AGENT_ADMIN');
-    expect(service.hasAll(['AI_AGENT_CONFIG_WRITE', 'TRADE_BOT_SECRET_WRITE'])).toBe(false);
+    expect(service.hasAll(['AI_AGENT_CONFIG_WRITE', 'TRADE_BOT_CONFIG_WRITE'])).toBe(false);
+  });
+
+  it('maps TRADE_BOT_ADMIN to config write permission', () => {
+    expect(APP_ROLE_PERMISSIONS.TRADE_BOT_ADMIN).toContain('TRADE_BOT_CONFIG_WRITE');
   });
 
   it('APP_ROLE_PERMISSIONS covers all roles', () => {
@@ -84,7 +88,7 @@ describe('PermissionService', () => {
     });
 
     expect(service.has('AI_AGENT_CONFIG_WRITE')).toBe(true);
-    expect(service.has('TRADE_BOT_SECRET_WRITE')).toBe(true);
+    expect(service.has('TRADE_BOT_CONFIG_WRITE')).toBe(true);
 
     Object.defineProperty(window, 'location', {
       value: originalLocation,
@@ -96,14 +100,14 @@ describe('PermissionService', () => {
   it('skips all permission checks when dangerously-skip-permissions is set in localStorage', () => {
     localStorage.setItem('dangerously-skip-permissions', 'true');
     expect(service.has('AI_AGENT_CONFIG_WRITE')).toBe(true);
-    expect(service.has('TRADE_BOT_SECRET_WRITE')).toBe(true);
+    expect(service.has('TRADE_BOT_CONFIG_WRITE')).toBe(true);
     localStorage.removeItem('dangerously-skip-permissions');
   });
 
   it('skips all permission checks when dangerouslySkipPermissions is set in environment config', () => {
     (environment as any).dangerouslySkipPermissions = true;
     expect(service.has('AI_AGENT_CONFIG_WRITE')).toBe(true);
-    expect(service.has('TRADE_BOT_SECRET_WRITE')).toBe(true);
+    expect(service.has('TRADE_BOT_CONFIG_WRITE')).toBe(true);
     (environment as any).dangerouslySkipPermissions = false;
   });
 });

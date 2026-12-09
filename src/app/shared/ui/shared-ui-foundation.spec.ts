@@ -1,5 +1,5 @@
-import { SimpleChange, Type } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 
 import { SharedModule } from '@shared/shared.module';
 import { AvatarComponent } from '@shared/ui/primitives/avatar/avatar';
@@ -24,9 +24,6 @@ import { AlertComponent } from './feedback/alert/alert.component';
 import { EmptyStateComponent } from './feedback/empty-state/empty-state.component';
 import { ErrorStateComponent } from './feedback/error-state/error-state.component';
 import { LoadingSkeletonComponent } from './feedback/loading-skeleton/loading-skeleton.component';
-import { FormInput } from './patterns/form-input/form-input';
-import { ConfigTemplateFormComponent } from './forms/config-template-form/config-template-form.component';
-import { ValidationSummaryComponent } from './forms/validation-summary/validation-summary.component';
 import { ActionToolbarComponent } from './layout/action-toolbar/action-toolbar.component';
 import { FilterPanelComponent } from './layout/filter-panel/filter-panel.component';
 import { PageHeaderComponent } from './layout/page-header/page-header.component';
@@ -34,7 +31,6 @@ import { PageShellComponent } from './layout/page-shell/page-shell.component';
 import { SectionPanelComponent } from './layout/section-panel/section-panel.component';
 import { ConfirmDialogHostComponent } from './overlay/confirm-dialog/confirm-dialog-host.component';
 import { DrawerComponent } from './overlay/drawer/drawer.component';
-import { TableComponent } from './patterns/table/component/table/table';
 
 describe('Shared UI foundation', () => {
   beforeEach(async () => {
@@ -63,7 +59,6 @@ describe('Shared UI foundation', () => {
       KeyValueListComponent,
       DiffViewerComponent,
       DataTimelineComponent,
-      ValidationSummaryComponent,
       AvatarComponent,
       DialogComponent,
       MessageComponent,
@@ -83,80 +78,5 @@ describe('Shared UI foundation', () => {
       expect(fixture.componentInstance).toBeTruthy();
       fixture.destroy();
     });
-  });
-
-  it('should expose table toolbar density and column visibility state', () => {
-    const fixture = TestBed.createComponent(TableComponent);
-    const component = fixture.componentInstance;
-    component.config = {
-      toolbar: {
-        search: { visible: true },
-        refresh: { visible: true },
-        columnVisibility: { visible: true },
-        density: { visible: true },
-      },
-      columns: [
-        { field: 'id', header: 'id', type: 'copyable', hideable: false },
-        { field: 'name', header: 'name', type: 'text' },
-        { field: 'state', header: 'status', type: 'badge', visible: false },
-      ],
-    };
-    component.data = [{ id: 'item-1', name: 'Alpha', state: 'ACTIVE' }];
-    component.ngOnChanges({ config: new SimpleChange(undefined, component.config, true) });
-
-    fixture.detectChanges();
-
-    expect(component.visibleColumns.map((column) => column.field)).toEqual(['id', 'name']);
-
-    component.onColumnFieldsChange([]);
-    expect(component.visibleColumns.map((column) => column.field)).toEqual(['id']);
-
-    component.onDensityChange('compact');
-    expect(component.density()).toBe('compact');
-  });
-
-  it('should map external field errors into the shared form validation summary', async () => {
-    const fixture: ComponentFixture<FormInput> = TestBed.createComponent(FormInput);
-    const component = fixture.componentInstance;
-    component.config = {
-      fields: [
-        {
-          name: 'name',
-          type: 'text',
-          label: 'name',
-        },
-      ],
-    };
-    component.context = { user: null, mode: 'create' };
-    component.initialValue = { name: '' };
-    component.externalErrors = [{ fieldPath: 'name', message: 'Name is already used' }];
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    component.markAllAsTouched();
-
-    expect(component.validationSummaryItems()).toEqual([
-      {
-        fieldPath: 'name',
-        label: 'name',
-        section: 'shared.form.section.general',
-        message: 'Name is already used',
-        severity: 'error',
-      },
-    ]);
-  });
-
-  it('should create config template form with advanced JSON collapsed by default', () => {
-    const fixture = TestBed.createComponent(ConfigTemplateFormComponent);
-    const component = fixture.componentInstance;
-    component.config = { fields: [] };
-    component.context = { user: null, mode: 'create' };
-    component.initialValue = {};
-
-    fixture.detectChanges();
-
-    expect(component).toBeTruthy();
-    expect(component.advancedCollapsed).toBe(true);
   });
 });

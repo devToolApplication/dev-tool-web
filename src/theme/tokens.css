@@ -10,15 +10,10 @@
   --app-radius-sm: 0.375rem;
   --app-radius-md: 0.5rem;
   --app-radius-lg: 0.75rem;
-  --app-radius-pill: 999px;
   --app-font-size-xs: 0.75rem;
   --app-font-size-sm: 0.875rem;
   --app-font-size-md: 1rem;
-  --app-font-size-lg: 1.125rem;
   --app-space-6: 1.5rem;
-  --app-space-8: 2rem;
-  --app-space-12: 3rem;
-  --app-space-16: 4rem;
 
   /* Control sizing */
   --app-control-height-sm: 2rem;
@@ -32,13 +27,10 @@
 
   /* Typography tokens */
   --app-line-height-tight: 1.25;
-  --app-line-height-normal: 1.5;
   --app-font-weight-medium: 500;
-  --app-font-weight-semibold: 600;
 
   /* Motion tokens */
   --app-motion-fast: 120ms;
-  --app-motion-normal: 180ms;
   --app-ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* Shared stacking */
@@ -48,12 +40,10 @@
   --app-z-sidebar: 30;
   --app-z-sidebar-flyout: 40;
   --app-z-drawer: 2300;
-  --app-z-popup: 2400;
   --app-z-confirm-dialog: 2500;
   --app-z-loading: 2600;
 
   /* Badge */
-  --app-badge-radius: var(--app-radius-pill);
   --app-badge-gap: var(--app-space-1);
   --app-badge-sm-padding: 0.1875rem var(--app-space-2);
   --app-badge-md-padding: 0.3125rem 0.625rem;
@@ -66,7 +56,6 @@
   --app-surface-alt: rgba(255, 255, 255, 0.58);
   --app-surface-soft: rgba(255, 255, 255, 0.42);
   --app-surface-strong: rgba(255, 255, 255, 0.86);
-  --app-surface-overlay: #ffffff;
   --app-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.58));
   --app-card-bg-strong: linear-gradient(
     180deg,
@@ -75,14 +64,7 @@
   );
   --app-card-surface: rgba(255, 255, 255, 0.66);
   --app-card-surface-strong: rgba(255, 255, 255, 0.78);
-  --app-table-shell-bg: rgba(255, 255, 255, 0.62);
   --app-table-header-bg: rgba(255, 255, 255, 0.74);
-  --app-table-cell-bg: rgba(255, 255, 255, 0.52);
-  --app-table-row-hover-bg: rgba(255, 255, 255, 0.68);
-  --app-table-frozen-bg: var(--app-surface-overlay);
-  --app-table-frozen-header-bg: color-mix(in srgb, var(--app-text) 3%, var(--app-surface-overlay));
-  --app-table-frozen-hover-bg: color-mix(in srgb, var(--app-primary) 6%, var(--app-surface-overlay));
-  --app-table-frozen-selected-bg: color-mix(in srgb, var(--app-primary) 12%, var(--app-surface-overlay));
   --app-card-highlight:
     radial-gradient(220px 90px at 0% 0%, rgba(111, 108, 255, 0.14), transparent 70%),
     radial-gradient(280px 110px at 100% 100%, rgba(95, 212, 255, 0.1), transparent 72%);
@@ -102,26 +84,10 @@
   --app-primary-hover: #817eff;
   --app-primary-active: #5f5be7;
   --app-control-on-primary: #ffffff;
-  --app-accent-cyan: #5fd4ff;
-  --app-accent-violet: #b37dff;
-  --app-accent-pink: #ff9bd7;
-  --app-accent-green: #20b486;
 
   /* Input */
   --app-input-bg: rgba(255, 255, 255, 0.82);
-  --app-input-text: var(--app-text);
   --app-input-border: rgba(115, 131, 203, 0.18);
-  --app-input-disabled-bg: linear-gradient(
-    180deg,
-    rgba(241, 245, 255, 0.96),
-    rgba(232, 238, 252, 0.88)
-  );
-  --app-input-disabled-text: #8190b1;
-  --app-input-disabled-border: rgba(147, 164, 215, 0.24);
-  --app-input-disabled-placeholder: rgba(129, 144, 177, 0.82);
-  --app-input-disabled-icon: rgba(110, 122, 152, 0.72);
-  --app-input-disabled-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 0 1px rgba(147, 164, 215, 0.08);
 
   /* Overlay */
   --app-overlay-bg: rgba(255, 255, 255, 0.88);
@@ -150,11 +116,8 @@
   --app-custom-dark-input-text: var(--app-text);
   --app-custom-dark-text: var(--app-text);
 
-  --app-custom-select-bg: var(--app-custom-light-select-bg);
-  --app-custom-select-text: var(--app-custom-light-select-text);
   --app-custom-input-bg: var(--app-custom-light-input-bg);
   --app-custom-input-text: var(--app-custom-light-input-text);
-  --app-custom-text: var(--app-custom-light-text);
 
   /* Tabs */
   --app-tab-list-bg: var(--app-card-highlight), var(--app-card-bg);
@@ -162,34 +125,13 @@
   --app-tab-text: #6e7a98;
   --app-tab-text-active: #172033;
   --app-tab-active-bg: var(--app-card-highlight), var(--app-card-bg-strong);
-  --app-tab-panels-bg:
-    var(--app-card-highlight),
-    linear-gradient(180deg, var(--app-card-surface-strong), var(--app-card-surface));
-  --app-tab-panels-border: var(--app-border);
-  --app-tab-panel-text: var(--app-text);
 
   /* Layout */
-  --app-sidebar-bg: rgba(255, 255, 255, 0.52);
   --app-sidebar-text: var(--app-text);
   --app-sidebar-muted: var(--app-text-muted);
   --app-sidebar-border: rgba(255, 255, 255, 0.5);
   --app-sidebar-brand-bg: linear-gradient(135deg, #8a7bff, #69d5ff);
   --app-sidebar-brand-text: var(--app-primary);
-  --app-sidebar-item-hover: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.88),
-    rgba(255, 255, 255, 0.6)
-  );
-  --app-sidebar-item-active-bg: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.88),
-    rgba(255, 255, 255, 0.6)
-  );
-  --app-sidebar-item-active-text: var(--app-text);
-  --app-sidebar-badge-bg: rgba(255, 255, 255, 0.74);
-  --app-sidebar-badge-text: #687496;
-  --app-sidebar-link-bg: rgba(255, 255, 255, 0.34);
-  --app-sidebar-link-hover-border: rgba(119, 140, 255, 0.25);
   --app-shell-sidebar-bg: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.52),
@@ -211,89 +153,34 @@
   --app-layout-streaks-opacity: 0.32;
 
   /* Controls */
-  --app-control-accent-bg: linear-gradient(135deg, #6f6cff, #8f78ff 50%, #52cfff);
-  --app-control-accent-bg-hover: linear-gradient(135deg, #7a77ff, #9b84ff 50%, #62d9ff);
-  --app-control-accent-bg-active: linear-gradient(135deg, #6662f3, #846ef7 50%, #4dc7f1);
-  --app-control-accent-border: rgba(115, 131, 203, 0.18);
-  --app-control-accent-shadow: 0 16px 35px rgba(99, 116, 255, 0.28);
-  --app-control-neutral-bg: rgba(255, 255, 255, 0.76);
-  --app-control-chip-bg: rgba(111, 108, 255, 0.12);
   --app-control-secondary-bg: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.94),
     rgba(236, 242, 255, 0.88)
   );
-  --app-control-secondary-bg-hover: linear-gradient(
-    135deg,
-    rgba(247, 250, 255, 0.98),
-    rgba(227, 236, 255, 0.92)
-  );
-  --app-control-secondary-bg-active: linear-gradient(
-    135deg,
-    rgba(236, 242, 255, 0.96),
-    rgba(217, 229, 255, 0.9)
-  );
   --app-control-secondary-border: rgba(136, 157, 219, 0.28);
   --app-control-secondary-text: #51607f;
-  --app-control-secondary-shadow:
-    0 10px 24px rgba(118, 136, 198, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --app-control-success-bg: linear-gradient(
     135deg,
     rgba(226, 253, 238, 0.98),
     rgba(203, 245, 224, 0.92)
   );
-  --app-control-success-bg-hover: linear-gradient(
-    135deg,
-    rgba(213, 250, 230, 0.98),
-    rgba(188, 239, 214, 0.94)
-  );
-  --app-control-success-bg-active: linear-gradient(
-    135deg,
-    rgba(198, 245, 219, 0.98),
-    rgba(177, 232, 202, 0.94)
-  );
   --app-control-success-border: rgba(46, 180, 126, 0.28);
   --app-control-success-text: #187a58;
-  --app-control-success-shadow:
-    0 10px 24px rgba(32, 157, 111, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --app-control-info-bg: linear-gradient(
     135deg,
     rgba(233, 246, 255, 0.98),
     rgba(213, 236, 255, 0.92)
   );
-  --app-control-info-bg-hover: linear-gradient(
-    135deg,
-    rgba(224, 242, 255, 0.98),
-    rgba(198, 229, 255, 0.94)
-  );
-  --app-control-info-bg-active: linear-gradient(
-    135deg,
-    rgba(210, 235, 255, 0.98),
-    rgba(186, 220, 255, 0.94)
-  );
   --app-control-info-border: rgba(73, 143, 255, 0.28);
   --app-control-info-text: #2a6fd6;
-  --app-control-info-shadow:
-    0 10px 24px rgba(73, 143, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --app-control-warn-bg: linear-gradient(
     135deg,
     rgba(255, 247, 224, 0.98),
     rgba(255, 236, 196, 0.92)
   );
-  --app-control-warn-bg-hover: linear-gradient(
-    135deg,
-    rgba(255, 243, 209, 0.98),
-    rgba(255, 229, 176, 0.94)
-  );
-  --app-control-warn-bg-active: linear-gradient(
-    135deg,
-    rgba(255, 236, 192, 0.98),
-    rgba(255, 219, 153, 0.94)
-  );
   --app-control-warn-border: rgba(230, 162, 47, 0.28);
   --app-control-warn-text: #a76a12;
-  --app-control-warn-shadow:
-    0 10px 24px rgba(230, 162, 47, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --app-control-danger-bg: linear-gradient(
     135deg,
     rgba(255, 238, 243, 0.98),
@@ -304,87 +191,22 @@
     rgba(255, 230, 237, 0.98),
     rgba(255, 208, 221, 0.94)
   );
-  --app-control-danger-bg-active: linear-gradient(
-    135deg,
-    rgba(255, 220, 229, 0.98),
-    rgba(255, 194, 210, 0.94)
-  );
   --app-control-danger-border: rgba(241, 99, 132, 0.28);
   --app-control-danger-text: #c43d67;
-  --app-control-danger-shadow:
-    0 10px 24px rgba(241, 99, 132, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  --app-control-help-bg: linear-gradient(
-    135deg,
-    rgba(245, 237, 255, 0.98),
-    rgba(232, 219, 255, 0.92)
-  );
-  --app-control-help-bg-hover: linear-gradient(
-    135deg,
-    rgba(240, 229, 255, 0.98),
-    rgba(223, 206, 255, 0.94)
-  );
-  --app-control-help-bg-active: linear-gradient(
-    135deg,
-    rgba(233, 220, 255, 0.98),
-    rgba(211, 191, 255, 0.94)
-  );
-  --app-control-help-border: rgba(156, 106, 255, 0.28);
-  --app-control-help-text: #7d4fd1;
-  --app-control-help-shadow:
-    0 10px 24px rgba(156, 106, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --app-control-contrast-bg: linear-gradient(
     135deg,
     rgba(72, 84, 119, 0.96),
     rgba(48, 58, 89, 0.92)
   );
-  --app-control-contrast-bg-hover: linear-gradient(
-    135deg,
-    rgba(82, 96, 136, 0.98),
-    rgba(56, 69, 103, 0.94)
-  );
-  --app-control-contrast-bg-active: linear-gradient(
-    135deg,
-    rgba(62, 74, 108, 0.98),
-    rgba(44, 54, 84, 0.94)
-  );
   --app-control-contrast-border: rgba(67, 82, 122, 0.34);
   --app-control-contrast-text: #f7f9ff;
-  --app-control-contrast-shadow:
-    0 10px 24px rgba(44, 54, 84, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
   /* Chart */
-  --app-chart-primary: #6f6cff;
   --app-chart-success: #20b486;
   --app-chart-danger: #c43d67;
-  --app-chart-warning: #a76a12;
-  --app-chart-info: #2a6fd6;
-  --app-chart-violet: #7d4fd1;
-  --app-chart-muted: #6e7a98;
-  --app-chart-candle-up: var(--app-chart-success);
-  --app-chart-candle-down: var(--app-chart-danger);
-  --app-chart-volume-up: rgba(32, 180, 134, 0.46);
-  --app-chart-volume-down: rgba(196, 61, 103, 0.46);
-  --app-chart-grid: rgba(133, 156, 221, 0.22);
-  --app-chart-axis: var(--app-text-muted);
   --app-chart-overlay-text: #ffffff;
   --app-chart-primary-fill: rgba(111, 108, 255, 0.14);
-  --app-chart-success-fill: rgba(32, 180, 134, 0.16);
-  --app-chart-danger-fill: rgba(196, 61, 103, 0.16);
-  --app-chart-warning-fill: rgba(167, 106, 18, 0.16);
   --app-chart-info-fill: rgba(42, 111, 214, 0.16);
-  --app-chart-violet-fill: rgba(125, 79, 209, 0.16);
-  --app-chart-trend-up: var(--app-chart-success);
-  --app-chart-trend-down: var(--app-chart-danger);
-  --app-chart-trend-sideway: var(--app-chart-muted);
-  --app-chart-trend-up-fill: rgba(32, 180, 134, 0.14);
-  --app-chart-trend-down-fill: rgba(196, 61, 103, 0.14);
-  --app-chart-trend-sideway-fill: rgba(110, 122, 152, 0.12);
-  --app-finance-chart-bg: #ffffff;
-  --app-finance-chart-grid: rgba(23, 32, 51, 0.045);
-  --app-finance-chart-border: rgba(23, 32, 51, 0.1);
-  --app-finance-chart-crosshair: rgba(110, 122, 152, 0.58);
-  --app-finance-chart-label-bg: rgba(255, 255, 255, 0.88);
-  --app-finance-chart-watermark: rgba(23, 32, 51, 0.06);
 
   /* Shadow scale */
   --app-shadow-xs: 0 6px 18px rgba(111, 108, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.35);
@@ -395,7 +217,6 @@
   --app-shadow-lg:
     0 18px 60px rgba(76, 94, 160, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  --app-shadow-xl: 0 14px 28px rgba(111, 108, 255, 0.14), 0 0 0 4px rgba(111, 108, 255, 0.08);
   --app-shadow-overlay: 0 18px 60px rgba(76, 94, 160, 0.16);
 }
 

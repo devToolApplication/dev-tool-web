@@ -49,24 +49,9 @@ import { ToggleSwitch } from './ui/primitives/toggle-switch/toggle-switch';
 import { TabsComponent } from './ui/primitives/tabs/tabs.component';
 import { Tag } from './ui/primitives/tag/tag';
 import { TranslateContentPipe } from './pipes/translate-content.pipe';
-import { FieldArrayRenderer } from './ui/patterns/form-input/component/field-array-renderer/field-array-renderer';
-import { FieldBlockComponent } from './ui/patterns/form-input/component/field-block/field-block';
-import { FieldGroupRenderer } from './ui/patterns/form-input/component/field-group-renderer/field-group-renderer';
-import { FormSectionCardComponent } from './ui/patterns/form-input/component/form-section-card/form-section-card';
-import { FormSectionNavComponent } from './ui/patterns/form-input/component/form-section-nav/form-section-nav';
-import { FieldRecordRenderer } from './ui/patterns/form-input/component/field-record-renderer/field-record-renderer';
-import { FieldRenderer } from './ui/patterns/form-input/component/field-renderer/field-renderer';
-import { FieldTreeRendererComponent } from './ui/patterns/form-input/component/field-tree-renderer/field-tree-renderer';
-import { FormInput } from './ui/patterns/form-input/form-input';
-import { JsonFieldBlockComponent } from './ui/patterns/form-input/component/json-field-block/json-field-block';
-import { StickyFormActionsComponent } from './ui/patterns/form-input/component/sticky-form-actions/sticky-form-actions';
-import { FieldGuidePanelComponent } from './ui/forms/field-guide-panel/field-guide-panel.component';
 import { CardComponent } from './ui/layout/card/card.component';
 import { SummaryMetricCardComponent } from './ui/data-display/summary-metric-card/summary-metric-card.component';
 import { RealtimeProgressBarComponent } from './ui/feedback/realtime-progress-bar/realtime-progress-bar.component';
-import { TableCellComponent } from './ui/patterns/table/component/table/table-cell/table-cell';
-import { TableFilterComponent } from './ui/patterns/table/component/table/table-filter/table-filter';
-import { TableComponent } from './ui/patterns/table/component/table/table';
 import { EmptyStateComponent } from './ui/feedback/empty-state/empty-state.component';
 import { ErrorStateComponent } from './ui/feedback/error-state/error-state.component';
 import { LoadingSkeletonComponent } from './ui/feedback/loading-skeleton/loading-skeleton.component';
@@ -88,8 +73,6 @@ import { KeyValueListComponent } from './ui/data-display/key-value-list/key-valu
 import { DiffViewerComponent } from './ui/data-display/diff-viewer/diff-viewer.component';
 import { TimelineComponent as SharedTimelineComponent } from './ui/data-display/timeline/timeline.component';
 import { ValueDisplayComponent } from './ui/data-display/value-display/value-display.component';
-import { ValidationSummaryComponent } from './ui/forms/validation-summary/validation-summary.component';
-import { ConfigTemplateFormComponent } from './ui/forms/config-template-form/config-template-form.component';
 import { ResponsiveGridComponent } from './ui/layout/responsive-grid/responsive-grid.component';
 import { StatusListComponent } from './ui/data-display/status-list/status-list.component';
 import { ErrorPageComponent } from './ui/feedback/error-page/error-page.component';
@@ -200,45 +183,20 @@ const DATA_VIEW_COMPONENTS = [
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];
 
-const FORM_EXPERIENCE_COMPONENTS = [
-  FormInput,
-  ValidationSummaryComponent,
-  ConfigTemplateFormComponent,
-  FieldGuidePanelComponent,
-];
-
 const PUBLIC_UI_COMPONENTS = [
-  ...FORM_EXPERIENCE_COMPONENTS,
   ...PAGE_COMPONENTS,
   ...FEEDBACK_COMPONENTS,
   ...DATA_VIEW_COMPONENTS,
   ...OVERLAY_COMPONENTS,
-  TableComponent,
-];
-const INTERNAL_UI_COMPONENTS = [
-  FormSectionNavComponent,
-  FormSectionCardComponent,
-  FieldBlockComponent,
-  StickyFormActionsComponent,
-  JsonFieldBlockComponent,
-  FieldRenderer,
-  FieldArrayRenderer,
-  FieldGroupRenderer,
-  FieldRecordRenderer,
-  FieldTreeRendererComponent,
-  TableCellComponent,
-  TableFilterComponent,
 ];
 export const SHARED_PRIMITIVE_COMPONENTS = [...PRIMITIVE_COMPONENTS];
 
 export const SHARED_UI_COMPONENTS = [...PUBLIC_UI_COMPONENTS];
-export const SHARED_INTERNAL_UI_COMPONENTS = [...INTERNAL_UI_COMPONENTS];
 
 @NgModule({
   declarations: [
     ...SHARED_PRIMITIVE_COMPONENTS,
     ...SHARED_UI_COMPONENTS,
-    ...SHARED_INTERNAL_UI_COMPONENTS,
     ...PIPE,
   ],
   imports: [

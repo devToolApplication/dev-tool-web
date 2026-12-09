@@ -5,40 +5,21 @@ describe('I18nService', () => {
     localStorage.clear();
   });
 
-  it('registers workflow studio translation keys', () => {
+  it('registers error page translation keys for both languages', () => {
     const service = new I18nService();
     service.setLanguage('en');
 
-    expect(service.t('workflowStudio.problems.title')).toBe('Workflow problems');
+    expect(service.t('errors.notFoundTitle')).toBe('Not Found');
 
     service.setLanguage('vi');
 
-    expect(service.t('workflowStudio.inspector.emptyTitle')).toBe('Chua chon node');
+    expect(service.t('errors.notFoundTitle')).toBe('Không tìm thấy');
   });
 
-  it('registers user task translation keys', () => {
+  it('falls back to the key when a translation is missing', () => {
     const service = new I18nService();
-    service.setLanguage('en');
 
-    expect(service.t('userTask.nav.title')).toBe('User Tasks');
-    expect(service.t('userTask.status.active')).toBe('Pending');
-
-    service.setLanguage('vi');
-
-    expect(service.t('userTask.nav.title')).toBe('User Tasks');
-    expect(service.t('userTask.status.active')).toBe('Đang chờ xử lý');
-  });
-
-  it('registers quant backtest translation keys', () => {
-    const service = new I18nService();
-    service.setLanguage('en');
-
-    expect(service.t('quantBacktest.nav.title')).toBe('Quant Backtest');
-    expect(service.t('quantBacktest.runs.title')).toBe('Quant Backtest Runs');
-
-    service.setLanguage('vi');
-
-    expect(service.t('quantBacktest.nav.title')).toBe('Quant Backtest');
-    expect(service.t('quantBacktest.runs.title')).toBe('Quản lý Lượt Backtest');
+    expect(service.t('unknown.key')).toBe('unknown.key');
+    expect(service.t('')).toBe('');
   });
 });

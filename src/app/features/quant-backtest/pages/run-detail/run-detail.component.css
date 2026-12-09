@@ -1,8 +1,0 @@
-.hero-card {
-  box-shadow: var(--app-shadow-xs);
-}
-
-.drilldown-section {
-  display: flex;
-  flex-direction: column;
-}

@@ -4,12 +4,6 @@ import type { FilterPanelField } from './layout/filter-panel/filter-panel.compon
 import type { ActionToolbarAction } from './layout/action-toolbar/action-toolbar.component';
 import type { KeyValueItem } from './data-display/key-value-list/key-value-list.component';
 import type { TimelineItem } from './data-display/timeline/timeline.component';
-import type { TableConfig } from './patterns/table/models/table-config.model';
-import type { FormConfig, FormContext } from './patterns/form-input/models/form-config.model';
-import type {
-  FieldGuideFieldItem,
-  FieldGuideOptionItem,
-} from './forms/field-guide-panel/field-guide-panel.component';
 import type { ProgressState } from './feedback/realtime-progress-bar/realtime-progress-bar.component';
 
 const sampleJson = {
@@ -179,77 +173,6 @@ export const DataDisplay: Story = {
   }),
 };
 
-export const TableAndForm: Story = {
-  render: () => ({
-    props: {
-      tableConfig: {
-        rowClickable: true,
-        emptyTitle: 'No items',
-        columns: [
-          { field: 'name', header: 'Name', type: 'text' },
-          {
-            field: 'state',
-            header: 'State',
-            type: 'badge',
-            badgeMap: { active: 'success', paused: 'warning' },
-          },
-          { field: 'score', header: 'Score', type: 'semantic-number', suffix: '%' },
-          { field: 'payload', header: 'Payload', type: 'json' },
-          {
-            field: 'actions',
-            header: 'Actions',
-            type: 'actions',
-            actions: [
-              {
-                id: 'delete',
-                label: 'Delete',
-                icon: 'pi pi-trash',
-                variant: 'destructive',
-
-                onClick: () => undefined,
-              },
-            ],
-          },
-        ],
-      } satisfies TableConfig,
-      rows: [
-        { name: 'Alpha', state: 'active', score: 12, payload: sampleJson },
-        { name: 'Beta', state: 'paused', score: -4, payload: { reason: 'manual' } },
-      ],
-      formConfig: {
-        title: 'Generic form',
-        description: 'Common validation summary and advanced JSON patterns.',
-        fields: [
-          {
-            name: 'name',
-            label: 'Name',
-            type: 'text',
-            placeholder: 'Enter name',
-            validation: [{ type: 'required', expression: '!value', message: 'Name is required' }],
-          },
-          {
-            name: 'enabled',
-            label: 'Enabled',
-            type: 'checkbox',
-          },
-        ],
-      } satisfies FormConfig,
-      context: { user: null, mode: 'create' } satisfies FormContext,
-      initialValue: { enabled: true },
-    },
-    template: `
-      <div class="app-stack">
-        <app-table [config]="tableConfig" [data]="rows"></app-table>
-        <app-config-template-form
-          [config]="formConfig"
-          [context]="context"
-          [initialValue]="initialValue"
-        ></app-config-template-form>
-      </div>
-    `,
-  }),
-};
-
 export const AdvancedControlsAndMetrics: Story = {
   render: () => ({
     props: {
@@ -261,24 +184,6 @@ export const AdvancedControlsAndMetrics: Story = {
         step: 'Syncing weights...',
         message: 'Loaded layer 18 of 24',
       } as ProgressState,
-      fields: [
-        {
-          key: 'temperature',
-          label: 'Temperature',
-          description: 'Controls randomness: lower values are more deterministic.',
-        },
-        {
-          key: 'top_p',
-          label: 'Top P',
-          description: 'Nucleus sampling threshold for diverse output selection.',
-        },
-      ] as FieldGuideFieldItem[],
-      warnings: [
-        {
-          title: 'API Limit',
-          description: 'Exceeding 50 requests per min will trigger IP throttling.',
-        },
-      ] as FieldGuideOptionItem[],
     },
     template: `
       <div class="app-stack">
@@ -301,13 +206,6 @@ export const AdvancedControlsAndMetrics: Story = {
           [state]="progressState"
           [showCancel]="true"
         ></app-realtime-progress-bar>
-
-        <app-field-guide-panel
-          title="Model settings help"
-          description="A guide to configuring hyperparameters."
-          [fields]="fields"
-          [warnings]="warnings"
-        ></app-field-guide-panel>
       </div>
     `,
   }),
