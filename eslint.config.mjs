@@ -27,6 +27,11 @@ export default tseslint.config(
     },
   },
   {
+    // Mapper nhận DTO thô từ BE (chưa tin kiểu) và dữ liệu mock: dùng Record<string, any> có chủ đích.
+    files: ['**/models/**/*.mapper.ts', '**/trade-bot/testing/**/*.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
     files: ['**/*.spec.ts', 'e2e/**/*.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
