@@ -224,6 +224,14 @@ export class RunReportPage implements OnInit {
     if (r) void this.router.navigate([TRADE_BOT_ROUTES.setup(r.setupCode)], { queryParams: { tab: 'overview', approveRun: r.runId } });
   }
 
+  protected openChart(instrumentId?: string): void {
+    const r = this.run();
+    if (!r) return;
+    const id = instrumentId ?? r.instrumentStats[0]?.instrumentId ?? 'BTCUSDT';
+    const l = TRADE_BOT_ROUTES.chart({ instrumentId: id, runId: r.runId });
+    void this.router.navigate([l.path], { queryParams: l.queryParams ?? undefined });
+  }
+
   protected report(): void {
     this.reportBusy.set(true);
     this.api.createReport(this.runId()).subscribe({

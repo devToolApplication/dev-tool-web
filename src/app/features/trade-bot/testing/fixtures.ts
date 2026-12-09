@@ -2,6 +2,8 @@
 type Rec = Record<string, any>;
 
 const DAY = 86_400_000;
+/** Đầu dữ liệu nến của mọi coin trong mock: 2024-06-01 UTC. */
+export const DATA_START = Date.UTC(2024, 5, 1);
 export const iso = (offsetMs: number): string => new Date(Date.now() + offsetMs).toISOString();
 const ago = (days: number, hours = 0): string => iso(-(days * DAY + hours * 3_600_000));
 

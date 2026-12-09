@@ -26,7 +26,7 @@ describe('evidenceTarget (REQ-022)', () => {
     expect(evidenceTarget(ev('INSTRUMENT', { instrumentId: 'BTCUSDT' }), 'r1')).toMatchObject({ link: { queryParams: { tab: 'instruments', instrument: 'BTCUSDT' } } });
   });
   it('CHART_RANGE → màn Chart kèm run', () => {
-    expect(evidenceTarget(ev('CHART_RANGE', { instrumentId: 'BTCUSDT', tf: 'H1' }), 'r1')).toMatchObject({ link: { path: '/trade-bot/chart', queryParams: { instrument: 'BTCUSDT', run: 'r1', tf: 'H1' } } });
+    expect(evidenceTarget(ev('CHART_RANGE', { instrumentId: 'BTCUSDT', tf: 'H1' }), 'r1')).toMatchObject({ link: { path: '/trade-bot/chart', queryParams: { instrumentId: 'BTCUSDT', runId: 'r1', tf: 'H1' } } });
   });
   it('type lạ → null', () => {
     expect(evidenceTarget(ev('FOO', {}), 'r1')).toBeNull();

@@ -41,7 +41,7 @@ export function evidenceTarget(e: Evidence, runId: string): EvidenceTarget | nul
     case 'CHART_RANGE': {
       const instrumentId = str(p['instrumentId']);
       if (!instrumentId) return null;
-      const query: Record<string, string> = { instrument: instrumentId, run: runId };
+      const query: Record<string, string> = { instrumentId, runId };
       for (const k of ['tf', 'from', 'to']) {
         const s = str(p[k]);
         if (s) query[k] = s;

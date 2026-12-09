@@ -11,7 +11,7 @@
 
     <app-split-layout asideWidth="md" breakpoint="xl" [stickyAside]="true" (wideChange)="wide.set($event)">
       <div split-main class="stack">
-        <tb-run-header tbStickySentinel (visibleChange)="headerVisible.set($event)" [run]="r" [reportBusy]="reportBusy()" [hasReview]="store.hasReview()" [compactChips]="!wide()" (report)="report()" (approve)="approve()"></tb-run-header>
+        <tb-run-header tbStickySentinel (visibleChange)="headerVisible.set($event)" [run]="r" [reportBusy]="reportBusy()" [hasReview]="store.hasReview()" [compactChips]="!wide()" (report)="report()" (approve)="approve()" (openChart)="openChart()"></tb-run-header>
 
         @if (progress(); as p) {
           <app-realtime-progress-bar [state]="p" [showDetails]="false"></app-realtime-progress-bar>
@@ -76,6 +76,7 @@
                 [totalTrades]="r.summary?.totalTrades ?? null"
                 (queryChange)="writeTradesQuery($event)"
                 (comment)="commentTrade($event)"
+                (openChart)="openChart($event)"
               ></tb-trades-tab>
             }
             @default {

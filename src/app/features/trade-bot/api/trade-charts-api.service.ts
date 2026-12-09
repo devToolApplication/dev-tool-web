@@ -5,6 +5,7 @@ import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
+import type { ChartIndicators, RunChartOverlays, SignalMark, ZoneBand } from '../models/chart/chart.model';
 
 export interface CandleDto {
   readonly t: number;
@@ -42,6 +43,24 @@ export class TradeChartsApiService {
       .get<BaseResponse<TradeOverlays>>(
         `${environment.apiUrl.tradeBotUrl}/runs/${encodeURIComponent(runId)}/trades/${encodeURIComponent(instrumentId)}/${tradeNo}/overlays`,
       )
+      .pipe(map((r) => unwrapData(r)));
+  }
+
+  getIndicators(q: { instrumentId: string; tf: string; from: number; to: number }): Observable<ChartIndicators> {
+    return this.http
+      .get<BaseResponse<ChartIndicators>>(`${environment.apiUrl.tradeBotUrl}/indicators`, { params: toHttpParams(q) })
+      .pipe(map((r) => unwrapData(r)));
+  }
+
+  getRunOverlays(runId: string, instrumentId: string): Observable<RunChartOverlays> {
+    return this.http
+      .get<BaseResponse<RunChartOverlays>>(`${environment.apiUrl.tradeBotUrl}/runs/${encodeURIComponent(runId)}/chart-overlays`, { params: toHttpParams({ instrumentId }) })
+      .pipe(map((r) => unwrapData(r)));
+  }
+
+  getSignalsOverlay(q: { instrumentId: string; from: number; to: number }): Observable<{ signals: SignalMark[]; zones: ZoneBand[] }> {
+    return this.http
+      .get<BaseResponse<{ signals: SignalMark[]; zones: ZoneBand[] }>>(`${environment.apiUrl.tradeBotUrl}/signals/overlay`, { params: toHttpParams(q) })
       .pipe(map((r) => unwrapData(r)));
   }
 }

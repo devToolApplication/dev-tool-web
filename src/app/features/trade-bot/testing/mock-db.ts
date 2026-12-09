@@ -18,7 +18,7 @@ const LIMITS: Record<string, Rec> = {
   EXPLORE_IDEA: { apiCalls: 300, backtests: 20 },
 };
 
-function page(items: Rec[], q: MockRequest['query'], extra: Rec = {}): Rec {
+export function page(items: Rec[], q: MockRequest['query'], extra: Rec = {}): Rec {
   const size = Math.max(1, Number(q.get('size') ?? 10));
   const current = Math.max(0, Number(q.get('page') ?? 0));
   return {
@@ -273,7 +273,8 @@ export class MockDb {
               break;
             }
           }
-          return ok(fx.buildCandles(instrumentId, r.query.get('tf') ?? 'H1', from, to, anchor));
+          if (to < fx.DATA_START) return ok([]);
+          return ok(fx.buildCandles(instrumentId, r.query.get('tf') ?? 'H1', r.query.get('from') && from < fx.DATA_START ? fx.DATA_START : from, to, anchor));
         },
       },
       { method: 'GET', pattern: '/runs/:runId/loss-analysis', handle: () => ok(fx.lossAnalysis()) },

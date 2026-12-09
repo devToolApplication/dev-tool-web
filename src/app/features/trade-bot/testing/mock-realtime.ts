@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { Provider } from '@angular/core';
-import { NEVER, filter, merge } from 'rxjs';
+import { NEVER, filter, interval, map, merge } from 'rxjs';
 import { MockDb } from './mock-db';
 import type { Observable } from 'rxjs';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
@@ -17,6 +17,12 @@ export class MockRealtimeClient implements RealtimeClient {
     if (topic.startsWith('/topic/ai-jobs.')) {
       const id = topic.slice('/topic/ai-jobs.'.length);
       return merge(this.db.jobEvents$.pipe(filter((j) => j['id'] === id)), this.db.callEvents$.pipe(filter((c) => c['jobId'] === id))) as Observable<T>;
+    }
+    if (topic.startsWith('/topic/candles.live.')) {
+      // Nến giờ hiện tại nhích giá mỗi 3 giây, đủ để thấy cờ "đang chạy" trên chart khi chạy mock.
+      const step = 3_600_000;
+      let px = 100;
+      return interval(3000).pipe(map((n) => ({ t: Math.floor(Date.now() / step) * step, o: 100, h: 106, l: 94, c: (px += Math.sin(n) * 0.4), v: 500 + n }))) as Observable<T>;
     }
     return NEVER;
   }

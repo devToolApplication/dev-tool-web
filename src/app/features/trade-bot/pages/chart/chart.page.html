@@ -1,0 +1,86 @@
+<app-page-shell title="tradeBot.chart.title" subtitle="tradeBot.chart.subtitle" layout="wide">
+  <div page-toolbar class="bar">
+    <app-select class="bar__coin" label="tradeBot.chart.coin" [options]="coinOptions()" [value]="store.instrumentId()" (valueChange)="setCoin($event)"></app-select>
+    <app-select-button label="tradeBot.chart.tf" [options]="tfOptions" [value]="store.tf()" [allowEmpty]="false" (valueChange)="setTf($event)"></app-select-button>
+    <app-select class="bar__run" label="tradeBot.chart.run" [options]="runOptions()" [value]="store.runId()" [showClear]="true" placeholder="tradeBot.chart.runNone" (valueChange)="setRun($event)"></app-select>
+    @if (narrow()) {
+      <app-button variant="secondary" size="sm" label="tradeBot.chart.layers.open" (buttonClick)="layersOpen.set(true)"></app-button>
+    }
+  </div>
+
+  <div class="layout">
+    <section class="main" [attr.aria-label]="'tradeBot.chart.title' | translateContent">
+      @if (store.runId()) {
+        <div class="chips" role="group" [attr.aria-label]="'tradeBot.chart.outcome.label' | translateContent">
+          <app-chip label="tradeBot.chart.outcome.all" [count]="counts().all" [interactive]="true" [selected]="store.outcome() === 'all'" (chipClick)="setOutcome('all')"></app-chip>
+          <app-chip label="tradeBot.chart.outcome.win" [count]="counts().win" [interactive]="true" [selected]="store.outcome() === 'win'" (chipClick)="setOutcome('win')"></app-chip>
+          <app-chip label="tradeBot.chart.outcome.loss" [count]="counts().loss" [interactive]="true" [selected]="store.outcome() === 'loss'" (chipClick)="setOutcome('loss')"></app-chip>
+        </div>
+      }
+
+      <div class="status">
+        <span class="status__range num">{{ rangeText() }}</span>
+        @if (store.isLoadingMore()) {
+          <span class="status__note" role="status">{{ 'tradeBot.chart.loadingMore' | translateContent }}</span>
+        }
+        @if (store.reachedStart()) {
+          <span class="status__note">{{ 'tradeBot.chart.startOfData' | translateContent }}</span>
+        }
+        <tb-live-candle-flag [on]="store.liveOn()" [stale]="store.isLiveStale()"></tb-live-candle-flag>
+      </div>
+
+      @if (suggestText()) {
+        <app-alert variant="info" [message]="suggestText()" actionLabel="tradeBot.chart.suggestApply" (action)="useHigherTf()"></app-alert>
+      }
+
+      @if (store.error()) {
+        <app-error-state [message]="store.error()!" retryLabel="retry" (retry)="store.loadInitial()"></app-error-state>
+      } @else {
+        <div class="chartbox">
+          <app-price-chart
+            [bars]="store.bars()"
+            [markers]="markers()"
+            [verticals]="verticals()"
+            [bands]="bands()"
+            [overlays]="overlays()"
+            [subPanes]="subPanes()"
+            [height]="narrow() ? 380 : 520"
+            ariaLabel="tradeBot.chart.label"
+            (markerClick)="onMarker($event)"
+            (visibleRangeChange)="onRange($event)"
+          ></app-price-chart>
+          @if (store.isLoading()) {
+            <div class="busy" role="status">{{ 'tradeBot.chart.loading' | translateContent }}</div>
+          }
+        </div>
+      }
+    </section>
+
+    @if (!narrow()) {
+      <aside class="side" [attr.aria-label]="'tradeBot.chart.layers.title' | translateContent">
+        <tb-chart-layer-panel [layers]="store.layers()" [panes]="store.panes()" [hasRun]="!!store.runId()" (toggleLayer)="toggleLayer($event)" (togglePane)="togglePane($event)"></tb-chart-layer-panel>
+      </aside>
+    }
+  </div>
+
+  @if (narrow()) {
+    <app-drawer [open]="layersOpen()" title="tradeBot.chart.layers.title" size="sm" (openChange)="layersOpen.set($event)">
+      <tb-chart-layer-panel [layers]="store.layers()" [panes]="store.panes()" [hasRun]="!!store.runId()" (toggleLayer)="toggleLayer($event)" (togglePane)="togglePane($event)"></tb-chart-layer-panel>
+    </app-drawer>
+  }
+
+  <tb-trade-detail-drawer
+    [open]="trades.openKey() !== null"
+    [trade]="trades.detail()"
+    [loading]="trades.detailLoading()"
+    [error]="trades.detailError()"
+    [tf]="trades.tf()"
+    [chart]="tradeChart()"
+    [chartLoading]="trades.candlesLoading()"
+    [chartError]="trades.candlesError()"
+    [hasPrev]="false"
+    [hasNext]="false"
+    (closed)="trades.closeTrade()"
+    (tfChange)="trades.setTimeframe($event)"
+  ></tb-trade-detail-drawer>
+</app-page-shell>

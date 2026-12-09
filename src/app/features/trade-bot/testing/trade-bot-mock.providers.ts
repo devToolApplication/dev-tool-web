@@ -4,6 +4,7 @@ import { environment } from '../../../../enviroment/environment';
 import { provideTradeBotRealtime } from '../../../core/integrations/stomp/realtime.providers';
 import { inject } from '@angular/core';
 import { MockDb } from './mock-db';
+import { MockDbP5 } from './mock-p5';
 import { TRADE_BOT_MOCK_HANDLERS } from './mock-handler';
 import { provideMockTradeBotRealtime } from './mock-realtime';
 import { TradeBotMockInterceptor } from './trade-bot-mock.interceptor';
@@ -14,6 +15,7 @@ export function provideTradeBotBackend(mock: boolean = environment.tradeBotMock)
     ? [
         { provide: HTTP_INTERCEPTORS, useClass: TradeBotMockInterceptor, multi: true },
         { provide: TRADE_BOT_MOCK_HANDLERS, multi: true, useFactory: () => inject(MockDb).handlers() },
+        { provide: TRADE_BOT_MOCK_HANDLERS, multi: true, useFactory: () => inject(MockDbP5).handlers() },
         ...provideMockTradeBotRealtime(),
       ]
     : provideTradeBotRealtime();

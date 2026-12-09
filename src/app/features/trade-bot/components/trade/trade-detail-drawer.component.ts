@@ -67,6 +67,7 @@ import type { TradeChartModel } from '../../pages/run-report/tabs/trades/trades-
         <app-button variant="ghost" icon="pi pi-arrow-left" [iconOnly]="true" label="tradeBot.trades.prev" ariaLabel="tradeBot.trades.prev" tooltip="tradeBot.trades.prev" [disabled]="!hasPrev()" (buttonClick)="prev.emit()"></app-button>
         <app-button variant="ghost" icon="pi pi-arrow-right" [iconOnly]="true" label="tradeBot.trades.next" ariaLabel="tradeBot.trades.next" tooltip="tradeBot.trades.next" [disabled]="!hasNext()" (buttonClick)="next.emit()"></app-button>
         <span class="grow"></span>
+        <app-button variant="secondary" icon="pi pi-chart-line" label="tradeBot.runReport.openChart" [disabled]="!trade()" (buttonClick)="openChart.emit()"></app-button>
         <app-button variant="secondary" icon="pi pi-comment" label="tradeBot.trades.comment" [disabled]="!trade()" (buttonClick)="comment.emit()"></app-button>
       </div>
     </app-drawer>
@@ -95,6 +96,7 @@ export class TradeDetailDrawerComponent {
   readonly next = output<void>();
   readonly groupClick = output<TradeGroup>();
   readonly comment = output<void>();
+  readonly openChart = output<void>();
   readonly replied = output<{ id: string; body: string }>();
 
   protected readonly timeframes = TRADE_TIMEFRAMES;

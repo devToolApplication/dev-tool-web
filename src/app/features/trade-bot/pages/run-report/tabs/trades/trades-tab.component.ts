@@ -60,6 +60,7 @@ type Filters = Omit<TradeSearchCriteria, 'page' | 'size'>;
       (next)="step(1)"
       (groupClick)="filterByGroup($event)"
       (comment)="commentTrade()"
+      (openChart)="openChart.emit(store.openKey()?.instrumentId ?? '')"
     ></tb-trade-detail-drawer>
   `,
 })
@@ -74,6 +75,7 @@ export class TradesTabComponent implements OnInit {
   /** Query mới cần ghi lên URL (null = bỏ khoá). */
   readonly queryChange = output<Record<string, string | null>>();
   readonly comment = output<Anchor>();
+  readonly openChart = output<string>();
 
   protected readonly config = buildTradesTableConfig();
   protected readonly tablePage = computed<TablePage>(() => ({ page: this.store.page(), size: 50, totalElements: this.store.total() }));
