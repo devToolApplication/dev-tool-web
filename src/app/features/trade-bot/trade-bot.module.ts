@@ -16,11 +16,13 @@ import { ReviewChangeTagComponent } from './components/review/review-change-tag.
 import { ThreadStatusBadgeComponent } from './components/thread/thread-status-badge.component';
 import { AiAssessmentComponent } from './components/thread/ai-assessment.component';
 import { SetupStatusBadgeComponent } from './components/setup/setup-status-badge.component';
+import { SetupsKpisComponent } from './pages/setups-list/panels/setups-kpis.component';
+import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { tradeBotRoutes } from './trade-bot.routes';
 
 // Selector prefix của feature: `tb-` (xem TRADE_BOT_SELECTOR_PREFIX).
 @NgModule({
-  declarations: [TbComingSoonPage, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+  declarations: [TbComingSoonPage, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
     VerdictBadgeComponent,
     CheckChipRowComponent,
     MetricStripComponent,

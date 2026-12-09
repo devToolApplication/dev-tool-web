@@ -61,3 +61,15 @@ describe('TradeBotMockInterceptor', () => {
     expect(matchPattern('/a/:b', '/a')).toBeNull();
   });
 });
+
+describe('MockDb qua interceptor', () => {
+  it('trả envelope một lớp (data của trang là {data, metadata}), không bọc đôi', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptorsFromDi()), ...provideTradeBotBackend(true)] });
+    const res: any = await firstValueFrom(TestBed.inject(HttpClient).get(`${base}/setups/summary?size=3`));
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.data.data)).toBe(true);
+    expect(res.data.data.length).toBe(3);
+    expect(res.data.metadata.totalElements).toBe(12);
+    expect(res.data.counts.total).toBe(12);
+  });
+});

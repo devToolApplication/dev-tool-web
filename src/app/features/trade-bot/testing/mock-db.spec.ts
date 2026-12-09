@@ -62,7 +62,7 @@ describe('MockDb', () => {
     const all = call(h, 'GET', '/setups/summary', undefined, { size: '5', page: '0' }).data;
     expect(all.metadata.totalElements).toBe(12);
     expect(all.data.length).toBe(5);
-    expect(all.counts.approved).toBe(5);
+    expect(all.counts.approved).toBe(4);
     expect(call(h, 'GET', '/setups/summary', undefined, { status: 'DISABLED' }).data.data.length).toBe(1);
   });
 

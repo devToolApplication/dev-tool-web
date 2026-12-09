@@ -82,7 +82,7 @@ export class MockDb {
   }
 
   handlers(): MockHandler[] {
-    const ok = (data: unknown): MockResult => ({ data });
+    const ok = (data: unknown): MockResult => ({ status: 200, data });
     const err = (status: number, errorCode: string, errorMessage: string, data?: unknown): MockResult => ({ status, errorCode, errorMessage, data });
     return [
       {

@@ -66,10 +66,10 @@ export function setupSeeds(): SetupSeed[] {
     { code: 'SELL_RANGE_FADE', side: 'SELL', status: 'DRAFT', approved: null, latest: 3, run: latestRun('run_c19', 3, true, 16.2, 18.3, [0.4, 0.9]), live: null, awaiting: 0 },
     { code: 'BUY_TREND_PULLBACK', side: 'BUY', status: 'DRAFT', approved: null, latest: 1, run: latestRun('run_b77', 1, false, 9.8, 27.9, null), live: null, awaiting: 0 },
     { code: 'SELL_FAKE_BREAK', side: 'SELL', status: 'DISABLED', approved: null, latest: 5, run: latestRun('run_d02', 5, false, 6.1, 31.4, [-3.2, 6.0]), live: [4, -1.8], awaiting: 0 },
-    { code: 'BUY_GAP_FILL', side: 'BUY', status: 'DRAFT', approved: null, latest: 2, run: latestRun('run_e55', 2, true, 17.5, 16.2, [1.1, -0.5]), live: null, awaiting: 0 },
+    { code: 'BUY_GAP_FILL', side: 'BUY', status: 'DRAFT', approved: null, latest: 2, run: latestRun('run_e55', 2, false, 17.5, 21.9, [1.1, -0.5]), live: null, awaiting: 0 },
     { code: 'SELL_VOL_SPIKE', side: 'SELL', status: 'DRAFT', approved: null, latest: 1, run: null, live: null, awaiting: 0 },
     { code: 'BUY_ENGULF_HTF', side: 'BUY', status: 'DRAFT', approved: null, latest: 2, run: latestRun('run_f31', 2, false, 12.4, 22.7, [-1.0, 2.3]), live: null, awaiting: 0 },
-    { code: 'SELL_DOUBLE_TOP', side: 'SELL', status: 'APPROVED', approved: 1, latest: 1, run: latestRun('run_g12', 1, true, 20.3, 15.9, null), live: [8, 0.4], awaiting: 0 },
+    { code: 'SELL_DOUBLE_TOP', side: 'SELL', status: 'DRAFT', approved: null, latest: 1, run: latestRun('run_g12', 1, true, 20.3, 15.9, null), live: [8, 0.4], awaiting: 0 },
   ];
 }
 

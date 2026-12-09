@@ -1,0 +1,110 @@
+<app-page-shell title="tradeBot.setups.title" subtitle="tradeBot.setups.subtitle" layout="wide">
+  <ng-container page-actions>
+    @if (awaiting() > 0) {
+      <tb-ai-job-button
+        type="REPLY_THREADS"
+        [target]="{ scope: 'ALL_AWAITING' }"
+        labelKey="tradeBot.setups.replyAll"
+        [count]="awaiting()"
+      ></tb-ai-job-button>
+    }
+  </ng-container>
+
+  <div page-summary>
+    <tb-setups-kpis [counts]="store.counts()" [loading]="store.isLoading() && !store.hasLoaded()"></tb-setups-kpis>
+  </div>
+
+  <div page-toolbar>
+    <app-filter-panel
+      layout="inline"
+      mode="auto"
+      [filters]="filters"
+      [values]="filterValues()"
+      [initialValues]="initialFilterValues"
+      (valueChange)="onFilters($event)"
+      (reset)="onReset()"
+    ></app-filter-panel>
+  </div>
+
+  @if (showEmptyCta()) {
+    <app-empty-state title="tradeBot.setups.empty.title" description="tradeBot.setups.empty.description"></app-empty-state>
+  } @else {
+    <app-table
+      [config]="config"
+      [rows]="store.rows()"
+      [loading]="store.isLoading()"
+      [error]="store.error()"
+      [page]="tablePage()"
+      [sort]="sort()"
+      [clickableRows]="true"
+      (rowClick)="openSetup($event)"
+      (pageChange)="onPage($event)"
+      (sortChange)="onSort($event)"
+      (retry)="reload()"
+    >
+      <ng-template appTableCell="setupCode" let-row>
+        <a class="code" [routerLink]="routes.setup(row.code)">{{ row.code }}</a>
+        <span class="side" [class.side--buy]="row.side === 'BUY'" [class.side--sell]="row.side === 'SELL'">
+          {{ (row.side === 'BUY' ? '▲ ' : '▼ ') }}{{ 'tradeBot.side.' + row.side | translateContent }}
+        </span>
+      </ng-template>
+
+      <ng-template appTableCell="status" let-row>
+        <tb-setup-status-badge [status]="row.status"></tb-setup-status-badge>
+      </ng-template>
+
+      <ng-template appTableCell="latestRun" let-row>
+        @if (row.latestRun; as run) {
+          @if (run.status === 'RUNNING' || run.status === 'QUEUED') {
+            <div class="run run--running">
+              <a class="run__link" [routerLink]="routes.run(run.runId).path">{{ run.runId }}</a>
+              <app-progress-meter [value]="run.progressPct ?? 0" size="sm" [showValue]="true" [label]="'tradeBot.setups.running' | translateContent"></app-progress-meter>
+            </div>
+          } @else {
+            <div class="run">
+              <tb-verdict-badge [pass]="run.pass" size="sm"></tb-verdict-badge>
+              <a class="run__link num" [routerLink]="routes.run(run.runId).path">{{ run.runId }}</a>
+              @for (c of run.failedChecks; track c.name) {
+                <span class="run__fail">{{ 'tradeBot.check.' + c.name | translateContent }} {{ c.actual }} &gt; {{ c.threshold }}</span>
+              }
+            </div>
+          }
+        } @else {
+          <span class="muted">{{ 'tradeBot.setups.noRun' | translateContent }}</span>
+        }
+      </ng-template>
+
+      <ng-template appTableCell="delta" let-row>
+        @if (row.latestRun) {
+          @let d = toDeltaVm(row.latestRun.deltaVsPrevious);
+          @if (d.first) {
+            <span class="muted">{{ 'tradeBot.delta.first' | translateContent }}</span>
+          } @else {
+            <span class="delta">
+              <span>CAGR <tb-metric-delta [value]="d.cagr!.value" betterWhen="higher"></tb-metric-delta></span>
+              <span>DD <tb-metric-delta [value]="d.drawdown!.value" betterWhen="lower"></tb-metric-delta></span>
+            </span>
+          }
+        } @else {
+          <span class="muted">—</span>
+        }
+      </ng-template>
+
+      <ng-template appTableCell="live30" let-row>
+        @if (row.live30d; as l) {
+          <span class="num">{{ l.signals }} · <span [class.pos]="l.totalR > 0" [class.neg]="l.totalR < 0">{{ formatR(l.totalR) }}</span></span>
+        } @else {
+          <span class="muted">—</span>
+        }
+      </ng-template>
+
+      <ng-template appTableCell="awaiting" let-row>
+        @if (row.threadsAwaitingAi > 0) {
+          <app-badge [label]="'' + row.threadsAwaitingAi" variant="warning" size="sm"></app-badge>
+        } @else {
+          <span class="muted">—</span>
+        }
+      </ng-template>
+    </app-table>
+  }
+</app-page-shell>

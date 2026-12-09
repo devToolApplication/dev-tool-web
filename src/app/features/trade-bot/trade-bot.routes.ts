@@ -1,15 +1,17 @@
+import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { permissionGuard } from '@core/auth/permission.guard';
 import type { AppPermission } from '@core/auth/permission.service';
+import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
 const READ: AppPermission[] = ['TRADE_BOT_READ'];
 const OPERATE: AppPermission[] = ['TRADE_BOT_RUNTIME_OPERATE'];
 
-function guarded(path: string, permissions: AppPermission[], title: string): Routes[number] {
+function guarded(path: string, permissions: AppPermission[], title: string, component: Type<unknown> = TbComingSoonPage): Routes[number] {
   return {
     path,
-    component: TbComingSoonPage,
+    component,
     canActivate: [permissionGuard],
     data: { permissions, title },
   };
@@ -18,7 +20,7 @@ function guarded(path: string, permissions: AppPermission[], title: string): Rou
 /** Màn thật thay `TbComingSoonPage` ở plan P4/P5. `runs/compare` phải đứng trước `runs/:runId`. */
 export const tradeBotRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'setups' },
-  guarded('setups', READ, 'tradeBot.nav.setups'),
+  guarded('setups', READ, 'tradeBot.nav.setups', SetupsListPage),
   guarded('setups/:code', READ, 'tradeBot.nav.setups'),
   guarded('runs/compare', READ, 'tradeBot.nav.compare'),
   guarded('runs/:runId', READ, 'tradeBot.nav.setups'),
