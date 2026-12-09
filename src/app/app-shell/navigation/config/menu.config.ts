@@ -1,3 +1,2 @@
-import { AppMenuItem } from '../side-menu/side-menu.component';
-
-export const APP_LAYOUT_MENU: AppMenuItem[] = [];
+export { APP_MODULES, allNavItems } from './app-modules.config';
+export type { AppModule, AppNavGroup, AppNavItem } from './app-modules.config';

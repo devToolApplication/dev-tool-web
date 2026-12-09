@@ -5,13 +5,19 @@ import { SharedModule } from '@shared/shared.module';
 import { BaseLayoutComponent } from './layouts/base/base.layout';
 import { PageComponent } from './layouts/page/page.component';
 import { HeaderComponent } from './navigation/header/header.component';
-import { SideMenuComponent } from './navigation/side-menu/side-menu.component';
+import { ModuleRailComponent } from './navigation/module-rail/module-rail.component';
+import { NavGroupsComponent } from './navigation/nav-groups/nav-groups.component';
+import { MobileNavComponent } from './navigation/mobile-nav/mobile-nav.component';
+import { ThemeSwitchComponent } from './navigation/theme-switch/theme-switch.component';
 
 const APP_SHELL_COMPONENTS = [
   BaseLayoutComponent,
   PageComponent,
   HeaderComponent,
-  SideMenuComponent,
+  ModuleRailComponent,
+  NavGroupsComponent,
+  MobileNavComponent,
+  ThemeSwitchComponent,
 ];
 
 @NgModule({

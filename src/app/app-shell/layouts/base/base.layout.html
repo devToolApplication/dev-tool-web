@@ -1,36 +1,32 @@
-<div
-  class="layout"
-  [class.mobile-layout]="isMobileLayout()"
-  [class.sidebar-collapsed]="sidebarCollapsed() && !isMobileLayout()"
-  [class.sidebar-overlay-open]="sidebarOverlayOpen() && isMobileLayout()"
->
-  <div class="sidebar-shell" [attr.aria-hidden]="isMobileLayout() && !sidebarOverlayOpen()">
-    <app-side-menu
-      [items]="menuItems"
-      [collapsed]="sidebarCollapsed() && !isMobileLayout()"
-      (navigate)="closeSidebarOverlay()"
-    ></app-side-menu>
-  </div>
+<div class="shell">
+  <app-header
+    [mobile]="isMobile()"
+    [menuOpen]="mobileNavOpen()"
+    (menuClick)="mobileNavOpen.set(!mobileNavOpen())"
+  ></app-header>
 
-  <button
-    type="button"
-    class="layout-mask"
-    [attr.aria-label]="'layout.closeSidebar' | translateContent"
-    (click)="closeSidebarOverlay()"
-  ></button>
+  <div class="shell__body" [class.shell__body--tablet]="level() === 1" [class.shell__body--desktop]="level() === 2">
+    @if (!isMobile()) {
+      <app-module-rail class="shell__rail" [modules]="modules" [activeId]="activeModule()?.id ?? null"></app-module-rail>
+      @if (activeModule(); as active) {
+        <aside class="shell__nav">
+          <app-nav-groups [module]="active" [variant]="level() === 2 ? 'full' : 'icons'"></app-nav-groups>
+        </aside>
+      }
+    }
 
-  <div class="content-area">
-    <app-header
-      [mobileLayout]="isMobileLayout()"
-      [sidebarCollapsed]="sidebarCollapsed()"
-      [sidebarOpen]="sidebarOverlayOpen()"
-      (toggleSidebar)="onToggleSidebar()"
-    ></app-header>
-
-    <main class="main-content">
+    <main class="shell__main">
       <app-page>
         <router-outlet></router-outlet>
       </app-page>
     </main>
   </div>
+
+  @if (isMobile()) {
+    <app-mobile-nav
+      [(open)]="mobileNavOpen"
+      [modules]="modules"
+      [activeModule]="activeModule()"
+    ></app-mobile-nav>
+  }
 </div>

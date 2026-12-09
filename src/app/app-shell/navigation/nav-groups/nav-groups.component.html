@@ -1,0 +1,42 @@
+<nav class="nav" [class.nav--icons]="variant() === 'icons'" [attr.aria-label]="module().label | translateContent">
+  @for (entry of groups(); track entry.group.id) {
+    <section class="nav__group">
+      @if (variant() === 'full') {
+        <button
+          type="button"
+          class="nav__group-title"
+          [attr.aria-expanded]="isOpen(entry.group, entry.items)"
+          [attr.aria-controls]="'nav-group-' + entry.group.id"
+          (click)="toggle(entry.group, entry.items)"
+        >
+          <span>{{ entry.group.label | translateContent }}</span>
+          <app-icon [name]="isOpen(entry.group, entry.items) ? 'chevron-down' : 'chevron-right'" [size]="14"></app-icon>
+        </button>
+      }
+      @if (variant() === 'icons' || isOpen(entry.group, entry.items)) {
+        <ul class="nav__list" [id]="'nav-group-' + entry.group.id">
+          @for (item of entry.items; track item.id) {
+            <li>
+              <a
+                class="nav__item"
+                [routerLink]="item.route"
+                [attr.aria-current]="isActive(item) ? 'page' : null"
+                [attr.aria-label]="variant() === 'icons' ? (item.label | translateContent) : null"
+                [attr.title]="variant() === 'icons' ? (item.label | translateContent) : null"
+                (click)="navigate.emit()"
+              >
+                <app-icon [name]="item.icon" [size]="18"></app-icon>
+                @if (variant() === 'full') {
+                  <span class="nav__label">{{ item.label | translateContent }}</span>
+                }
+                @if (badge(item); as count) {
+                  <span class="nav__badge num" [class.nav__badge--ai]="item.badgeTone === 'ai'">{{ count }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</nav>

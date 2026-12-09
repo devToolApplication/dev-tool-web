@@ -1,0 +1,12 @@
+<div class="theme-switch" role="group" [attr.aria-label]="'layout.theme.label' | translateContent">
+  @for (opt of options; track opt.mode) {
+    <button
+      type="button"
+      class="theme-switch__btn"
+      [attr.aria-pressed]="mode() === opt.mode"
+      (click)="select(opt.mode)"
+    >
+      {{ opt.label | translateContent }}
+    </button>
+  }
+</div>

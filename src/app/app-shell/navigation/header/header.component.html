@@ -1,36 +1,50 @@
-<app-toolbar styleClass="header-toolbar">
-  <div toolbar-start class="header-start">
-    <app-button
-      icon="pi pi-bars"
-      variant="ghost"
-      styleClass="sidebar-toggle-button"
-      [ariaLabel]="toggleSidebarLabel()"
-      (buttonClick)="onToggleSidebar()"
-    ></app-button>
-
-    <div class="page-context">
-      <h1>{{ pageTitle() | translateContent }}</h1>
-    </div>
-  </div>
-
-  <div toolbar-end>
+<header class="header" [class.header--mobile]="mobile()">
+  @if (mobile()) {
     <button
       type="button"
-      class="user-menu-button"
+      class="header__icon-btn"
+      [attr.aria-label]="(menuOpen() ? 'layout.hideMenu' : 'layout.showMenu') | translateContent"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="menuClick.emit()"
+    >
+      <app-icon name="menu"></app-icon>
+    </button>
+    <h1 class="header__title">{{ pageTitle() | translateContent }}</h1>
+  } @else {
+    <div class="header__brand">
+      <span class="header__logo" aria-hidden="true">DT</span>
+      <strong>{{ 'layout.brandName' | translateContent }}</strong>
+    </div>
+    <button type="button" class="header__search" (click)="searchClick.emit()">
+      <app-icon name="search" [size]="16"></app-icon>
+      <span>{{ 'layout.search' | translateContent }}</span>
+      <app-kbd [keys]="['Ctrl', 'K']"></app-kbd>
+    </button>
+    <h1 class="header__title header__title--desktop">{{ pageTitle() | translateContent }}</h1>
+  }
+
+  <div class="header__end">
+    @if (mobile()) {
+      <button
+        type="button"
+        class="header__icon-btn"
+        [attr.aria-label]="'layout.search' | translateContent"
+        (click)="searchClick.emit()"
+      >
+        <app-icon name="search"></app-icon>
+      </button>
+    }
+    <app-theme-switch></app-theme-switch>
+    <button
+      type="button"
+      class="header__user"
       (click)="toggleAccountMenu($event)"
       [attr.aria-label]="'layout.accountMenu' | translateContent"
       aria-haspopup="menu"
       [attr.aria-controls]="userMenuId"
-      [attr.aria-expanded]="userMenu.visible"
     >
-      <span class="user-copy">
-        <strong>{{ userDisplayName() | translateContent }}</strong>
-        <small>{{ userRoleLabel() | translateContent }}</small>
-      </span>
       <app-avatar [label]="userInitials()" shape="circle"></app-avatar>
-      <i class="pi pi-chevron-down user-menu-chevron" aria-hidden="true"></i>
     </button>
-
     <app-tiered-menu
       #userMenu
       [id]="userMenuId"
@@ -38,4 +52,4 @@
       [popup]="true"
     ></app-tiered-menu>
   </div>
-</app-toolbar>
+</header>

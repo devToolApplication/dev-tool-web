@@ -1,0 +1,13 @@
+<nav class="rail" [class.rail--horizontal]="orientation() === 'horizontal'" [attr.aria-label]="'layout.modules' | translateContent">
+  @for (m of modules(); track m.id) {
+    <a
+      class="rail__item"
+      [routerLink]="m.rootRoute"
+      [attr.aria-current]="activeId() === m.id ? 'true' : null"
+      (click)="pick.emit(m)"
+    >
+      <app-icon [name]="m.icon" [size]="22"></app-icon>
+      <span class="rail__label">{{ m.label | translateContent }}</span>
+    </a>
+  }
+</nav>

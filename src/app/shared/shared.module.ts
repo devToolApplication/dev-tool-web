@@ -85,6 +85,8 @@ import { SplitLayoutComponent } from './ui/layout/split-layout/split-layout.comp
 import { TableComponent } from './ui/patterns/table/table.component';
 import { TableCellDirective } from './ui/patterns/table/table-cell.directive';
 
+import { AppIconComponent } from './ui/primitives/icon/app-icon.component';
+
 const PIPE = [TranslateContentPipe];
 
 const ACTION_COMPONENTS = [
@@ -193,6 +195,7 @@ const DATA_VIEW_COMPONENTS = [
   SplitLayoutComponent,
   TableComponent,
   TableCellDirective,
+  AppIconComponent,
 ];
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];

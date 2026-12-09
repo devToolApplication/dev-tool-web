@@ -1,0 +1,16 @@
+<app-drawer
+  side="left"
+  size="sm"
+  title="layout.sidebar"
+  [open]="open()"
+  (openChange)="open.set($event)"
+>
+  <app-module-rail
+    [modules]="modules()"
+    [activeId]="activeModule()?.id ?? null"
+    orientation="horizontal"
+  ></app-module-rail>
+  @if (activeModule(); as active) {
+    <app-nav-groups [module]="active" (navigate)="open.set(false)"></app-nav-groups>
+  }
+</app-drawer>

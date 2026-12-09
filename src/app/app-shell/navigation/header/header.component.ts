@@ -1,22 +1,21 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  EventEmitter,
-  Input,
   OnInit,
-  Output,
   ViewChild,
+  inject,
+  input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs';
 import { KeycloakService } from '@core/auth/keycloak.service';
-import { ThemeMode, ThemeService } from '@core/theme/theme.service';
-import { APP_LAYOUT_MENU } from '../config/menu.config';
-import { AppMenuItem } from '../side-menu/side-menu.component';
-import { AppMenuItem as MenuItemType } from '@shared/ui/primitives/button-split/button-split';
+import type { AppMenuItem as MenuItemType } from '@shared/ui/primitives/button-split/button-split';
 import { TieredMenuComponent } from '@shared/ui/primitives/tiered-menu/tiered-menu';
+import { filter } from 'rxjs';
+import { allNavItems } from '../config/app-modules.config';
 
 interface AppShellUserInfo {
   family_name?: string;
@@ -30,15 +29,21 @@ interface AppShellUserInfo {
 @Component({
   selector: 'app-header',
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './header.component.html',
-  styleUrls: ['./header.component.scss'],
+  styleUrl: './header.component.css',
 })
 export class HeaderComponent implements OnInit {
-  @Input() sidebarVisible = true;
-  @Input() sidebarCollapsed = false;
-  @Input() sidebarOpen = false;
-  @Input() mobileLayout = false;
-  @Output() toggleSidebar = new EventEmitter<void>();
+  private readonly router = inject(Router);
+  private readonly keycloakService = inject(KeycloakService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly mobile = input(false);
+  readonly menuOpen = input(false);
+
+  readonly menuClick = output<void>();
+  readonly searchClick = output<void>();
+
   @ViewChild('userMenu') userMenu!: TieredMenuComponent;
 
   readonly userMenuId = 'app-user-menu';
@@ -47,20 +52,13 @@ export class HeaderComponent implements OnInit {
   readonly userRoleLabel = signal('layout.roleFallback');
   readonly userInitials = signal('DT');
 
-  accountMenuItems: MenuItemType[] = [];
-
-  constructor(
-    private readonly router: Router,
-    private readonly keycloakService: KeycloakService,
-    private readonly themeService: ThemeService,
-    private readonly destroyRef: DestroyRef,
-  ) {}
+  readonly accountMenuItems: MenuItemType[] = [
+    { label: 'layout.logout', icon: 'pi pi-sign-out', command: () => this.logout() },
+  ];
 
   ngOnInit(): void {
     this.updateUserSummary();
-    this.buildAccountMenuItems();
     this.updatePageTitle();
-
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -69,48 +67,8 @@ export class HeaderComponent implements OnInit {
       .subscribe(() => this.updatePageTitle());
   }
 
-  onToggleSidebar(): void {
-    this.toggleSidebar.emit();
-  }
-
-  toggleSidebarLabel(): string {
-    if (this.mobileLayout) {
-      return this.sidebarOpen ? 'layout.hideMenu' : 'layout.showMenu';
-    }
-
-    return this.sidebarCollapsed ? 'layout.expandMenu' : 'layout.collapseMenu';
-  }
-
   toggleAccountMenu(event: Event): void {
     this.userMenu.toggle(event);
-  }
-
-  private buildAccountMenuItems(): void {
-    this.accountMenuItems = [
-      {
-        label: 'light',
-        icon: 'pi pi-sun',
-        command: () => this.setThemeMode('light'),
-      },
-      {
-        label: 'dark',
-        icon: 'pi pi-moon',
-        command: () => this.setThemeMode('dark'),
-      },
-      {
-        separator: true,
-      },
-      {
-        label: 'layout.logout',
-        icon: 'pi pi-sign-out',
-        command: () => this.logout(),
-      },
-    ];
-  }
-
-  private setThemeMode(mode: ThemeMode): void {
-    this.themeService.setThemeMode(mode);
-    this.userMenu.hide();
   }
 
   private logout(): void {
@@ -119,124 +77,52 @@ export class HeaderComponent implements OnInit {
   }
 
   private updatePageTitle(): void {
-    const routeTitle = this.resolveRouteTitle();
-    if (routeTitle) {
-      this.pageTitle.set(routeTitle);
+    const route = this.resolveRouteTitle();
+    if (route) {
+      this.pageTitle.set(route);
       return;
     }
-
-    const cleanUrl = this.normalizeUrl(this.router.url);
-    const menuTrail = this.resolveMenuTrail(cleanUrl);
-    const lastItem = menuTrail.at(-1);
-
-    this.pageTitle.set(lastItem?.label ?? 'layout.brandName');
-  }
-
-  private resolveMenuTrail(url: string): AppMenuItem[] {
-    let bestMatch: AppMenuItem[] = [];
-    let bestMatchedPath = '';
-
-    const visit = (items: AppMenuItem[], trail: AppMenuItem[]): void => {
-      for (const item of items) {
-        const nextTrail = [...trail, item];
-        const itemUrl = this.normalizeUrl(String(item.routerLink ?? ''));
-
-        if (
-          itemUrl &&
-          this.isRoutePrefix(itemUrl, url) &&
-          itemUrl.length > bestMatchedPath.length
-        ) {
-          bestMatch = nextTrail;
-          bestMatchedPath = itemUrl;
-        }
-
-        if (item.items?.length) {
-          visit(item.items, nextTrail);
-        }
-      }
-    };
-
-    visit(APP_LAYOUT_MENU, []);
-    return bestMatch.filter((item) => !!item.label);
-  }
-
-  private normalizeUrl(url: string): string {
-    const cleanUrl = String(url ?? '')
-      .split('?')[0]
-      .split('#')[0]
-      .trim();
-    if (!cleanUrl) {
-      return '';
-    }
-    return cleanUrl.startsWith('/') ? cleanUrl : `/${cleanUrl}`;
-  }
-
-  private isRoutePrefix(candidate: string, url: string): boolean {
-    return url === candidate || url.startsWith(`${candidate}/`);
+    const path = this.router.url.split(/[?#]/)[0];
+    const match = allNavItems()
+      .filter((i) => path === i.route || path.startsWith(`${i.route}/`))
+      .sort((a, b) => b.route.length - a.route.length)[0];
+    this.pageTitle.set(match?.label ?? 'layout.brandName');
   }
 
   private resolveRouteTitle(): string | undefined {
-    let currentRoute = this.router.routerState.snapshot.root;
-
-    while (currentRoute.firstChild) {
-      currentRoute = currentRoute.firstChild;
+    let current = this.router.routerState.snapshot.root;
+    while (current.firstChild) {
+      current = current.firstChild;
     }
-
-    const title = currentRoute.data?.['title'];
+    const title = current.data?.['title'];
     return typeof title === 'string' && title.trim() ? title : undefined;
   }
 
   private updateUserSummary(): void {
-    const userInfo = this.keycloakService.userInfo as AppShellUserInfo | undefined;
-    const displayName = this.resolveDisplayName(userInfo);
-    const role = this.resolveRoleLabel(userInfo);
-
-    this.userDisplayName.set(displayName);
-    this.userRoleLabel.set(role ?? 'layout.roleFallback');
-    this.userInitials.set(this.resolveInitials(displayName));
-  }
-
-  private resolveDisplayName(userInfo: AppShellUserInfo | undefined): string {
-    const fullName = [userInfo?.given_name, userInfo?.family_name].filter(Boolean).join(' ').trim();
-
-    return (
-      userInfo?.name?.trim() ||
-      fullName ||
-      userInfo?.preferred_username?.trim() ||
-      'layout.userUnknown'
+    const info = this.keycloakService.userInfo as AppShellUserInfo | undefined;
+    const fullName = [info?.given_name, info?.family_name].filter(Boolean).join(' ').trim();
+    const name =
+      info?.name?.trim() || fullName || info?.preferred_username?.trim() || 'layout.userUnknown';
+    const roles = [
+      ...(info?.realm_access?.roles ?? []),
+      ...Object.values(info?.resource_access ?? {}).flatMap((a) => a.roles ?? []),
+    ];
+    this.userDisplayName.set(name);
+    this.userRoleLabel.set(
+      roles.some((r) => r === 'SUPER_ADMIN' || r === 'ADMIN') ? 'layout.roleAdmin' : 'layout.roleFallback',
     );
+    this.userInitials.set(this.initials(name));
   }
 
-  private resolveRoleLabel(userInfo: AppShellUserInfo | undefined): string {
-    const realmRoles = userInfo?.realm_access?.roles ?? [];
-    const resourceRoles = Object.values(userInfo?.resource_access ?? {}).flatMap(
-      (access) => access.roles ?? [],
-    );
-    const roles = [...realmRoles, ...resourceRoles];
-
-    if (roles.some((role) => role === 'SUPER_ADMIN' || role === 'ADMIN')) {
-      return 'layout.roleAdmin';
-    }
-
-    return 'layout.roleFallback';
-  }
-
-  private resolveInitials(displayName: string): string {
-    if (displayName.startsWith('layout.')) {
+  private initials(name: string): string {
+    if (name.startsWith('layout.')) {
       return 'DT';
     }
-
-    const tokens = displayName.trim().split(/\s+/).filter(Boolean);
-
+    const tokens = name.trim().split(/\s+/).filter(Boolean);
     if (!tokens.length) {
       return 'DT';
     }
-
-    const initials =
-      tokens.length === 1
-        ? tokens[0].slice(0, 2)
-        : `${tokens[0][0]}${tokens[tokens.length - 1][0]}`;
-
-    return initials.toUpperCase();
+    const text = tokens.length === 1 ? tokens[0].slice(0, 2) : `${tokens[0][0]}${tokens[tokens.length - 1][0]}`;
+    return text.toUpperCase();
   }
 }

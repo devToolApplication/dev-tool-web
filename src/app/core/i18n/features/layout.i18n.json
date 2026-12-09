@@ -154,7 +154,12 @@
     "layout.menu.profileSettings": "Cài đặt",
     "layout.menu.privacy": "Quyền riêng tư",
     "layout.menu.workflowRuns": "Lịch sử Run Workflow",
-    "layout.menu.workflowTasks": "Nhiệm vụ chờ xử lý"
+    "layout.menu.workflowTasks": "Nhiệm vụ chờ xử lý",
+    "layout.theme.label": "Giao diện",
+    "layout.theme.light": "Sáng",
+    "layout.theme.dark": "Tối",
+    "layout.modules": "Module",
+    "layout.search": "Tìm…"
   },
   "en": {
     "layout.settings": "Settings",
@@ -311,6 +316,11 @@
     "layout.menu.storageRepository": "Storage Repository",
     "layout.menu.uploadedFiles": "Uploaded Files",
     "layout.menu.workflowRuns": "Workflow Runs & Debugger",
-    "layout.menu.workflowTasks": "Pending Tasks"
+    "layout.menu.workflowTasks": "Pending Tasks",
+    "layout.theme.label": "Appearance",
+    "layout.theme.light": "Light",
+    "layout.theme.dark": "Dark",
+    "layout.modules": "Modules",
+    "layout.search": "Search…"
   }
 }
