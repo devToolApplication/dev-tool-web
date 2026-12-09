@@ -181,6 +181,7 @@
       [visible]="showApprove()"
       [runs]="store.runs()"
       [version]="s.latestVersion"
+      [initialRunId]="approveRunId()"
       [saving]="store.isSaving()"
       [violations]="store.violations()"
       [error]="store.actionError()"

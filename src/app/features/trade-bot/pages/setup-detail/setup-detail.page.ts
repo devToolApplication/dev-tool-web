@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, map } from 'rxjs';
@@ -70,6 +70,9 @@ export class SetupDetailPage implements OnInit {
   protected readonly specs = signal<Record<number, unknown>>({});
   protected readonly editing = signal(false);
   private readonly dirty = signal(false);
+  /** Run đến từ nút "Duyệt…" ở báo cáo run: tự mở hộp duyệt một lần khi dữ liệu đã tải. */
+  protected readonly approveRunId = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('approveRun'))), { initialValue: null });
+  private autoOpened = false;
   protected readonly editNoteId = signal<string | null>(null);
   protected readonly editNoteText = signal('');
 
@@ -91,6 +94,16 @@ export class SetupDetailPage implements OnInit {
       { key: 'dd', header: 'tradeBot.setups.col.drawdown', type: 'number', align: 'end', value: (r) => (r.summary?.maxDrawdownPct == null ? null : formatPercent(r.summary.maxDrawdownPct)), hideBelow: 'lg' },
     ],
   };
+
+  constructor() {
+    effect(() => {
+      const ready = !!this.store.setup() && !this.store.isLoading();
+      if (ready && this.approveRunId() && this.canWrite() && !this.autoOpened) {
+        this.autoOpened = true;
+        untracked(() => this.showApprove.set(true));
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => {

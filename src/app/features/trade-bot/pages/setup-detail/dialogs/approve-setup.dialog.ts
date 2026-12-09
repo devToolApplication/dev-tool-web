@@ -39,6 +39,8 @@ export class ApproveSetupDialog {
   readonly visible = input(false);
   readonly runs = input.required<readonly Run[]>();
   readonly version = input.required<number>();
+  /** Run chọn sẵn (đến từ nút Duyệt ở báo cáo run). */
+  readonly initialRunId = input<string | null>(null);
   readonly saving = input(false);
   readonly violations = input<readonly Violation[]>([]);
   readonly error = input<string | null>(null);
@@ -49,7 +51,7 @@ export class ApproveSetupDialog {
   protected readonly picked = signal<string | null>(null);
   protected readonly eligible = computed(() => eligibleApproveRuns(this.runs(), this.version()));
   protected readonly options = computed(() => this.eligible().map((r) => ({ label: `${r.runId} · CAGR ${r.summary?.cagrPct ?? '—'}%`, value: r.runId })));
-  protected readonly selectedRunId = computed(() => this.picked() ?? this.eligible()[0]?.runId ?? '');
+  protected readonly selectedRunId = computed(() => this.picked() ?? this.eligible().find((r) => r.runId === this.initialRunId())?.runId ?? this.eligible()[0]?.runId ?? '');
   protected readonly canSubmit = computed(() => !!this.reason().trim() && this.eligible().length > 0 && !this.saving());
 
   protected submit(): void {

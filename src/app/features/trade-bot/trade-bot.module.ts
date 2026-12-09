@@ -26,8 +26,15 @@ import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
 import { tradeBotRoutes } from './trade-bot.routes';
 
 // Selector prefix của feature: `tb-` (xem TRADE_BOT_SELECTOR_PREFIX).
+import { RunReportPage } from './pages/run-report/run-report.page';
+import { StickySentinelDirective } from './pages/run-report/sticky-sentinel.directive';
+import { RunHeaderComponent } from './pages/run-report/panels/run-header.component';
+import { RunCompactHeaderComponent } from './pages/run-report/panels/run-compact-header.component';
+import { RunMetricsTabComponent } from './pages/run-report/tabs/metrics-tab.component';
+import { RunInstrumentsTabComponent } from './pages/run-report/tabs/instruments-tab.component';
+import { LossAnalysisTabComponent } from './pages/run-report/tabs/loss-analysis-tab.component';
 @NgModule({
-  declarations: [TbComingSoonPage, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+  declarations: [TbComingSoonPage, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
     VerdictBadgeComponent,
     CheckChipRowComponent,
     MetricStripComponent,
@@ -39,6 +46,6 @@ import { tradeBotRoutes } from './trade-bot.routes';
     AiAssessmentComponent,
     SetupStatusBadgeComponent,
   ],
-  imports: [CommonModule, SharedModule, RouterModule.forChild(tradeBotRoutes)],
+  imports: [StickySentinelDirective, CommonModule, SharedModule, RouterModule.forChild(tradeBotRoutes)],
 })
 export class TradeBotModule {}

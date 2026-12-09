@@ -1,0 +1,73 @@
+<app-page-shell
+  title="tradeBot.runReport.title"
+  [breadcrumb]="breadcrumb()"
+  layout="wide"
+  [loading]="store.isLoading() && !run()"
+  [error]="store.error()"
+  (retry)="reload()"
+>
+  @if (run(); as r) {
+    <tb-run-compact-header [run]="r" [shown]="!headerVisible()" (discuss)="discussOpen.set(true)"></tb-run-compact-header>
+
+    <app-split-layout asideWidth="md" breakpoint="xl" [stickyAside]="true" (wideChange)="wide.set($event)">
+      <div split-main class="stack">
+        <tb-run-header tbStickySentinel (visibleChange)="headerVisible.set($event)" [run]="r" [reportBusy]="reportBusy()" [hasReview]="store.hasReview()" [compactChips]="!wide()" (report)="report()" (approve)="approve()"></tb-run-header>
+
+        @if (progress(); as p) {
+          <app-realtime-progress-bar [state]="p" [showDetails]="false"></app-realtime-progress-bar>
+        }
+        @if (store.failure(); as msg) {
+          <app-error-state title="tradeBot.runReport.failed" [message]="msg"></app-error-state>
+        }
+
+        @if (!wide()) {
+          <app-button variant="secondary" [label]="discussLabel()" (buttonClick)="discussOpen.set(true)"></app-button>
+        }
+
+        <app-tabs class="tabs" [tabs]="tabItems()" [value]="tab()" idPrefix="tb-run" (valueChange)="setTab($event)"></app-tabs>
+
+        <div class="panel" role="tabpanel" [attr.id]="'tb-run-panel-' + tab()" [attr.aria-labelledby]="'tb-run-' + tab()">
+          @switch (tab()) {
+            @case ('metrics') {
+              <tb-run-metrics-tab [metrics]="r.metrics" [highlightWindow]="highlightWindow()"></tb-run-metrics-tab>
+            }
+            @case ('instruments') {
+              <tb-run-instruments-tab
+                [stats]="r.instrumentStats"
+                [highlight]="highlightInstrument()"
+                (openTrades)="openTrades({ instrument: $event })"
+              ></tb-run-instruments-tab>
+            }
+            @case ('loss') {
+              <tb-loss-analysis-tab
+                [analysis]="store.lossAnalysis()"
+                [loading]="store.lossLoading()"
+                [error]="store.lossError()"
+                [highlight]="highlightGroup()"
+                (viewTrades)="viewGroupTrades($any($event))"
+                (comment)="commentGroup($event)"
+                (retry)="store.reloadLoss()"
+              ></tb-loss-analysis-tab>
+            }
+            @default {
+              <app-empty-state title="tradeBot.common.comingSoon.title" description="tradeBot.common.comingSoon.description"></app-empty-state>
+            }
+          }
+        </div>
+      </div>
+
+      @if (wide()) {
+        <div split-aside>
+          <section class="aside-card" aria-labelledby="tb-run-discuss">
+            <h3 id="tb-run-discuss">{{ 'tradeBot.runReport.discuss' | translateContent }} ({{ store.threadCount() }})</h3>
+            <p class="muted">{{ 'tradeBot.runReport.discussSoon' | translateContent }}</p>
+          </section>
+        </div>
+      }
+    </app-split-layout>
+
+    <app-drawer [open]="discussOpen()" title="tradeBot.runReport.discuss" size="md" (openChange)="discussOpen.set($event)">
+      <p class="muted">{{ 'tradeBot.runReport.discussSoon' | translateContent }}</p>
+    </app-drawer>
+  }
+</app-page-shell>
