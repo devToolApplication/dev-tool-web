@@ -13,7 +13,7 @@ import { KeycloakService } from '../auth/keycloak.service';
 export class AuthInterceptor implements HttpInterceptor {
   constructor(private readonly keycloak: KeycloakService) {}
 
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+  intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     const token = this.keycloak?.token;
 
     if (token) {

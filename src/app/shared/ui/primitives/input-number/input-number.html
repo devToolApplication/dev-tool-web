@@ -55,7 +55,7 @@
           type="button"
           tabindex="-1"
           aria-label="Increase"
-          [disabled]="max != null && (value ?? 0) >= max"
+          [disabled]="max !== null && max !== undefined && (value ?? 0) >= max"
           (click)="increment()"
         >
           <i class="pi pi-chevron-up"></i>
@@ -64,7 +64,7 @@
           type="button"
           tabindex="-1"
           aria-label="Decrease"
-          [disabled]="min != null && (value ?? 0) <= min"
+          [disabled]="min !== null && min !== undefined && (value ?? 0) <= min"
           (click)="decrement()"
         >
           <i class="pi pi-chevron-down"></i>

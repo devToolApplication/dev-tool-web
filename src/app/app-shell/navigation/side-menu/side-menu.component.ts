@@ -19,7 +19,7 @@ import { environment } from '../../../../enviroment/environment';
 export interface AppMenuItem {
   label?: string;
   icon?: string;
-  routerLink?: string | any[];
+  routerLink?: string | unknown[];
   url?: string;
   target?: string;
   disabled?: boolean;

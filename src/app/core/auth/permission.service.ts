@@ -131,7 +131,7 @@ export class PermissionService {
     const hasParam =
       urlParams.has('dangerously-skip-permissions') || urlParams.get('skip-permissions') === 'true';
     const hasStorage = window.localStorage.getItem('dangerously-skip-permissions') === 'true';
-    const hasEnv = (environment as any).dangerouslySkipPermissions === true;
+    const hasEnv = (environment as { dangerouslySkipPermissions?: boolean }).dangerouslySkipPermissions === true;
 
     const shouldBypass = hasParam || hasStorage || hasEnv;
 

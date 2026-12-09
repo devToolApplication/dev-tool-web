@@ -36,7 +36,7 @@ export class Fileupload {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
     const files = Array.from(input.files);
-    const filtered = this.maxFileSize ? files.filter((f) => f.size <= this.maxFileSize!) : files;
+    const filtered = this.maxFileSize ? files.filter((f) => f.size <= (this.maxFileSize ?? 0)) : files;
     this.selectedFiles = this.multiple ? [...this.selectedFiles, ...filtered] : filtered;
     this.fileSelect.emit({
       originalEvent: event,

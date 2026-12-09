@@ -52,7 +52,7 @@
       ></i>
     </span>
 
-    @if (showClear && value != null && value !== '') {
+    @if (showClear && value !== null && value !== undefined && value !== '') {
       <button
         type="button"
         class="absolute right-8 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] hover:text-[var(--app-primary)] transition-colors"
