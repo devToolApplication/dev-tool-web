@@ -1,0 +1,29 @@
+.meta { margin: 0 0 12px; color: var(--app-text-muted); }
+.grid { display: grid; gap: 16px; margin-top: 16px; }
+@media (min-width: 1280px) { .grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } .card--wide { grid-column: 1 / -1; } .grid > .stack:first-of-type { grid-column: 1; } }
+.stack { display: grid; gap: 16px; align-content: start; }
+.card { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); }
+.card__h { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.params { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+@media (min-width: 768px) { .params { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.params dt { font-size: 11px; color: var(--app-text-muted); }
+.params dd { margin: 0; font-weight: 600; }
+.mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 768px) { .mini { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lv { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lv th, .lv td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--app-border); }
+.lv th[scope='row'], .lv thead th:first-child { text-align: left; font-weight: 500; }
+.quote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--app-link); background: var(--app-surface-subtle, transparent); }
+.muted { color: var(--app-text-muted); font-size: 12px; }
+.runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.runs__link { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.runs__link:hover { text-decoration: underline; }
+.bar { margin: 8px 0; display: flex; justify-content: flex-end; }
+.cfg__bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.err { color: var(--app-bad); font-size: 13px; }
+.note { padding: 12px 0; border-bottom: 1px solid var(--app-border); display: grid; gap: 6px; }
+.note:last-child { border-bottom: 0; }
+.note__text { margin: 0; }
+.note__meta { margin: 0; }
+.note__actions { display: flex; gap: 8px; }
+a { color: var(--app-link); }

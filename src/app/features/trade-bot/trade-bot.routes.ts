@@ -2,6 +2,8 @@ import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { permissionGuard } from '@core/auth/permission.guard';
 import type { AppPermission } from '@core/auth/permission.service';
+import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
+import { unsavedChangesGuard } from './unsaved-changes.guard';
 import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
@@ -21,7 +23,7 @@ function guarded(path: string, permissions: AppPermission[], title: string, comp
 export const tradeBotRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'setups' },
   guarded('setups', READ, 'tradeBot.nav.setups', SetupsListPage),
-  guarded('setups/:code', READ, 'tradeBot.nav.setups'),
+  { ...guarded('setups/:code', READ, 'tradeBot.nav.setups', SetupDetailPage), canDeactivate: [unsavedChangesGuard] },
   guarded('runs/compare', READ, 'tradeBot.nav.compare'),
   guarded('runs/:runId', READ, 'tradeBot.nav.setups'),
   guarded('discussions', READ, 'tradeBot.nav.discussions'),

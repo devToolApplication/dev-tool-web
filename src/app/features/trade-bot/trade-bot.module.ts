@@ -18,11 +18,16 @@ import { AiAssessmentComponent } from './components/thread/ai-assessment.compone
 import { SetupStatusBadgeComponent } from './components/setup/setup-status-badge.component';
 import { SetupsKpisComponent } from './pages/setups-list/panels/setups-kpis.component';
 import { SetupsListPage } from './pages/setups-list/setups-list.page';
+import { ApproveSetupDialog } from './pages/setup-detail/dialogs/approve-setup.dialog';
+import { DisableSetupDialog } from './pages/setup-detail/dialogs/disable-setup.dialog';
+import { JsonConfigEditorComponent } from './pages/setup-detail/json-config-editor/json-config-editor.component';
+import { VersionTimelineComponent } from './pages/setup-detail/panels/version-timeline.component';
+import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
 import { tradeBotRoutes } from './trade-bot.routes';
 
 // Selector prefix của feature: `tb-` (xem TRADE_BOT_SELECTOR_PREFIX).
 @NgModule({
-  declarations: [TbComingSoonPage, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+  declarations: [TbComingSoonPage, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
     VerdictBadgeComponent,
     CheckChipRowComponent,
     MetricStripComponent,

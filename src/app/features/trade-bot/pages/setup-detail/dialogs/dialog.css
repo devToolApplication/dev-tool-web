@@ -1,0 +1,5 @@
+.dlg { display: grid; gap: 12px; }
+.dlg__hint { margin: 0; color: var(--app-text-muted); font-size: 13px; }
+.dlg__errors { margin: 0; padding: 8px 8px 8px 24px; border-radius: 8px; background: var(--app-bad-bg); color: var(--app-bad); font-size: 13px; }
+.dlg__error { margin: 0; color: var(--app-bad); font-size: 13px; }
+.dlg__actions { display: flex; justify-content: flex-end; gap: 8px; }
