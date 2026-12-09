@@ -6,11 +6,32 @@ import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 import { AiJobButtonComponent } from './components/ai-job/ai-job-button.component';
 import { AiJobPopoverComponent } from './components/ai-job/ai-job-popover.component';
 import { AiJobStatusChipComponent } from './components/ai-job/ai-job-status-chip.component';
+import { VerdictBadgeComponent } from './components/verdict/verdict-badge.component';
+import { CheckChipRowComponent } from './components/verdict/check-chip-row.component';
+import { MetricStripComponent } from './components/verdict/metric-strip.component';
+import { MetricDeltaComponent } from './components/verdict/metric-delta.component';
+import { EvidenceChipComponent } from './components/review/evidence-chip.component';
+import { MdTextComponent } from './components/review/md-text.component';
+import { ReviewChangeTagComponent } from './components/review/review-change-tag.component';
+import { ThreadStatusBadgeComponent } from './components/thread/thread-status-badge.component';
+import { AiAssessmentComponent } from './components/thread/ai-assessment.component';
+import { SetupStatusBadgeComponent } from './components/setup/setup-status-badge.component';
 import { tradeBotRoutes } from './trade-bot.routes';
 
 // Selector prefix của feature: `tb-` (xem TRADE_BOT_SELECTOR_PREFIX).
 @NgModule({
-  declarations: [TbComingSoonPage, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent],
+  declarations: [TbComingSoonPage, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+    VerdictBadgeComponent,
+    CheckChipRowComponent,
+    MetricStripComponent,
+    MetricDeltaComponent,
+    EvidenceChipComponent,
+    MdTextComponent,
+    ReviewChangeTagComponent,
+    ThreadStatusBadgeComponent,
+    AiAssessmentComponent,
+    SetupStatusBadgeComponent,
+  ],
   imports: [CommonModule, SharedModule, RouterModule.forChild(tradeBotRoutes)],
 })
 export class TradeBotModule {}

@@ -64,7 +64,23 @@
     "tradeBot.threadStatus.RESOLVED": "Đã chốt",
     "tradeBot.reviewChange.NEW": "Mới",
     "tradeBot.reviewChange.EDITED": "Đã sửa",
-    "tradeBot.reviewChange.UNCHANGED": "Giữ nguyên"
+    "tradeBot.reviewChange.UNCHANGED": "Giữ nguyên",
+    "tradeBot.check.cagrPct": "CAGR",
+    "tradeBot.check.maxDrawdownPct": "Thụt vốn",
+    "tradeBot.check.profitableInstrumentsPct": "Coin có lãi",
+    "tradeBot.check.totalTrades": "Số lệnh",
+    "tradeBot.check.paramStability": "Ổn định tham số",
+    "tradeBot.check.expectancyR": "Kỳ vọng R",
+    "tradeBot.check.title": "Các điều kiện đạt",
+    "tradeBot.verdict.pass": "ĐẠT",
+    "tradeBot.verdict.fail": "KHÔNG ĐẠT",
+    "tradeBot.verdict.running": "ĐANG CHẠY",
+    "tradeBot.verdict.none": "CHƯA CÓ",
+    "tradeBot.delta.first": "lần đầu",
+    "tradeBot.evidence.unavailable": "Bằng chứng này không mở được (thiếu hoặc sai tham số)",
+    "tradeBot.evidence.trades": "lệnh",
+    "tradeBot.assessment.supporting": "Dữ liệu ủng hộ",
+    "tradeBot.assessment.opposing": "Dữ liệu không ủng hộ"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -131,6 +147,22 @@
     "tradeBot.threadStatus.RESOLVED": "Resolved",
     "tradeBot.reviewChange.NEW": "New",
     "tradeBot.reviewChange.EDITED": "Edited",
-    "tradeBot.reviewChange.UNCHANGED": "Unchanged"
+    "tradeBot.reviewChange.UNCHANGED": "Unchanged",
+    "tradeBot.check.cagrPct": "CAGR",
+    "tradeBot.check.maxDrawdownPct": "Drawdown",
+    "tradeBot.check.profitableInstrumentsPct": "Profitable coins",
+    "tradeBot.check.totalTrades": "Trades",
+    "tradeBot.check.paramStability": "Param stability",
+    "tradeBot.check.expectancyR": "Expectancy R",
+    "tradeBot.check.title": "Pass conditions",
+    "tradeBot.verdict.pass": "PASS",
+    "tradeBot.verdict.fail": "FAIL",
+    "tradeBot.verdict.running": "RUNNING",
+    "tradeBot.verdict.none": "NONE",
+    "tradeBot.delta.first": "first run",
+    "tradeBot.evidence.unavailable": "This evidence cannot be opened (missing or invalid params)",
+    "tradeBot.evidence.trades": "trades",
+    "tradeBot.assessment.supporting": "Supporting data",
+    "tradeBot.assessment.opposing": "Opposing data"
   }
 }
