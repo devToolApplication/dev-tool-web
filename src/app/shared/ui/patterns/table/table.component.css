@@ -1,0 +1,163 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.tbl {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+}
+
+.tbl__head,
+.tbl__row {
+  display: grid;
+  grid-template-columns: var(--tbl-cols);
+  align-items: center;
+  min-width: min-content;
+}
+
+.tbl__head {
+  position: sticky;
+  top: 0;
+  z-index: var(--app-z-content);
+  background: var(--app-table-header-bg);
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tbl__row {
+  border-bottom: 1px solid var(--app-border-soft);
+  font-size: var(--app-font-size-sm);
+}
+
+.tbl__row:last-child {
+  border-bottom: 0;
+}
+
+.tbl__cell {
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tbl__cell--end {
+  text-align: end;
+  justify-self: stretch;
+}
+
+.tbl__cell--select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.tbl__row--clickable {
+  cursor: pointer;
+}
+
+.tbl__row--clickable:hover {
+  background: var(--app-surface-soft);
+}
+
+.tbl__row:focus-visible {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: -2px;
+}
+
+.tbl__row[aria-current='true'] {
+  background: var(--app-active-bg);
+  box-shadow: inset 3px 0 0 var(--app-primary);
+}
+
+.tbl__row.is-highlight {
+  background: var(--app-active-bg);
+}
+
+.tbl__row.is-danger {
+  background: var(--app-bad-bg);
+}
+
+.tbl__row.is-warning {
+  background: var(--app-warn-bg);
+}
+
+.tbl__row.is-new {
+  box-shadow: inset 3px 0 0 var(--app-ai-text);
+}
+
+.tbl__cell[data-tone='danger'] {
+  color: var(--app-bad-text);
+}
+
+.tbl__cell[data-tone='success'] {
+  color: var(--app-ok-text);
+}
+
+.tbl__cell[data-tone='warning'] {
+  color: var(--app-warn-text);
+}
+
+.tbl__cell[data-tone='muted'] {
+  color: var(--app-text-muted);
+}
+
+.tbl__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tbl__sort:focus-visible {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+
+.tbl__sort-icon {
+  opacity: 0.7;
+}
+
+/* Chế độ thẻ (mobile) */
+.tbl--cards {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.tbl--cards .tbl__body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.tbl--cards .tbl__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+}
+
+.tbl--cards .tbl__cell {
+  padding: 0.25rem 0.75rem;
+  white-space: normal;
+}
+
+.tbl--cards .tbl__cell--end {
+  text-align: start;
+}

@@ -1,0 +1,95 @@
+@if (loading()) {
+  <app-skeleton-table [rows]="5" [columns]="visibleColumns().length || 4"></app-skeleton-table>
+} @else if (error()) {
+  <app-error-state [message]="error() ?? ''" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
+} @else if (rows().length === 0) {
+  <app-empty-state
+    [title]="config().emptyTitle ?? 'shared.table.emptyTitle'"
+    [description]="config().emptyDescription ?? 'shared.table.emptyDescription'"
+  ></app-empty-state>
+} @else {
+  <div class="tbl" [class.tbl--cards]="cardMode()" role="table" [style.--tbl-cols]="gridTemplate()">
+    @if (!cardMode()) {
+      <div class="tbl__head" role="row">
+        @if (hasSelection()) {
+          <span class="tbl__cell tbl__cell--select" role="columnheader" aria-hidden="true"></span>
+        }
+        @for (col of visibleColumns(); track col.key) {
+          <div
+            class="tbl__cell tbl__th"
+            role="columnheader"
+            [class.tbl__cell--end]="col.align === 'end'"
+            [attr.aria-sort]="ariaSort(col)"
+            [attr.title]="col.headerTooltip ? (col.headerTooltip | translateContent) : null"
+          >
+            @if (col.sortable) {
+              <button type="button" class="tbl__sort" (click)="toggleSort(col)">
+                {{ col.header | translateContent }}
+                <span class="tbl__sort-icon" aria-hidden="true">{{
+                  ariaSort(col) === 'ascending' ? '↑' : ariaSort(col) === 'descending' ? '↓' : '↕'
+                }}</span>
+              </button>
+            } @else {
+              {{ col.header | translateContent }}
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <div class="tbl__body" role="rowgroup">
+      @for (row of rows(); track keyOf(row)) {
+        <div
+          class="tbl__row"
+          role="row"
+          [class]="'tbl__row ' + (config().rowClass?.(row) ?? '')"
+          [class.tbl__row--clickable]="clickableRows()"
+          [attr.tabindex]="clickableRows() ? 0 : null"
+          [attr.aria-label]="config().rowAriaLabel?.(row) ?? null"
+          [attr.aria-current]="activeRowKey() === keyOf(row) ? 'true' : null"
+          (click)="onRowClick($event, row)"
+          (keydown)="onRowKeydown($event, row)"
+        >
+          @if (hasSelection() && !cardMode()) {
+            <span class="tbl__cell tbl__cell--select" role="cell">
+              <input
+                type="checkbox"
+                [checked]="isSelected(row)"
+                [disabled]="isSelectDisabled(row)"
+                [attr.aria-label]="'shared.table.selectRow' | translateContent"
+                (change)="toggleSelect(row)"
+              />
+            </span>
+          }
+          @for (col of visibleColumns(); track col.key) {
+            <div
+              class="tbl__cell"
+              role="cell"
+              [class.tbl__cell--end]="col.align === 'end'"
+              [class.num]="col.mono || col.type === 'number'"
+              [attr.data-tone]="col.tone?.(row) ?? null"
+              [attr.data-label]="cardMode() ? (col.header | translateContent) : null"
+            >
+              @if (col.type === 'custom') {
+                @if (templateFor(col); as tpl) {
+                  <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit: row }"></ng-container>
+                }
+              } @else {
+                {{ textOf(col, row) }}
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (pagePosition(); as pos) {
+    <app-paginator
+      [first]="pos.first"
+      [rows]="pos.rows"
+      [totalRecords]="pos.total"
+      (pageChange)="onPaginator($event)"
+    ></app-paginator>
+  }
+}

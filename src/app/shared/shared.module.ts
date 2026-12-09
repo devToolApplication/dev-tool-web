@@ -82,6 +82,9 @@ import { ProgressMeterComponent } from './ui/feedback/progress-meter/progress-me
 import { KbdComponent } from './ui/primitives/kbd/kbd.component';
 import { SplitLayoutComponent } from './ui/layout/split-layout/split-layout.component';
 
+import { TableComponent } from './ui/patterns/table/table.component';
+import { TableCellDirective } from './ui/patterns/table/table-cell.directive';
+
 const PIPE = [TranslateContentPipe];
 
 const ACTION_COMPONENTS = [
@@ -188,6 +191,8 @@ const DATA_VIEW_COMPONENTS = [
   ProgressMeterComponent,
   KbdComponent,
   SplitLayoutComponent,
+  TableComponent,
+  TableCellDirective,
 ];
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];

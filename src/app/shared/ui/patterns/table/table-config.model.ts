@@ -1,0 +1,45 @@
+export type TableTone = 'danger' | 'success' | 'warning' | 'muted';
+export type TableBreakpoint = 'md' | 'lg' | 'xl';
+
+export interface TableColumn<T> {
+  /** id cột, cũng là khoá sort gửi BE */
+  readonly key: string;
+  /** key i18n */
+  readonly header: string;
+  readonly type: 'text' | 'number' | 'custom';
+  readonly value?: (row: T) => string | number | null;
+  readonly customTemplateKey?: string;
+  readonly align?: 'start' | 'end';
+  /** giá trị grid, ví dụ '1.9fr' */
+  readonly width?: string;
+  readonly mono?: boolean;
+  readonly sortable?: boolean;
+  readonly hideBelow?: TableBreakpoint;
+  /** hiện trong thẻ mobile (1 = trên cùng) */
+  readonly mobilePriority?: 1 | 2 | 3;
+  readonly tone?: (row: T) => TableTone | null;
+  /** key i18n */
+  readonly headerTooltip?: string;
+}
+
+export interface TableConfig<T> {
+  readonly columns: readonly TableColumn<T>[];
+  readonly rowKey: (row: T) => string;
+  readonly rowAriaLabel?: (row: T) => string;
+  readonly rowClass?: (row: T) => 'is-highlight' | 'is-danger' | 'is-warning' | 'is-new' | null;
+  readonly selection?: { readonly max?: number };
+  readonly mobileLayout?: 'scroll' | 'cards';
+  readonly emptyTitle?: string;
+  readonly emptyDescription?: string;
+}
+
+export interface TableSort {
+  readonly key: string;
+  readonly direction: 'asc' | 'desc';
+}
+
+export interface TablePage {
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+}

@@ -295,7 +295,8 @@
     "demo.description": "Mỗi demo có các nút preset để thay đổi tham số component.",
     "shared.chip.remove": "Bỏ",
     "shared.progress.label": "Tiến độ",
-    "shared.drawer.close": "Đóng"
+    "shared.drawer.close": "Đóng",
+    "shared.table.selectRow": "Chọn dòng"
   },
   "en": {
     "title": "My App",
@@ -593,6 +594,7 @@
     "demo.description": "Each demo has preset buttons to change component parameters.",
     "shared.chip.remove": "Remove",
     "shared.progress.label": "Progress",
-    "shared.drawer.close": "Close"
+    "shared.drawer.close": "Close",
+    "shared.table.selectRow": "Select row"
   }
 }

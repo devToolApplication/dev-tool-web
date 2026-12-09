@@ -1,0 +1,167 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { TestBed } from '@angular/core/testing';
+import { SharedModule } from '@shared/shared.module';
+import { provideSharedTesting } from '@shared/testing/shared-test.providers';
+import { BehaviorSubject } from 'rxjs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { TableConfig, TableSort } from './table-config.model';
+import { TableComponent } from './table.component';
+
+interface Row {
+  id: string;
+  name: string;
+  score: number;
+}
+
+const rows: Row[] = [
+  { id: 'a', name: 'Alpha', score: 1.5 },
+  { id: 'b', name: 'Beta', score: -0.3 },
+];
+
+const config: TableConfig<Row> = {
+  rowKey: (r) => r.id,
+  columns: [
+    { key: 'name', header: 'Tên', type: 'text', value: (r) => r.name, sortable: true, mobilePriority: 1 },
+    { key: 'score', header: 'Điểm', type: 'number', value: (r) => r.score, mono: true, align: 'end', mobilePriority: 2 },
+    { key: 'extra', header: 'Thêm', type: 'text', value: () => 'x' },
+  ],
+};
+
+const bp$ = new BehaviorSubject({ matches: true, breakpoints: {} as Record<string, boolean> });
+
+function wide(): void {
+  bp$.next({
+    matches: true,
+    breakpoints: { '(min-width: 768px)': true, '(min-width: 1024px)': true, '(min-width: 1280px)': true },
+  });
+}
+
+function narrow(): void {
+  bp$.next({ matches: false, breakpoints: {} });
+}
+
+function create(inputs: Record<string, unknown> = {}) {
+  const f = TestBed.createComponent(TableComponent<Row>);
+  f.componentRef.setInput('config', config);
+  f.componentRef.setInput('rows', rows);
+  for (const [k, v] of Object.entries(inputs)) f.componentRef.setInput(k, v);
+  f.detectChanges();
+  return f;
+}
+
+beforeEach(async () => {
+  wide();
+  await TestBed.configureTestingModule({
+    imports: [SharedModule],
+    providers: [...provideSharedTesting(), { provide: BreakpointObserver, useValue: { observe: () => bp$ } }],
+  }).compileComponents();
+});
+
+describe('TableComponent', () => {
+  it('render dòng và giá trị; cột mono có lớp num', () => {
+    const f = create();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.tbl__body [role=row]').length).toBe(2);
+    expect(el.querySelector('.tbl__body [role=row]')?.textContent).toContain('Alpha');
+    expect(el.querySelector('.tbl__body .num')).not.toBeNull();
+  });
+
+  it('bấm dòng phát rowClick; bấm <a> bên trong thì không', () => {
+    const f = create({ clickableRows: true });
+    const clicked: Row[] = [];
+    f.componentInstance.rowClick.subscribe((r) => clicked.push(r));
+    const row = f.nativeElement.querySelector('.tbl__body [role=row]') as HTMLElement;
+    row.click();
+    expect(clicked.map((r) => r.id)).toEqual(['a']);
+    const a = document.createElement('a');
+    row.appendChild(a);
+    a.click();
+    expect(clicked.length).toBe(1);
+  });
+
+  it('Enter trên dòng có focus phát rowClick', () => {
+    const f = create({ clickableRows: true });
+    const clicked: Row[] = [];
+    f.componentInstance.rowClick.subscribe((r) => clicked.push(r));
+    const row = f.nativeElement.querySelector('.tbl__body [role=row]') as HTMLElement;
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(clicked.length).toBe(1);
+  });
+
+  it('rowClass → lớp trên dòng; activeRowKey → aria-current', () => {
+    const f = create({
+      config: { ...config, rowClass: (r: Row) => (r.id === 'a' ? 'is-danger' : null) },
+      activeRowKey: 'b',
+    });
+    const [a, b] = Array.from(f.nativeElement.querySelectorAll('.tbl__body [role=row]')) as HTMLElement[];
+    expect(a.classList.contains('is-danger')).toBe(true);
+    expect(b.getAttribute('aria-current')).toBe('true');
+    expect(a.hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('selection.max = 2: đã chọn 2 → checkbox dòng chưa chọn bị disabled', () => {
+    const three = [...rows, { id: 'c', name: 'Gamma', score: 0 }];
+    const f = create({ config: { ...config, selection: { max: 2 } }, rows: three, selectedKeys: ['a', 'b'] });
+    const boxes = Array.from(f.nativeElement.querySelectorAll('input[type=checkbox]')) as HTMLInputElement[];
+    expect(boxes.map((b) => b.disabled)).toEqual([false, false, true]);
+  });
+
+  it('loading → skeleton, không có dòng', () => {
+    const f = create({ loading: true });
+    expect(f.nativeElement.querySelector('app-skeleton-table')).not.toBeNull();
+    expect(f.nativeElement.querySelector('[role=row]')).toBeNull();
+  });
+
+  it('error → app-error-state; thử lại phát retry', () => {
+    const f = create({ error: 'Lỗi X' });
+    let retried = 0;
+    f.componentInstance.retry.subscribe(() => retried++);
+    expect(f.nativeElement.textContent).toContain('Lỗi X');
+    f.nativeElement.querySelector('app-error-state button')?.click();
+    expect(retried).toBe(1);
+  });
+
+  it('rows = [] → empty state', () => {
+    const f = create({ rows: [] });
+    expect(f.nativeElement.querySelector('app-empty-state')).not.toBeNull();
+  });
+
+  it('bấm tiêu đề cột sortable: desc rồi asc', () => {
+    const f = create();
+    const sorts: TableSort[] = [];
+    f.componentInstance.sortChange.subscribe((s) => sorts.push(s));
+    const btn = () => f.nativeElement.querySelector('.tbl__sort') as HTMLButtonElement;
+    btn().click();
+    f.detectChanges();
+    btn().click();
+    expect(sorts).toEqual([
+      { key: 'name', direction: 'desc' },
+      { key: 'name', direction: 'asc' },
+    ]);
+  });
+
+  it('mobile + cards: không có columnheader, mỗi dòng chỉ chứa cột mobilePriority', () => {
+    narrow();
+    const f = create({ config: { ...config, mobileLayout: 'cards' } });
+    expect(f.nativeElement.querySelector('[role=columnheader]')).toBeNull();
+    const cells = f.nativeElement.querySelectorAll('.tbl__body [role=row]:first-child [role=cell]');
+    expect(cells.length).toBe(2);
+  });
+
+  it('hideBelow ẩn cột ở màn hẹp', () => {
+    bp$.next({ matches: true, breakpoints: { '(min-width: 768px)': true } });
+    const f = create({
+      config: { ...config, columns: config.columns.map((c) => (c.key === 'extra' ? { ...c, hideBelow: 'xl' as const } : c)) },
+    });
+    expect(f.nativeElement.querySelectorAll('[role=columnheader]').length).toBe(2);
+  });
+
+  it('phân trang: page 0-based, đổi trang phát pageChange', () => {
+    const f = create({ page: { page: 0, size: 10, totalElements: 35 } });
+    const pages: number[] = [];
+    f.componentInstance.pageChange.subscribe((p) => pages.push(p.page));
+    f.componentInstance.onPaginator({ first: 10, rows: 10, page: 1, pageCount: 4 });
+    expect(pages).toEqual([1]);
+  });
+});
+
