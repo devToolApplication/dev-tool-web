@@ -3,6 +3,7 @@
     [mobile]="isMobile()"
     [menuOpen]="mobileNavOpen()"
     (menuClick)="mobileNavOpen.set(!mobileNavOpen())"
+    (searchClick)="openPalette()"
   ></app-header>
 
   <div class="shell__body" [class.shell__body--tablet]="level() === 1" [class.shell__body--desktop]="level() === 2">
@@ -21,6 +22,15 @@
       </app-page>
     </main>
   </div>
+
+  <app-command-palette
+    [open]="paletteOpen()"
+    [items]="paletteItems()"
+    [loading]="paletteLoading()"
+    (query)="onQuery($event)"
+    (pick)="onPick($event)"
+    (closed)="closePalette()"
+  ></app-command-palette>
 
   @if (isMobile()) {
     <app-mobile-nav

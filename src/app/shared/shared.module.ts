@@ -87,6 +87,8 @@ import { TableCellDirective } from './ui/patterns/table/table-cell.directive';
 
 import { AppIconComponent } from './ui/primitives/icon/app-icon.component';
 
+import { CommandPaletteComponent } from './ui/patterns/command-palette/command-palette.component';
+
 const PIPE = [TranslateContentPipe];
 
 const ACTION_COMPONENTS = [
@@ -196,6 +198,7 @@ const DATA_VIEW_COMPONENTS = [
   TableComponent,
   TableCellDirective,
   AppIconComponent,
+  CommandPaletteComponent,
 ];
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];

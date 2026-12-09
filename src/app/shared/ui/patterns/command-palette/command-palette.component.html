@@ -1,0 +1,59 @@
+@if (open()) {
+  <div class="palette">
+    <button type="button" class="palette__backdrop" [attr.aria-label]="'close' | translateContent" tabindex="-1" (click)="closed.emit()"></button>
+    <div
+      class="palette__dialog"
+      role="dialog"
+      aria-modal="true"
+      cdkTrapFocus
+      [attr.aria-label]="'shared.commandPalette.title' | translateContent"
+      (keydown)="onKeydown($event)"
+    >
+      <div class="palette__search">
+        <app-icon name="search" [size]="18"></app-icon>
+        <input
+          #searchInput
+          class="palette__input"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          aria-expanded="true"
+          [attr.aria-controls]="listId"
+          [attr.aria-activedescendant]="items().length ? optionId(activeIndex()) : null"
+          [attr.aria-label]="'shared.commandPalette.title' | translateContent"
+          [placeholder]="placeholder() | translateContent"
+          [value]="text()"
+          (input)="onInput($any($event.target).value)"
+        />
+        <app-kbd [keys]="['Esc']"></app-kbd>
+      </div>
+
+      <div class="palette__body" role="listbox" [id]="listId" [attr.aria-busy]="loading()">
+        @for (group of groups(); track group.name) {
+          <div class="palette__group" role="group" [attr.aria-label]="group.name">
+            <div class="palette__group-title" aria-hidden="true">{{ group.name }}</div>
+            @for (entry of group.entries; track entry.item.id) {
+              <div
+                class="palette__option"
+                role="option"
+                [id]="optionId(entry.index)"
+                [attr.aria-selected]="entry.index === activeIndex()"
+                (mouseenter)="activeIndex.set(entry.index)"
+                (click)="pick.emit(entry.item)"
+              >
+                <span class="palette__label">{{ entry.item.label }}</span>
+                @if (entry.item.hint) {
+                  <span class="palette__hint num">{{ entry.item.hint }}</span>
+                }
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="palette__empty" role="status">
+            {{ (loading() ? 'shared.commandPalette.loading' : 'shared.commandPalette.empty') | translateContent }}
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -296,7 +296,12 @@
     "shared.chip.remove": "Bỏ",
     "shared.progress.label": "Tiến độ",
     "shared.drawer.close": "Đóng",
-    "shared.table.selectRow": "Chọn dòng"
+    "shared.table.selectRow": "Chọn dòng",
+    "shared.commandPalette.title": "Bảng lệnh",
+    "shared.commandPalette.placeholder": "Tìm màn hình, setup, run…",
+    "shared.commandPalette.empty": "Không có kết quả",
+    "shared.commandPalette.loading": "Đang tìm…",
+    "shared.commandPalette.groupScreens": "Màn hình"
   },
   "en": {
     "title": "My App",
@@ -595,6 +600,11 @@
     "shared.chip.remove": "Remove",
     "shared.progress.label": "Progress",
     "shared.drawer.close": "Close",
-    "shared.table.selectRow": "Select row"
+    "shared.table.selectRow": "Select row",
+    "shared.commandPalette.title": "Command palette",
+    "shared.commandPalette.placeholder": "Search screens, setups, runs…",
+    "shared.commandPalette.empty": "No results",
+    "shared.commandPalette.loading": "Searching…",
+    "shared.commandPalette.groupScreens": "Screens"
   }
 }
