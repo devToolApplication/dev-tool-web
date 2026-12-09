@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -7,11 +7,15 @@ import { ToastService } from '@core/notifications/toast.service';
 import { environment } from '../../../../../enviroment/environment';
 import { RunsApiService } from '../../api/runs-api.service';
 import type { ProgressState } from '@shared/ui/feedback/realtime-progress-bar/realtime-progress-bar.component';
+import { AiJobsStore } from '../../stores/ai-jobs.store';
 import { RunReportStore } from '../../stores/run-report.store';
+import type { EvidenceTarget } from '../../utils/evidence-navigation';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import type { LossGroupRef } from './tabs/loss-analysis-tab.component';
 import { RUN_TABS, parseRunTab } from './run-report.vm';
 import type { RunTab } from './run-report.vm';
+
+export type PendingAnchor = { readonly type: 'REVIEW_ITEM'; readonly ref: string } | ({ readonly type: 'LOSS_GROUP' } & LossGroupRef);
 
 @Component({
   selector: 'tb-run-report-page',
@@ -28,6 +32,8 @@ export class RunReportPage implements OnInit {
   private readonly api = inject(RunsApiService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
+  private readonly aiJobs = inject(AiJobsStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly routes = TRADE_BOT_ROUTES;
   protected readonly runId = toSignal(this.route.paramMap.pipe(map((p) => p.get('runId') ?? '')), { initialValue: '' });
@@ -43,7 +49,7 @@ export class RunReportPage implements OnInit {
   protected readonly discussOpen = signal(false);
   protected readonly reportBusy = signal(false);
   /** Chỗ gắn cho composer (Task 8) khi bấm "Comment" ở nhóm lệnh thua. */
-  protected readonly pendingAnchor = signal<LossGroupRef | null>(null);
+  protected readonly pendingAnchor = signal<PendingAnchor | null>(null);
 
   protected readonly highlightWindow = computed(() => {
     const w = this.query()?.get('window');
@@ -81,12 +87,26 @@ export class RunReportPage implements OnInit {
     return items;
   });
 
+  protected readonly itemQuery = computed(() => this.query()?.get('item') ?? null);
+
   constructor() {
     effect(() => this.store.setTab(this.tab()));
+    // Query → store (mở link có ?item=). Chiều ngược lại do `pickItem`/`stepItem` ghi URL, nên không có vòng lặp.
+    effect(() => {
+      const fromUrl = this.itemQuery();
+      untracked(() => {
+        if (fromUrl !== this.store.selectedItemId()) this.store.selectReviewItem(fromUrl);
+      });
+    });
   }
 
   ngOnInit(): void {
     this.reload();
+    this.aiJobs.finished$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((j) => {
+        if (j.type === 'REVIEW_RUN' && j.target['runId'] === this.runId() && j.status === 'SUCCEEDED') this.store.loadReviews(true);
+      });
   }
 
   protected reload(): void {
@@ -107,7 +127,39 @@ export class RunReportPage implements OnInit {
   }
 
   protected commentGroup(ref: LossGroupRef): void {
-    this.pendingAnchor.set(ref);
+    this.pendingAnchor.set({ type: 'LOSS_GROUP', ...ref });
+    if (!this.wide()) this.discussOpen.set(true);
+  }
+
+  protected pickItem(id: string | null): void {
+    this.store.selectReviewItem(id);
+    this.writeItemToUrl();
+  }
+
+  protected stepItem(step: 1 | -1): void {
+    if (step === 1) this.store.selectNextItem();
+    else this.store.selectPrevItem();
+    this.writeItemToUrl();
+  }
+
+  private writeItemToUrl(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { item: this.store.selectedItemId() }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  protected commentItem(id: string): void {
+    this.pendingAnchor.set({ type: 'REVIEW_ITEM', ref: id });
+    if (!this.wide()) this.discussOpen.set(true);
+  }
+
+  protected navigateEvidence(target: EvidenceTarget): void {
+    if (target.kind === 'link') {
+      void this.router.navigate([target.link.path], { queryParams: target.link.queryParams ?? undefined });
+    } else {
+      this.openTrades({ trade: `${target.instrumentId}:${target.tradeNo}` });
+    }
+  }
+
+  protected viewTriggers(): void {
     if (!this.wide()) this.discussOpen.set(true);
   }
 

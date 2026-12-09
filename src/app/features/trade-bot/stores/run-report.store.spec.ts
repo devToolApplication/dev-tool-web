@@ -6,12 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
 import { ThreadsApiService } from '../api/threads-api.service';
+import { toReview } from '../models/review/review.mapper';
 import { toLossAnalysis, toRun } from '../models/run/run.mapper';
 import { RUN_POLL_INTERVAL_MS, RunReportStore } from './run-report.store';
 
 const run = (status: string, extra: Record<string, unknown> = {}) => toRun({ runId: 'r1', status, mode: 'WALK_FORWARD', ...extra });
 
 describe('RunReportStore', () => {
+  let reviewsApi: { listReviews: ReturnType<typeof vi.fn> };
   let api: { getRun: ReturnType<typeof vi.fn>; getLossAnalysis: ReturnType<typeof vi.fn> };
   let visibility: 'visible' | 'hidden';
 
@@ -19,6 +21,8 @@ describe('RunReportStore', () => {
     vi.useFakeTimers();
     visibility = 'visible';
     api = { getRun: vi.fn().mockReturnValue(of(run('RUNNING'))), getLossAnalysis: vi.fn().mockReturnValue(of(toLossAnalysis({ dimensions: [], findings: [] }))) };
+    const mk = (id: string) => ({ id, text: id, evidence: [], change: 'UNCHANGED', previousText: null });
+    reviewsApi = { listReviews: vi.fn().mockReturnValue(of([toReview({ id: 'a', version: 2, summary: '', sections: { strengths: [mk('i1'), mk('i2')], weaknesses: [mk('i3')] } }), toReview({ id: 'b', version: 1, summary: '', sections: { strengths: [mk('i1')] } })])) };
     const doc = document;
     Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => visibility });
     TestBed.configureTestingModule({
@@ -26,7 +30,7 @@ describe('RunReportStore', () => {
         RunReportStore,
         { provide: RunsApiService, useValue: api },
         { provide: ThreadsApiService, useValue: { searchThreads: vi.fn().mockReturnValue(of({ items: [], totalElements: 3 })) } },
-        { provide: ReviewsApiService, useValue: { listReviews: vi.fn().mockReturnValue(of([{}])) } },
+        { provide: ReviewsApiService, useValue: reviewsApi },
         { provide: DOCUMENT, useValue: doc },
       ],
     });
@@ -106,5 +110,62 @@ describe('RunReportStore', () => {
     s.load('r1');
     expect(s.threadCount()).toBe(3);
     expect(s.hasReview()).toBe(true);
+  });
+
+  describe('review', () => {
+    beforeEach(() => api.getRun.mockReturnValue(of(run('DONE'))));
+
+    it('mặc định xem bản mới nhất; danh sách sắp theo bản', () => {
+      const s = TestBed.inject(RunReportStore);
+      s.load('r1');
+      expect(s.reviews().map((r) => r.version)).toEqual([1, 2]);
+      expect(s.currentReview()?.version).toBe(2);
+      expect(s.reviewItems().map((i) => i.id)).toEqual(['i1', 'i2', 'i3']);
+    });
+
+    it('selectNextItem: chưa chọn → ý đầu; ở ý cuối thì giữ nguyên ý cuối', () => {
+      const s = TestBed.inject(RunReportStore);
+      s.load('r1');
+      s.selectNextItem();
+      expect(s.selectedItemId()).toBe('i1');
+      s.selectNextItem(); s.selectNextItem(); s.selectNextItem();
+      expect(s.selectedItemId()).toBe('i3');
+    });
+
+    it('selectPrevItem: ở ý đầu giữ nguyên; chưa chọn → ý cuối', () => {
+      const s = TestBed.inject(RunReportStore);
+      s.load('r1');
+      s.selectPrevItem();
+      expect(s.selectedItemId()).toBe('i3');
+      s.selectReviewItem('i1');
+      s.selectPrevItem();
+      expect(s.selectedItemId()).toBe('i1');
+    });
+
+    it('đổi sang bản không có ý đang chọn → bỏ chọn', () => {
+      const s = TestBed.inject(RunReportStore);
+      s.load('r1');
+      s.selectReviewItem('i3');
+      s.selectReviewVersion(1);
+      expect(s.selectedItemId()).toBeNull();
+      expect(s.currentReview()?.version).toBe(1);
+    });
+
+    it('chưa có review: không lỗi khi chọn ý', () => {
+      reviewsApi.listReviews.mockReturnValue(of([]));
+      const s = TestBed.inject(RunReportStore);
+      s.load('r1');
+      s.selectNextItem();
+      expect(s.selectedItemId()).toBeNull();
+      expect(s.hasReview()).toBe(false);
+    });
+
+    it('loadReviews(true) chọn lại bản mới nhất', () => {
+      const s = TestBed.inject(RunReportStore);
+      s.load('r1');
+      s.selectReviewVersion(1);
+      s.loadReviews(true);
+      expect(s.currentReview()?.version).toBe(2);
+    });
   });
 });

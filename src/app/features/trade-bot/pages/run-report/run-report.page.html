@@ -28,6 +28,25 @@
 
         <div class="panel" role="tabpanel" [attr.id]="'tb-run-panel-' + tab()" [attr.aria-labelledby]="'tb-run-' + tab()">
           @switch (tab()) {
+            @case ('review') {
+              <tb-review-tab
+                [reviews]="store.reviews()"
+                [review]="store.currentReview()"
+                [runId]="r.runId"
+                [selectedItemId]="store.selectedItemId()"
+                [loading]="store.reviewsLoading()"
+                [error]="store.reviewsError()"
+                (versionChange)="store.selectReviewVersion($event)"
+                (itemSelect)="pickItem($event)"
+                (comment)="commentItem($event)"
+                (navigate)="navigateEvidence($event)"
+                (viewTriggers)="viewTriggers()"
+                (next)="stepItem(1)"
+                (prev)="stepItem(-1)"
+                (clear)="pickItem(null)"
+                (retry)="store.loadReviews(false)"
+              ></tb-review-tab>
+            }
             @case ('metrics') {
               <tb-run-metrics-tab [metrics]="r.metrics" [highlightWindow]="highlightWindow()"></tb-run-metrics-tab>
             }

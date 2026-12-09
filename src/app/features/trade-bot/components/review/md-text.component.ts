@@ -27,11 +27,11 @@ import { parseMarkdownLite } from '../../utils/markdown-lite';
     <ng-template #inline let-nodes>
       @for (n of nodes; track $index) {
         @switch (n.type) {
-          @case ('strong') { <strong>{{ n.value }}</strong> }
-          @case ('em') { <em>{{ n.value }}</em> }
-          @case ('code') { <code class="md__code">{{ n.value }}</code> }
-          @case ('link') { <a class="md__a" [routerLink]="n.href">{{ n.value }}</a> }
-          @default { {{ n.value }} }
+          @case ('strong') {<strong>{{ n.value }}</strong>}
+          @case ('em') {<em>{{ n.value }}</em>}
+          @case ('code') {<code class="md__code">{{ n.value }}</code>}
+          @case ('link') {<a class="md__a" [routerLink]="n.href">{{ n.value }}</a>}
+          @default {<ng-container>{{ n.value }}</ng-container>}
         }
       }
     </ng-template>

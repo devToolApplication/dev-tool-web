@@ -33,8 +33,13 @@ import { RunCompactHeaderComponent } from './pages/run-report/panels/run-compact
 import { RunMetricsTabComponent } from './pages/run-report/tabs/metrics-tab.component';
 import { RunInstrumentsTabComponent } from './pages/run-report/tabs/instruments-tab.component';
 import { LossAnalysisTabComponent } from './pages/run-report/tabs/loss-analysis-tab.component';
+import { ReviewTabComponent } from './pages/run-report/tabs/review/review-tab.component';
+import { ReviewVersionSelectComponent } from './pages/run-report/tabs/review/review-version-select.component';
+import { ReviewUpdateBannerComponent } from './pages/run-report/tabs/review/review-update-banner.component';
+import { ReviewItemComponent } from './pages/run-report/tabs/review/review-item.component';
+import { ReviewShortcutsHintComponent } from './pages/run-report/tabs/review/review-shortcuts-hint.component';
 @NgModule({
-  declarations: [TbComingSoonPage, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+  declarations: [TbComingSoonPage, ReviewTabComponent, ReviewVersionSelectComponent, ReviewUpdateBannerComponent, ReviewItemComponent, ReviewShortcutsHintComponent, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
     VerdictBadgeComponent,
     CheckChipRowComponent,
     MetricStripComponent,

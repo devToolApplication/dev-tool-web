@@ -6,7 +6,9 @@ import { extractErrorMessage } from '@core/http/error-message';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
 import { ThreadsApiService } from '../api/threads-api.service';
+import type { Review, ReviewItem } from '../models/review/review.model';
 import type { LossAnalysis, Run } from '../models/run/run.model';
+import { flattenItems } from '../pages/run-report/tabs/review/review-tab.vm';
 import type { RunTab } from '../pages/run-report/run-report.vm';
 
 export const RUN_POLL_INTERVAL_MS = 5000;
@@ -26,7 +28,19 @@ export class RunReportStore implements OnDestroy {
   readonly activeTab = signal<RunTab>('review');
   /** Số thảo luận của run (nút "Thảo luận (N)") và đã có review AI hay chưa. Lỗi hai thứ này không chặn trang. */
   readonly threadCount = signal(0);
-  readonly hasReview = signal(false);
+  readonly reviews = signal<readonly Review[]>([]);
+  readonly reviewsLoading = signal(false);
+  readonly reviewsError = signal<string | null>(null);
+  /** Bản review đang xem; `null` = bản mới nhất. */
+  readonly selectedReviewVersion = signal<number | null>(null);
+  readonly selectedItemId = signal<string | null>(null);
+  readonly hasReview = computed(() => this.reviews().length > 0);
+  readonly currentReview = computed<Review | null>(() => {
+    const list = this.reviews();
+    const v = this.selectedReviewVersion();
+    return (v === null ? null : list.find((r) => r.version === v)) ?? list[list.length - 1] ?? null;
+  });
+  readonly reviewItems = computed<readonly ReviewItem[]>(() => flattenItems(this.currentReview()));
 
   readonly lossAnalysis = signal<LossAnalysis | null>(null);
   readonly lossLoading = signal(false);
@@ -47,7 +61,10 @@ export class RunReportStore implements OnDestroy {
     this.lossAnalysis.set(null);
     this.lossError.set(null);
     this.threadCount.set(0);
-    this.hasReview.set(false);
+    this.reviews.set([]);
+    this.reviewsError.set(null);
+    this.selectedReviewVersion.set(null);
+    this.selectedItemId.set(null);
     this.isLoading.set(true);
     this.error.set(null);
     const seq = ++this.loadSeq;
@@ -73,10 +90,53 @@ export class RunReportStore implements OnDestroy {
       next: (p) => seq === this.loadSeq && this.threadCount.set(p.totalElements),
       error: () => undefined,
     });
-    this.reviewsApi.listReviews(runId).subscribe({
-      next: (r) => seq === this.loadSeq && this.hasReview.set(r.length > 0),
-      error: () => undefined,
+    this.loadReviews(false);
+  }
+
+  /** Tải lại review; `selectLatest` chọn bản mới nhất (sau khi AI vừa chạy xong). */
+  loadReviews(selectLatest: boolean): void {
+    const seq = this.loadSeq;
+    this.reviewsLoading.set(true);
+    this.reviewsError.set(null);
+    this.reviewsApi.listReviews(this.runId).subscribe({
+      next: (list) => {
+        if (seq !== this.loadSeq) return;
+        this.reviews.set([...list].sort((a, b) => a.version - b.version));
+        if (selectLatest) this.selectedReviewVersion.set(null);
+        this.reviewsLoading.set(false);
+      },
+      error: (e: unknown) => {
+        if (seq !== this.loadSeq) return;
+        this.reviewsError.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
+        this.reviewsLoading.set(false);
+      },
     });
+  }
+
+  selectReviewVersion(version: number | null): void {
+    this.selectedReviewVersion.set(version);
+    const id = this.selectedItemId();
+    if (id && !this.reviewItems().some((i) => i.id === id)) this.selectedItemId.set(null);
+  }
+
+  selectReviewItem(id: string | null): void {
+    this.selectedItemId.set(id);
+  }
+
+  selectNextItem(): void {
+    this.moveSelection(1);
+  }
+
+  selectPrevItem(): void {
+    this.moveSelection(-1);
+  }
+
+  private moveSelection(step: 1 | -1): void {
+    const items = this.reviewItems();
+    if (!items.length) return;
+    const at = items.findIndex((i) => i.id === this.selectedItemId());
+    const next = at < 0 ? (step === 1 ? 0 : items.length - 1) : Math.min(items.length - 1, Math.max(0, at + step));
+    this.selectedItemId.set(items[next].id);
   }
 
   setTab(tab: RunTab): void {
