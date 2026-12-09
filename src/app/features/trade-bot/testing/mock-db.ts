@@ -284,7 +284,13 @@ export class MockDb {
           if (q.get('setupCode')) list = list.filter((t) => t['setupCode'] === q.get('setupCode'));
           const counts = { AWAITING_AI: 0, AI_REPLIED: 0, RESOLVED: 0 } as Rec;
           list.forEach((t) => counts[t['status']]++);
-          if (q.get('status')) list = list.filter((t) => t['status'] === q.get('status'));
+          const days = Number(q.get('days'));
+          if (days > 0) list = list.filter((t) => Date.parse(t['updatedAt']) >= Date.now() - days * 86_400_000);
+          if (q.get('status')) {
+            const allowed = String(q.get('status')).split(',');
+            list = list.filter((t) => allowed.includes(t['status']));
+          }
+          list.sort((a, b) => Date.parse(b['updatedAt']) - Date.parse(a['updatedAt']));
           return ok(page(list, q, { counts }));
         },
       },

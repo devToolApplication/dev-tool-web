@@ -5,6 +5,7 @@ import type { AppPermission } from '@core/auth/permission.service';
 import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
 import { unsavedChangesGuard } from './unsaved-changes.guard';
 import { RunReportPage } from './pages/run-report/run-report.page';
+import { DiscussionsPage } from './pages/discussions/discussions.page';
 import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
@@ -27,7 +28,7 @@ export const tradeBotRoutes: Routes = [
   { ...guarded('setups/:code', READ, 'tradeBot.nav.setups', SetupDetailPage), canDeactivate: [unsavedChangesGuard] },
   guarded('runs/compare', READ, 'tradeBot.nav.compare'),
   guarded('runs/:runId', READ, 'tradeBot.nav.setups', RunReportPage),
-  guarded('discussions', READ, 'tradeBot.nav.discussions'),
+  guarded('discussions', READ, 'tradeBot.nav.discussions', DiscussionsPage),
   guarded('ai-jobs', READ, 'tradeBot.nav.aiJobs'),
   guarded('ai-jobs/:id', READ, 'tradeBot.nav.aiJobs'),
   guarded('chart', READ, 'tradeBot.nav.chart'),

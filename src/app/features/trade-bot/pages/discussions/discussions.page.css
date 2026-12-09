@@ -1,0 +1,4 @@
+:host { display: block; }
+.bar { display: flex; flex-direction: column; gap: 0.75rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.groups { display: flex; flex-direction: column; gap: 1rem; }

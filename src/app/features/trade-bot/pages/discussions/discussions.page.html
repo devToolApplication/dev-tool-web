@@ -1,0 +1,45 @@
+<app-page-shell title="tradeBot.discussions.title" subtitle="tradeBot.discussions.subtitle" layout="wide">
+  <div page-summary>
+    <tb-awaiting-banner [count]="store.awaitingCount()" [canOperate]="canOperate()"></tb-awaiting-banner>
+  </div>
+
+  <div page-toolbar class="bar">
+    <div class="chips" role="group" [attr.aria-label]="'tradeBot.thread.filter' | translateContent">
+      @for (s of statuses; track s.value) {
+        <app-chip [label]="s.labelKey | translateContent" [count]="chipCount(s.value)" [interactive]="true" [selected]="criteria().status === s.value" (chipClick)="setStatus(s.value)"></app-chip>
+      }
+    </div>
+    <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+  </div>
+
+  @if (store.isLoading() && !store.hasLoaded()) {
+    <app-loading-skeleton type="table" [rows]="5"></app-loading-skeleton>
+  } @else if (store.error(); as msg) {
+    <app-error-state [message]="msg" retryLabel="retry" (retry)="reload()"></app-error-state>
+  } @else if (store.isEmpty()) {
+    <app-empty-state title="tradeBot.discussions.empty.title" description="tradeBot.discussions.empty.description"></app-empty-state>
+  } @else {
+    <div class="groups" role="table" [attr.aria-label]="'tradeBot.discussions.title' | translateContent" [attr.aria-busy]="store.isLoading()">
+      @for (g of store.groups(); track g.setupCode) {
+        <tb-thread-group [group]="g" [canOperate]="canOperate()" (open)="open($event)" (resolve)="resolving.set($event)"></tb-thread-group>
+      }
+    </div>
+    @if (tablePage().totalElements > tablePage().size) {
+      <app-paginator [first]="tablePage().page * tablePage().size" [rows]="tablePage().size" [totalRecords]="tablePage().totalElements" [rowsPerPageOptions]="[tablePage().size]" (pageChange)="onPage($event.page)"></app-paginator>
+    }
+  }
+
+  @if (opened(); as t) {
+    <tb-thread-fullscreen
+      [thread]="t"
+      [canOperate]="canOperate()"
+      [saving]="store.isSaving()"
+      [error]="store.actionError()"
+      (closed)="close()"
+      (resolve)="resolving.set(t)"
+      (replied)="reply(t.id, $event)"
+    ></tb-thread-fullscreen>
+  }
+
+  <tb-resolve-thread-dialog [visible]="resolving() !== null" [saving]="store.isSaving()" [error]="store.actionError()" (confirm)="confirmResolve($event)" (cancel)="resolving.set(null)"></tb-resolve-thread-dialog>
+</app-page-shell>

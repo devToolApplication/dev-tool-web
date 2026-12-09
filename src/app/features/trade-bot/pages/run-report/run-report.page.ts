@@ -95,6 +95,17 @@ export class RunReportPage implements OnInit {
       const tab = this.tab();
       untracked(() => this.store.setTab(tab));
     });
+    // Link từ hộp thảo luận (?thread=): chọn luồng khi danh sách đã tải; màn hẹp thì mở ngăn thảo luận.
+    effect(() => {
+      const id = this.query()?.get('thread') ?? null;
+      const ready = !!this.run() && this.threads.threads().some((t) => t.id === id);
+      if (!id || !ready || this.handledThread === id) return;
+      untracked(() => {
+        this.handledThread = id;
+        this.threads.selectThread(id);
+        if (!this.wide()) this.discussOpen.set(true);
+      });
+    });
     // Query → store (mở link có ?item=). Chiều ngược lại do `pickItem`/`stepItem` ghi URL, nên không có vòng lặp.
     effect(() => {
       const fromUrl = this.itemQuery();
@@ -103,6 +114,9 @@ export class RunReportPage implements OnInit {
       });
     });
   }
+
+  /** Id luồng đã xử lý từ `?thread=` (mở một lần, không giành lại quyền chọn của người dùng). */
+  private handledThread: string | null = null;
 
   ngOnInit(): void {
     this.reload();

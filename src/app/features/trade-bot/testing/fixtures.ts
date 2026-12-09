@@ -335,6 +335,10 @@ export function threads(): Rec[] {
       messages: [user('m4', 'W3 âm nặng, có phải do dữ liệu thiếu?', 1)], conclusion: null, aiConclusion: null, createdAt: ago(0, 1), updatedAt: ago(0, 1) },
     { id: 'thr_4', runId: 'run_8f2', setupCode: 'SELL_RES_REJECT', anchor: { type: 'RUN', ref: {} }, status: 'RESOLVED',
       messages: [user('m5', 'Tham số atrMult có ổn định không?', 30), ai('m6', 'Độ ổn định 0.55, dưới ngưỡng 0.6.', 29)], conclusion: 'atrMult chưa ổn định, thử thu hẹp khoảng quét.', aiConclusion: { assessment: 'SUPPORTED', summary: 'atrMult dao động mạnh giữa các cửa sổ.' }, createdAt: ago(1, 6), updatedAt: ago(1, 0) },
+    { id: 'thr_5', runId: 'run_a40', setupCode: 'BUY_BREAKOUT_RETEST', anchor: { type: 'INSTRUMENT', ref: { instrumentId: 'SOLUSDT' } }, status: 'AWAITING_AI',
+      messages: [user('m7', 'SOLUSDT lãi nhiều nhất, có đáng tin không?', 5)], conclusion: null, aiConclusion: null, createdAt: ago(0, 5), updatedAt: ago(0, 5) },
+    { id: 'thr_6', runId: 'run_71c', setupCode: 'BUY_SUP_BOUNCE', anchor: { type: 'LOSS_GROUP', ref: { dimension: 'htfTrend', bucket: 'DOWN' } }, status: 'AI_REPLIED',
+      messages: [user('m8', 'Nhóm D1 giảm có nên loại khỏi setup không?', 9), ai('m9', 'Có, nhóm này thua đều ở mọi cửa sổ.', 8)], conclusion: null, aiConclusion: { assessment: 'SUPPORTED', summary: 'Nhóm D1 giảm thua ở cả 4 cửa sổ.' }, createdAt: ago(0, 9), updatedAt: ago(0, 8) },
   ];
 }
 

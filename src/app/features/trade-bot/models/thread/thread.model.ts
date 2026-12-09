@@ -42,7 +42,10 @@ export interface ThreadCounts {
 export interface ThreadSearchCriteria {
   runId?: string | null;
   setupCode?: string | null;
-  status?: ThreadStatus | null;
+  /** Một trạng thái hoặc nhiều trạng thái phân tách bằng dấu phẩy (ví dụ `AWAITING_AI,AI_REPLIED`). */
+  status?: string | null;
+  /** Chỉ lấy luồng cập nhật trong N ngày gần nhất. */
+  days?: number | null;
   page?: number;
   size?: number;
 }

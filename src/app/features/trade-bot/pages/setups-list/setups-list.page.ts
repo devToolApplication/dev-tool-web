@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -10,6 +10,7 @@ import { SetupsApiService } from '../../api/setups-api.service';
 import type { SetupRow, SetupSearchCriteria } from '../../models/setup/setup.model';
 import { SETUP_STATUS } from '../../models/status';
 import type { SetupStatus } from '../../models/status';
+import { AwaitingThreadsService } from '../../stores/awaiting-threads.service';
 import { SetupsStore } from '../../stores/setups.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { buildSetupsTableConfig, toDeltaVm } from './setups-list.vm';
@@ -86,6 +87,12 @@ export class SetupsListPage {
 
   constructor() {
     const api = inject(SetupsApiService);
+    // Danh sách setup đã có tổng số luồng chờ AI: dùng làm giá trị đầu cho badge menu "Thảo luận".
+    const badge = inject(AwaitingThreadsService);
+    effect(() => {
+      const n = this.store.counts()?.awaitingAiThreads;
+      if (typeof n === 'number') badge.set(n);
+    });
     inject(CommandSearchService).registerProvider('tradeBot.setups', (q) =>
       api.searchSetups({ q, size: 8 }).pipe(
         map((page) =>
