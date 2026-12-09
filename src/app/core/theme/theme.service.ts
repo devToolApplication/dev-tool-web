@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
-const THEME_MODE_STORAGE_KEY = 'app-theme-mode';
+export const THEME_MODE_STORAGE_KEY = 'app.theme';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -11,63 +11,75 @@ export class ThemeService {
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null;
-  private mode: ThemeMode = 'light';
+  private readonly modeState = signal<ThemeMode>('light');
+  private userChose = false;
+
+  readonly mode = this.modeState.asReadonly();
 
   constructor() {
-    this.applySavedTheme();
+    const saved = this.readSaved();
+    this.userChose = saved !== null;
+    this.apply(saved ?? this.systemMode());
     this.watchSystemTheme();
   }
 
   get isDarkMode(): boolean {
-    return this.mode === 'dark';
-  }
-
-  setDarkMode(enabled: boolean): void {
-    this.setThemeMode(enabled ? 'dark' : 'light');
+    return this.modeState() === 'dark';
   }
 
   get themeMode(): ThemeMode {
-    return this.mode;
+    return this.modeState();
+  }
+
+  setMode(mode: ThemeMode): void {
+    this.userChose = true;
+    this.apply(mode);
+    try {
+      localStorage.setItem(THEME_MODE_STORAGE_KEY, mode);
+    } catch {
+      // localStorage bị chặn: giữ chế độ trong phiên.
+    }
+  }
+
+  toggle(): void {
+    this.setMode(this.modeState() === 'dark' ? 'light' : 'dark');
   }
 
   setThemeMode(mode: ThemeMode): void {
-    this.mode = mode;
-    this.root.dataset['theme'] = mode;
-    localStorage.setItem(THEME_MODE_STORAGE_KEY, mode);
+    this.setMode(mode);
+  }
+
+  setDarkMode(enabled: boolean): void {
+    this.setMode(enabled ? 'dark' : 'light');
   }
 
   toggleDarkMode(): void {
-    this.setDarkMode(!this.isDarkMode);
+    this.toggle();
   }
 
-  private applySavedTheme(): void {
-    const savedMode = localStorage.getItem(THEME_MODE_STORAGE_KEY) as ThemeMode | null;
-    this.mode = this.resolveInitialThemeMode(savedMode);
-    this.root.dataset['theme'] = this.mode;
+  private apply(mode: ThemeMode): void {
+    this.modeState.set(mode);
+    this.root.dataset['theme'] = mode;
   }
 
-  private resolveInitialThemeMode(savedMode: ThemeMode | null): ThemeMode {
-    if (this.mediaQuery) {
-      return this.mediaQuery.matches ? 'dark' : 'light';
+  private systemMode(): ThemeMode {
+    return this.mediaQuery?.matches ? 'dark' : 'light';
+  }
+
+  private readSaved(): ThemeMode | null {
+    try {
+      const value = localStorage.getItem(THEME_MODE_STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch {
+      return null;
     }
-    return savedMode === 'dark' ? 'dark' : 'light';
   }
 
   private watchSystemTheme(): void {
-    if (!this.mediaQuery) {
-      return;
-    }
-
-    const syncThemeWithSystem = (matches: boolean): void => {
-      this.mode = matches ? 'dark' : 'light';
-      this.root.dataset['theme'] = this.mode;
-    };
-
-    if (typeof this.mediaQuery.addEventListener === 'function') {
-      this.mediaQuery.addEventListener('change', (event) => syncThemeWithSystem(event.matches));
-      return;
-    }
-
-    this.mediaQuery.addListener((query) => syncThemeWithSystem(query.matches));
+    this.mediaQuery?.addEventListener?.('change', (event) => {
+      if (!this.userChose) {
+        this.apply(event.matches ? 'dark' : 'light');
+      }
+    });
   }
 }

@@ -13,6 +13,8 @@
   --app-font-size-xs: 0.75rem;
   --app-font-size-sm: 0.875rem;
   --app-font-size-md: 1rem;
+  --app-font-sans: 'Inter Variable', system-ui, sans-serif;
+  --app-font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --app-space-6: 1.5rem;
 
   /* Control sizing */
@@ -50,174 +52,128 @@
   --app-badge-sm-font-size: 0.6875rem;
   --app-badge-md-font-size: var(--app-font-size-xs);
 
-  /* Surface */
-  --app-bg: #f6f8ff;
-  --app-surface: rgba(255, 255, 255, 0.72);
-  --app-surface-alt: rgba(255, 255, 255, 0.58);
-  --app-surface-soft: rgba(255, 255, 255, 0.42);
-  --app-surface-strong: rgba(255, 255, 255, 0.86);
-  --app-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.58));
-  --app-card-bg-strong: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.88),
-    rgba(255, 255, 255, 0.68)
-  );
-  --app-card-surface: rgba(255, 255, 255, 0.66);
-  --app-card-surface-strong: rgba(255, 255, 255, 0.78);
-  --app-table-header-bg: rgba(255, 255, 255, 0.74);
-  --app-card-highlight:
-    radial-gradient(220px 90px at 0% 0%, rgba(111, 108, 255, 0.14), transparent 70%),
-    radial-gradient(280px 110px at 100% 100%, rgba(95, 212, 255, 0.1), transparent 72%);
-
-  /* Text */
-  --app-text: #172033;
-  --app-text-muted: #6e7a98;
-  --app-text-soft: #4d5977;
-
-  /* Border */
-  --app-border: rgba(133, 156, 221, 0.22);
-  --app-border-soft: rgba(133, 156, 221, 0.14);
-  --app-border-strong: rgba(119, 140, 255, 0.25);
-
-  /* Primary */
-  --app-primary: #6f6cff;
-  --app-primary-hover: #817eff;
-  --app-primary-active: #5f5be7;
+  /* Colors — light */
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-surface-alt: #f8fafc;
+  --app-surface-soft: #f1f5f9;
+  --app-surface-strong: #ffffff;
+  --app-card-bg: var(--app-surface);
+  --app-card-bg-strong: var(--app-surface);
+  --app-card-surface: var(--app-surface);
+  --app-card-surface-strong: var(--app-surface);
+  --app-table-header-bg: #f8fafc;
+  --app-card-highlight: none;
+  --app-text: #0f172a;
+  --app-text-muted: #475569;
+  --app-text-soft: #334155;
+  --app-border: #e2e8f0;
+  --app-border-soft: #eef2f6;
+  --app-border-strong: #cbd5e1;
+  --app-primary: #4338ca;
+  --app-primary-hover: #3730a3;
+  --app-primary-active: #312e81;
   --app-control-on-primary: #ffffff;
-
-  /* Input */
-  --app-input-bg: rgba(255, 255, 255, 0.82);
-  --app-input-border: rgba(115, 131, 203, 0.18);
-
-  /* Overlay */
-  --app-overlay-bg: rgba(255, 255, 255, 0.88);
+  --app-input-bg: #f1f5f9;
+  --app-input-border: #cbd5e1;
+  --app-overlay-bg: #ffffff;
   --app-overlay-text: var(--app-text);
-
-  /* Custom theme token per mode */
-  --app-custom-light-primary: #6f6cff;
-  --app-custom-light-surface: rgba(255, 255, 255, 0.72);
-  --app-custom-light-border: rgba(133, 156, 221, 0.22);
-  --app-custom-light-success-text: #187a58;
-  --app-custom-light-danger-text: #c43d67;
-  --app-custom-light-select-bg: rgba(255, 255, 255, 0.9);
+  --app-link: #4338ca;
+  --app-active-bg: #eef2ff;
+  --app-active-text: #3730a3;
+  --app-active-border: #c7d2fe;
+  --app-ok-bg: #dcfce7;
+  --app-ok-text: #166534;
+  --app-ok: #15803d;
+  --app-bad-bg: #fee2e2;
+  --app-bad-text: #991b1b;
+  --app-bad: #b91c1c;
+  --app-bad-border: #fecaca;
+  --app-warn-bg: #fef3c7;
+  --app-warn-text: #92400e;
+  --app-warn-border: #fde68a;
+  --app-ai-bg: #f5f3ff;
+  --app-ai-border: #c4b5fd;
+  --app-ai-text: #5b21b6;
+  --app-neutral-bg: #f1f5f9;
+  --app-neutral-text: #334155;
+  --app-candle-up: #16a34a;
+  --app-candle-down: #dc2626;
+  --app-chart-bg: #ffffff;
+  --app-chart-grid: #eef2f6;
+  --app-chart-zone: #f59e0b;
+  --app-chart-ma: #2563eb;
+  --app-custom-light-primary: #4338ca;
+  --app-custom-dark-primary: #22c55e;
+  --app-custom-light-surface: #ffffff;
+  --app-custom-dark-surface: #0b1220;
+  --app-custom-light-border: #e2e8f0;
+  --app-custom-dark-border: #1e293b;
+  --app-custom-light-success-text: #166534;
+  --app-custom-dark-success-text: #86efac;
+  --app-custom-light-danger-text: #991b1b;
+  --app-custom-dark-danger-text: #fca5a5;
+  --app-custom-light-select-bg: #ffffff;
+  --app-custom-dark-select-bg: #111827;
+  --app-custom-light-input-bg: #f1f5f9;
+  --app-custom-dark-input-bg: #111827;
   --app-custom-light-select-text: var(--app-text);
-  --app-custom-light-input-bg: rgba(255, 255, 255, 0.82);
-  --app-custom-light-input-text: var(--app-text);
-  --app-custom-light-text: var(--app-text);
-
-  --app-custom-dark-primary: #7a77ff;
-  --app-custom-dark-surface: rgba(15, 21, 58, 0.48);
-  --app-custom-dark-border: rgba(122, 119, 255, 0.28);
-  --app-custom-dark-success-text: #bdf7dc;
-  --app-custom-dark-danger-text: #ffd0dd;
-  --app-custom-dark-select-bg: rgba(10, 14, 36, 0.9);
   --app-custom-dark-select-text: var(--app-text);
-  --app-custom-dark-input-bg: rgba(10, 16, 41, 0.78);
+  --app-custom-light-input-text: var(--app-text);
   --app-custom-dark-input-text: var(--app-text);
+  --app-custom-light-text: var(--app-text);
   --app-custom-dark-text: var(--app-text);
-
-  --app-custom-input-bg: var(--app-custom-light-input-bg);
-  --app-custom-input-text: var(--app-custom-light-input-text);
-
-  /* Tabs */
-  --app-tab-list-bg: var(--app-card-highlight), var(--app-card-bg);
+  --app-custom-input-bg: var(--app-input-bg);
+  --app-custom-input-text: var(--app-text);
+  --app-tab-list-bg: var(--app-surface-alt);
   --app-tab-list-border: var(--app-border);
-  --app-tab-text: #6e7a98;
-  --app-tab-text-active: #172033;
-  --app-tab-active-bg: var(--app-card-highlight), var(--app-card-bg-strong);
-
-  /* Layout */
+  --app-tab-text: var(--app-text-muted);
+  --app-tab-text-active: var(--app-text);
+  --app-tab-active-bg: var(--app-surface);
   --app-sidebar-text: var(--app-text);
   --app-sidebar-muted: var(--app-text-muted);
-  --app-sidebar-border: rgba(255, 255, 255, 0.5);
-  --app-sidebar-brand-bg: linear-gradient(135deg, #8a7bff, #69d5ff);
-  --app-sidebar-brand-text: var(--app-primary);
-  --app-shell-sidebar-bg: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.52),
-    rgba(255, 255, 255, 0.22)
-  );
-
-  /* Layout background */
-  --app-layout-background:
-    linear-gradient(135deg, rgba(248, 251, 255, 0.18), rgba(255, 255, 255, 0.14)),
-    url('/backgrounds/light-theme-user-bg.png') center / cover no-repeat fixed;
-  --app-layout-stars:
-    radial-gradient(circle at 18% 24%, rgba(255, 255, 255, 0.65) 0 1.6px, transparent 2.8px),
-    radial-gradient(circle at 76% 16%, rgba(255, 255, 255, 0.58) 0 1.6px, transparent 2.8px),
-    radial-gradient(circle at 82% 72%, rgba(255, 255, 255, 0.6) 0 1.5px, transparent 2.7px);
-  --app-layout-stars-opacity: 0.24;
-  --app-layout-streaks:
-    linear-gradient(32deg, transparent 42%, rgba(255, 255, 255, 0.22) 50%, transparent 58%),
-    linear-gradient(-18deg, transparent 56%, rgba(176, 219, 255, 0.16) 62%, transparent 68%);
-  --app-layout-streaks-opacity: 0.32;
-
-  /* Controls */
-  --app-control-secondary-bg: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.94),
-    rgba(236, 242, 255, 0.88)
-  );
-  --app-control-secondary-border: rgba(136, 157, 219, 0.28);
-  --app-control-secondary-text: #51607f;
-  --app-control-success-bg: linear-gradient(
-    135deg,
-    rgba(226, 253, 238, 0.98),
-    rgba(203, 245, 224, 0.92)
-  );
-  --app-control-success-border: rgba(46, 180, 126, 0.28);
-  --app-control-success-text: #187a58;
-  --app-control-info-bg: linear-gradient(
-    135deg,
-    rgba(233, 246, 255, 0.98),
-    rgba(213, 236, 255, 0.92)
-  );
-  --app-control-info-border: rgba(73, 143, 255, 0.28);
-  --app-control-info-text: #2a6fd6;
-  --app-control-warn-bg: linear-gradient(
-    135deg,
-    rgba(255, 247, 224, 0.98),
-    rgba(255, 236, 196, 0.92)
-  );
-  --app-control-warn-border: rgba(230, 162, 47, 0.28);
-  --app-control-warn-text: #a76a12;
-  --app-control-danger-bg: linear-gradient(
-    135deg,
-    rgba(255, 238, 243, 0.98),
-    rgba(255, 220, 229, 0.92)
-  );
-  --app-control-danger-bg-hover: linear-gradient(
-    135deg,
-    rgba(255, 230, 237, 0.98),
-    rgba(255, 208, 221, 0.94)
-  );
-  --app-control-danger-border: rgba(241, 99, 132, 0.28);
-  --app-control-danger-text: #c43d67;
-  --app-control-contrast-bg: linear-gradient(
-    135deg,
-    rgba(72, 84, 119, 0.96),
-    rgba(48, 58, 89, 0.92)
-  );
-  --app-control-contrast-border: rgba(67, 82, 122, 0.34);
-  --app-control-contrast-text: #f7f9ff;
-
-  /* Chart */
-  --app-chart-success: #20b486;
-  --app-chart-danger: #c43d67;
+  --app-sidebar-border: var(--app-border);
+  --app-sidebar-brand-bg: var(--app-primary);
+  --app-sidebar-brand-text: var(--app-control-on-primary);
+  --app-shell-sidebar-bg: var(--app-surface);
+  --app-layout-background: var(--app-bg);
+  --app-layout-stars: none;
+  --app-layout-stars-opacity: 0;
+  --app-layout-streaks: none;
+  --app-layout-streaks-opacity: 0;
+  --app-control-secondary-bg: var(--app-surface);
+  --app-control-secondary-border: var(--app-border-strong);
+  --app-control-secondary-text: var(--app-text);
+  --app-control-success-bg: var(--app-ok-bg);
+  --app-control-success-border: var(--app-ok);
+  --app-control-success-text: var(--app-ok-text);
+  --app-control-info-bg: var(--app-active-bg);
+  --app-control-info-border: var(--app-active-border);
+  --app-control-info-text: var(--app-active-text);
+  --app-control-warn-bg: var(--app-warn-bg);
+  --app-control-warn-border: var(--app-warn-border);
+  --app-control-warn-text: var(--app-warn-text);
+  --app-control-danger-bg: var(--app-bad-bg);
+  --app-control-danger-bg-hover: var(--app-bad-border);
+  --app-control-danger-border: var(--app-bad);
+  --app-control-danger-text: var(--app-bad-text);
+  --app-control-contrast-bg: #0f172a;
+  --app-control-contrast-border: #0f172a;
+  --app-control-contrast-text: #f8fafc;
+  --app-control-ai-bg: var(--app-ai-bg);
+  --app-control-ai-border: var(--app-ai-border);
+  --app-control-ai-text: var(--app-ai-text);
+  --app-chart-success: var(--app-candle-up);
+  --app-chart-danger: var(--app-candle-down);
   --app-chart-overlay-text: #ffffff;
-  --app-chart-primary-fill: rgba(111, 108, 255, 0.14);
-  --app-chart-info-fill: rgba(42, 111, 214, 0.16);
-
-  /* Shadow scale */
-  --app-shadow-xs: 0 6px 18px rgba(111, 108, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.35);
-  --app-shadow-sm: 0 10px 30px rgba(111, 108, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.45);
-  --app-shadow-md:
-    0 18px 60px rgba(76, 94, 160, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.66);
-  --app-shadow-lg:
-    0 18px 60px rgba(76, 94, 160, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  --app-shadow-overlay: 0 18px 60px rgba(76, 94, 160, 0.16);
+  --app-chart-primary-fill: rgba(67,56,202,.12);
+  --app-chart-info-fill: rgba(37,99,235,.14);
+  --app-shadow-xs: 0 1px 2px rgba(15,23,42,.06);
+  --app-shadow-sm: 0 2px 6px rgba(15,23,42,.08);
+  --app-shadow-md: 0 6px 18px rgba(15,23,42,.1);
+  --app-shadow-lg: 0 12px 32px rgba(15,23,42,.12);
+  --app-shadow-overlay: 0 12px 32px rgba(15,23,42,.14);
+  --app-overlay-scrim: rgba(15,23,42,.35);
 }
 
 @layer utilities {
