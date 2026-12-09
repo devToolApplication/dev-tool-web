@@ -8,6 +8,8 @@ export interface ToastMessage {
   severity: ToastSeverity;
   summary: string;
   detail?: string;
+  /** Liên kết nội bộ kèm toast (ví dụ tới kết quả AI job). */
+  link?: { text: string; url: string };
   life: number;
 }
 
@@ -21,12 +23,12 @@ export class ToastService {
 
   constructor(private readonly i18nService: I18nService) {}
 
-  success(summary: string, detail?: string): void {
-    this.show('success', summary, detail);
+  success(summary: string, detail?: string, link?: { text: string; url: string }): void {
+    this.show('success', summary, detail, link);
   }
 
-  error(summary: string, detail?: string): void {
-    this.show('error', summary, detail);
+  error(summary: string, detail?: string, link?: { text: string; url: string }): void {
+    this.show('error', summary, detail, link);
   }
 
   info(summary: string, detail?: string): void {
@@ -37,7 +39,7 @@ export class ToastService {
     this.messages.update((msgs) => msgs.filter((m) => m.id !== id));
   }
 
-  private show(severity: ToastSeverity, summary: string, detail?: string): void {
+  private show(severity: ToastSeverity, summary: string, detail?: string, link?: { text: string; url: string }): void {
     const translatedSummary = this.i18nService.t(summary);
     const translatedDetail = this.i18nService.t(detail);
     const dedupeKey = `${severity}:${translatedSummary}:${translatedDetail}`;
@@ -54,6 +56,7 @@ export class ToastService {
       severity,
       summary: translatedSummary,
       detail: translatedDetail,
+      link: link ? { text: this.i18nService.t(link.text), url: link.url } : undefined,
       life,
     };
     this.messages.update((msgs) => [...msgs, msg]);

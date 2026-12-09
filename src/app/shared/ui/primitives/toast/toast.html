@@ -24,6 +24,9 @@
         @if (msg.detail) {
           <div class="text-xs opacity-80 mt-0.5">{{ msg.detail }}</div>
         }
+        @if (msg.link) {
+          <a class="text-xs underline mt-1 inline-block" [routerLink]="msg.link.url" (click)="toastService.dismiss(msg.id)">{{ msg.link.text }}</a>
+        }
       </div>
       <button
         type="button"

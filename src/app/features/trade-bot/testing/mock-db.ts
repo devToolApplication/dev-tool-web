@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
 import type { MockHandler, MockRequest, MockResult } from './mock-handler';
 import * as fx from './fixtures';
+import { targetKey } from '../models/ai-job/ai-job-target';
+import type { AiJobType } from '../models/status';
 
 type Rec = Record<string, any>;
 
@@ -26,18 +28,7 @@ function page(items: Rec[], q: MockRequest['query'], extra: Rec = {}): Rec {
   };
 }
 
-export function targetKeyOf(type: string, target: Rec): string {
-  switch (type) {
-    case 'REVIEW_RUN':
-      return `REVIEW_RUN:${target['runId']}`;
-    case 'REPLY_THREADS':
-      return target['scope'] === 'ALL_AWAITING' ? 'REPLY_THREADS:ALL_AWAITING' : `REPLY_THREADS:${[...(target['threadIds'] ?? [])].sort().join(',')}`;
-    case 'COMPARE_RUNS':
-      return `COMPARE_RUNS:${target['runA']}:${target['runB']}`;
-    default:
-      return `${type}:${JSON.stringify(target).length}`;
-  }
-}
+export const targetKeyOf = (type: string, target: Rec): string => targetKey(type as AiJobType, target);
 
 /** CSDL mock trong bộ nhớ, đúng hợp đồng API đợt 1. Tắt `tradeBotMock` là BE thật thay thế, không đổi code gọi. */
 @Injectable({ providedIn: 'root' })

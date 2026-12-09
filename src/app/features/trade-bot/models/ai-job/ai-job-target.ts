@@ -1,0 +1,35 @@
+import type { AiJobType } from '../status';
+
+/** Khoá đích của job, đúng quy ước `AiJobTargetKey` của backend (một job đang chạy cho mỗi khoá). */
+export function targetKey(type: AiJobType, target: Readonly<Record<string, unknown>>): string {
+  switch (type) {
+    case 'REVIEW_RUN':
+      return `REVIEW_RUN:${target['runId']}`;
+    case 'REPLY_THREADS': {
+      if (target['scope'] === 'ALL_AWAITING') return 'REPLY_THREADS:ALL_AWAITING';
+      const ids = [...((target['threadIds'] as string[] | undefined) ?? [])].sort();
+      return `REPLY_THREADS:${ids.join(',')}`;
+    }
+    case 'COMPARE_RUNS':
+      return `COMPARE_RUNS:${target['runA']}:${target['runB']}`;
+    case 'DRAFT_RULE':
+      return `DRAFT_RULE:${target['kind']}:${hash(String(target['description'] ?? ''))}`;
+    case 'EXPLORE_IDEA':
+      return `EXPLORE_IDEA:${hash(String(target['idea'] ?? ''))}`;
+  }
+}
+
+function hash(text: string): string {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return h.toString(16);
+}
+
+/** Quyền cần cho mỗi loại job (security.md §14). */
+export const AI_JOB_PERMISSION: Record<AiJobType, 'TRADE_BOT_RUNTIME_OPERATE' | 'TRADE_BOT_CONFIG_WRITE'> = {
+  REVIEW_RUN: 'TRADE_BOT_RUNTIME_OPERATE',
+  REPLY_THREADS: 'TRADE_BOT_RUNTIME_OPERATE',
+  COMPARE_RUNS: 'TRADE_BOT_RUNTIME_OPERATE',
+  DRAFT_RULE: 'TRADE_BOT_CONFIG_WRITE',
+  EXPLORE_IDEA: 'TRADE_BOT_CONFIG_WRITE',
+};
