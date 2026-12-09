@@ -37,5 +37,6 @@ export function toAiJobCall(d: Rec): AiJobCall {
     elapsedMs: n(d['elapsedMs']),
     summary: String(d['summary'] ?? ''),
     rejectedCode: s(d['rejected']?.['code']),
+    rejectedReason: s(d['rejected']?.['reason']) ?? s(d['rejected']?.['message']),
   };
 }

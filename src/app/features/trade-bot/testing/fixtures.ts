@@ -366,5 +366,8 @@ export function mockAiJobs(): Rec[] {
 
 export function jobCalls(jobId: string): Rec[] {
   const paths = ['/v1/runs/run_8f2', '/v1/runs/run_8f2/loss-analysis', '/v1/runs/run_8f2/trades', '/v1/setups/SELL_RES_REJECT/notes', '/v1/runs/run_8f2/reviews'];
-  return paths.map((p, i) => ({ jobId, seq: i + 1, at: ago(0, 5 - i * 0.05), method: i === 4 ? 'POST' : 'GET', path: p, status: 200, elapsedMs: 80 + i * 35, summary: i === 4 ? 'Tạo review rev_2' : 'OK', rejected: null }));
+  const out = paths.map((p, i) => ({ jobId, seq: i + 1, at: ago(0, 5 - i * 0.05), method: i === 4 ? 'POST' : 'GET', path: p, status: 200, elapsedMs: 80 + i * 35, summary: i === 4 ? 'Tạo review rev_2' : 'OK', rejected: null as Rec | null }));
+  // Một lời gọi bị chặn để màn nhật ký có dữ liệu "bị từ chối".
+  if (jobId === 'aij_90') out.splice(3, 0, { jobId, seq: 0, at: ago(0, 7.9), method: 'POST', path: '/v1/setups/SELL_RES_REJECT/versions', status: 403, elapsedMs: 12, summary: 'Bị chặn', rejected: { code: 'AI_JOB_FORBIDDEN_ACTION', reason: 'AI không được tạo phiên bản setup' } });
+  return out.map((c, i) => ({ ...c, seq: i + 1 }));
 }

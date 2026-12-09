@@ -1,0 +1,2 @@
+:host { display: block; }
+.lnk { color: var(--app-link); text-decoration: underline; font-family: var(--app-font-mono); font-size: 0.8125rem; }

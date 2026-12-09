@@ -33,11 +33,14 @@ export interface AiJobCall {
   readonly elapsedMs: number;
   readonly summary: string;
   readonly rejectedCode: string | null;
+  readonly rejectedReason: string | null;
 }
 
 export interface AiJobSearchCriteria {
   type?: AiJobType | null;
   status?: AiJobStatus | null;
+  /** Chỉ lấy job tạo trong N ngày gần nhất. */
+  days?: number | null;
   page?: number;
   size?: number;
 }

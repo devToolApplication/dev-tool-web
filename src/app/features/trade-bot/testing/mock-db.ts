@@ -42,11 +42,23 @@ export class MockDb {
 
   /** Sự kiện job cho `MockRealtimeClient` (topic `/topic/ai-jobs` và `/topic/ai-jobs.{id}`). */
   readonly jobEvents$ = new Subject<Rec>();
+  /** Lời gọi mới của job đang chạy (topic `/topic/ai-jobs.{id}` phát cả sự kiện job lẫn lời gọi). */
+  readonly callEvents$ = new Subject<Rec>();
+  private readonly liveCalls = new Map<string, Rec[]>();
 
   private trades(runId: string): Rec[] {
     let t = this.tradesByRun.get(runId);
     if (!t) this.tradesByRun.set(runId, (t = fx.buildTrades(runId)));
     return t;
+  }
+
+  private pushCall(job: Rec, seq: number): void {
+    if (job['status'] !== 'RUNNING') return;
+    const call: Rec = { jobId: job['id'], seq, at: fx.iso(0), method: 'GET', path: seq === 1 ? '/v1/runs/run_8f2' : '/v1/runs/run_8f2/loss-analysis', status: 200, elapsedMs: 90 + seq * 20, summary: 'OK', rejected: null };
+    const list = this.liveCalls.get(job['id']) ?? [];
+    list.push(call);
+    this.liveCalls.set(job['id'], list);
+    this.callEvents$.next(call);
   }
 
   private publish(job: Rec): void {
@@ -68,6 +80,7 @@ export class MockDb {
       job['lastStep'] = 'GET /v1/runs';
       job['usage'] = { apiCalls: 9, backtests: 0 };
       this.publish(job);
+      [0, 1].forEach((i) => setTimeout(() => this.pushCall(job, i + 1), 300 * (i + 1)));
     }, JOB_RUNNING_AFTER_MS);
     setTimeout(() => {
       if (job['status'] !== 'RUNNING') return;
@@ -369,6 +382,8 @@ export class MockDb {
           let list = [...this.jobList];
           if (r.query.get('type')) list = list.filter((j) => j['type'] === r.query.get('type'));
           if (r.query.get('status')) list = list.filter((j) => j['status'] === r.query.get('status'));
+          const days = Number(r.query.get('days'));
+          if (days > 0) list = list.filter((j) => Date.parse(j['createdAt']) >= Date.now() - days * 86_400_000);
           return ok(page(list, r.query));
         },
       },
@@ -386,7 +401,7 @@ export class MockDb {
           return ok(j);
         },
       },
-      { method: 'GET', pattern: '/ai-jobs/:id/log', handle: (r) => ok(page(fx.jobCalls(r.params['id']), r.query)) },
+      { method: 'GET', pattern: '/ai-jobs/:id/log', handle: (r) => ok(page(this.liveCalls.get(r.params['id']) ?? fx.jobCalls(r.params['id']), r.query)) },
       {
         method: 'GET',
         pattern: '/ai-jobs/:id',

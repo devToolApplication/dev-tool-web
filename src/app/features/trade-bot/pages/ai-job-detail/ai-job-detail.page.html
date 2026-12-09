@@ -1,0 +1,29 @@
+<app-page-shell
+  title="tradeBot.aiJobs.detail.title"
+  [breadcrumb]="breadcrumb()"
+  layout="wide"
+  [loading]="store.jobLoading() && !store.job()"
+  [error]="store.jobError()"
+  (retry)="reload()"
+>
+  @if (store.job(); as job) {
+    <app-split-layout asideWidth="md" breakpoint="xl">
+      <div split-main class="stack">
+        <tb-ai-job-header [job]="job" [canStop]="canStop()" [stopping]="store.stopping()" [now]="now()" (stop)="store.stop()"></tb-ai-job-header>
+        <h3 class="sec">{{ 'tradeBot.aiJobs.log.title' | translateContent }}</h3>
+        <tb-call-log
+          [calls]="store.calls()"
+          [loading]="store.callsLoading()"
+          [error]="store.callsError()"
+          [hasMore]="store.hasMoreCalls()"
+          [live]="store.isActive()"
+          (loadMore)="store.loadMoreCalls()"
+          (retry)="store.reloadCalls()"
+        ></tb-call-log>
+      </div>
+      <div split-aside>
+        <tb-job-result [job]="job" [calls]="store.calls()" [recent]="store.recent()"></tb-job-result>
+      </div>
+    </app-split-layout>
+  }
+</app-page-shell>

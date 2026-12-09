@@ -5,6 +5,8 @@ import type { AppPermission } from '@core/auth/permission.service';
 import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
 import { unsavedChangesGuard } from './unsaved-changes.guard';
 import { RunReportPage } from './pages/run-report/run-report.page';
+import { AiJobsListPage } from './pages/ai-jobs-list/ai-jobs-list.page';
+import { AiJobDetailPage } from './pages/ai-job-detail/ai-job-detail.page';
 import { DiscussionsPage } from './pages/discussions/discussions.page';
 import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
@@ -29,8 +31,8 @@ export const tradeBotRoutes: Routes = [
   guarded('runs/compare', READ, 'tradeBot.nav.compare'),
   guarded('runs/:runId', READ, 'tradeBot.nav.setups', RunReportPage),
   guarded('discussions', READ, 'tradeBot.nav.discussions', DiscussionsPage),
-  guarded('ai-jobs', READ, 'tradeBot.nav.aiJobs'),
-  guarded('ai-jobs/:id', READ, 'tradeBot.nav.aiJobs'),
+  guarded('ai-jobs', READ, 'tradeBot.nav.aiJobs', AiJobsListPage),
+  guarded('ai-jobs/:id', READ, 'tradeBot.nav.aiJobs', AiJobDetailPage),
   guarded('chart', READ, 'tradeBot.nav.chart'),
   guarded('signals', READ, 'tradeBot.nav.signals'),
   guarded('rules', READ, 'tradeBot.nav.rules'),

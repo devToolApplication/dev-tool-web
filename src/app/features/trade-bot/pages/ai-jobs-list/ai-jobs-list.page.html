@@ -1,0 +1,36 @@
+<app-page-shell title="tradeBot.aiJobs.title" subtitle="tradeBot.aiJobs.subtitle" layout="wide">
+  <div page-toolbar>
+    <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+  </div>
+
+  <app-table
+    [config]="config"
+    [rows]="store.rows()"
+    [loading]="store.isLoading()"
+    [error]="store.error()"
+    [page]="tablePage()"
+    [clickableRows]="true"
+    (rowClick)="open($event)"
+    (pageChange)="onPage($event)"
+    (retry)="reload()"
+  >
+    <ng-template appTableCell="type" let-row>{{ 'tradeBot.aiJob.type.' + row.type | translateContent }}</ng-template>
+
+    <ng-template appTableCell="target" let-row>
+      @if (target(row); as t) {
+        @if (t.link) {
+          <a class="lnk" [routerLink]="t.link" [queryParams]="t.queryParams" (click)="$event.stopPropagation()">{{ targetText(t) }}</a>
+        } @else {
+          <span>{{ targetText(t) }}</span>
+        }
+      }
+    </ng-template>
+
+    <ng-template appTableCell="status" let-row>
+      <app-badge size="sm" [label]="meta(row).labelKey" [variant]="meta(row).variant"></app-badge>
+    </ng-template>
+
+    <ng-template appTableCell="startedAt" let-row>{{ started(row) }}</ng-template>
+    <ng-template appTableCell="duration" let-row>{{ duration(row) }}</ng-template>
+  </app-table>
+</app-page-shell>

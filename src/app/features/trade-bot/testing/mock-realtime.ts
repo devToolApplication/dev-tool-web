@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { Provider } from '@angular/core';
-import { NEVER, filter } from 'rxjs';
+import { NEVER, filter, merge } from 'rxjs';
 import { MockDb } from './mock-db';
 import type { Observable } from 'rxjs';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
@@ -16,7 +16,7 @@ export class MockRealtimeClient implements RealtimeClient {
     if (topic === '/topic/ai-jobs') return this.db.jobEvents$ as Observable<T>;
     if (topic.startsWith('/topic/ai-jobs.')) {
       const id = topic.slice('/topic/ai-jobs.'.length);
-      return this.db.jobEvents$.pipe(filter((j) => j['id'] === id)) as Observable<T>;
+      return merge(this.db.jobEvents$.pipe(filter((j) => j['id'] === id)), this.db.callEvents$.pipe(filter((c) => c['jobId'] === id))) as Observable<T>;
     }
     return NEVER;
   }
