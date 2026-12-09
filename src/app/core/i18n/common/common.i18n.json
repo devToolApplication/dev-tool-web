@@ -301,7 +301,10 @@
     "shared.commandPalette.placeholder": "Tìm màn hình, setup, run…",
     "shared.commandPalette.empty": "Không có kết quả",
     "shared.commandPalette.loading": "Đang tìm…",
-    "shared.commandPalette.groupScreens": "Màn hình"
+    "shared.commandPalette.groupScreens": "Màn hình",
+    "shared.priceChart.label": "Biểu đồ nến",
+    "shared.priceChart.empty": "Chưa có dữ liệu nến",
+    "shared.lineChart.label": "Biểu đồ đường"
   },
   "en": {
     "title": "My App",
@@ -605,6 +608,9 @@
     "shared.commandPalette.placeholder": "Search screens, setups, runs…",
     "shared.commandPalette.empty": "No results",
     "shared.commandPalette.loading": "Searching…",
-    "shared.commandPalette.groupScreens": "Screens"
+    "shared.commandPalette.groupScreens": "Screens",
+    "shared.priceChart.label": "Candlestick chart",
+    "shared.priceChart.empty": "No candle data",
+    "shared.lineChart.label": "Line chart"
   }
 }

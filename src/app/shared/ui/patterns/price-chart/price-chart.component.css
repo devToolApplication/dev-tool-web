@@ -1,0 +1,23 @@
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.price-chart {
+  width: 100%;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-chart-bg);
+  overflow: hidden;
+}
+
+.price-chart__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+  pointer-events: none;
+}

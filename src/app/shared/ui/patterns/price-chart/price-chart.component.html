@@ -1,0 +1,10 @@
+<div
+  #host
+  class="price-chart"
+  role="img"
+  [style.height.px]="height()"
+  [attr.aria-label]="ariaLabel() | translateContent"
+></div>
+@if (bars().length === 0) {
+  <div class="price-chart__empty" role="status">{{ 'shared.priceChart.empty' | translateContent }}</div>
+}

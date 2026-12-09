@@ -1,0 +1,51 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.line-chart {
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--app-radius-md);
+  background: var(--app-chart-bg);
+}
+
+.line-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-text-muted);
+}
+
+.line-chart__key::before {
+  content: '';
+  display: inline-block;
+  width: 1rem;
+  margin-right: 0.375rem;
+  border-top: 2px solid currentColor;
+  vertical-align: middle;
+}
+
+.line-chart__key--dashed::before {
+  border-top-style: dashed;
+}
+
+.line-chart__key--primary {
+  color: var(--app-primary);
+}
+
+.line-chart__key--ok {
+  color: var(--app-ok);
+}
+
+.line-chart__key--bad {
+  color: var(--app-bad);
+}
+
+.line-chart__key--ai {
+  color: var(--app-ai-text);
+}

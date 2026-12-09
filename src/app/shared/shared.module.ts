@@ -89,6 +89,9 @@ import { AppIconComponent } from './ui/primitives/icon/app-icon.component';
 
 import { CommandPaletteComponent } from './ui/patterns/command-palette/command-palette.component';
 
+import { PriceChartComponent } from './ui/patterns/price-chart/price-chart.component';
+import { LineChartComponent } from './ui/patterns/line-chart/line-chart.component';
+
 const PIPE = [TranslateContentPipe];
 
 const ACTION_COMPONENTS = [
@@ -199,6 +202,8 @@ const DATA_VIEW_COMPONENTS = [
   TableCellDirective,
   AppIconComponent,
   CommandPaletteComponent,
+  PriceChartComponent,
+  LineChartComponent,
 ];
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];

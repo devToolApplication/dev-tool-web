@@ -1,0 +1,14 @@
+<div
+  #host
+  class="line-chart"
+  role="img"
+  [style.height.px]="height()"
+  [attr.aria-label]="ariaLabel() | translateContent"
+></div>
+@if (!compact() && series().length > 1) {
+  <ul class="line-chart__legend">
+    @for (s of series(); track s.id) {
+      <li [class]="'line-chart__key line-chart__key--' + s.tone" [class.line-chart__key--dashed]="s.dashed">{{ s.label | translateContent }}</li>
+    }
+  </ul>
+}
