@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { Provider } from '@angular/core';
-import { NEVER, filter, interval, map, merge } from 'rxjs';
+import { NEVER, Subject, filter, interval, map, merge } from 'rxjs';
 import { MockDb } from './mock-db';
 import { MockDbP5 } from './mock-p5';
 import type { Observable } from 'rxjs';
@@ -11,16 +11,28 @@ import type { RealtimeClient } from '../../../core/integrations/stomp/realtime-c
 @Injectable()
 export class MockRealtimeClient implements RealtimeClient {
   readonly status = signal<'connected'>('connected').asReadonly();
-  readonly fallback = signal(false).asReadonly();
+  private readonly fallbackState = signal(false);
+  readonly fallback = this.fallbackState.asReadonly();
   private readonly db = inject(MockDb);
   private readonly p5 = inject(MockDbP5);
+  private readonly manualSignals$ = new Subject<unknown>();
+
+  constructor() {
+    // Điều khiển cho E2E/dev: đẩy tín hiệu ngay, ngắt/nối lại kết nối trực tiếp.
+    (window as unknown as { __tradeBotMock?: unknown }).__tradeBotMock = {
+      pushSignal: () => this.manualSignals$.next(this.p5.newSignal()),
+      disconnect: () => this.fallbackState.set(true),
+      reconnect: () => this.fallbackState.set(false),
+    };
+  }
+
   watch<T>(topic: string): Observable<T> {
     if (topic === '/topic/ai-jobs') return this.db.jobEvents$ as Observable<T>;
     if (topic.startsWith('/topic/ai-jobs.')) {
       const id = topic.slice('/topic/ai-jobs.'.length);
       return merge(this.db.jobEvents$.pipe(filter((j) => j['id'] === id)), this.db.callEvents$.pipe(filter((c) => c['jobId'] === id))) as Observable<T>;
     }
-    if (topic === '/topic/signals') return interval(20_000).pipe(map(() => this.p5.newSignal() as unknown)) as Observable<T>;
+    if (topic === '/topic/signals') return merge(interval(20_000).pipe(map(() => this.p5.newSignal() as unknown)), this.manualSignals$) as Observable<T>;
     if (topic.startsWith('/topic/candles.live.')) {
       // Nến giờ hiện tại nhích giá mỗi 3 giây, đủ để thấy cờ "đang chạy" trên chart khi chạy mock.
       const step = 3_600_000;

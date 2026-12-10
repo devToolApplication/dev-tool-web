@@ -18,7 +18,6 @@ import { ExperimentDetailPage } from './pages/experiment-detail/experiment-detai
 import { InstrumentsPage } from './pages/instruments/instruments.page';
 import { OperationsPage } from './pages/operations/operations.page';
 import { RunComparePage } from './pages/run-compare/run-compare.page';
-import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
 /** `rules` hoặc `rules/:code` (không khớp `rules/:code/preview`). */
 export const rulesMatcher: UrlMatcher = (segments) => {
@@ -30,7 +29,7 @@ export const rulesMatcher: UrlMatcher = (segments) => {
 const READ: AppPermission[] = ['TRADE_BOT_READ'];
 const OPERATE: AppPermission[] = ['TRADE_BOT_RUNTIME_OPERATE'];
 
-function guarded(path: string, permissions: AppPermission[], title: string, component: Type<unknown> = TbComingSoonPage): Routes[number] {
+function guarded(path: string, permissions: AppPermission[], title: string, component: Type<unknown>): Routes[number] {
   return {
     path,
     component,
@@ -39,7 +38,7 @@ function guarded(path: string, permissions: AppPermission[], title: string, comp
   };
 }
 
-/** Màn thật thay `TbComingSoonPage` ở plan P4/P5. `runs/compare` phải đứng trước `runs/:runId`. */
+/** `runs/compare` phải đứng trước `runs/:runId`. */
 export const tradeBotRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'setups' },
   guarded('setups', READ, 'tradeBot.nav.setups', SetupsListPage),
