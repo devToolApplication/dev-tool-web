@@ -1,25 +1,31 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastService } from '@core/notifications/toast.service';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
 import { toReview } from '../models/review/review.mapper';
 import { toLossAnalysis, toRun } from '../models/run/run.mapper';
+import { AiJobsStore } from './ai-jobs.store';
 import { RUN_POLL_INTERVAL_MS, RunReportStore } from './run-report.store';
 
 const run = (status: string, extra: Record<string, unknown> = {}) => toRun({ runId: 'r1', status, mode: 'WALK_FORWARD', ...extra });
 
 describe('RunReportStore', () => {
   let reviewsApi: { listReviews: ReturnType<typeof vi.fn> };
-  let api: { getRun: ReturnType<typeof vi.fn>; getLossAnalysis: ReturnType<typeof vi.fn> };
+  let api: { getRun: ReturnType<typeof vi.fn>; getLossAnalysis: ReturnType<typeof vi.fn>; searchRuns: ReturnType<typeof vi.fn>; createReport: ReturnType<typeof vi.fn> };
   let visibility: 'visible' | 'hidden';
+  let finished$: Subject<{ status: string; type: string; target: Record<string, unknown> }>;
+  let toast: { error: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     vi.useFakeTimers();
     visibility = 'visible';
-    api = { getRun: vi.fn().mockReturnValue(of(run('RUNNING'))), getLossAnalysis: vi.fn().mockReturnValue(of(toLossAnalysis({ dimensions: [], findings: [] }))) };
+    finished$ = new Subject();
+    toast = { error: vi.fn() };
+    api = { searchRuns: vi.fn().mockReturnValue(of({ items: [run('DONE', { runId: 'r2' })] })), createReport: vi.fn().mockReturnValue(of({ reportId: 'rep1' })), getRun: vi.fn().mockReturnValue(of(run('RUNNING'))), getLossAnalysis: vi.fn().mockReturnValue(of(toLossAnalysis({ dimensions: [], findings: [] }))) };
     const mk = (id: string) => ({ id, text: id, evidence: [], change: 'UNCHANGED', previousText: null });
     reviewsApi = { listReviews: vi.fn().mockReturnValue(of([toReview({ id: 'a', version: 2, summary: '', sections: { strengths: [mk('i1'), mk('i2')], weaknesses: [mk('i3')] } }), toReview({ id: 'b', version: 1, summary: '', sections: { strengths: [mk('i1')] } })])) };
     const doc = document;
@@ -30,6 +36,8 @@ describe('RunReportStore', () => {
         { provide: RunsApiService, useValue: api },
         { provide: ReviewsApiService, useValue: reviewsApi },
         { provide: DOCUMENT, useValue: doc },
+        { provide: AiJobsStore, useValue: { finished$ } },
+        { provide: ToastService, useValue: toast },
       ],
     });
   });
@@ -177,5 +185,57 @@ describe('RunReportStore', () => {
       s.loadReviews(true);
       expect(s.currentReview()?.version).toBe(2);
     });
+  });
+
+  it('loadSiblingRuns: gọi searchRuns theo setup của run đang xem; lỗi → danh sách rỗng', () => {
+    const s = TestBed.inject(RunReportStore);
+    api.getRun.mockReturnValue(of(run('DONE', { setupCode: 'S1' })));
+    s.load('r1');
+    s.loadSiblingRuns();
+    expect(api.searchRuns).toHaveBeenCalledWith({ setupCode: 'S1', size: 50 });
+    expect(s.siblingRuns().map((r) => r.runId)).toEqual(['r2']);
+    api.searchRuns.mockReturnValue(throwError(() => new Error('x')));
+    s.loadSiblingRuns();
+    expect(s.siblingRuns()).toEqual([]);
+  });
+
+  it('loadSiblingRuns: chưa có run thì không gọi API', () => {
+    TestBed.inject(RunReportStore).loadSiblingRuns();
+    expect(api.searchRuns).not.toHaveBeenCalled();
+  });
+
+  it('exportReport: thành công gọi onReady với reportId, tắt cờ bận', () => {
+    const s = TestBed.inject(RunReportStore);
+    s.load('r1');
+    const ready = vi.fn();
+    s.exportReport(ready);
+    expect(api.createReport).toHaveBeenCalledWith('r1');
+    expect(ready).toHaveBeenCalledWith('rep1');
+    expect(s.isReportBusy()).toBe(false);
+  });
+
+  it('exportReport: lỗi hiện toast, không gọi onReady, tắt cờ bận', () => {
+    const s = TestBed.inject(RunReportStore);
+    s.load('r1');
+    api.createReport.mockReturnValue(throwError(() => new Error('x')));
+    const ready = vi.fn();
+    s.exportReport(ready);
+    expect(ready).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('tradeBot.runReport.reportFailed');
+    expect(s.isReportBusy()).toBe(false);
+  });
+
+  it('AI job REVIEW_RUN của run này xong → tải lại review; job của run khác thì bỏ qua', () => {
+    const s = TestBed.inject(RunReportStore);
+    s.load('r1');
+    reviewsApi.listReviews.mockClear();
+    finished$.next({ status: 'SUCCEEDED', type: 'REVIEW_RUN', target: { runId: 'khac' } });
+    expect(reviewsApi.listReviews).not.toHaveBeenCalled();
+    finished$.next({ status: 'FAILED', type: 'REVIEW_RUN', target: { runId: 'r1' } });
+    expect(reviewsApi.listReviews).not.toHaveBeenCalled();
+    finished$.next({ status: 'SUCCEEDED', type: 'REVIEW_RUN', target: { runId: 'r1' } });
+    expect(reviewsApi.listReviews).toHaveBeenCalledTimes(1);
+    finished$.next({ status: 'SUCCEEDED', type: 'REPLY_THREADS', target: {} });
+    expect(reviewsApi.listReviews).toHaveBeenCalledTimes(2);
   });
 });

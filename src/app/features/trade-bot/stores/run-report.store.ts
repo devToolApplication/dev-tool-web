@@ -1,12 +1,15 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subscription, fromEvent, map, startWith, switchMap, timer } from 'rxjs';
 import { exhaustMap } from 'rxjs/operators';
 import { extractErrorMessage } from '@core/http/error-message';
+import { ToastService } from '@core/notifications/toast.service';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
 import type { Review, ReviewItem } from '../models/review/review.model';
 import type { LossAnalysis, Run } from '../models/run/run.model';
+import { AiJobsStore } from './ai-jobs.store';
 import { flattenItems } from '../pages/run-report/tabs/review/review-tab.vm';
 import type { RunTab } from '../pages/run-report/run-report.vm';
 
@@ -18,6 +21,9 @@ export class RunReportStore implements OnDestroy {
   private readonly api = inject(RunsApiService);
   private readonly reviewsApi = inject(ReviewsApiService);
   private readonly doc = inject(DOCUMENT);
+  private readonly toast = inject(ToastService);
+  private readonly aiJobs = inject(AiJobsStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly _run = signal<Run | null>(null);
   readonly run = this._run.asReadonly();
@@ -54,6 +60,12 @@ export class RunReportStore implements OnDestroy {
   private readonly _lossError = signal<string | null>(null);
   readonly lossError = this._lossError.asReadonly();
 
+  private readonly _siblingRuns = signal<readonly Run[]>([]);
+  /** Các run cùng setup, dùng để chọn run đối chiếu. */
+  readonly siblingRuns = this._siblingRuns.asReadonly();
+  private readonly _isReportBusy = signal(false);
+  readonly isReportBusy = this._isReportBusy.asReadonly();
+
   readonly isActive = computed(() => ACTIVE.has(this.run()?.status ?? ''));
   /** Lần chạy FAILED: thông điệp để `app-error-state` hiển thị. */
   readonly failure = computed(() => (this.run()?.status === 'FAILED' ? (this.run()?.errorMessage ?? 'tradeBot.common.loadFailed') : null));
@@ -63,6 +75,15 @@ export class RunReportStore implements OnDestroy {
   private loadSeq = 0;
   /** Đã gọi loss-analysis cho run này (kể cả khi lỗi): không tự gọi lại, chỉ `reloadLoss` mới gọi lại. */
   private lossRequested = false;
+
+  constructor() {
+    // AI review xong run này, hoặc trả lời comment (có thể kéo theo bản review mới): tải lại review.
+    this.aiJobs.finished$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((j) => {
+      if (j.status !== 'SUCCEEDED') return;
+      if (j.type === 'REVIEW_RUN' && j.target['runId'] === this.runId) this.loadReviews(true);
+      if (j.type === 'REPLY_THREADS') this.loadReviews(false);
+    });
+  }
 
   load(runId: string): void {
     this.stopPolling();
@@ -193,6 +214,30 @@ export class RunReportStore implements OnDestroy {
         },
         error: () => this.stopPolling(),
       });
+  }
+
+  loadSiblingRuns(): void {
+    const r = this.run();
+    if (!r) return;
+    this.api.searchRuns({ setupCode: r.setupCode, size: 50 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (p) => this._siblingRuns.set(p.items),
+      error: () => this._siblingRuns.set([]),
+    });
+  }
+
+  /** Tạo báo cáo HTML; `onReady` nhận id để mở. Lỗi hiện toast, không cần page xử lý. */
+  exportReport(onReady: (reportId: string) => void): void {
+    this._isReportBusy.set(true);
+    this.api.createReport(this.runId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ reportId }) => {
+        this._isReportBusy.set(false);
+        onReady(reportId);
+      },
+      error: () => {
+        this._isReportBusy.set(false);
+        this.toast.error('tradeBot.runReport.reportFailed');
+      },
+    });
   }
 
   private stopPolling(): void {

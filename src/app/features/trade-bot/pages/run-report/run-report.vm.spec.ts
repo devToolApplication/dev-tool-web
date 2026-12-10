@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toRun } from '../../models/run/run.mapper';
-import { approveBlockedReason, parseRunTab, toDrawdownSeries, toEquitySeries, toRunMetricStrip } from './run-report.vm';
+import type { Run } from '../../models/run/run.model';
+import { approveBlockedReason, parseRunTab, toDrawdownSeries, toEquitySeries, toHighlightWindow, toRunBreadcrumb, toRunMetricStrip, toRunProgress, toRunTabItems } from './run-report.vm';
 
 const run = (over: Record<string, unknown> = {}) =>
   toRun({ runId: 'r', mode: 'WALK_FORWARD', status: 'DONE', pass: true, summary: { cagrPct: 20, maxDrawdownPct: 10, profitableInstrumentsPct: 70, totalTrades: 300, expectancyR: 0.2, paramStability: 0.8 }, ...over });
@@ -53,5 +54,34 @@ describe('parseRunTab', () => {
     expect(parseRunTab('loss')).toBe('loss');
     expect(parseRunTab('xyz')).toBe('review');
     expect(parseRunTab(null)).toBe('review');
+  });
+});
+
+describe('toHighlightWindow / toRunTabItems / toRunProgress / toRunBreadcrumb', () => {
+  it('toHighlightWindow thêm tiền tố W cho số, giữ nguyên chuỗi khác, null khi rỗng', () => {
+    expect(toHighlightWindow('3')).toBe('W3');
+    expect(toHighlightWindow('W3')).toBe('W3');
+    expect(toHighlightWindow(null)).toBeNull();
+    expect(toHighlightWindow('')).toBeNull();
+  });
+
+  it('toRunTabItems khoá mọi tab trừ review khi run đang chạy hoặc FAILED', () => {
+    const disabled = (run: Run | null, active: boolean) => toRunTabItems(run, active).filter((t) => t.disabled).map((t) => t.value);
+    expect(disabled(null, true)).toEqual(['metrics', 'instruments', 'trades', 'loss']);
+    expect(disabled({ status: 'FAILED' } as Run, false)).toEqual(['metrics', 'instruments', 'trades', 'loss']);
+    expect(disabled({ status: 'DONE' } as Run, false)).toEqual([]);
+  });
+
+  it('toRunProgress chỉ có khi run đang chạy; QUEUED → queued', () => {
+    const run = { runId: 'r1', status: 'QUEUED', progressPct: null } as Run;
+    expect(toRunProgress(run, false)).toBeNull();
+    expect(toRunProgress(null, true)).toBeNull();
+    expect(toRunProgress(run, true)).toEqual({ id: 'r1', status: 'queued', percent: 0, title: 'r1' });
+    expect(toRunProgress({ ...run, status: 'RUNNING', progressPct: 40 } as Run, true)?.status).toBe('running');
+  });
+
+  it('toRunBreadcrumb có mục setup khi đã có run, mục cuối là runId', () => {
+    expect(toRunBreadcrumb(null, 'r1').map((i) => i.label)).toEqual(['tradeBot.nav.setups', 'r1']);
+    expect(toRunBreadcrumb({ setupCode: 'S1' } as Run, 'r1').map((i) => i.label)).toEqual(['tradeBot.nav.setups', 'S1', 'r1']);
   });
 });

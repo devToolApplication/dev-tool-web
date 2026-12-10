@@ -1,6 +1,8 @@
 import type { LineSeriesInput } from '@shared/ui/patterns/line-chart/line-chart.models';
 import type { MetricVm } from '../../models/run/metric.vm';
 import type { CurvePoint, Run } from '../../models/run/run.model';
+import type { ProgressState } from '@shared/ui/feedback/realtime-progress-bar/realtime-progress-bar.component';
+import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 
 export const RUN_TABS = ['review', 'metrics', 'instruments', 'trades', 'loss'] as const;
 export type RunTab = (typeof RUN_TABS)[number];
@@ -62,4 +64,39 @@ export function toEquitySeries(curve: readonly CurvePoint[], label: string): Lin
 
 export function toDrawdownSeries(curve: readonly CurvePoint[], label: string): LineSeriesInput[] {
   return [{ id: 'drawdown', label, tone: 'bad', points: points(curve, (p) => -Math.abs(p.drawdownPct)) }];
+}
+
+/** `?window=3` → `W3`; giá trị đã có tiền tố giữ nguyên. */
+export function toHighlightWindow(param: string | null): string | null {
+  if (!param) return null;
+  return /^\d+$/.test(param) ? `W${param}` : param;
+}
+
+export interface RunTabItem {
+  readonly value: RunTab;
+  readonly label: string;
+  readonly disabled: boolean;
+}
+
+/** Run đang chạy hoặc thất bại: chỉ tab review dùng được. */
+export function toRunTabItems(run: Run | null, isActive: boolean): RunTabItem[] {
+  const locked = isActive || run?.status === 'FAILED';
+  return RUN_TABS.map((value) => ({ value, label: `tradeBot.runReport.tab.${value}`, disabled: locked && value !== 'review' }));
+}
+
+export function toRunProgress(run: Run | null, isActive: boolean): ProgressState | null {
+  if (!run || !isActive) return null;
+  return { id: run.runId, status: run.status === 'QUEUED' ? 'queued' : 'running', percent: run.progressPct ?? 0, title: run.runId };
+}
+
+export interface RunBreadcrumbItem {
+  readonly label: string;
+  readonly routerLink?: string;
+}
+
+export function toRunBreadcrumb(run: Run | null, runId: string): RunBreadcrumbItem[] {
+  const items: RunBreadcrumbItem[] = [{ label: 'tradeBot.nav.setups', routerLink: TRADE_BOT_ROUTES.setups }];
+  if (run) items.push({ label: run.setupCode, routerLink: TRADE_BOT_ROUTES.setup(run.setupCode) });
+  items.push({ label: runId });
+  return items;
 }
