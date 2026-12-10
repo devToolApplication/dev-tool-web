@@ -15,8 +15,8 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '375', wid
       await page.getByRole('menuitem', { name: 'Cài đặt' }).click();
       await expect(page).toHaveURL(/\/settings/);
 
-      await page.locator('app-language-setting').getByRole('button', { name: 'English', exact: true }).click();
-      await page.locator('app-theme-setting').getByRole('button', { name: 'Dark', exact: true }).click();
+      await page.locator('st-language-setting').getByRole('button', { name: 'English', exact: true }).click();
+      await page.locator('st-theme-setting').getByRole('button', { name: 'Dark', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Settings' }).first()).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -25,7 +25,7 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '375', wid
       await page.waitForLoadState('networkidle');
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-      await expect(page.locator('app-language-setting').getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('st-language-setting').getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
   });

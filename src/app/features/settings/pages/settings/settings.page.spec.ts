@@ -30,8 +30,8 @@ describe('SettingsPage', () => {
 
   it('hiện hai vùng Ngôn ngữ và Giao diện, mặc định Tiếng Việt và Theo hệ thống', () => {
     const { el } = setup();
-    expect(el.querySelector('app-language-setting')).not.toBeNull();
-    expect(el.querySelector('app-theme-setting')).not.toBeNull();
+    expect(el.querySelector('st-language-setting')).not.toBeNull();
+    expect(el.querySelector('st-theme-setting')).not.toBeNull();
     expect(button(el, 'Tiếng Việt').getAttribute('aria-pressed')).toBe('true');
     expect(button(el, 'English').getAttribute('aria-pressed')).toBe('false');
     expect(button(el, 'Theo hệ thống').getAttribute('aria-pressed')).toBe('true');

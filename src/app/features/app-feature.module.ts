@@ -6,6 +6,7 @@ import { SharedModule } from '@shared/shared.module';
 import { ForbiddenComponent } from './error/pages/forbidden/forbidden.component';
 import { NotFoundComponent } from './error/pages/not-found/not-found.component';
 import { errorRoutes } from './error/error.routes';
+import { SETTINGS_ROUTE_PATH } from './settings/settings.constants';
 
 const FEATURE_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'trade-bot' },
@@ -14,7 +15,7 @@ const FEATURE_ROUTES: Routes = [
     loadChildren: () => import('./trade-bot/trade-bot.module').then((m) => m.TradeBotModule),
   },
   {
-    path: 'settings',
+    path: SETTINGS_ROUTE_PATH,
     loadChildren: () => import('./settings/settings.module').then((m) => m.SettingsModule),
   },
   ...errorRoutes,

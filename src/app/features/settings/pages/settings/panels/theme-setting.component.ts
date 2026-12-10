@@ -6,7 +6,7 @@ import { THEME_PREFERENCES, parseThemePreference } from '../settings.vm';
 
 /** Chọn giao diện sáng/tối hoặc theo hệ thống; áp dụng ngay và lưu trên trình duyệt. */
 @Component({
-  selector: 'app-theme-setting',
+  selector: 'st-theme-setting',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `

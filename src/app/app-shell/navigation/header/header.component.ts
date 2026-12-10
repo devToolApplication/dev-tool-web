@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { SETTINGS_ROUTES } from '@features/settings/settings.constants';
 import { KeycloakService } from '@core/auth/keycloak.service';
 import type { AppMenuItem as MenuItemType } from '@shared/ui/primitives/button-split/button-split';
 import { TieredMenuComponent } from '@shared/ui/primitives/tiered-menu/tiered-menu';
@@ -74,7 +75,7 @@ export class HeaderComponent implements OnInit {
 
   private openSettings(): void {
     this.userMenu.hide();
-    void this.router.navigateByUrl('/settings');
+    void this.router.navigateByUrl(SETTINGS_ROUTES.root);
   }
 
   private logout(): void {

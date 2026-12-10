@@ -7,6 +7,7 @@ import { LanguageSettingComponent } from './pages/settings/panels/language-setti
 import { ThemeSettingComponent } from './pages/settings/panels/theme-setting.component';
 import { settingsRoutes } from './settings.routes';
 
+// Tiền tố selector của feature: st-
 @NgModule({
   declarations: [SettingsPage, LanguageSettingComponent, ThemeSettingComponent],
   imports: [CommonModule, SharedModule, RouterModule.forChild(settingsRoutes)],

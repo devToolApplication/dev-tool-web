@@ -6,7 +6,7 @@ import { LANGUAGE_OPTIONS } from '../settings.vm';
 
 /** Chọn ngôn ngữ hiển thị; áp dụng ngay và lưu trên trình duyệt. */
 @Component({
-  selector: 'app-language-setting',
+  selector: 'st-language-setting',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
