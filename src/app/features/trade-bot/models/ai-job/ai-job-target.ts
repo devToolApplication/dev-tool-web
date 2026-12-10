@@ -1,21 +1,37 @@
 import type { AiJobType } from '../status';
 
+/** Đích của job: mỗi loại job dùng một nhóm trường (REVIEW_RUN: runId; REPLY_THREADS: threadIds hoặc scope; COMPARE_RUNS: runA/runB; DRAFT_RULE; EXPLORE_IDEA). */
+export interface AiJobTarget {
+  readonly runId?: string;
+  readonly threadIds?: readonly string[];
+  readonly scope?: 'ALL_AWAITING';
+  readonly runA?: string;
+  readonly runB?: string;
+  readonly kind?: 'RULE' | 'SETUP';
+  readonly description?: string;
+  readonly baseRef?: string | null;
+  readonly idea?: string;
+  readonly budget?: number | null;
+  readonly universe?: readonly string[];
+  readonly timeframes?: readonly string[];
+}
+
 /** Khoá đích của job, đúng quy ước `AiJobTargetKey` của backend (một job đang chạy cho mỗi khoá). */
-export function targetKey(type: AiJobType, target: Readonly<Record<string, unknown>>): string {
+export function targetKey(type: AiJobType, target: AiJobTarget): string {
   switch (type) {
     case 'REVIEW_RUN':
-      return `REVIEW_RUN:${target['runId']}`;
+      return `REVIEW_RUN:${target.runId}`;
     case 'REPLY_THREADS': {
-      if (target['scope'] === 'ALL_AWAITING') return 'REPLY_THREADS:ALL_AWAITING';
-      const ids = [...((target['threadIds'] as string[] | undefined) ?? [])].sort();
+      if (target.scope === 'ALL_AWAITING') return 'REPLY_THREADS:ALL_AWAITING';
+      const ids = [...(target.threadIds ?? [])].sort();
       return `REPLY_THREADS:${ids.join(',')}`;
     }
     case 'COMPARE_RUNS':
-      return `COMPARE_RUNS:${target['runA']}:${target['runB']}`;
+      return `COMPARE_RUNS:${target.runA}:${target.runB}`;
     case 'DRAFT_RULE':
-      return `DRAFT_RULE:${target['kind']}:${hash(String(target['description'] ?? ''))}`;
+      return `DRAFT_RULE:${target.kind}:${hash(target.description ?? '')}`;
     case 'EXPLORE_IDEA':
-      return `EXPLORE_IDEA:${hash(String(target['idea'] ?? ''))}`;
+      return `EXPLORE_IDEA:${hash(target.idea ?? '')}`;
   }
 }
 

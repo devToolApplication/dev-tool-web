@@ -1,3 +1,4 @@
+import type { AiJobTarget } from '../models/ai-job/ai-job-target';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
@@ -16,7 +17,7 @@ const base = () => `${environment.apiUrl.tradeBotUrl}/ai-jobs`;
 export class AiJobsApiService {
   private readonly http = inject(HttpClient);
 
-  createJob(body: { type: AiJobType; target: Record<string, unknown>; note?: string | null }): Observable<AiJob> {
+  createJob(body: { type: AiJobType; target: AiJobTarget; note?: string | null }): Observable<AiJob> {
     return this.http.post<BaseResponse<never>>(base(), body).pipe(map((r) => toAiJob(unwrapData(r))));
   }
 

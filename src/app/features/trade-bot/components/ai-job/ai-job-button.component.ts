@@ -4,6 +4,7 @@ import { PermissionService } from '@core/auth/permission.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { AiJobsStore } from '../../stores/ai-jobs.store';
 import { AI_JOB_PERMISSION, targetKey } from '../../models/ai-job/ai-job-target';
+import type { AiJobTarget } from '../../models/ai-job/ai-job-target';
 import { AI_JOB_ACTIVE } from '../../models/status';
 import type { AiJobType } from '../../models/status';
 
@@ -48,7 +49,7 @@ export class AiJobButtonComponent {
   private readonly i18n = inject(I18nService);
 
   readonly type = input.required<AiJobType>();
-  readonly target = input.required<Record<string, unknown>>();
+  readonly target = input.required<AiJobTarget>();
   readonly labelKey = input('tradeBot.aiJob.button.default');
   readonly count = input<number | null>(null);
   readonly showStopInline = input(false);

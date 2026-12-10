@@ -2,8 +2,9 @@ import { REVIEW_CHANGE, oneOf } from '../status';
 import type { ReviewChange } from '../status';
 import { REVIEW_SECTION_KEYS } from './review.model';
 import type { Evidence, Review, ReviewItem, ReviewSectionKey } from './review.model';
+import { dto, dtoList } from '../dto';
 
-type Rec = Record<string, any>;
+type Rec = Record<string, unknown>;
 
 export function toEvidence(d: Rec): Evidence {
   return {
@@ -27,7 +28,7 @@ export function toReviewItem(d: Rec): ReviewItem {
 export function toReview(d: Rec): Review {
   const sections = {} as Record<ReviewSectionKey, readonly ReviewItem[]>;
   for (const key of REVIEW_SECTION_KEYS) {
-    sections[key] = ((d['sections']?.[key] as Rec[] | undefined) ?? []).map(toReviewItem);
+    sections[key] = dtoList(dto(d['sections'])[key]).map(toReviewItem);
   }
   return {
     id: String(d['id']),

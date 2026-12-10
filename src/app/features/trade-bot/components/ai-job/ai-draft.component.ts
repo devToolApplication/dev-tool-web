@@ -45,8 +45,8 @@ export class AiDraftComponent {
   }
 
   protected onSubmitted(req: AiDraftRequest): void {
-    this.waitingKey.set(targetKey('DRAFT_RULE', { ...req }));
-    this.jobs.startJob('DRAFT_RULE', { ...req });
+    this.waitingKey.set(targetKey('DRAFT_RULE', req));
+    this.jobs.startJob('DRAFT_RULE', req);
   }
 
   protected onCancel(): void {

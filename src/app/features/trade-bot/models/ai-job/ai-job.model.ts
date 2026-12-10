@@ -1,4 +1,5 @@
 import type { AiJobStatus, AiJobType } from '../status';
+import type { AiJobTarget } from './ai-job-target';
 
 export interface AiJobUsage {
   readonly apiCalls: number;
@@ -8,7 +9,7 @@ export interface AiJobUsage {
 export interface AiJob {
   readonly id: string;
   readonly type: AiJobType;
-  readonly target: Readonly<Record<string, unknown>>;
+  readonly target: AiJobTarget;
   readonly targetKey: string;
   readonly note: string | null;
   readonly status: AiJobStatus;

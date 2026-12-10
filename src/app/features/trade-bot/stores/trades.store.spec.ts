@@ -91,7 +91,7 @@ describe('TradesStore', () => {
     runs.getTrade.mockReturnValue(throwError(() => new Error('x')));
     s.openTrade({ instrumentId: 'BTCUSDT', tradeNo: 1 });
     expect(s.detailError()).toBeTruthy();
-    runs.getTrade.mockReturnValue(of(toTradeDetail(mk(1))));
+    runs.getTrade.mockReturnValue(of(toTradeDetail({ ...mk(1) })));
     charts.getCandles.mockReturnValue(throwError(() => new Error('x')));
     s.openTrade({ instrumentId: 'BTCUSDT', tradeNo: 1 });
     expect(s.candlesError()).toBeTruthy();

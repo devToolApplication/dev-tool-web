@@ -1,8 +1,9 @@
 import { RUN_MODE, RUN_STATUS, oneOf } from '../status';
 import type { RunMode, RunStatus } from '../status';
-import type { InstrumentStat, LossAnalysis, Run, RunCheck, RunMetrics, Trade, TradeDetail } from './run.model';
+import type { CurvePoint, ExitReasonRow, InstrumentStat, LossAnalysis, LossDimension, LossFinding, Run, RunCheck, RunMetrics, StabilityRow, Trade, TradeDetail, WindowRow, YearRow } from './run.model';
+import { dtoList, isDto, list } from '../dto';
 
-type Rec = Record<string, any>;
+type Rec = Record<string, unknown>;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
@@ -34,19 +35,19 @@ export function toRun(d: Rec): Run {
           paramStability: num(s['paramStability']),
         }
       : null,
-    metrics: d['metrics'] ? toRunMetrics(d['metrics']) : null,
-    instrumentStats: ((d['instrumentStats'] as Rec[] | undefined) ?? []).map(toInstrumentStat),
+    metrics: isDto(d['metrics']) ? toRunMetrics(d['metrics']) : null,
+    instrumentStats: dtoList(d['instrumentStats']).map(toInstrumentStat),
     errorMessage: str(d['errorMessage']),
   };
 }
 
 export function toRunMetrics(d: Rec | null | undefined): RunMetrics {
   return {
-    curve: d?.['curve'] ?? [],
-    byYear: d?.['byYear'] ?? [],
-    byWindow: d?.['byWindow'] ?? [],
-    stability: d?.['stability'] ?? [],
-    exitReasons: d?.['exitReasons'] ?? [],
+    curve: list<CurvePoint>(d?.['curve']),
+    byYear: list<YearRow>(d?.['byYear']),
+    byWindow: list<WindowRow>(d?.['byWindow']),
+    stability: list<StabilityRow>(d?.['stability']),
+    exitReasons: list<ExitReasonRow>(d?.['exitReasons']),
   };
 }
 
@@ -82,5 +83,5 @@ export function toTradeDetail(d: Rec): TradeDetail {
 }
 
 export function toLossAnalysis(d: Rec | null | undefined): LossAnalysis {
-  return { dimensions: d?.['dimensions'] ?? [], findings: d?.['findings'] ?? [] };
+  return { dimensions: list<LossDimension>(d?.['dimensions']), findings: list<LossFinding>(d?.['findings']) };
 }

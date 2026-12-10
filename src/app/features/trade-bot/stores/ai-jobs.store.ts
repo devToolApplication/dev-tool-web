@@ -8,6 +8,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
 import { AiJobsApiService } from '../api/ai-jobs-api.service';
 import { targetKey } from '../models/ai-job/ai-job-target';
+import type { AiJobTarget } from '../models/ai-job/ai-job-target';
 import { toAiJob } from '../models/ai-job/ai-job.mapper';
 import type { AiJob } from '../models/ai-job/ai-job.model';
 import { AI_JOB_ACTIVE } from '../models/status';
@@ -63,7 +64,7 @@ export class AiJobsStore {
     return computed(() => this.starting().has(key));
   }
 
-  startJob(type: AiJobType, target: Record<string, unknown>, note?: string | null): void {
+  startJob(type: AiJobType, target: AiJobTarget, note?: string | null): void {
     const key = targetKey(type, target);
     const existing = this.jobFor(key)();
     if ((existing && isActive(existing)) || this.starting().has(key)) return;

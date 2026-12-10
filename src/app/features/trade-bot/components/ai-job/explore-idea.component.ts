@@ -43,8 +43,8 @@ export class ExploreIdeaComponent {
   }
 
   protected onSubmitted(req: ExploreIdeaRequest): void {
-    this.waitingKey.set(targetKey('EXPLORE_IDEA', { ...req }));
-    this.jobs.startJob('EXPLORE_IDEA', { ...req });
+    this.waitingKey.set(targetKey('EXPLORE_IDEA', req));
+    this.jobs.startJob('EXPLORE_IDEA', req);
   }
 
   protected onCancel(): void {

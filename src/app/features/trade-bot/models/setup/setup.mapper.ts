@@ -1,6 +1,8 @@
+import { isDto } from '../dto';
 import { RUN_MODE, RUN_STATUS, SETUP_STATUS, oneOf } from '../status';
 import type { RunMode, RunStatus, SetupStatus } from '../status';
 import type {
+
   DeltaVsPrevious,
   FailedCheck,
   LatestRunSummary,
@@ -14,19 +16,23 @@ import type {
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-type Rec = Record<string, any>;
+type Rec = Record<string, unknown>;
 
-function toDelta(d: Rec | null | undefined): DeltaVsPrevious | null {
-  if (!d) return null;
+function toDelta(v: unknown): DeltaVsPrevious | null {
+  if (!isDto(v)) return null;
+  const d = v;
   const cagr = num(d['cagrPct']);
   const dd = num(d['maxDrawdownPct']);
   return cagr === null || dd === null ? null : { cagrPct: cagr, maxDrawdownPct: dd };
 }
 
-function toLatestRun(r: Rec | null | undefined): LatestRunSummary | null {
-  if (!r || typeof r['runId'] !== 'string') return null;
+function toLatestRun(v: unknown): LatestRunSummary | null {
+  if (!isDto(v)) return null;
+  const r = v;
+  const runId = r['runId'];
+  if (typeof runId !== 'string') return null;
   return {
-    runId: r['runId'],
+    runId,
     version: num(r['version']) ?? 0,
     mode: (oneOf(RUN_MODE, r['mode']) ?? 'QUICK') as RunMode,
     status: (oneOf(RUN_STATUS, r['status']) ?? 'DONE') as RunStatus,

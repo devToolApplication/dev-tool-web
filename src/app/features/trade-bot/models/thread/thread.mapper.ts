@@ -1,19 +1,27 @@
 import { AI_ASSESSMENT, ANCHOR_TYPE, THREAD_STATUS, oneOf } from '../status';
 import type { AiAssessment, AnchorType, ThreadStatus } from '../status';
-import type { Note, Thread, ThreadCounts, ThreadMessage } from './thread.model';
+import type { Note, Thread, ThreadCounts, ThreadMessage, ThreadMessageAssessment } from './thread.model';
+import { dto, dtoList, list, numOr0 } from '../dto';
 
-type Rec = Record<string, any>;
+type Rec = Record<string, unknown>;
 
 function toMessage(d: Rec): ThreadMessage {
   const a = d['assessment'] as Rec | null | undefined;
   return {
     id: String(d['id']),
-    authorType: d['author']?.['type'] === 'AI' ? 'AI' : 'USER',
-    authorName: String(d['author']?.['name'] ?? ''),
+    authorType: dto(d['author'])['type'] === 'AI' ? 'AI' : 'USER',
+    authorName: String(dto(d['author'])['name'] ?? ''),
     body: String(d['body'] ?? ''),
-    assessment: a ? { supported: a['supported'] ?? [], notSupported: a['notSupported'] ?? [] } : null,
+    assessment: a ? { supported: list<ThreadMessageAssessment['supported'][number]>(a['supported']), notSupported: list<ThreadMessageAssessment['notSupported'][number]>(a['notSupported']) } : null,
     createdAt: String(d['createdAt'] ?? ''),
   };
+}
+
+/** Giữ các trường neo kiểu chuỗi hoặc số. */
+function toAnchorRef(v: unknown): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, x] of Object.entries(dto(v))) if (typeof x === 'string' || typeof x === 'number') out[k] = x;
+  return out;
 }
 
 export function toThread(d: Rec): Thread {
@@ -24,11 +32,11 @@ export function toThread(d: Rec): Thread {
     runId: String(d['runId'] ?? ''),
     setupCode: String(d['setupCode'] ?? ''),
     anchor: {
-      type: (oneOf(ANCHOR_TYPE, d['anchor']?.['type']) ?? 'RUN') as AnchorType,
-      ref: d['anchor']?.['ref'] ?? {},
+      type: (oneOf(ANCHOR_TYPE, dto(d['anchor'])['type']) ?? 'RUN') as AnchorType,
+      ref: toAnchorRef(dto(d['anchor'])['ref']),
     },
     status: (oneOf(THREAD_STATUS, d['status']) ?? 'AWAITING_AI') as ThreadStatus,
-    messages: ((d['messages'] as Rec[] | undefined) ?? []).map(toMessage),
+    messages: dtoList(d['messages']).map(toMessage),
     conclusion: typeof d['conclusion'] === 'string' ? d['conclusion'] : null,
     aiConclusion: c && assessment ? { assessment: assessment as AiAssessment, summary: String(c['summary'] ?? '') } : null,
     createdAt: String(d['createdAt'] ?? ''),
@@ -38,7 +46,7 @@ export function toThread(d: Rec): Thread {
 
 export function toThreadCounts(d: Rec | null | undefined): ThreadCounts | null {
   if (!d) return null;
-  return { AWAITING_AI: d['AWAITING_AI'] ?? 0, AI_REPLIED: d['AI_REPLIED'] ?? 0, RESOLVED: d['RESOLVED'] ?? 0 };
+  return { AWAITING_AI: numOr0(d['AWAITING_AI']), AI_REPLIED: numOr0(d['AI_REPLIED']), RESOLVED: numOr0(d['RESOLVED']) };
 }
 
 export function toNote(d: Rec): Note {
