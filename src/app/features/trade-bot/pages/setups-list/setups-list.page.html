@@ -92,7 +92,7 @@
 
       <ng-template appTableCell="live30" let-row>
         @if (row.live30d; as l) {
-          <span class="num">{{ l.signals }} · <span [class.pos]="l.totalR > 0" [class.neg]="l.totalR < 0">{{ formatR(l.totalR) }}</span></span>
+          <span class="num">{{ l.signals }} · <span [class.pos]="l.totalR > 0" [class.neg]="l.totalR < 0">{{ l.totalR | tbFormatR }}</span></span>
         } @else {
           <span class="muted">—</span>
         }

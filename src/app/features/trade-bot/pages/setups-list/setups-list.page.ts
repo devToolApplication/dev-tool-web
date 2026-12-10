@@ -15,7 +15,6 @@ import { AwaitingThreadsService } from '../../stores/awaiting-threads.service';
 import { SetupsStore } from '../../stores/setups.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { buildSetupsTableConfig, toDeltaVm } from './setups-list.vm';
-import { formatR } from '@shared/utils/number-format';
 import { MAX_DRAWDOWN_THRESHOLD } from './setups-list.vm';
 
 const DEFAULT_SIZE = 10;
@@ -57,7 +56,6 @@ export class SetupsListPage {
   protected readonly config = buildSetupsTableConfig();
   protected readonly routes = TRADE_BOT_ROUTES;
   protected readonly toDeltaVm = toDeltaVm;
-  protected readonly formatR = formatR;
   protected readonly threshold = MAX_DRAWDOWN_THRESHOLD;
 
   protected readonly criteria = toSignal(this.route.queryParamMap.pipe(map((q) => criteriaFromQuery(q))), { initialValue: criteriaFromQuery(new URLSearchParams()) });

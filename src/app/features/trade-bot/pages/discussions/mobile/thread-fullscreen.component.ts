@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { Thread } from '../../../models/thread/thread.model';
 import { anchorLabel } from '../../../utils/anchor';
@@ -10,7 +10,7 @@ import { canResolve, canSendToAi } from '../discussions.vm';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './thread-fullscreen.component.css',
-  host: { role: 'dialog', 'aria-modal': 'true', '[attr.aria-label]': 'title()', tabindex: '-1' },
+  host: { '(document:keydown.escape)': 'onEscape()', role: 'dialog', 'aria-modal': 'true', '[attr.aria-label]': 'title()', tabindex: '-1' },
   template: `
     <header class="head">
       <app-button variant="ghost" icon="pi pi-arrow-left" [iconOnly]="true" label="tradeBot.discussions.back" ariaLabel="tradeBot.discussions.back" (buttonClick)="closed.emit()"></app-button>
@@ -74,7 +74,6 @@ export class ThreadFullscreenComponent {
     this.draft.set('');
   }
 
-  @HostListener('document:keydown.escape')
   protected onEscape(): void {
     this.closed.emit();
   }

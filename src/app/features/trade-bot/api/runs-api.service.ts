@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model';
 import { toPage } from '@core/http/base-response.model';
@@ -49,11 +49,10 @@ export class RunsApiService {
       .pipe(map((r) => toLossAnalysis(unwrapData(r))));
   }
 
-  /** Nhận xét so sánh do AI viết cho hai run; 404 nghĩa là chưa có (trả null). */
-  getComparison(runA: string, runB: string): Observable<{ markdown: string } | null> {
+  /** Nhận xét so sánh do AI viết cho hai run; chưa có thì BE trả 404, store xử lý. */
+  getComparison(runA: string, runB: string): Observable<{ markdown: string }> {
     return this.http.get<BaseResponse<{ markdown: string }>>(`${base()}/comparisons`, { params: toHttpParams({ runA, runB }) }).pipe(
       map((r) => unwrapData(r)),
-      catchError((e: HttpErrorResponse) => (e.status === 404 ? of(null) : throwError(() => e))),
     );
   }
 

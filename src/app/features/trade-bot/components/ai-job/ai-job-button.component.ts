@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { PermissionService } from '@core/auth/permission.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
@@ -11,6 +11,7 @@ import type { AiJobType } from '../../models/status';
   selector: 'tb-ai-job-button',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'onEscape()' },
   template: `
     @if (activeJob(); as job) {
       <span class="wrap">
@@ -70,7 +71,6 @@ export class AiJobButtonComponent {
     });
   }
 
-  @HostListener('document:keydown.escape')
   protected onEscape(): void {
     this.popover.set(false);
   }

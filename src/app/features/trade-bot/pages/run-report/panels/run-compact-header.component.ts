@@ -36,8 +36,8 @@ import type { Run } from '../../../models/run/run.model';
     .kv small { font-size: 10px; color: var(--app-text-muted); white-space: nowrap; }
     .kv b { font-size: 13px; }
     .kv--bad b { color: var(--app-bad); }
-    @media (min-width: 640px) { .kv { display: flex; } }
-    @media (max-width: 1023px) { .kv--wide { display: none; } }
+    @media (min-width: 640px) { .kv:not(.kv--wide) { display: flex; } }
+    @media (min-width: 1024px) { .kv--wide { display: flex; } }
   `,
 })
 export class RunCompactHeaderComponent {

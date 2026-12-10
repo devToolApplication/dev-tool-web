@@ -19,6 +19,7 @@ export interface CompareSide {
 /** So sánh hai lần chạy: tải run, spec phiên bản, review mới nhất và nhận xét so sánh của AI. */
 @Injectable()
 export class CompareStore {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly runs = inject(RunsApiService);
   private readonly setups = inject(SetupsApiService);
   private readonly reviews = inject(ReviewsApiService);
@@ -49,7 +50,7 @@ export class CompareStore {
       .pipe(
         filter((j) => j.type === 'COMPARE_RUNS' && j.status === 'SUCCEEDED' && !!this.ids && j.target['runA'] === this.ids.a && j.target['runB'] === this.ids.b),
         switchMap((j) => this.runs.getComparison(String(j.target['runA']), String(j.target['runB'])).pipe(catchError(() => of(null)))),
-        takeUntilDestroyed(inject(DestroyRef)),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((c) => this._comparison.set(c?.markdown ?? null));
   }
@@ -83,7 +84,7 @@ export class CompareStore {
           }).pipe(switchMap((x) => of<CompareSide>({ run, ...x }))),
         ),
       );
-    forkJoin({ a: side(a), b: side(b), comparison: this.runs.getComparison(a, b).pipe(catchError(() => of(null))) }).subscribe({
+    forkJoin({ a: side(a), b: side(b), comparison: this.runs.getComparison(a, b).pipe(catchError(() => of(null))) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
         if (seq !== this.seq) return;
         this._a.set(r.a);

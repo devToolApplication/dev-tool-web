@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { KeyValueItem } from '@shared/ui/data-display/key-value-list/key-value-list.component';
 import { formatR } from '@shared/utils/number-format';
@@ -13,6 +13,7 @@ import type { TradeChartModel } from '../../pages/run-report/tabs/trades/trades-
   selector: 'tb-trade-detail-drawer',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'onKey($event)' },
   styleUrl: './trade-detail-drawer.component.css',
   template: `
     <app-drawer
@@ -135,7 +136,6 @@ export class TradeDetailDrawerComponent {
     ];
   });
 
-  @HostListener('document:keydown', ['$event'])
   protected onKey(e: KeyboardEvent): void {
     if (!this.open() || e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.target;
