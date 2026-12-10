@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render } from '../../testing/render';
 import { ReviewChangeTagComponent } from './review-change-tag.component';
 
