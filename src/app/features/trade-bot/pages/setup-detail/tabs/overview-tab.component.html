@@ -1,0 +1,74 @@
+<div class="grid">
+  <section class="card card--wide">
+    <h3 class="card__h">{{ 'tradeBot.setupDetail.versions' | translateContent }}</h3>
+    <tb-version-timeline [nodes]="timeline()" (compare)="compareVersions.emit()"></tb-version-timeline>
+  </section>
+
+  <div class="stack">
+    @if (approvedVersion()?.liveParams; as params) {
+      <section class="card">
+        <h3 class="card__h">{{ 'tradeBot.setupDetail.liveParams' | translateContent }}</h3>
+        <dl class="params">
+          @for (p of params | keyvalue; track p.key) {
+            <div><dt class="num">{{ p.key }}</dt><dd class="num">{{ p.value }}</dd></div>
+          }
+        </dl>
+        @if (approvedVersion()?.approvedRunId; as rid) {
+          <p class="muted">{{ 'tradeBot.setupDetail.liveParamsSource' | translateContent }} <a [routerLink]="routes.run(rid).path">{{ rid }}</a></p>
+        }
+      </section>
+    }
+
+    @if (approvedRun(); as run) {
+      <section class="card">
+        <h3 class="card__h">{{ 'tradeBot.setupDetail.approvedRun' | translateContent }} · <a [routerLink]="routes.run(run.runId).path">{{ run.runId }}</a></h3>
+        @if (approvedMetrics(); as m) {
+          <div class="mini">
+            <app-summary-metric-card label="CAGR" [value]="m.cagr" density="compact"></app-summary-metric-card>
+            <app-summary-metric-card label="tradeBot.check.maxDrawdownPct" [value]="m.maxDrawdown" density="compact"></app-summary-metric-card>
+            <app-summary-metric-card label="tradeBot.check.profitableInstrumentsPct" [value]="m.profitableInstruments" density="compact"></app-summary-metric-card>
+            <app-summary-metric-card label="tradeBot.check.totalTrades" [value]="m.totalTrades" density="compact"></app-summary-metric-card>
+          </div>
+        }
+      </section>
+    }
+
+    @if (store.liveVsBacktest(); as lv) {
+      <section class="card">
+        <h3 class="card__h">{{ 'tradeBot.setupDetail.liveVs' | translateContent }}</h3>
+        <app-table [config]="liveVsConfig" [rows]="liveVsRows()"></app-table>
+        @if (lv.signals < liveVsMinSignals) {
+          <p class="muted">{{ 'tradeBot.setupDetail.lv.minSignals' | translateContent }} ({{ lv.signals }}/{{ liveVsMinSignals }})</p>
+        }
+      </section>
+    }
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <h3 class="card__h">{{ 'tradeBot.setupDetail.latestNote' | translateContent }}</h3>
+      @if (latestNote(); as n) {
+        <blockquote class="quote">{{ n.conclusion }}</blockquote>
+        @if (n.sourceThreadId) { <p class="muted">{{ 'tradeBot.setupDetail.fromThread' | translateContent }} <a [routerLink]="routes.discussions">{{ n.sourceThreadId }}</a></p> }
+      } @else {
+        <p class="muted">{{ 'tradeBot.setupDetail.noNotes' | translateContent }}</p>
+      }
+    </section>
+    <section class="card">
+      <h3 class="card__h">{{ 'tradeBot.setupDetail.recentRuns' | translateContent }}</h3>
+      <ul class="runs">
+        @for (r of recentRuns(); track r.runId) {
+          <li>
+            <a [routerLink]="routes.run(r.runId).path" class="runs__link">
+              <tb-verdict-badge [pass]="r.pass" [running]="r.status === 'RUNNING' || r.status === 'QUEUED'" size="sm"></tb-verdict-badge>
+              <span class="num">{{ r.runId }}</span>
+              <span class="muted num">v{{ r.version }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="muted">{{ 'tradeBot.setupDetail.runs.empty' | translateContent }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>

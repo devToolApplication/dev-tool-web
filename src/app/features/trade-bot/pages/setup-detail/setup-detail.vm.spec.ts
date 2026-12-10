@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eligibleApproveRuns, toVersionTimelineVm } from './setup-detail.vm';
+import { buildLiveVsTableConfig, buildRunsTableConfig, eligibleApproveRuns, parseSetupTab, toApprovedRunMetrics, toLiveVsRows, toVersionTimelineVm } from './setup-detail.vm';
 import type { Run } from '../../models/run/run.model';
 import type { SetupVersion } from '../../models/setup/setup.model';
 import { toRun } from '../../models/run/run.mapper';
@@ -38,5 +38,50 @@ describe('eligibleApproveRuns', () => {
   });
   it('đúng 30 ngày vẫn hợp lệ', () => {
     expect(eligibleApproveRuns([run({ finishedAt: new Date(now - 30 * 86_400_000).toISOString() })], 6, now).length).toBe(1);
+  });
+});
+
+describe('parseSetupTab', () => {
+  it('tab hợp lệ giữ nguyên, còn lại về overview', () => {
+    expect(parseSetupTab('config')).toBe('config');
+    expect(parseSetupTab('x')).toBe('overview');
+    expect(parseSetupTab(null)).toBe('overview');
+  });
+});
+
+describe('toApprovedRunMetrics', () => {
+  it('định dạng phần trăm, giữ null khi thiếu số liệu', () => {
+    const full = toApprovedRunMetrics(run({ summary: { cagrPct: 20, maxDrawdownPct: 10, profitableInstrumentsPct: 70, totalTrades: 300 } }));
+    expect(full.totalTrades).toBe(300);
+    expect(full.cagr).toContain('20');
+    const none = toApprovedRunMetrics(run({ summary: null }));
+    expect(none).toEqual({ cagr: null, maxDrawdown: null, profitableInstruments: null, totalTrades: null });
+  });
+});
+
+describe('toLiveVsRows / bảng live vs backtest', () => {
+  it('diff = live − ngoài mẫu; thiếu một bên thì null', () => {
+    const rows = toLiveVsRows({ signals: 40, rows: [{ metric: 'winRate', live: 0.6, outOfSample: 0.5 }, { metric: 'expectancyR', live: null, outOfSample: 0.2 }] });
+    expect(rows[0].diff).toBeCloseTo(0.1);
+    expect(rows[1].diff).toBeNull();
+  });
+
+  it('config có 4 cột, rowKey theo metric, ô thiếu số liệu trả null', () => {
+    const cfg = buildLiveVsTableConfig((k) => k);
+    expect(cfg.columns.map((c) => c.key)).toEqual(['metric', 'live', 'oos', 'diff']);
+    const row = { metric: 'winRate', live: null, outOfSample: 0.2, diff: null };
+    expect(cfg.rowKey(row)).toBe('winRate');
+    expect(cfg.columns[1].value?.(row)).toBeNull();
+    expect(cfg.columns[0].value?.(row)).toBe('tradeBot.metric.winRate');
+  });
+});
+
+describe('buildRunsTableConfig', () => {
+  it('cho chọn tối đa hai run; cột CAGR để null khi chưa có số liệu', () => {
+    const cfg = buildRunsTableConfig((k) => k);
+    expect(cfg.selection?.max).toBe(2);
+    const r = run({ summary: null });
+    expect(cfg.columns.find((c) => c.key === 'cagr')?.value?.(r)).toBeNull();
+    expect(cfg.columns.find((c) => c.key === 'mode')?.value?.(r)).toBe('tradeBot.runMode.WALK_FORWARD');
   });
 });

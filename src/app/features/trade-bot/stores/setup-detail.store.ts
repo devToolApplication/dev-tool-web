@@ -25,6 +25,9 @@ export class SetupDetailStore {
   readonly versions = this._versions.asReadonly();
   private readonly _liveVsBacktest = signal<LiveVsBacktest | null>(null);
   readonly liveVsBacktest = this._liveVsBacktest.asReadonly();
+  private readonly _specs = signal<Readonly<Record<number, unknown>>>({});
+  /** Spec đã tải theo số phiên bản (cache trong màn). */
+  readonly specs = this._specs.asReadonly();
   private readonly _notes = signal<readonly Note[]>([]);
   readonly notes = this._notes.asReadonly();
   private readonly _runs = signal<readonly Run[]>([]);
@@ -33,6 +36,15 @@ export class SetupDetailStore {
   readonly isLoading = this._isLoading.asReadonly();
   private readonly _error = signal<string | null>(null);
   readonly error = this._error.asReadonly();
+  loadVersionSpec(version: number): void {
+    const code = this.code;
+    if (this._specs()[version] !== undefined || !code) return;
+    this.setups
+      .getVersion(code, version)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (d) => this._specs.update((s) => ({ ...s, [version]: d.spec })), error: () => undefined });
+  }
+
   private readonly _isSaving = signal(false);
   readonly isSaving = this._isSaving.asReadonly();
   /** Lỗi rào chắn của server khi duyệt (liệt kê theo từng điều kiện). */
@@ -43,6 +55,7 @@ export class SetupDetailStore {
   private code = '';
 
   load(code: string): void {
+    if (code !== this.code) this._specs.set({});
     this.code = code;
     this._isLoading.set(true);
     this._error.set(null);

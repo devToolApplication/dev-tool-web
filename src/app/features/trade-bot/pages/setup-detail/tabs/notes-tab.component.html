@@ -1,0 +1,23 @@
+<section class="card">
+  @for (n of store.notes(); track n.id) {
+    <article class="note">
+      @if (editNoteId() === n.id) {
+        <app-input-area [rows]="2" [value]="editNoteText()" (valueChange)="editNoteText.set($event ?? '')"></app-input-area>
+        <app-button size="sm" label="tradeBot.common.save" (buttonClick)="saveNote()"></app-button>
+      } @else {
+        <p class="note__text">{{ n.conclusion }}</p>
+        <p class="muted note__meta"><span class="num">{{ n.createdAt | date: 'short' }}</span>
+          @if (n.sourceThreadId) { · <a [routerLink]="routes.discussions">{{ n.sourceThreadId }}</a> }
+        </p>
+        @if (canEditNote(n)) {
+          <div class="note__actions">
+            <app-button size="sm" variant="ghost" label="tradeBot.common.edit" (buttonClick)="startEditNote(n.id, n.conclusion)"></app-button>
+            <app-button size="sm" variant="destructive-outline" label="tradeBot.common.delete" (buttonClick)="store.deleteNote(n.id)"></app-button>
+          </div>
+        }
+      }
+    </article>
+  } @empty {
+    <app-empty-state title="tradeBot.setupDetail.noNotes" size="compact"></app-empty-state>
+  }
+</section>

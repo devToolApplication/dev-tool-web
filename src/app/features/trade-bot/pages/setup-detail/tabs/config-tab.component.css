@@ -1,0 +1,3 @@
+.card { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); }
+.cfg__bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.err { color: var(--app-bad); font-size: 13px; }

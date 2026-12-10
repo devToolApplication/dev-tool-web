@@ -15,3 +15,10 @@ export function toNumberOrNull(value: SelectEmitted): number | null {
 export function toOneOf<T extends string>(value: SelectEmitted, allowed: readonly T[]): T | null {
   return allowed.find((a) => a === value) ?? null;
 }
+
+/** Chuyển giá trị bất kỳ từ control thành số hữu hạn; không phải số → null. */
+export function toFiniteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}

@@ -11,7 +11,7 @@
       <tb-setup-status-badge [status]="s.status"></tb-setup-status-badge>
       @if (canWrite()) {
         <app-button variant="destructive-outline" label="tradeBot.setupDetail.disable.open" [disabled]="s.status === 'DISABLED'" (buttonClick)="showDisable.set(true)"></app-button>
-        <app-button label="tradeBot.setupDetail.approve.open" [disabled]="!latestDraft() || latestDraft()!.status === 'APPROVED'" (buttonClick)="showApprove.set(true)"></app-button>
+        <app-button label="tradeBot.setupDetail.approve.open" [disabled]="!canApprove()" (buttonClick)="showApprove.set(true)"></app-button>
       }
     }
   </ng-container>
@@ -31,153 +31,19 @@
 
     @switch (tab()) {
       @case ('overview') {
-        <div class="grid">
-          <section class="card card--wide">
-            <h3 class="card__h">{{ 'tradeBot.setupDetail.versions' | translateContent }}</h3>
-            <tb-version-timeline [nodes]="timeline()" (compare)="openConfig(true)"></tb-version-timeline>
-          </section>
-
-          <div class="stack">
-            @if (approvedVersion()?.liveParams; as params) {
-              <section class="card">
-                <h3 class="card__h">{{ 'tradeBot.setupDetail.liveParams' | translateContent }}</h3>
-                <dl class="params">
-                  @for (p of params | keyvalue; track p.key) {
-                    <div><dt class="num">{{ p.key }}</dt><dd class="num">{{ p.value }}</dd></div>
-                  }
-                </dl>
-                @if (approvedVersion()?.approvedRunId; as rid) {
-                  <p class="muted">{{ 'tradeBot.setupDetail.liveParamsSource' | translateContent }} <a [routerLink]="routes.run(rid).path">{{ rid }}</a></p>
-                }
-              </section>
-            }
-
-            @if (approvedRun(); as run) {
-              <section class="card">
-                <h3 class="card__h">{{ 'tradeBot.setupDetail.approvedRun' | translateContent }} · <a [routerLink]="routes.run(run.runId).path">{{ run.runId }}</a></h3>
-                <div class="mini">
-                  <app-summary-metric-card label="CAGR" [value]="run.summary?.cagrPct === null || run.summary?.cagrPct === undefined ? null : fmtPct(run.summary!.cagrPct!)" density="compact"></app-summary-metric-card>
-                  <app-summary-metric-card label="tradeBot.check.maxDrawdownPct" [value]="run.summary?.maxDrawdownPct === null || run.summary?.maxDrawdownPct === undefined ? null : fmtPct(run.summary!.maxDrawdownPct!)" density="compact"></app-summary-metric-card>
-                  <app-summary-metric-card label="tradeBot.check.profitableInstrumentsPct" [value]="run.summary?.profitableInstrumentsPct === null || run.summary?.profitableInstrumentsPct === undefined ? null : fmtPct(run.summary!.profitableInstrumentsPct!, 0)" density="compact"></app-summary-metric-card>
-                  <app-summary-metric-card label="tradeBot.check.totalTrades" [value]="run.summary?.totalTrades ?? null" density="compact"></app-summary-metric-card>
-                </div>
-              </section>
-            }
-
-            @if (store.liveVsBacktest(); as lv) {
-              <section class="card">
-                <h3 class="card__h">{{ 'tradeBot.setupDetail.liveVs' | translateContent }}</h3>
-                <table class="lv num">
-                  <thead><tr><th></th><th>{{ 'tradeBot.setupDetail.lv.live' | translateContent }}</th><th>{{ 'tradeBot.setupDetail.lv.oos' | translateContent }}</th><th>{{ 'tradeBot.setupDetail.lv.diff' | translateContent }}</th></tr></thead>
-                  <tbody>
-                    @for (r of lv.rows; track r.metric) {
-                      <tr>
-                        <th scope="row">{{ 'tradeBot.metric.' + r.metric | translateContent }}</th>
-                        <td>{{ r.live ?? '—' }}</td>
-                        <td>{{ r.outOfSample ?? '—' }}</td>
-                        <td>{{ r.live !== null && r.outOfSample !== null ? fmtSigned(r.live - r.outOfSample, 2) : '—' }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-                @if (lv.signals < 30) {
-                  <p class="muted">{{ 'tradeBot.setupDetail.lv.minSignals' | translateContent }} ({{ lv.signals }}/30)</p>
-                }
-              </section>
-            }
-          </div>
-
-          <div class="stack">
-            <section class="card">
-              <h3 class="card__h">{{ 'tradeBot.setupDetail.latestNote' | translateContent }}</h3>
-              @if (latestNote(); as n) {
-                <blockquote class="quote">{{ n.conclusion }}</blockquote>
-                @if (n.sourceThreadId) { <p class="muted">{{ 'tradeBot.setupDetail.fromThread' | translateContent }} <a [routerLink]="routes.discussions">{{ n.sourceThreadId }}</a></p> }
-              } @else {
-                <p class="muted">{{ 'tradeBot.setupDetail.noNotes' | translateContent }}</p>
-              }
-            </section>
-            <section class="card">
-              <h3 class="card__h">{{ 'tradeBot.setupDetail.recentRuns' | translateContent }}</h3>
-              <ul class="runs">
-                @for (r of recentRuns(); track r.runId) {
-                  <li>
-                    <a [routerLink]="routes.run(r.runId).path" class="runs__link">
-                      <tb-verdict-badge [pass]="r.pass" [running]="r.status === 'RUNNING' || r.status === 'QUEUED'" size="sm"></tb-verdict-badge>
-                      <span class="num">{{ r.runId }}</span>
-                      <span class="muted num">v{{ r.version }}</span>
-                    </a>
-                  </li>
-                } @empty {
-                  <li class="muted">{{ 'tradeBot.setupDetail.runs.empty' | translateContent }}</li>
-                }
-              </ul>
-            </section>
-          </div>
-        </div>
+        <tb-setup-overview-tab (compareVersions)="openConfigDiff()"></tb-setup-overview-tab>
       }
-
       @case ('runs') {
-        @if (selectedKeys().length === 2) {
-          <div class="bar"><app-button label="tradeBot.setupDetail.runs.compare" (buttonClick)="compareSelected()"></app-button></div>
-        }
-        <app-table [config]="runsConfig" [rows]="store.runs()" [selectedKeys]="selectedKeys()" [clickableRows]="true" (selectionChange)="selectedKeys.set($event)" (rowClick)="openRun($event)">
-          <ng-template appTableCell="run" let-row><a [routerLink]="routes.run(row.runId).path" class="num">{{ row.runId }}</a></ng-template>
-          <ng-template appTableCell="verdict" let-row><tb-verdict-badge [pass]="row.pass" [running]="row.status === 'RUNNING' || row.status === 'QUEUED'" size="sm"></tb-verdict-badge></ng-template>
-        </app-table>
+        <tb-setup-runs-tab (openRun)="openRun($event)" (compareRuns)="compareRuns($event)"></tb-setup-runs-tab>
       }
-
       @case ('config') {
-        <section class="card">
-          <div class="cfg__bar">
-            <app-select label="tradeBot.setupDetail.version" [options]="versionOptions()" [value]="configVersion() ?? store.versions()[0]?.version ?? null" (valueChange)="pickVersion($event)"></app-select>
-            @if (diffMode()) {
-              <app-select label="tradeBot.setupDetail.compareWith" [options]="versionOptions()" [value]="compareVersion()" (valueChange)="pickCompare($event)"></app-select>
-            }
-            <app-button variant="secondary" [label]="diffMode() ? 'tradeBot.setupDetail.hideDiff' : 'tradeBot.setupDetail.compareVersions'" [disabled]="store.versions().length < 2" (buttonClick)="diffMode() ? diffMode.set(false) : openConfig(true)"></app-button>
-            @if (canWrite()) {
-              <app-button label="tradeBot.setupDetail.newDraft" (buttonClick)="editing.set(!editing())"></app-button>
-              <app-button variant="secondary" icon="pi pi-sparkles" label="tradeBot.setupDetail.aiDraft" (buttonClick)="aiDraftOpen.set(true)"></app-button>
-            }
-          </div>
-          @if (editing()) {
-            <tb-json-config-editor [value]="currentSpec() ?? store.setup()!.spec" [validate]="validateFn" [saving]="store.isSaving()" (save)="onSaveDraft($event)" (dirtyChange)="onDirty($event)"></tb-json-config-editor>
-            @if (store.actionError(); as e) { <p class="err" role="alert">{{ e }}</p> }
-          } @else if (diffMode()) {
-            <app-diff-viewer [before]="currentSpec()" [after]="otherSpec()"></app-diff-viewer>
-          } @else {
-            <app-json-viewer [value]="currentSpec() ?? store.setup()!.spec"></app-json-viewer>
-          }
-        </section>
+        <tb-setup-config-tab [code]="code()" [initialDiff]="diffRequested()" (dirtyChange)="onDirty($event)"></tb-setup-config-tab>
       }
-
       @case ('signals') {
         <tb-setup-signals-tab [setupCode]="code()"></tb-setup-signals-tab>
       }
       @case ('notes') {
-        <section class="card">
-          @for (n of store.notes(); track n.id) {
-            <article class="note">
-              @if (editNoteId() === n.id) {
-                <app-input-area [rows]="2" [value]="editNoteText()" (valueChange)="editNoteText.set($event ?? '')"></app-input-area>
-                <app-button size="sm" label="tradeBot.common.save" (buttonClick)="saveNote()"></app-button>
-              } @else {
-                <p class="note__text">{{ n.conclusion }}</p>
-                <p class="muted note__meta"><span class="num">{{ n.createdAt | date: 'short' }}</span>
-                  @if (n.sourceThreadId) { · <a [routerLink]="routes.discussions">{{ n.sourceThreadId }}</a> }
-                </p>
-                @if (canEditNote(n)) {
-                  <div class="note__actions">
-                    <app-button size="sm" variant="ghost" label="tradeBot.common.edit" (buttonClick)="startEditNote(n.id, n.conclusion)"></app-button>
-                    <app-button size="sm" variant="destructive-outline" label="tradeBot.common.delete" (buttonClick)="store.deleteNote(n.id)"></app-button>
-                  </div>
-                }
-              }
-            </article>
-          } @empty {
-            <app-empty-state title="tradeBot.setupDetail.noNotes" size="compact"></app-empty-state>
-          }
-        </section>
+        <tb-setup-notes-tab></tb-setup-notes-tab>
       }
     }
 
@@ -193,8 +59,5 @@
       (cancel)="showApprove.set(false)"
     ></tb-approve-setup-dialog>
     <tb-disable-setup-dialog [visible]="showDisable()" [saving]="store.isSaving()" [error]="store.actionError()" (confirm)="onDisable($event)" (cancel)="showDisable.set(false)"></tb-disable-setup-dialog>
-  }
-  @if (canWrite()) {
-    <tb-ai-draft-dialog [visible]="aiDraftOpen()" kind="SETUP" [baseRef]="code()" (cancel)="aiDraftOpen.set(false)" (created)="onAiDrafted()"></tb-ai-draft-dialog>
   }
 </app-page-shell>

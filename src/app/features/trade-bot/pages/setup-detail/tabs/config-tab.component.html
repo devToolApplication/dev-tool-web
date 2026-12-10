@@ -1,0 +1,25 @@
+<section class="card">
+  <div class="cfg__bar">
+    <app-select label="tradeBot.setupDetail.version" [options]="versionOptions()" [value]="selectedVersion()" (valueChange)="pickVersion($event)"></app-select>
+    @if (diffMode()) {
+      <app-select label="tradeBot.setupDetail.compareWith" [options]="versionOptions()" [value]="compareVersion()" (valueChange)="pickCompare($event)"></app-select>
+    }
+    <app-button variant="secondary" [label]="diffMode() ? 'tradeBot.setupDetail.hideDiff' : 'tradeBot.setupDetail.compareVersions'" [disabled]="store.versions().length < 2" (buttonClick)="onToggleDiff()"></app-button>
+    @if (canWrite()) {
+      <app-button label="tradeBot.setupDetail.newDraft" (buttonClick)="editing.set(!editing())"></app-button>
+      <app-button variant="secondary" icon="pi pi-sparkles" label="tradeBot.setupDetail.aiDraft" (buttonClick)="aiDraftOpen.set(true)"></app-button>
+    }
+  </div>
+  @if (editing()) {
+    <tb-json-config-editor [value]="viewSpec()" [validate]="validateFn" [saving]="store.isSaving()" (save)="onSaveDraft($event)" (dirtyChange)="dirtyChange.emit($event)"></tb-json-config-editor>
+    @if (store.actionError(); as e) { <p class="err" role="alert">{{ e }}</p> }
+  } @else if (diffMode()) {
+    <app-diff-viewer [before]="currentSpec()" [after]="otherSpec()"></app-diff-viewer>
+  } @else {
+    <app-json-viewer [value]="viewSpec()"></app-json-viewer>
+  }
+</section>
+
+@if (canWrite()) {
+  <tb-ai-draft-dialog [visible]="aiDraftOpen()" kind="SETUP" [baseRef]="code()" (cancel)="aiDraftOpen.set(false)" (created)="onAiDrafted()"></tb-ai-draft-dialog>
+}
