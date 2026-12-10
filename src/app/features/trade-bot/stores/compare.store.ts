@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, forkJoin, of, switchMap, catchError } from 'rxjs';
+import type { Observable } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
@@ -48,8 +49,8 @@ export class CompareStore {
   constructor() {
     this.jobs.finished$
       .pipe(
-        filter((j) => j.type === 'COMPARE_RUNS' && j.status === 'SUCCEEDED' && !!this.ids && j.target['runA'] === this.ids.a && j.target['runB'] === this.ids.b),
-        switchMap((j) => this.runs.getComparison(String(j.target['runA']), String(j.target['runB'])).pipe(catchError(() => of(null)))),
+        filter((j) => j.type === 'COMPARE_RUNS' && j.status === 'SUCCEEDED' && !!this.ids && j.target.runA === this.ids.a && j.target.runB === this.ids.b),
+        switchMap((j) => this.runs.getComparison(String(j.target.runA), String(j.target.runB)).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((c) => this._comparison.set(c?.markdown ?? null));
@@ -69,22 +70,7 @@ export class CompareStore {
     this._missing.set(false);
     this.ids = { a, b };
     this._isLoading.set(true);
-    const side = (id: string) =>
-      this.runs.getRun(id).pipe(
-        switchMap((run) =>
-          forkJoin({
-            spec: this.setups.getVersion(run.setupCode, run.version).pipe(
-              switchMap((d) => of((d as { spec?: Record<string, unknown> }).spec ?? null)),
-              catchError(() => of(null)),
-            ),
-            review: this.reviews.listReviews(id).pipe(
-              switchMap((list) => of(list[0] ?? null)),
-              catchError(() => of(null)),
-            ),
-          }).pipe(switchMap((x) => of<CompareSide>({ run, ...x }))),
-        ),
-      );
-    forkJoin({ a: side(a), b: side(b), comparison: this.runs.getComparison(a, b).pipe(catchError(() => of(null))) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    forkJoin({ a: this.loadSide(a), b: this.loadSide(b), comparison: this.runs.getComparison(a, b).pipe(catchError(() => of(null))) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
         if (seq !== this.seq) return;
         this._a.set(r.a);
@@ -98,5 +84,23 @@ export class CompareStore {
         this._isLoading.set(false);
       },
     });
+  }
+
+  /** Một bên so sánh: run, spec của phiên bản, review mới nhất (spec/review lỗi thì bỏ qua). */
+  private loadSide(id: string): Observable<CompareSide> {
+    return this.runs.getRun(id).pipe(
+      switchMap((run) =>
+        forkJoin({
+          spec: this.setups.getVersion(run.setupCode, run.version).pipe(
+            switchMap((d) => of(d.spec)),
+            catchError(() => of(null)),
+          ),
+          review: this.reviews.listReviews(id).pipe(
+            switchMap((list) => of(list[0] ?? null)),
+            catchError(() => of(null)),
+          ),
+        }).pipe(switchMap((x) => of<CompareSide>({ run, ...x }))),
+      ),
+    );
   }
 }
