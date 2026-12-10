@@ -684,7 +684,10 @@
     "tradeBot.operations.ai.title": "AI job đang chạy",
     "tradeBot.operations.ai.empty": "Không có AI job nào đang chạy",
     "tradeBot.operations.ai.stop": "Dừng",
-    "tradeBot.operations.ai.history": "Lịch sử AI job →"
+    "tradeBot.operations.ai.history": "Lịch sử AI job →",
+    "tradeBot.rules.branch.show": "Bật",
+    "tradeBot.preview.month": "{n} tháng",
+    "tradeBot.preview.months": "{n} tháng"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -1371,6 +1374,9 @@
     "tradeBot.operations.ai.title": "Running AI jobs",
     "tradeBot.operations.ai.empty": "No AI jobs are running",
     "tradeBot.operations.ai.stop": "Stop",
-    "tradeBot.operations.ai.history": "AI job history →"
+    "tradeBot.operations.ai.history": "AI job history →",
+    "tradeBot.rules.branch.show": "Show",
+    "tradeBot.preview.month": "{n} month",
+    "tradeBot.preview.months": "{n} months"
   }
 }

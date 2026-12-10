@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { I18nService } from '@core/i18n/i18n.service';
 import { InstrumentsApiService } from '../../api/instruments-api.service';
 import { CHART_TFS } from '../../models/chart/chart.model';
 import type { ChartTf } from '../../models/chart/chart.model';
@@ -32,7 +33,7 @@ const MONTHS = [1, 3, 6, 12];
     <div class="bar">
       <app-select label="tradeBot.chart.coin" [options]="coins()" [value]="instrumentId()" (valueChange)="pickCoin($event)"></app-select>
       <app-select-button label="tradeBot.chart.tf" [options]="tfOptions" [value]="tf()" [allowEmpty]="false" (valueChange)="pickTf($event)"></app-select-button>
-      <app-select label="tradeBot.preview.range" [options]="monthOptions" [value]="months()" (valueChange)="pickMonths($event)"></app-select>
+      <app-select label="tradeBot.preview.range" [options]="monthOptions()" [value]="months()" (valueChange)="pickMonths($event)"></app-select>
       <app-button label="tradeBot.preview.run" [loading]="store.isRunning()" (buttonClick)="run()"></app-button>
       @if (store.result()) {
         <app-button variant="secondary" label="tradeBot.preview.openChart" (buttonClick)="openChart()"></app-button>
@@ -81,7 +82,11 @@ export class RulePreviewPanelComponent implements OnChanges {
   protected readonly tf = signal<ChartTf>('H4');
   protected readonly months = signal(3);
   protected readonly tfOptions: SelectOption[] = CHART_TFS.map((t) => ({ label: t, value: t }));
-  protected readonly monthOptions: SelectOption[] = MONTHS.map((m) => ({ label: `${m} tháng`, value: m }));
+  private readonly i18n = inject(I18nService);
+  protected readonly monthOptions = computed<SelectOption[]>(() => {
+    this.i18n.language();
+    return MONTHS.map((m) => ({ label: this.i18n.t(m === 1 ? 'tradeBot.preview.month' : 'tradeBot.preview.months').replace('{n}', String(m)), value: m }));
+  });
   readonly openChartRequested = output<void>();
 
   protected readonly chart = computed(() => toTradeChartModel(this.store.candles(), null, 'BUY'));

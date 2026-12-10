@@ -26,7 +26,7 @@ import type { Branch } from '../../models/rule/rule.model';
             <span class="meta">{{ b.description }} · {{ b.tf }} · {{ b.evaluator }}</span>
           </span>
           <span class="count">{{ count(b) }}</span>
-          <app-toggle-switch [label]="'Bật ' + b.alias" [value]="visible().has(b.alias)" (valueChange)="toggle.emit(b.alias)"></app-toggle-switch>
+          <app-toggle-switch [label]="('tradeBot.rules.branch.show' | translateContent) + ' ' + b.alias" [value]="visible().has(b.alias)" (valueChange)="toggle.emit(b.alias)"></app-toggle-switch>
         </li>
       }
     </ul>

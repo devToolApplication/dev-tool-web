@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { I18nService } from '@core/i18n/i18n.service';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PRICE_CHART_ADAPTER_FACTORY } from '@shared/ui/patterns/price-chart/price-chart.component';
@@ -56,6 +57,25 @@ describe('tb-rule-branch-list', () => {
     const sw = el.querySelector('button[aria-label="Bật rej.touch"]') as HTMLButtonElement;
     sw.click();
     expect(toggled).toEqual(['rej.touch']);
+  });
+});
+
+describe('chế độ tiếng Anh không lẫn chữ tiếng Việt', () => {
+  afterEach(() => TestBed.inject(I18nService).setLanguage('vi'));
+
+  it('công tắc nhánh và danh sách khoảng tháng theo ngôn ngữ đang chọn', () => {
+    configure();
+    TestBed.inject(I18nService).setLanguage('en');
+    const bl = TestBed.createComponent(RuleBranchListComponent);
+    bl.componentRef.setInput('branches', branches);
+    bl.componentRef.setInput('visible', new Set(['entry', 'rej.touch', 'vol.spike']));
+    bl.detectChanges();
+    expect((bl.nativeElement as HTMLElement).querySelector('button[aria-label="Show rej.touch"]')).not.toBeNull();
+    const pp = TestBed.createComponent(RulePreviewPanelComponent);
+    pp.componentRef.setInput('specText', '{}');
+    pp.detectChanges();
+    const labels = ((pp.componentInstance as unknown as { monthOptions(): { label: string }[] }).monthOptions()).map((o) => o.label);
+    expect(labels).toEqual(['1 month', '3 months', '6 months', '12 months']);
   });
 });
 
