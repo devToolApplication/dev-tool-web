@@ -1,12 +1,8 @@
-import { DestroyRef, ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
-import { InstrumentsApiService } from '../../api/instruments-api.service';
 import { CHART_TFS } from '../../models/chart/chart.model';
 import type { ChartTf } from '../../models/chart/chart.model';
 import { RulePreviewStore } from '../../stores/rule-preview.store';
-import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import type { ChartMarker } from '@shared/ui/patterns/price-chart/price-chart.models';
 import type { SelectOption } from '@shared/ui/primitives/select/select';
 import { toTradeChartModel } from '../../pages/run-report/tabs/trades/trades-tab.vm';
@@ -68,9 +64,6 @@ const MONTHS = [1, 3, 6, 12];
 })
 export class RulePreviewPanelComponent implements OnChanges {
   protected readonly store = inject(RulePreviewStore);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly instrumentsApi = inject(InstrumentsApiService);
 
   /** Văn bản JSON đang sửa (trình sửa) — ưu tiên hơn `ref`. */
   readonly specText = input<string | null>(null);
@@ -79,7 +72,7 @@ export class RulePreviewPanelComponent implements OnChanges {
   readonly target = input<'rule' | 'setup'>('rule');
   readonly initialInstrument = input('BTCUSDT');
 
-  protected readonly coins = signal<SelectOption[]>([]);
+  protected readonly coins = computed<SelectOption[]>(() => this.store.coins().map((c) => ({ label: c, value: c })));
   protected readonly instrumentId = signal('BTCUSDT');
   protected readonly tf = signal<ChartTf>('H4');
   protected readonly months = signal(3);
@@ -89,7 +82,8 @@ export class RulePreviewPanelComponent implements OnChanges {
     this.i18n.language();
     return MONTHS.map((m) => ({ label: this.i18n.t(m === 1 ? 'tradeBot.preview.month' : 'tradeBot.preview.months').replace('{n}', String(m)), value: m }));
   });
-  readonly openChartRequested = output<void>();
+  /** Yêu cầu mở chart với tham số hiện tại; trang chứa tự điều hướng. */
+  readonly openChartRequested = output<Record<string, string>>();
 
   protected readonly chart = computed(() => toTradeChartModel(this.store.candles(), null, 'BUY'));
   protected readonly markers = computed<ChartMarker[]>(() => {
@@ -103,7 +97,7 @@ export class RulePreviewPanelComponent implements OnChanges {
   });
 
   constructor() {
-    this.instrumentsApi.searchInstruments({ size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (p) => this.coins.set(p.items.map((i) => ({ label: i.symbol, value: i.symbol }))) });
+    this.store.loadCoins();
     queueMicrotask(() => this.instrumentId.set(this.initialInstrument()));
   }
 
@@ -137,7 +131,7 @@ export class RulePreviewPanelComponent implements OnChanges {
   }
 
   protected openChart(): void {
-    const l = TRADE_BOT_ROUTES.chart({ instrumentId: this.instrumentId(), tf: this.tf(), ...(this.ref() ? { previewRef: this.ref() as string } : {}) });
-    void this.router.navigate([l.path], { queryParams: l.queryParams ?? undefined });
+    const ref = this.ref();
+    this.openChartRequested.emit({ instrumentId: this.instrumentId(), tf: this.tf(), ...(ref ? { previewRef: ref } : {}) });
   }
 }

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { throwError, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { InstrumentsApiService } from '../api/instruments-api.service';
 import { RulesApiService } from '../api/rules-api.service';
 import { TradeChartsApiService } from '../api/trade-charts-api.service';
 import { CHART_TF_MS } from '../models/chart/chart.model';
@@ -18,12 +19,18 @@ const result: PreviewResult = {
 
 function setup() {
   const svc = { previewRule: vi.fn().mockReturnValue(of(result)), previewSetup: vi.fn().mockReturnValue(of(result)) };
-  TestBed.configureTestingModule({ providers: [RulePreviewStore, { provide: RulesApiService, useValue: svc }, { provide: TradeChartsApiService, useValue: { getCandles: () => of([]) } }] });
+  TestBed.configureTestingModule({ providers: [RulePreviewStore, { provide: RulesApiService, useValue: svc }, { provide: TradeChartsApiService, useValue: { getCandles: () => of([]) } }, { provide: InstrumentsApiService, useValue: { searchInstruments: () => of({ items: [{ symbol: 'BTCUSDT' }, { symbol: 'ETHUSDT' }] }) } }] });
   return { store: TestBed.inject(RulePreviewStore), svc };
 }
 const range = (tf: 'M15' | 'H4', days: number) => ({ instrumentId: 'BTCUSDT', tf, from: 0, to: days * DAY });
 
 describe('RulePreviewStore', () => {
+  it('loadCoins nạp danh sách mã từ API instruments', () => {
+    const { store } = setup();
+    store.loadCoins();
+    expect(store.coins()).toEqual(['BTCUSDT', 'ETHUSDT']);
+  });
+
   it('spec lỗi cú pháp → previewRule không được gọi, isStale true khi đã có kết quả cũ, báo đúng dòng', () => {
     const { store, svc } = setup();
     store.run({ ...range('H4', 180), spec: {} });

@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorMessage } from '@core/http/error-message';
 import { RulesApiService } from '../api/rules-api.service';
+import { InstrumentsApiService } from '../api/instruments-api.service';
 import { TradeChartsApiService } from '../api/trade-charts-api.service';
 import type { CandleDto } from '../api/trade-charts-api.service';
 import { CHART_MAX_BARS, CHART_TF_MS } from '../models/chart/chart.model';
@@ -26,6 +27,7 @@ export class RulePreviewStore {
   private readonly api = inject(RulesApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly charts = inject(TradeChartsApiService);
+  private readonly instruments = inject(InstrumentsApiService);
   private seq = 0;
 
   private readonly _result = signal<PreviewResult | null>(null);
@@ -41,6 +43,9 @@ export class RulePreviewStore {
   private readonly _syntaxError = signal<JsonSyntaxError | null>(null);
   readonly syntaxError = this._syntaxError.asReadonly();
   /** Alias của nhánh đang bật lớp phủ; mặc định bật hết sau mỗi lần có kết quả. */
+  private readonly _coins = signal<readonly string[]>([]);
+  /** Danh sách mã coin cho ô chọn. */
+  readonly coins = this._coins.asReadonly();
   private readonly _visible = signal<ReadonlySet<string>>(new Set());
   readonly visible = this._visible.asReadonly();
 
@@ -90,6 +95,10 @@ export class RulePreviewStore {
     if (next.has(alias)) next.delete(alias);
     else next.add(alias);
     this._visible.set(next);
+  }
+
+  loadCoins(): void {
+    this.instruments.searchInstruments({ size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (p) => this._coins.set(p.items.map((i) => i.symbol)) });
   }
 
   /** Đánh dấu kết quả đã cũ khi người dùng sửa spec sau lần chạy gần nhất. */
