@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { PermissionService } from '@core/auth/permission.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
@@ -7,6 +7,7 @@ import { AI_JOB_PERMISSION, targetKey } from '../../models/ai-job/ai-job-target'
 import { AI_JOB_ACTIVE } from '../../models/status';
 import type { AiJobType } from '../../models/status';
 
+/** Khung (không phải lá): nút chạy/dừng job AI nối với `AiJobsStore`, quyền và hộp xác nhận. */
 @Component({
   selector: 'tb-ai-job-button',
   standalone: false,
@@ -53,23 +54,17 @@ export class AiJobButtonComponent {
   readonly showStopInline = input(false);
   readonly note = input<string | null>(null);
 
-  protected readonly popover = signal(false);
   private readonly key = computed(() => targetKey(this.type(), this.target()));
   private readonly job = computed(() => this.store.jobFor(this.key())());
   protected readonly activeJob = computed(() => {
     const j = this.job();
     return j && AI_JOB_ACTIVE.includes(j.status) ? j : null;
   });
+  /** Popover đóng lại mỗi khi job bắt đầu hoặc kết thúc. */
+  protected readonly popover = linkedSignal<boolean, boolean>({ source: computed(() => this.activeJob() !== null), computation: () => false });
   protected readonly starting = computed(() => this.store.isStarting(this.key())());
   protected readonly canRun = computed(() => this.permissions.has(AI_JOB_PERMISSION[this.type()]));
   protected readonly buttonLabel = computed(() => `✦ ${this.i18n.t(this.labelKey())}${this.count() ? ` (${this.count()})` : ''}`);
-
-  constructor() {
-    // Đóng popover khi job kết thúc.
-    effect(() => {
-      if (!this.activeJob()) untracked(() => this.popover.set(false));
-    });
-  }
 
   protected onEscape(): void {
     this.popover.set(false);
