@@ -28,52 +28,59 @@ export class RulePreviewStore {
   private readonly charts = inject(TradeChartsApiService);
   private seq = 0;
 
-  readonly result = signal<PreviewResult | null>(null);
-  readonly candles = signal<readonly CandleDto[]>([]);
-  readonly isRunning = signal(false);
-  readonly isStale = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly syntaxError = signal<JsonSyntaxError | null>(null);
+  private readonly _result = signal<PreviewResult | null>(null);
+  readonly result = this._result.asReadonly();
+  private readonly _candles = signal<readonly CandleDto[]>([]);
+  readonly candles = this._candles.asReadonly();
+  private readonly _isRunning = signal(false);
+  readonly isRunning = this._isRunning.asReadonly();
+  private readonly _isStale = signal(false);
+  readonly isStale = this._isStale.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _syntaxError = signal<JsonSyntaxError | null>(null);
+  readonly syntaxError = this._syntaxError.asReadonly();
   /** Alias của nhánh đang bật lớp phủ; mặc định bật hết sau mỗi lần có kết quả. */
-  readonly visible = signal<ReadonlySet<string>>(new Set());
+  private readonly _visible = signal<ReadonlySet<string>>(new Set());
+  readonly visible = this._visible.asReadonly();
 
   /** Xem trước từ văn bản JSON đang sửa. Lỗi cú pháp: không gửi, đánh dấu cũ, báo đúng dòng. */
   runFromText(text: string, p: PreviewParams): void {
     const syntax = checkJsonSyntax(text);
-    this.syntaxError.set(syntax);
+    this._syntaxError.set(syntax);
     if (syntax) {
-      this.isStale.set(this.result() !== null);
-      this.error.set(null);
+      this._isStale.set(this.result() !== null);
+      this._error.set(null);
       return;
     }
     this.run({ ...p, spec: JSON.parse(text) } as PreviewParams & { spec: unknown });
   }
 
   run(p: PreviewParams & { spec?: unknown }): void {
-    this.syntaxError.set(null);
+    this._syntaxError.set(null);
     const bars = (p.to - p.from) / CHART_TF_MS[p.tf];
     if (!(bars >= 0) || bars > CHART_MAX_BARS) {
-      this.error.set('tradeBot.preview.rangeTooLarge');
+      this._error.set('tradeBot.preview.rangeTooLarge');
       return;
     }
     const req: PreviewRequest = { spec: p.spec, ref: p.ref ?? null, instrumentId: p.instrumentId, tf: p.tf, from: p.from, to: p.to };
     const seq = ++this.seq;
-    this.isRunning.set(true);
-    this.error.set(null);
+    this._isRunning.set(true);
+    this._error.set(null);
     (p.target === 'setup' ? this.api.previewSetup(req) : this.api.previewRule(req)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
         if (seq !== this.seq) return;
-        this.result.set(r);
-        this.visible.set(new Set(r.branches.map((b) => b.alias)));
-        this.isStale.set(false);
-        this.isRunning.set(false);
-        this.charts.getCandles({ instrumentId: p.instrumentId, tf: p.tf, from: p.from, to: p.to }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (c) => seq === this.seq && this.candles.set(c), error: () => seq === this.seq && this.candles.set([]) });
+        this._result.set(r);
+        this._visible.set(new Set(r.branches.map((b) => b.alias)));
+        this._isStale.set(false);
+        this._isRunning.set(false);
+        this.charts.getCandles({ instrumentId: p.instrumentId, tf: p.tf, from: p.from, to: p.to }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (c) => seq === this.seq && this._candles.set(c), error: () => seq === this.seq && this._candles.set([]) });
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
-        this.isStale.set(this.result() !== null);
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.preview.failed');
-        this.isRunning.set(false);
+        this._isStale.set(this.result() !== null);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.preview.failed');
+        this._isRunning.set(false);
       },
     });
   }
@@ -82,11 +89,11 @@ export class RulePreviewStore {
     const next = new Set(this.visible());
     if (next.has(alias)) next.delete(alias);
     else next.add(alias);
-    this.visible.set(next);
+    this._visible.set(next);
   }
 
   /** Đánh dấu kết quả đã cũ khi người dùng sửa spec sau lần chạy gần nhất. */
   markStale(): void {
-    if (this.result()) this.isStale.set(true);
+    if (this.result()) this._isStale.set(true);
   }
 }

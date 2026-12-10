@@ -67,8 +67,7 @@ export class RulesPage {
   }
 
   protected onReset(): void {
-    this.store.q.set('');
-    this.store.setStatus(null);
+    this.store.resetFilters();
   }
 
   protected setView(v: unknown): void {

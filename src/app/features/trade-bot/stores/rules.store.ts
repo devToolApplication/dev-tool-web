@@ -15,60 +15,83 @@ export class RulesStore {
   private listSeq = 0;
   private detailSeq = 0;
 
-  readonly rules = signal<readonly Rule[]>([]);
-  readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly hasLoaded = signal(false);
-  readonly q = signal('');
-  readonly status = signal<RuleStatus | null>(null);
+  private readonly _rules = signal<readonly Rule[]>([]);
+  readonly rules = this._rules.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _hasLoaded = signal(false);
+  readonly hasLoaded = this._hasLoaded.asReadonly();
+  private readonly _q = signal('');
+  readonly q = this._q.asReadonly();
+  private readonly _status = signal<RuleStatus | null>(null);
+  readonly status = this._status.asReadonly();
 
   /** Mã rule đang chọn (theo URL) và mục đang được focus bằng bàn phím. */
-  readonly selectedCode = signal<string | null>(null);
-  readonly activeIndex = signal(0);
-  readonly detail = signal<Rule | null>(null);
-  readonly versions = signal<readonly RuleVersion[]>([]);
-  readonly detailLoading = signal(false);
-  readonly detailError = signal<string | null>(null);
-  readonly isSaving = signal(false);
-  readonly actionError = signal<string | null>(null);
+  private readonly _selectedCode = signal<string | null>(null);
+  readonly selectedCode = this._selectedCode.asReadonly();
+  private readonly _activeIndex = signal(0);
+  readonly activeIndex = this._activeIndex.asReadonly();
+  private readonly _detail = signal<Rule | null>(null);
+  readonly detail = this._detail.asReadonly();
+  private readonly _versions = signal<readonly RuleVersion[]>([]);
+  readonly versions = this._versions.asReadonly();
+  private readonly _detailLoading = signal(false);
+  readonly detailLoading = this._detailLoading.asReadonly();
+  private readonly _detailError = signal<string | null>(null);
+  readonly detailError = this._detailError.asReadonly();
+  private readonly _isSaving = signal(false);
+  readonly isSaving = this._isSaving.asReadonly();
+  private readonly _actionError = signal<string | null>(null);
+  readonly actionError = this._actionError.asReadonly();
 
-  readonly view = signal<'rule' | 'catalog'>('rule');
-  readonly catalog = signal<readonly CatalogEntry[]>([]);
-  readonly catalogLoading = signal(false);
-  readonly catalogError = signal<string | null>(null);
+  private readonly _view = signal<'rule' | 'catalog'>('rule');
+  readonly view = this._view.asReadonly();
+  private readonly _catalog = signal<readonly CatalogEntry[]>([]);
+  readonly catalog = this._catalog.asReadonly();
+  private readonly _catalogLoading = signal(false);
+  readonly catalogLoading = this._catalogLoading.asReadonly();
+  private readonly _catalogError = signal<string | null>(null);
+  readonly catalogError = this._catalogError.asReadonly();
 
   readonly activeCode = computed(() => this.rules()[this.activeIndex()]?.code ?? null);
 
   load(): void {
     const seq = ++this.listSeq;
-    this.isLoading.set(true);
-    this.error.set(null);
+    this._isLoading.set(true);
+    this._error.set(null);
     const c: RuleSearchCriteria = { q: this.q() || null, status: this.status(), size: 100 };
     this.api.searchRules(c).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.listSeq) return;
-        this.rules.set(p.items);
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._rules.set(p.items);
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
         this.syncActive();
       },
       error: (e: unknown) => {
         if (seq !== this.listSeq) return;
-        this.rules.set([]);
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.rules.loadFailed');
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._rules.set([]);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.rules.loadFailed');
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
       },
     });
   }
 
+  resetFilters(): void {
+    this._q.set('');
+    this.setStatus(null);
+  }
+
   setQuery(q: string): void {
-    this.q.set(q);
+    this._q.set(q);
     this.load();
   }
 
   setStatus(s: RuleStatus | null): void {
-    this.status.set(s);
+    this._status.set(s);
     this.load();
   }
 
@@ -76,33 +99,33 @@ export class RulesStore {
   step(delta: number): void {
     const n = this.rules().length;
     if (!n) return;
-    this.activeIndex.update((i) => Math.min(n - 1, Math.max(0, i + delta)));
+    this._activeIndex.update((i) => Math.min(n - 1, Math.max(0, i + delta)));
   }
 
   /** Chọn rule (theo URL): tải chi tiết và các phiên bản. */
   select(code: string | null): void {
-    this.selectedCode.set(code);
+    this._selectedCode.set(code);
     this.syncActive();
-    this.detail.set(null);
-    this.versions.set([]);
-    this.detailError.set(null);
-    this.actionError.set(null);
+    this._detail.set(null);
+    this._versions.set([]);
+    this._detailError.set(null);
+    this._actionError.set(null);
     if (!code) return;
     // Rule vừa được tạo ở nơi khác (ví dụ AI soạn xong) chưa có trong danh sách đã tải: tải lại.
     if (this.hasLoaded() && !this.isLoading() && !this.rules().some((r) => r.code === code)) this.load();
     const seq = ++this.detailSeq;
-    this.detailLoading.set(true);
+    this._detailLoading.set(true);
     forkJoin({ rule: this.api.getRule(code), versions: this.api.listRuleVersions(code) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ rule, versions }) => {
         if (seq !== this.detailSeq) return;
-        this.detail.set(rule);
-        this.versions.set(versions);
-        this.detailLoading.set(false);
+        this._detail.set(rule);
+        this._versions.set(versions);
+        this._detailLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.detailSeq) return;
-        this.detailError.set(extractErrorMessage(e) ?? 'tradeBot.rules.detailFailed');
-        this.detailLoading.set(false);
+        this._detailError.set(extractErrorMessage(e) ?? 'tradeBot.rules.detailFailed');
+        this._detailLoading.set(false);
       },
     });
   }
@@ -111,61 +134,61 @@ export class RulesStore {
 
   /** Lưu thành bản nháp / phiên bản mới rồi tải lại. */
   saveDraft(spec: unknown, onDone?: () => void): void {
-    this.isSaving.set(true);
-    this.actionError.set(null);
+    this._isSaving.set(true);
+    this._actionError.set(null);
     this.api.createRule(spec).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.isSaving.set(false);
+        this._isSaving.set(false);
         this.load();
         this.select(this.selectedCode());
         onDone?.();
       },
       error: (e: unknown) => {
-        this.isSaving.set(false);
-        this.actionError.set(extractErrorMessage(e) ?? 'tradeBot.rules.saveFailed');
+        this._isSaving.set(false);
+        this._actionError.set(extractErrorMessage(e) ?? 'tradeBot.rules.saveFailed');
       },
     });
   }
 
   activate(code: string, version: number): void {
-    this.isSaving.set(true);
-    this.actionError.set(null);
+    this._isSaving.set(true);
+    this._actionError.set(null);
     this.api.activateRule(code, version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.isSaving.set(false);
+        this._isSaving.set(false);
         this.load();
         this.select(code);
       },
       error: (e: unknown) => {
-        this.isSaving.set(false);
-        this.actionError.set(extractErrorMessage(e) ?? 'tradeBot.rules.activateFailed');
+        this._isSaving.set(false);
+        this._actionError.set(extractErrorMessage(e) ?? 'tradeBot.rules.activateFailed');
       },
     });
   }
 
   setView(v: 'rule' | 'catalog'): void {
-    this.view.set(v);
+    this._view.set(v);
     if (v === 'catalog' && !this.catalog().length && !this.catalogLoading()) this.loadCatalog();
   }
 
   loadCatalog(): void {
-    this.catalogLoading.set(true);
-    this.catalogError.set(null);
+    this._catalogLoading.set(true);
+    this._catalogError.set(null);
     this.catalogApi.listRuleTypes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (c) => {
-        this.catalog.set(c);
-        this.catalogLoading.set(false);
+        this._catalog.set(c);
+        this._catalogLoading.set(false);
       },
       error: (e: unknown) => {
-        this.catalogError.set(extractErrorMessage(e) ?? 'tradeBot.rules.catalogFailed');
-        this.catalogLoading.set(false);
+        this._catalogError.set(extractErrorMessage(e) ?? 'tradeBot.rules.catalogFailed');
+        this._catalogLoading.set(false);
       },
     });
   }
 
   private syncActive(): void {
     const i = this.rules().findIndex((r) => r.code === this.selectedCode());
-    if (i >= 0) this.activeIndex.set(i);
-    else if (this.activeIndex() >= this.rules().length) this.activeIndex.set(0);
+    if (i >= 0) this._activeIndex.set(i);
+    else if (this.activeIndex() >= this.rules().length) this._activeIndex.set(0);
   }
 }

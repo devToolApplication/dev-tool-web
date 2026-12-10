@@ -26,13 +26,19 @@ export class CompareStore {
   private seq = 0;
   private ids: { a: string; b: string } | null = null;
 
-  readonly a = signal<CompareSide | null>(null);
-  readonly b = signal<CompareSide | null>(null);
-  readonly comparison = signal<string | null>(null);
-  readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
+  private readonly _a = signal<CompareSide | null>(null);
+  readonly a = this._a.asReadonly();
+  private readonly _b = signal<CompareSide | null>(null);
+  readonly b = this._b.asReadonly();
+  private readonly _comparison = signal<string | null>(null);
+  readonly comparison = this._comparison.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
   /** true khi thiếu `a` hoặc `b` trên query. */
-  readonly missing = signal(false);
+  private readonly _missing = signal(false);
+  readonly missing = this._missing.asReadonly();
 
   readonly metrics = computed(() => toCompareMetrics(this.a()?.run ?? null, this.b()?.run ?? null));
   readonly paramRows = computed(() => toParamDiffRows(this.a()?.spec ?? null, this.b()?.spec ?? null));
@@ -45,23 +51,23 @@ export class CompareStore {
         switchMap((j) => this.runs.getComparison(String(j.target['runA']), String(j.target['runB'])).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(inject(DestroyRef)),
       )
-      .subscribe((c) => this.comparison.set(c?.markdown ?? null));
+      .subscribe((c) => this._comparison.set(c?.markdown ?? null));
   }
 
   load(a: string | null, b: string | null): void {
     const seq = ++this.seq;
-    this.error.set(null);
+    this._error.set(null);
     if (!a || !b) {
-      this.missing.set(true);
+      this._missing.set(true);
       this.ids = null;
-      this.a.set(null);
-      this.b.set(null);
-      this.comparison.set(null);
+      this._a.set(null);
+      this._b.set(null);
+      this._comparison.set(null);
       return;
     }
-    this.missing.set(false);
+    this._missing.set(false);
     this.ids = { a, b };
-    this.isLoading.set(true);
+    this._isLoading.set(true);
     const side = (id: string) =>
       this.runs.getRun(id).pipe(
         switchMap((run) =>
@@ -80,15 +86,15 @@ export class CompareStore {
     forkJoin({ a: side(a), b: side(b), comparison: this.runs.getComparison(a, b).pipe(catchError(() => of(null))) }).subscribe({
       next: (r) => {
         if (seq !== this.seq) return;
-        this.a.set(r.a);
-        this.b.set(r.b);
-        this.comparison.set(r.comparison?.markdown ?? null);
-        this.isLoading.set(false);
+        this._a.set(r.a);
+        this._b.set(r.b);
+        this._comparison.set(r.comparison?.markdown ?? null);
+        this._isLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.compare.loadFailed');
-        this.isLoading.set(false);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.compare.loadFailed');
+        this._isLoading.set(false);
       },
     });
   }

@@ -17,47 +17,58 @@ export class InstrumentsStore {
   private seq = 0;
   private criteria: InstrumentSearchCriteria = {};
 
-  readonly rows = signal<readonly Instrument[]>([]);
-  readonly page = signal({ page: 0, size: INSTRUMENTS_PAGE_SIZE, totalElements: 0 });
-  readonly stats = signal<InstrumentStats | null>(null);
-  readonly statsError = signal<string | null>(null);
-  readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly hasLoaded = signal(false);
+  private readonly _rows = signal<readonly Instrument[]>([]);
+  readonly rows = this._rows.asReadonly();
+  private readonly _page = signal({ page: 0, size: INSTRUMENTS_PAGE_SIZE, totalElements: 0 });
+  readonly page = this._page.asReadonly();
+  private readonly _stats = signal<InstrumentStats | null>(null);
+  readonly stats = this._stats.asReadonly();
+  private readonly _statsError = signal<string | null>(null);
+  readonly statsError = this._statsError.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _hasLoaded = signal(false);
+  readonly hasLoaded = this._hasLoaded.asReadonly();
   /** Mã coin đang chờ API bật/tắt (khoá công tắc để không bấm chồng). */
-  readonly pending = signal<ReadonlySet<string>>(new Set());
-  readonly isSaving = signal(false);
+  private readonly _pending = signal<ReadonlySet<string>>(new Set());
+  readonly pending = this._pending.asReadonly();
+  private readonly _isSaving = signal(false);
+  readonly isSaving = this._isSaving.asReadonly();
   /** Lỗi hiện ngay dưới ô nhập của dialog Thêm coin. */
-  readonly addError = signal<string | null>(null);
-  readonly formError = signal<string | null>(null);
+  private readonly _addError = signal<string | null>(null);
+  readonly addError = this._addError.asReadonly();
+  private readonly _formError = signal<string | null>(null);
+  readonly formError = this._formError.asReadonly();
 
   load(c: InstrumentSearchCriteria = this.criteria): void {
     this.criteria = c;
     const seq = ++this.seq;
-    this.isLoading.set(true);
-    this.error.set(null);
+    this._isLoading.set(true);
+    this._error.set(null);
     this.api.searchInstruments({ ...c, size: INSTRUMENTS_PAGE_SIZE }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.seq) return;
-        this.rows.set(p.items);
-        this.page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._rows.set(p.items);
+        this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
-        this.rows.set([]);
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.instruments.loadFailed');
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._rows.set([]);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.instruments.loadFailed');
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
       },
     });
     this.loadStats();
   }
 
   loadStats(): void {
-    this.statsError.set(null);
-    this.api.getStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (s) => this.stats.set(s), error: (e: unknown) => this.statsError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.statsFailed') });
+    this._statsError.set(null);
+    this.api.getStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (s) => this._stats.set(s), error: (e: unknown) => this._statsError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.statsFailed') });
   }
 
   /** Bật/tắt: cập nhật ngay; API lỗi thì trả về trạng thái cũ và báo bằng toast. */
@@ -87,65 +98,65 @@ export class InstrumentsStore {
 
   /** Thêm coin; `SYMBOL_NOT_FOUND` hiện tại ô nhập và dialog giữ nguyên. */
   add(symbol: string, onDone: () => void): void {
-    this.isSaving.set(true);
-    this.addError.set(null);
+    this._isSaving.set(true);
+    this._addError.set(null);
     this.api.addInstrument(symbol.trim().toUpperCase()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.isSaving.set(false);
+        this._isSaving.set(false);
         this.load();
         onDone();
       },
       error: (e: unknown) => {
-        this.isSaving.set(false);
-        this.addError.set(extractErrorCode(e) === 'SYMBOL_NOT_FOUND' ? (extractErrorMessage(e) ?? 'tradeBot.instruments.symbolNotFound') : (extractErrorMessage(e) ?? 'tradeBot.instruments.addFailed'));
+        this._isSaving.set(false);
+        this._addError.set(extractErrorCode(e) === 'SYMBOL_NOT_FOUND' ? (extractErrorMessage(e) ?? 'tradeBot.instruments.symbolNotFound') : (extractErrorMessage(e) ?? 'tradeBot.instruments.addFailed'));
       },
     });
   }
 
   updateFees(id: string, fees: InstrumentFees, onDone: () => void): void {
-    this.isSaving.set(true);
-    this.formError.set(null);
+    this._isSaving.set(true);
+    this._formError.set(null);
     this.api.updateFees(id, fees).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (u) => {
-        this.isSaving.set(false);
+        this._isSaving.set(false);
         this.patch(id, u);
         onDone();
       },
       error: (e: unknown) => {
-        this.isSaving.set(false);
-        this.formError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.feesFailed');
+        this._isSaving.set(false);
+        this._formError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.feesFailed');
       },
     });
   }
 
   resync(id: string, from: string, onDone: () => void): void {
-    this.isSaving.set(true);
-    this.formError.set(null);
+    this._isSaving.set(true);
+    this._formError.set(null);
     this.api.resync(id, from).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (u) => {
-        this.isSaving.set(false);
+        this._isSaving.set(false);
         this.patch(id, u);
         this.loadStats();
         onDone();
       },
       error: (e: unknown) => {
-        this.isSaving.set(false);
-        this.formError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.resyncFailed');
+        this._isSaving.set(false);
+        this._formError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.resyncFailed');
       },
     });
   }
 
   clearErrors(): void {
-    this.addError.set(null);
-    this.formError.set(null);
+    this._addError.set(null);
+    this._formError.set(null);
   }
 
   private patch(id: string, p: Partial<Instrument>): void {
-    this.rows.update((list) => list.map((r) => (r.id === id ? { ...r, ...p } : r)));
+    this._rows.update((list) => list.map((r) => (r.id === id ? { ...r, ...p } : r)));
   }
 
   private setPending(id: string, on: boolean): void {
-    this.pending.update((s) => {
+    this._pending.update((s) => {
       const n = new Set(s);
       if (on) n.add(id);
       else n.delete(id);

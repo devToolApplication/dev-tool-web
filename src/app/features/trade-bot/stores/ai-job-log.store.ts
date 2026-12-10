@@ -20,15 +20,24 @@ export class AiJobLogStore {
   private live: Subscription | null = null;
   private jobId: string | null = null;
 
-  readonly job = signal<AiJob | null>(null);
-  readonly jobLoading = signal(false);
-  readonly jobError = signal<string | null>(null);
-  readonly calls = signal<readonly AiJobCall[]>([]);
-  readonly callsPage = signal({ page: 0, totalPages: 0 });
-  readonly callsLoading = signal(false);
-  readonly callsError = signal<string | null>(null);
-  readonly recent = signal<readonly AiJob[]>([]);
-  readonly stopping = signal(false);
+  private readonly _job = signal<AiJob | null>(null);
+  readonly job = this._job.asReadonly();
+  private readonly _jobLoading = signal(false);
+  readonly jobLoading = this._jobLoading.asReadonly();
+  private readonly _jobError = signal<string | null>(null);
+  readonly jobError = this._jobError.asReadonly();
+  private readonly _calls = signal<readonly AiJobCall[]>([]);
+  readonly calls = this._calls.asReadonly();
+  private readonly _callsPage = signal({ page: 0, totalPages: 0 });
+  readonly callsPage = this._callsPage.asReadonly();
+  private readonly _callsLoading = signal(false);
+  readonly callsLoading = this._callsLoading.asReadonly();
+  private readonly _callsError = signal<string | null>(null);
+  readonly callsError = this._callsError.asReadonly();
+  private readonly _recent = signal<readonly AiJob[]>([]);
+  readonly recent = this._recent.asReadonly();
+  private readonly _stopping = signal(false);
+  readonly stopping = this._stopping.asReadonly();
 
   readonly isActive: Signal<boolean> = computed(() => {
     const j = this.job();
@@ -55,22 +64,22 @@ export class AiJobLogStore {
     this.live?.unsubscribe();
     this.jobId = id;
     const seq = ++this.jobSeq;
-    this.job.set(null);
-    this.jobError.set(null);
-    this.jobLoading.set(true);
-    this.calls.set([]);
-    this.callsPage.set({ page: 0, totalPages: 0 });
-    this.callsError.set(null);
+    this._job.set(null);
+    this._jobError.set(null);
+    this._jobLoading.set(true);
+    this._calls.set([]);
+    this._callsPage.set({ page: 0, totalPages: 0 });
+    this._callsError.set(null);
     this.api.getJob(id).subscribe({
       next: (j) => {
         if (seq !== this.jobSeq) return;
-        this.job.set(j);
-        this.jobLoading.set(false);
+        this._job.set(j);
+        this._jobLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.jobSeq) return;
-        this.jobError.set(extractErrorMessage(e) ?? 'tradeBot.aiJobs.loadFailed');
-        this.jobLoading.set(false);
+        this._jobError.set(extractErrorMessage(e) ?? 'tradeBot.aiJobs.loadFailed');
+        this._jobLoading.set(false);
       },
     });
     this.loadCallsPage(0);
@@ -84,20 +93,20 @@ export class AiJobLogStore {
   }
 
   reloadCalls(): void {
-    this.calls.set([]);
+    this._calls.set([]);
     this.loadCallsPage(0);
   }
 
   stop(): void {
     const id = this.jobId;
     if (!id || this.stopping()) return;
-    this.stopping.set(true);
+    this._stopping.set(true);
     this.api.stopJob(id).subscribe({
       next: (j) => {
-        this.job.set(j);
-        this.stopping.set(false);
+        this._job.set(j);
+        this._stopping.set(false);
       },
-      error: () => this.stopping.set(false),
+      error: () => this._stopping.set(false),
     });
   }
 
@@ -107,32 +116,32 @@ export class AiJobLogStore {
       return;
     }
     const job = toAiJob(p);
-    if (job.id === this.jobId) this.job.set(job);
+    if (job.id === this.jobId) this._job.set(job);
   }
 
   private loadCallsPage(page: number): void {
     const id = this.jobId;
     if (!id) return;
-    this.callsLoading.set(true);
-    this.callsError.set(null);
+    this._callsLoading.set(true);
+    this._callsError.set(null);
     this.api.listCalls(id, page).subscribe({
       next: (p) => {
         if (id !== this.jobId) return;
         this.mergeCalls(p.items);
-        this.callsPage.set({ page: p.page, totalPages: p.totalPages });
-        this.callsLoading.set(false);
+        this._callsPage.set({ page: p.page, totalPages: p.totalPages });
+        this._callsLoading.set(false);
       },
       error: (e: unknown) => {
         if (id !== this.jobId) return;
-        this.callsError.set(extractErrorMessage(e) ?? 'tradeBot.aiJobs.callsFailed');
-        this.callsLoading.set(false);
+        this._callsError.set(extractErrorMessage(e) ?? 'tradeBot.aiJobs.callsFailed');
+        this._callsLoading.set(false);
       },
     });
   }
 
   /** Gộp lời gọi mới: bỏ `seq` đã có, giữ thứ tự theo `seq`. */
   private mergeCalls(incoming: readonly AiJobCall[]): void {
-    this.calls.update((cur) => {
+    this._calls.update((cur) => {
       const seen = new Set(cur.map((c) => c.seq));
       const add = incoming.filter((c) => !seen.has(c.seq));
       return add.length === 0 ? cur : [...cur, ...add].sort((a, b) => a.seq - b.seq);
@@ -141,7 +150,7 @@ export class AiJobLogStore {
 
   private refreshJob(): void {
     const id = this.jobId;
-    if (id) this.api.getJob(id).subscribe({ next: (j) => id === this.jobId && this.job.set(j), error: () => undefined });
+    if (id) this.api.getJob(id).subscribe({ next: (j) => id === this.jobId && this._job.set(j), error: () => undefined });
   }
 
   private refreshCalls(): void {
@@ -154,7 +163,7 @@ export class AiJobLogStore {
 
   private loadRecent(currentId: string): void {
     this.api.searchJobs({ size: RECENT_JOBS + 1 }).subscribe({
-      next: (p) => this.recent.set(p.items.filter((j) => j.id !== currentId).slice(0, RECENT_JOBS)),
+      next: (p) => this._recent.set(p.items.filter((j) => j.id !== currentId).slice(0, RECENT_JOBS)),
       error: () => undefined,
     });
   }

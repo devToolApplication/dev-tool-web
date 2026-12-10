@@ -72,8 +72,7 @@ export class InstrumentDetailComponent {
       const symbol = this.instrument().symbol;
       untracked(() => {
         this.store.stopLive();
-        this.store.instrumentId.set(symbol);
-        this.store.setTf('H1');
+        this.store.setInstrument(symbol, 'H1');
         this.store.loadInitial();
         this.store.watchLive();
       });

@@ -17,14 +17,22 @@ export class DiscussionsStore {
   private seq = 0;
   private criteria: DiscussionCriteria | null = null;
 
-  readonly threads = signal<readonly Thread[]>([]);
-  readonly counts = signal<ThreadCounts | null>(null);
-  readonly page = signal({ page: 0, size: DISCUSSIONS_PAGE_SIZE, totalElements: 0 });
-  readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly hasLoaded = signal(false);
-  readonly isSaving = signal(false);
-  readonly actionError = signal<string | null>(null);
+  private readonly _threads = signal<readonly Thread[]>([]);
+  readonly threads = this._threads.asReadonly();
+  private readonly _counts = signal<ThreadCounts | null>(null);
+  readonly counts = this._counts.asReadonly();
+  private readonly _page = signal({ page: 0, size: DISCUSSIONS_PAGE_SIZE, totalElements: 0 });
+  readonly page = this._page.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _hasLoaded = signal(false);
+  readonly hasLoaded = this._hasLoaded.asReadonly();
+  private readonly _isSaving = signal(false);
+  readonly isSaving = this._isSaving.asReadonly();
+  private readonly _actionError = signal<string | null>(null);
+  readonly actionError = this._actionError.asReadonly();
 
   /** Luồng mở bằng link trực tiếp nhưng không nằm trong trang hiện tại. */
   private readonly extra = signal<Thread | null>(null);
@@ -45,24 +53,24 @@ export class DiscussionsStore {
   loadPage(c: DiscussionCriteria): void {
     this.criteria = c;
     const seq = ++this.seq;
-    this.isLoading.set(true);
-    this.error.set(null);
+    this._isLoading.set(true);
+    this._error.set(null);
     this.api.searchThreads({ status: c.status, setupCode: c.setupCode, runId: c.runId, days: c.days, page: c.page, size: c.size }).subscribe({
       next: (p) => {
         if (seq !== this.seq) return;
-        this.threads.set(p.items);
-        this.counts.set(p.counts);
-        this.page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
+        this._threads.set(p.items);
+        this._counts.set(p.counts);
+        this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
         this.badge.set(p.counts?.AWAITING_AI ?? null);
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
-        this.threads.set([]);
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._threads.set([]);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
       },
     });
   }
@@ -92,17 +100,17 @@ export class DiscussionsStore {
 
   /** Chạy một thao tác ghi; thành công thì tải lại danh sách (trạng thái và số đếm đổi). */
   private act(call: Observable<Thread>): Observable<boolean> {
-    this.isSaving.set(true);
-    this.actionError.set(null);
+    this._isSaving.set(true);
+    this._actionError.set(null);
     return call.pipe(
       tap(() => {
-        this.isSaving.set(false);
+        this._isSaving.set(false);
         this.reload();
       }),
       map(() => true),
       catchError((e: unknown) => {
-        this.isSaving.set(false);
-        this.actionError.set(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
+        this._isSaving.set(false);
+        this._actionError.set(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
         return of(false);
       }),
     );

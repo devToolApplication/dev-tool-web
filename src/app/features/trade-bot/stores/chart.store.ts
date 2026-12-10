@@ -31,25 +31,43 @@ export class ChartStore {
   private seq = 0;
   private overlaySeq = 0;
 
-  readonly instrumentId = signal<string | null>(null);
-  readonly tf = signal<ChartTf>('H1');
-  readonly runId = signal<string | null>(null);
-  readonly outcome = signal<TradeOutcome>('all');
-  readonly layers = signal<ReadonlySet<LayerId>>(new Set<LayerId>(['trades', 'windows', 'live']));
-  readonly panes = signal<ReadonlySet<PaneId>>(new Set<PaneId>());
-  readonly bars = signal<readonly PriceBar[]>([]);
-  readonly reachedStart = signal(false);
-  readonly isLoading = signal(false);
-  readonly isLoadingMore = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly isLiveStale = signal(false);
-  readonly liveOn = signal(false);
-  readonly runOverlays = signal<RunChartOverlays | null>(null);
-  readonly indicators = signal<ChartIndicators | null>(null);
-  readonly signals = signal<readonly SignalMark[]>([]);
-  readonly zones = signal<readonly ZoneBand[]>([]);
+  private readonly _instrumentId = signal<string | null>(null);
+  readonly instrumentId = this._instrumentId.asReadonly();
+  private readonly _tf = signal<ChartTf>('H1');
+  readonly tf = this._tf.asReadonly();
+  private readonly _runId = signal<string | null>(null);
+  readonly runId = this._runId.asReadonly();
+  private readonly _outcome = signal<TradeOutcome>('all');
+  readonly outcome = this._outcome.asReadonly();
+  private readonly _layers = signal<ReadonlySet<LayerId>>(new Set<LayerId>(['trades', 'windows', 'live']));
+  readonly layers = this._layers.asReadonly();
+  private readonly _panes = signal<ReadonlySet<PaneId>>(new Set<PaneId>());
+  readonly panes = this._panes.asReadonly();
+  private readonly _bars = signal<readonly PriceBar[]>([]);
+  readonly bars = this._bars.asReadonly();
+  private readonly _reachedStart = signal(false);
+  readonly reachedStart = this._reachedStart.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _isLoadingMore = signal(false);
+  readonly isLoadingMore = this._isLoadingMore.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _isLiveStale = signal(false);
+  readonly isLiveStale = this._isLiveStale.asReadonly();
+  private readonly _liveOn = signal(false);
+  readonly liveOn = this._liveOn.asReadonly();
+  private readonly _runOverlays = signal<RunChartOverlays | null>(null);
+  readonly runOverlays = this._runOverlays.asReadonly();
+  private readonly _indicators = signal<ChartIndicators | null>(null);
+  readonly indicators = this._indicators.asReadonly();
+  private readonly _signals = signal<readonly SignalMark[]>([]);
+  readonly signals = this._signals.asReadonly();
+  private readonly _zones = signal<readonly ZoneBand[]>([]);
+  readonly zones = this._zones.asReadonly();
   /** Khoảng đang nhìn (giây) do chart báo; dùng để gợi ý đổi khung. */
-  readonly visible = signal<{ from: number; to: number } | null>(null);
+  private readonly _visible = signal<{ from: number; to: number } | null>(null);
+  readonly visible = this._visible.asReadonly();
 
   readonly rangeText = computed(() => {
     const b = this.bars();
@@ -88,19 +106,19 @@ export class ChartStore {
   }
 
   private publish(e: Entry): void {
-    this.bars.set([...e.bars]);
-    this.reachedStart.set(e.reachedStart);
+    this._bars.set([...e.bars]);
+    this._reachedStart.set(e.reachedStart);
   }
 
   setInstrument(id: string, tf?: ChartTf): void {
     const changed = id !== this.instrumentId();
-    this.instrumentId.set(id);
-    if (tf) this.tf.set(tf);
+    this._instrumentId.set(id);
+    if (tf) this._tf.set(tf);
     if (changed) this.stopLive();
   }
 
   setTf(tf: ChartTf): void {
-    this.tf.set(tf);
+    this._tf.set(tf);
   }
 
   loadInitial(): void {
@@ -116,23 +134,23 @@ export class ChartStore {
     const step = CHART_TF_MS[this.tf()];
     const to = Math.floor(Date.now() / step) * step;
     const from = to - CHART_INITIAL_BARS * step;
-    this.isLoading.set(true);
-    this.error.set(null);
-    this.bars.set([]);
-    this.reachedStart.set(false);
+    this._isLoading.set(true);
+    this._error.set(null);
+    this._bars.set([]);
+    this._reachedStart.set(false);
     this.api.getCandles({ instrumentId: id, tf: this.tf(), from, to }).subscribe({
       next: (c) => {
         if (seq !== this.seq) return;
         const e: Entry = { bars: c.map((x) => toBar(x)), reachedStart: c.length === 0, requested: new Set([from]) };
         this.put(e);
         this.publish(e);
-        this.isLoading.set(false);
+        this._isLoading.set(false);
         this.loadOverlays();
       },
       error: (err: unknown) => {
         if (seq !== this.seq) return;
-        this.error.set(extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed');
-        this.isLoading.set(false);
+        this._error.set(extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed');
+        this._isLoading.set(false);
       },
     });
   }
@@ -147,19 +165,19 @@ export class ChartStore {
     if (e.requested.has(earliest)) return;
     e.requested.add(earliest);
     const seq = this.seq;
-    this.isLoadingMore.set(true);
+    this._isLoadingMore.set(true);
     this.api.getCandles({ instrumentId: id, tf: this.tf(), from: earliest - CHART_MAX_BARS * step, to: earliest - step }).subscribe({
       next: (c) => {
-        this.isLoadingMore.set(false);
+        this._isLoadingMore.set(false);
         if (seq !== this.seq) return;
         if (c.length === 0) e.reachedStart = true;
         else e.bars = [...c.map((x) => toBar(x)), ...e.bars];
         this.publish(e);
       },
       error: (err: unknown) => {
-        this.isLoadingMore.set(false);
+        this._isLoadingMore.set(false);
         e.requested.delete(earliest);
-        this.error.set(extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed');
+        this._error.set(extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed');
       },
     });
   }
@@ -169,15 +187,15 @@ export class ChartStore {
     if (!id) return;
     const seq = ++this.overlaySeq;
     const run = this.runId();
-    if (run) this.api.getRunOverlays(run, id).subscribe({ next: (o) => seq === this.overlaySeq && this.runOverlays.set(o), error: () => seq === this.overlaySeq && this.runOverlays.set(null) });
-    else this.runOverlays.set(null);
+    if (run) this.api.getRunOverlays(run, id).subscribe({ next: (o) => seq === this.overlaySeq && this._runOverlays.set(o), error: () => seq === this.overlaySeq && this._runOverlays.set(null) });
+    else this._runOverlays.set(null);
     const r = this.rangeText();
     if (!r) return;
     if (this.layers().has('signals') || this.layers().has('zones')) {
-      this.api.getSignalsOverlay({ instrumentId: id, from: r.from, to: r.to }).subscribe({ next: (o) => seq === this.overlaySeq && (this.signals.set(o.signals), this.zones.set(o.zones)), error: () => undefined });
+      this.api.getSignalsOverlay({ instrumentId: id, from: r.from, to: r.to }).subscribe({ next: (o) => seq === this.overlaySeq && (this._signals.set(o.signals), this._zones.set(o.zones)), error: () => undefined });
     }
     if (this.layers().has('ma') || this.panes().has('rsi')) {
-      this.api.getIndicators({ instrumentId: id, tf: this.tf(), from: r.from, to: r.to }).subscribe({ next: (o) => seq === this.overlaySeq && this.indicators.set(o), error: () => undefined });
+      this.api.getIndicators({ instrumentId: id, tf: this.tf(), from: r.from, to: r.to }).subscribe({ next: (o) => seq === this.overlaySeq && this._indicators.set(o), error: () => undefined });
     }
   }
 
@@ -185,7 +203,7 @@ export class ChartStore {
     const next = new Set(this.layers());
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    this.layers.set(next);
+    this._layers.set(next);
     if (id !== 'live') this.loadOverlays();
     else if (next.has('live')) this.watchLive();
     else this.stopLive();
@@ -195,16 +213,24 @@ export class ChartStore {
     const next = new Set(this.panes());
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    this.panes.set(next);
+    this._panes.set(next);
     if (id === 'rsi') this.loadOverlays();
   }
 
+  /** Áp trạng thái từ query param (runId, outcome, layer, pane) trong một lần gọi. */
+  applyUrlState(s: { runId: string | null; outcome: TradeOutcome; layers: ReadonlySet<LayerId>; panes: ReadonlySet<PaneId> }): void {
+    this._runId.set(s.runId);
+    this._outcome.set(s.outcome);
+    this._layers.set(s.layers);
+    this._panes.set(s.panes);
+  }
+
   setOutcome(o: TradeOutcome): void {
-    this.outcome.set(o);
+    this._outcome.set(o);
   }
 
   setVisible(r: { from: number; to: number }): void {
-    this.visible.set(r);
+    this._visible.set(r);
   }
 
   /** Đăng ký nến realtime của coin hiện tại; đổi coin hoặc rời trang thì huỷ. */
@@ -212,7 +238,7 @@ export class ChartStore {
     const id = this.instrumentId();
     this.stopLive();
     if (!id || !this.layers().has('live')) return;
-    this.liveOn.set(true);
+    this._liveOn.set(true);
     this.armStale();
     this.liveSub = this.realtime
       .watch<CandleDto>(`/topic/candles.live.${id}`)
@@ -225,14 +251,14 @@ export class ChartStore {
     this.liveSub = null;
     if (this.staleTimer) clearTimeout(this.staleTimer);
     this.staleTimer = null;
-    this.liveOn.set(false);
-    this.isLiveStale.set(false);
+    this._liveOn.set(false);
+    this._isLiveStale.set(false);
   }
 
   private armStale(): void {
     if (this.staleTimer) clearTimeout(this.staleTimer);
-    this.isLiveStale.set(false);
-    this.staleTimer = setTimeout(() => this.isLiveStale.set(true), LIVE_STALE_MS);
+    this._isLiveStale.set(false);
+    this.staleTimer = setTimeout(() => this._isLiveStale.set(true), LIVE_STALE_MS);
   }
 
   private applyLive(c: CandleDto): void {

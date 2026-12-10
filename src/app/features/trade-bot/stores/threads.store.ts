@@ -46,13 +46,20 @@ export class ThreadsStore {
   /** Có ở trang báo cáo run; không có ở hộp thư thảo luận. */
   private readonly runStore = inject(RunReportStore, { optional: true });
 
-  readonly threads = signal<readonly Thread[]>([]);
-  readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly statusFilter = signal<ThreadStatus | null>(null);
-  readonly composer = signal<ComposerState>(CLOSED);
-  readonly isSaving = signal(false);
-  readonly actionError = signal<string | null>(null);
+  private readonly _threads = signal<readonly Thread[]>([]);
+  readonly threads = this._threads.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _statusFilter = signal<ThreadStatus | null>(null);
+  readonly statusFilter = this._statusFilter.asReadonly();
+  private readonly _composer = signal<ComposerState>(CLOSED);
+  readonly composer = this._composer.asReadonly();
+  private readonly _isSaving = signal(false);
+  readonly isSaving = this._isSaving.asReadonly();
+  private readonly _actionError = signal<string | null>(null);
+  readonly actionError = this._actionError.asReadonly();
 
   /** Đổi ý review đang chọn thì luồng đầu tiên gắn ý đó được chọn; chọn luồng trực tiếp vẫn ghi đè được (`set`). */
   readonly selectedThreadId: WritableSignal<string | null> = linkedSignal<string | null, string | null>({
@@ -107,18 +114,18 @@ export class ThreadsStore {
   loadForRun(runId: string): void {
     this.runId = runId;
     const seq = ++this.loadSeq;
-    this.isLoading.set(true);
-    this.error.set(null);
+    this._isLoading.set(true);
+    this._error.set(null);
     this.api.searchThreads({ runId, size: THREADS_PAGE_SIZE }).subscribe({
       next: (p) => {
         if (seq !== this.loadSeq) return;
-        this.threads.set(p.items);
-        this.isLoading.set(false);
+        this._threads.set(p.items);
+        this._isLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.loadSeq) return;
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
-        this.isLoading.set(false);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
+        this._isLoading.set(false);
       },
     });
   }
@@ -128,7 +135,7 @@ export class ThreadsStore {
   }
 
   setStatusFilter(s: ThreadStatus | null): void {
-    this.statusFilter.set(s);
+    this._statusFilter.set(s);
   }
 
   /** Chọn luồng; luồng gắn ý review thì ý đó cũng được chọn (hai chiều). */
@@ -140,21 +147,21 @@ export class ThreadsStore {
   }
 
   openComposer(anchor: Anchor): void {
-    this.actionError.set(null);
-    this.composer.set({ open: true, anchor, body: this.readDraft(anchor) ?? '' });
+    this._actionError.set(null);
+    this._composer.set({ open: true, anchor, body: this.readDraft(anchor) ?? '' });
   }
 
   changeComposerAnchor(anchor: Anchor): void {
     const cur = this.composer();
-    this.composer.set({ open: true, anchor, body: this.readDraft(anchor) ?? cur.body });
+    this._composer.set({ open: true, anchor, body: this.readDraft(anchor) ?? cur.body });
   }
 
   setComposerBody(body: string): void {
-    this.composer.update((c) => ({ ...c, body }));
+    this._composer.update((c) => ({ ...c, body }));
   }
 
   closeComposer(): void {
-    this.composer.set(CLOSED);
+    this._composer.set(CLOSED);
   }
 
   /** "Lưu nháp": giữ nội dung trong Storage, không gửi. Trả false nếu Storage không dùng được. */
@@ -168,9 +175,9 @@ export class ThreadsStore {
     const text = body.trim();
     if (!anchor || !text || !this.runId) return of(false);
     return this.run(this.api.createThread({ runId: this.runId, anchor, body: text }), (t) => {
-      this.threads.update((l) => [t, ...l]);
+      this._threads.update((l) => [t, ...l]);
       if (this.storage) clearDraft(this.storage, this.runId, anchorKey(anchor));
-      this.composer.set(CLOSED);
+      this._composer.set(CLOSED);
       this.selectedThreadId.set(t.id);
     });
   }
@@ -190,7 +197,7 @@ export class ThreadsStore {
   }
 
   private replace(t: Thread): void {
-    this.threads.update((l) => l.map((x) => (x.id === t.id ? t : x)));
+    this._threads.update((l) => l.map((x) => (x.id === t.id ? t : x)));
   }
 
   private readDraft(anchor: Anchor): string | null {
@@ -198,17 +205,17 @@ export class ThreadsStore {
   }
 
   private run(call: Observable<Thread>, apply: (t: Thread) => void): Observable<boolean> {
-    this.isSaving.set(true);
-    this.actionError.set(null);
+    this._isSaving.set(true);
+    this._actionError.set(null);
     return call.pipe(
       tap((t) => {
         apply(t);
-        this.isSaving.set(false);
+        this._isSaving.set(false);
       }),
       map(() => true),
       catchError((e: unknown) => {
-        this.isSaving.set(false);
-        this.actionError.set(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
+        this._isSaving.set(false);
+        this._actionError.set(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
         return of(false);
       }),
     );

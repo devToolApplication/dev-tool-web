@@ -13,36 +13,46 @@ export class ExperimentsStore {
   private listSeq = 0;
   private detailSeq = 0;
 
-  readonly rows = signal<readonly Experiment[]>([]);
-  readonly page = signal({ page: 0, size: 10, totalElements: 0 });
-  readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly hasLoaded = signal(false);
+  private readonly _rows = signal<readonly Experiment[]>([]);
+  readonly rows = this._rows.asReadonly();
+  private readonly _page = signal({ page: 0, size: 10, totalElements: 0 });
+  readonly page = this._page.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _hasLoaded = signal(false);
+  readonly hasLoaded = this._hasLoaded.asReadonly();
 
-  readonly detail = signal<ExperimentDetail | null>(null);
-  readonly leaderboard = signal<readonly LeaderboardRow[]>([]);
-  readonly leaderboardError = signal<string | null>(null);
-  readonly detailLoading = signal(false);
-  readonly detailError = signal<string | null>(null);
+  private readonly _detail = signal<ExperimentDetail | null>(null);
+  readonly detail = this._detail.asReadonly();
+  private readonly _leaderboard = signal<readonly LeaderboardRow[]>([]);
+  readonly leaderboard = this._leaderboard.asReadonly();
+  private readonly _leaderboardError = signal<string | null>(null);
+  readonly leaderboardError = this._leaderboardError.asReadonly();
+  private readonly _detailLoading = signal(false);
+  readonly detailLoading = this._detailLoading.asReadonly();
+  private readonly _detailError = signal<string | null>(null);
+  readonly detailError = this._detailError.asReadonly();
 
   loadList(c: ExperimentSearchCriteria): void {
     const seq = ++this.listSeq;
-    this.isLoading.set(true);
-    this.error.set(null);
+    this._isLoading.set(true);
+    this._error.set(null);
     this.api.searchExperiments(c).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.listSeq) return;
-        this.rows.set(p.items);
-        this.page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._rows.set(p.items);
+        this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
       },
       error: (e: unknown) => {
         if (seq !== this.listSeq) return;
-        this.rows.set([]);
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.experiments.loadFailed');
-        this.isLoading.set(false);
-        this.hasLoaded.set(true);
+        this._rows.set([]);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.experiments.loadFailed');
+        this._isLoading.set(false);
+        this._hasLoaded.set(true);
       },
     });
   }
@@ -50,29 +60,29 @@ export class ExperimentsStore {
   /** Tải chi tiết; lỗi riêng bảng xếp hạng không làm mất cả trang. */
   loadDetail(id: string): void {
     const seq = ++this.detailSeq;
-    this.detailLoading.set(true);
-    this.detailError.set(null);
-    this.leaderboardError.set(null);
+    this._detailLoading.set(true);
+    this._detailError.set(null);
+    this._leaderboardError.set(null);
     forkJoin({
       detail: this.api.getExperiment(id),
       board: this.api.getLeaderboard(id, { sort: 'calmar', limit: 20 }).pipe(
         catchError((e: unknown) => {
-          this.leaderboardError.set(extractErrorMessage(e) ?? 'tradeBot.experiments.leaderboardFailed');
+          this._leaderboardError.set(extractErrorMessage(e) ?? 'tradeBot.experiments.leaderboardFailed');
           return of([] as LeaderboardRow[]);
         }),
       ),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ detail, board }) => {
         if (seq !== this.detailSeq) return;
-        this.detail.set(detail);
-        this.leaderboard.set(board);
-        this.detailLoading.set(false);
+        this._detail.set(detail);
+        this._leaderboard.set(board);
+        this._detailLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.detailSeq) return;
-        this.detail.set(null);
-        this.detailError.set(extractErrorMessage(e) ?? 'tradeBot.experiments.detailFailed');
-        this.detailLoading.set(false);
+        this._detail.set(null);
+        this._detailError.set(extractErrorMessage(e) ?? 'tradeBot.experiments.detailFailed');
+        this._detailLoading.set(false);
       },
     });
   }

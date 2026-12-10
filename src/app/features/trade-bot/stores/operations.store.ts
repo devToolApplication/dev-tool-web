@@ -22,12 +22,17 @@ export class OperationsStore implements OnDestroy {
   private sub: Subscription | null = null;
   private seq = 0;
 
-  readonly overview = signal<OpsOverview | null>(null);
-  readonly isLoading = signal(false);
+  private readonly _overview = signal<OpsOverview | null>(null);
+  readonly overview = this._overview.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
   /** Lỗi cả trang (toàn bộ overview). */
-  readonly error = signal<string | null>(null);
-  readonly activeJobs = signal<readonly AiJob[]>([]);
-  readonly cancelling = signal<ReadonlySet<string>>(new Set());
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _activeJobs = signal<readonly AiJob[]>([]);
+  readonly activeJobs = this._activeJobs.asReadonly();
+  private readonly _cancelling = signal<ReadonlySet<string>>(new Set());
+  readonly cancelling = this._cancelling.asReadonly();
   readonly updatedAt = computed(() => this.overview()?.updatedAt ?? null);
   readonly sectionErrors = computed(() => this.overview()?.sectionErrors ?? {});
 
@@ -59,25 +64,25 @@ export class OperationsStore implements OnDestroy {
 
   refresh(): void {
     const seq = ++this.seq;
-    this.isLoading.set(this.overview() === null);
+    this._isLoading.set(this.overview() === null);
     this.api.getOverview().subscribe({
       next: (o) => {
         if (seq !== this.seq) return;
-        this.overview.set(o);
-        this.error.set(null);
-        this.isLoading.set(false);
+        this._overview.set(o);
+        this._error.set(null);
+        this._isLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.operations.loadFailed');
-        this.isLoading.set(false);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.operations.loadFailed');
+        this._isLoading.set(false);
       },
     });
-    this.jobsApi.searchJobs({ status: 'RUNNING', size: 20 }).subscribe({ next: (p) => seq === this.seq && this.activeJobs.set(p.items), error: () => undefined });
+    this.jobsApi.searchJobs({ status: 'RUNNING', size: 20 }).subscribe({ next: (p) => seq === this.seq && this._activeJobs.set(p.items), error: () => undefined });
   }
 
   cancelRun(runId: string): void {
-    this.cancelling.update((s) => new Set(s).add(runId));
+    this._cancelling.update((s) => new Set(s).add(runId));
     this.api.cancelRun(runId).subscribe({
       next: () => {
         this.release(runId);
@@ -92,11 +97,11 @@ export class OperationsStore implements OnDestroy {
 
   stopJob(id: string): void {
     this.aiJobs.stopJob(id);
-    this.activeJobs.update((l) => l.filter((j) => j.id !== id));
+    this._activeJobs.update((l) => l.filter((j) => j.id !== id));
   }
 
   private release(runId: string): void {
-    this.cancelling.update((s) => {
+    this._cancelling.update((s) => {
       const next = new Set(s);
       next.delete(runId);
       return next;

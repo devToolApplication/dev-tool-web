@@ -19,17 +19,26 @@ export class RunReportStore implements OnDestroy {
   private readonly reviewsApi = inject(ReviewsApiService);
   private readonly doc = inject(DOCUMENT);
 
-  readonly run = signal<Run | null>(null);
-  readonly isLoading = signal(false);
+  private readonly _run = signal<Run | null>(null);
+  readonly run = this._run.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
   /** Lỗi tải trang (không phải lỗi của lần chạy). */
-  readonly error = signal<string | null>(null);
-  readonly activeTab = signal<RunTab>('review');
-  readonly reviews = signal<readonly Review[]>([]);
-  readonly reviewsLoading = signal(false);
-  readonly reviewsError = signal<string | null>(null);
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _activeTab = signal<RunTab>('review');
+  readonly activeTab = this._activeTab.asReadonly();
+  private readonly _reviews = signal<readonly Review[]>([]);
+  readonly reviews = this._reviews.asReadonly();
+  private readonly _reviewsLoading = signal(false);
+  readonly reviewsLoading = this._reviewsLoading.asReadonly();
+  private readonly _reviewsError = signal<string | null>(null);
+  readonly reviewsError = this._reviewsError.asReadonly();
   /** Bản review đang xem; `null` = bản mới nhất. */
-  readonly selectedReviewVersion = signal<number | null>(null);
-  readonly selectedItemId = signal<string | null>(null);
+  private readonly _selectedReviewVersion = signal<number | null>(null);
+  readonly selectedReviewVersion = this._selectedReviewVersion.asReadonly();
+  private readonly _selectedItemId = signal<string | null>(null);
+  readonly selectedItemId = this._selectedItemId.asReadonly();
   readonly hasReview = computed(() => this.reviews().length > 0);
   readonly currentReview = computed<Review | null>(() => {
     const list = this.reviews();
@@ -38,9 +47,12 @@ export class RunReportStore implements OnDestroy {
   });
   readonly reviewItems = computed<readonly ReviewItem[]>(() => flattenItems(this.currentReview()));
 
-  readonly lossAnalysis = signal<LossAnalysis | null>(null);
-  readonly lossLoading = signal(false);
-  readonly lossError = signal<string | null>(null);
+  private readonly _lossAnalysis = signal<LossAnalysis | null>(null);
+  readonly lossAnalysis = this._lossAnalysis.asReadonly();
+  private readonly _lossLoading = signal(false);
+  readonly lossLoading = this._lossLoading.asReadonly();
+  private readonly _lossError = signal<string | null>(null);
+  readonly lossError = this._lossError.asReadonly();
 
   readonly isActive = computed(() => ACTIVE.has(this.run()?.status ?? ''));
   /** Lần chạy FAILED: thông điệp để `app-error-state` hiển thị. */
@@ -56,29 +68,29 @@ export class RunReportStore implements OnDestroy {
     this.stopPolling();
     this.runId = runId;
     this.lossRequested = false;
-    this.run.set(null);
-    this.lossAnalysis.set(null);
-    this.lossError.set(null);
-    this.reviews.set([]);
-    this.reviewsError.set(null);
-    this.selectedReviewVersion.set(null);
-    this.selectedItemId.set(null);
-    this.isLoading.set(true);
-    this.error.set(null);
+    this._run.set(null);
+    this._lossAnalysis.set(null);
+    this._lossError.set(null);
+    this._reviews.set([]);
+    this._reviewsError.set(null);
+    this._selectedReviewVersion.set(null);
+    this._selectedItemId.set(null);
+    this._isLoading.set(true);
+    this._error.set(null);
     const seq = ++this.loadSeq;
     this.api.getRun(runId).subscribe({
       next: (r) => {
         if (seq !== this.loadSeq) return;
-        this.run.set(r);
-        this.isLoading.set(false);
+        this._run.set(r);
+        this._isLoading.set(false);
         if (ACTIVE.has(r.status)) this.startPolling();
         this.ensureTabData();
         this.loadSideData();
       },
       error: (e: unknown) => {
         if (seq !== this.loadSeq) return;
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
-        this.isLoading.set(false);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
+        this._isLoading.set(false);
       },
     });
   }
@@ -90,31 +102,31 @@ export class RunReportStore implements OnDestroy {
   /** Tải lại review; `selectLatest` chọn bản mới nhất (sau khi AI vừa chạy xong). */
   loadReviews(selectLatest: boolean): void {
     const seq = this.loadSeq;
-    this.reviewsLoading.set(true);
-    this.reviewsError.set(null);
+    this._reviewsLoading.set(true);
+    this._reviewsError.set(null);
     this.reviewsApi.listReviews(this.runId).subscribe({
       next: (list) => {
         if (seq !== this.loadSeq) return;
-        this.reviews.set([...list].sort((a, b) => a.version - b.version));
-        if (selectLatest) this.selectedReviewVersion.set(null);
-        this.reviewsLoading.set(false);
+        this._reviews.set([...list].sort((a, b) => a.version - b.version));
+        if (selectLatest) this._selectedReviewVersion.set(null);
+        this._reviewsLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.loadSeq) return;
-        this.reviewsError.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
-        this.reviewsLoading.set(false);
+        this._reviewsError.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
+        this._reviewsLoading.set(false);
       },
     });
   }
 
   selectReviewVersion(version: number | null): void {
-    this.selectedReviewVersion.set(version);
+    this._selectedReviewVersion.set(version);
     const id = this.selectedItemId();
-    if (id && !this.reviewItems().some((i) => i.id === id)) this.selectedItemId.set(null);
+    if (id && !this.reviewItems().some((i) => i.id === id)) this._selectedItemId.set(null);
   }
 
   selectReviewItem(id: string | null): void {
-    this.selectedItemId.set(id);
+    this._selectedItemId.set(id);
   }
 
   selectNextItem(): void {
@@ -130,16 +142,16 @@ export class RunReportStore implements OnDestroy {
     if (!items.length) return;
     const at = items.findIndex((i) => i.id === this.selectedItemId());
     const next = at < 0 ? (step === 1 ? 0 : items.length - 1) : Math.min(items.length - 1, Math.max(0, at + step));
-    this.selectedItemId.set(items[next].id);
+    this._selectedItemId.set(items[next].id);
   }
 
   setTab(tab: RunTab): void {
-    this.activeTab.set(tab);
+    this._activeTab.set(tab);
     this.ensureTabData();
   }
 
   reloadLoss(): void {
-    this.lossAnalysis.set(null);
+    this._lossAnalysis.set(null);
     this.lossRequested = false;
     this.ensureTabData();
   }
@@ -149,18 +161,18 @@ export class RunReportStore implements OnDestroy {
     if (this.activeTab() !== 'loss' || !this.run() || this.lossRequested) return;
     this.lossRequested = true;
     const seq = this.loadSeq;
-    this.lossLoading.set(true);
-    this.lossError.set(null);
+    this._lossLoading.set(true);
+    this._lossError.set(null);
     this.api.getLossAnalysis(this.runId).subscribe({
       next: (a) => {
         if (seq !== this.loadSeq) return;
-        this.lossAnalysis.set(a);
-        this.lossLoading.set(false);
+        this._lossAnalysis.set(a);
+        this._lossLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.loadSeq) return;
-        this.lossError.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
-        this.lossLoading.set(false);
+        this._lossError.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
+        this._lossLoading.set(false);
       },
     });
   }
@@ -176,7 +188,7 @@ export class RunReportStore implements OnDestroy {
       )
       .subscribe({
         next: (r) => {
-          this.run.set(r);
+          this._run.set(r);
           if (!ACTIVE.has(r.status)) this.stopPolling();
         },
         error: () => this.stopPolling(),

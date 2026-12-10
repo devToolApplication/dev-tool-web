@@ -95,11 +95,13 @@ export class ChartPage {
     const run = q.get('runId');
     const reload = id !== s.instrumentId() || tf !== s.tf() || s.bars().length === 0;
     const runChanged = run !== s.runId();
-    s.runId.set(run);
-    s.outcome.set((['win', 'loss'] as const).find((o) => o === q.get('outcome')) ?? 'all');
     const layerParam = q.get('layers');
-    s.layers.set(new Set(layerParam === null ? DEFAULT_LAYERS : (layerParam.split(',').filter((l) => (ALL_LAYERS as readonly string[]).includes(l)) as LayerId[])));
-    s.panes.set(new Set((q.get('panes') ?? '').split(',').filter((p) => p === 'rsi' || p === 'volume') as PaneId[]));
+    s.applyUrlState({
+      runId: run,
+      outcome: (['win', 'loss'] as const).find((o) => o === q.get('outcome')) ?? 'all',
+      layers: new Set(layerParam === null ? DEFAULT_LAYERS : (layerParam.split(',').filter((l) => (ALL_LAYERS as readonly string[]).includes(l)) as LayerId[])),
+      panes: new Set((q.get('panes') ?? '').split(',').filter((p) => p === 'rsi' || p === 'volume') as PaneId[]),
+    });
     s.setInstrument(id, tf);
     if (reload) s.loadInitial();
     else if (runChanged) s.loadOverlays();

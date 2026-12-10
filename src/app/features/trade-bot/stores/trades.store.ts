@@ -37,22 +37,37 @@ export class TradesStore {
   private detailSeq = 0;
   private candleSeq = 0;
 
-  readonly filters = signal<Omit<TradeSearchCriteria, 'page' | 'size'>>({});
-  readonly page = signal(0);
-  readonly result = signal<Page<Trade> | null>(null);
-  readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
+  private readonly _filters = signal<Omit<TradeSearchCriteria, 'page' | 'size'>>({});
+  readonly filters = this._filters.asReadonly();
+  private readonly _page = signal(0);
+  readonly page = this._page.asReadonly();
+  private readonly _result = signal<Page<Trade> | null>(null);
+  readonly result = this._result.asReadonly();
+  private readonly _isLoading = signal(false);
+  readonly isLoading = this._isLoading.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
 
-  readonly openKey = signal<TradeKey | null>(null);
-  readonly detail = signal<TradeDetail | null>(null);
-  readonly overlays = signal<TradeOverlays | null>(null);
-  readonly detailLoading = signal(false);
-  readonly detailError = signal<string | null>(null);
-  readonly tf = signal<TradeTimeframe>('H1');
-  readonly centerTime = signal<number | null>(null);
-  readonly candles = signal<readonly CandleDto[]>([]);
-  readonly candlesLoading = signal(false);
-  readonly candlesError = signal<string | null>(null);
+  private readonly _openKey = signal<TradeKey | null>(null);
+  readonly openKey = this._openKey.asReadonly();
+  private readonly _detail = signal<TradeDetail | null>(null);
+  readonly detail = this._detail.asReadonly();
+  private readonly _overlays = signal<TradeOverlays | null>(null);
+  readonly overlays = this._overlays.asReadonly();
+  private readonly _detailLoading = signal(false);
+  readonly detailLoading = this._detailLoading.asReadonly();
+  private readonly _detailError = signal<string | null>(null);
+  readonly detailError = this._detailError.asReadonly();
+  private readonly _tf = signal<TradeTimeframe>('H1');
+  readonly tf = this._tf.asReadonly();
+  private readonly _centerTime = signal<number | null>(null);
+  readonly centerTime = this._centerTime.asReadonly();
+  private readonly _candles = signal<readonly CandleDto[]>([]);
+  readonly candles = this._candles.asReadonly();
+  private readonly _candlesLoading = signal(false);
+  readonly candlesLoading = this._candlesLoading.asReadonly();
+  private readonly _candlesError = signal<string | null>(null);
+  readonly candlesError = this._candlesError.asReadonly();
 
   readonly items = computed(() => this.result()?.items ?? []);
   readonly total = computed(() => this.result()?.totalElements ?? 0);
@@ -63,14 +78,14 @@ export class TradesStore {
   /** Khởi tạo cho một run; `filters` và `open` thường đến từ query URL. */
   init(runId: string, filters: Omit<TradeSearchCriteria, 'page' | 'size'> = {}, open: TradeKey | null = null): void {
     this.runId = runId;
-    this.filters.set(filters);
-    this.page.set(0);
+    this._filters.set(filters);
+    this._page.set(0);
     this.closeTrade();
     this.fetchPage(0, open ? () => this.openTrade(open) : undefined);
   }
 
   setFilters(f: Omit<TradeSearchCriteria, 'page' | 'size'>): void {
-    this.filters.set(f);
+    this._filters.set(f);
     this.fetchPage(0);
   }
 
@@ -94,31 +109,31 @@ export class TradesStore {
 
   openTrade(key: TradeKey): void {
     const seq = ++this.detailSeq;
-    this.openKey.set(key);
-    this.detail.set(null);
-    this.overlays.set(null);
-    this.detailError.set(null);
-    this.detailLoading.set(true);
-    this.candles.set([]);
+    this._openKey.set(key);
+    this._detail.set(null);
+    this._overlays.set(null);
+    this._detailError.set(null);
+    this._detailLoading.set(true);
+    this._candles.set([]);
     let pending = 2;
     const done = (): void => {
       if (seq !== this.detailSeq || --pending > 0) return;
-      this.detailLoading.set(false);
+      this._detailLoading.set(false);
       const o = this.overlays();
       if (!o) return;
-      this.centerTime.set(o.entryTime);
+      this._centerTime.set(o.entryTime);
       this.loadCandles();
     };
     const fail = (e: unknown): void => {
       if (seq !== this.detailSeq) return;
-      this.detailError.set(extractErrorMessage(e) ?? 'tradeBot.trades.detailError');
-      this.detailLoading.set(false);
+      this._detailError.set(extractErrorMessage(e) ?? 'tradeBot.trades.detailError');
+      this._detailLoading.set(false);
       pending = 99;
     };
     this.runsApi.getTrade(this.runId, key.instrumentId, key.tradeNo).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (d) => {
         if (seq !== this.detailSeq) return;
-        this.detail.set(d);
+        this._detail.set(d);
         done();
       },
       error: fail,
@@ -126,7 +141,7 @@ export class TradesStore {
     this.chartsApi.getTradeOverlays(this.runId, key.instrumentId, key.tradeNo).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (o) => {
         if (seq !== this.detailSeq) return;
-        this.overlays.set(o);
+        this._overlays.set(o);
         done();
       },
       error: fail,
@@ -136,18 +151,18 @@ export class TradesStore {
   closeTrade(): void {
     this.detailSeq++;
     this.candleSeq++;
-    this.openKey.set(null);
-    this.detail.set(null);
-    this.overlays.set(null);
-    this.candles.set([]);
-    this.detailError.set(null);
-    this.detailLoading.set(false);
+    this._openKey.set(null);
+    this._detail.set(null);
+    this._overlays.set(null);
+    this._candles.set([]);
+    this._detailError.set(null);
+    this._detailLoading.set(false);
   }
 
   /** Đổi khung giờ nhưng giữ nguyên thời điểm trung tâm (không nhảy về đầu lệnh). */
   setTimeframe(tf: TradeTimeframe): void {
     if (tf === this.tf()) return;
-    this.tf.set(tf);
+    this._tf.set(tf);
     this.loadCandles();
   }
 
@@ -185,20 +200,20 @@ export class TradesStore {
 
   private fetchPage(p: number, after?: () => void): void {
     const seq = ++this.listSeq;
-    this.isLoading.set(true);
-    this.error.set(null);
+    this._isLoading.set(true);
+    this._error.set(null);
     this.runsApi.searchTrades(this.runId, { ...this.filters(), page: p, size: TRADES_PAGE_SIZE }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
         if (seq !== this.listSeq) return;
-        this.result.set(r);
-        this.page.set(r.page ?? p);
-        this.isLoading.set(false);
+        this._result.set(r);
+        this._page.set(r.page ?? p);
+        this._isLoading.set(false);
         after?.();
       },
       error: (e: unknown) => {
         if (seq !== this.listSeq) return;
-        this.error.set(extractErrorMessage(e) ?? 'tradeBot.trades.error');
-        this.isLoading.set(false);
+        this._error.set(extractErrorMessage(e) ?? 'tradeBot.trades.error');
+        this._isLoading.set(false);
       },
     });
   }
@@ -210,18 +225,18 @@ export class TradesStore {
     if (!k || !o || center === null) return;
     const step = TF_MS[this.tf()];
     const seq = ++this.candleSeq;
-    this.candlesLoading.set(true);
-    this.candlesError.set(null);
+    this._candlesLoading.set(true);
+    this._candlesError.set(null);
     this.chartsApi.getCandles({ instrumentId: k.instrumentId, tf: this.tf(), from: center - BARS_BEFORE * step, to: Math.max(o.exitTime, center) + BARS_AFTER * step }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (c) => {
         if (seq !== this.candleSeq) return;
-        this.candles.set(c);
-        this.candlesLoading.set(false);
+        this._candles.set(c);
+        this._candlesLoading.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.candleSeq) return;
-        this.candlesError.set(extractErrorMessage(e) ?? 'tradeBot.trades.candlesError');
-        this.candlesLoading.set(false);
+        this._candlesError.set(extractErrorMessage(e) ?? 'tradeBot.trades.candlesError');
+        this._candlesLoading.set(false);
       },
     });
   }
