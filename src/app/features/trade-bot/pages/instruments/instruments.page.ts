@@ -7,6 +7,7 @@ import { PermissionService } from '@core/auth/permission.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
+import type { ToggleSwitch } from '@shared/ui/primitives/toggle-switch/toggle-switch';
 import { INSTRUMENT_SYNC } from '../../models/instrument/instrument.model';
 import type { Instrument, InstrumentFees, InstrumentSync } from '../../models/instrument/instrument.model';
 import { InstrumentsStore } from '../../stores/instruments.store';
@@ -62,7 +63,8 @@ export class InstrumentsPage {
     return interpolate(this.i18n.t('tradeBot.instruments.toggleLabel'), { symbol: i.symbol });
   }
 
-  protected async onToggle(i: Instrument, next: boolean | null): Promise<void> {
+  /** Công tắc giữ state nội bộ: sau xác nhận/huỷ/hoàn tác phải ghi lại giá trị của store để không lệch. */
+  protected async onToggle(i: Instrument, next: boolean | null, sw: ToggleSwitch): Promise<void> {
     if (next === null || !this.canAdmin()) return;
     const ok = await this.confirm.confirm({
       title: next ? 'tradeBot.instruments.enableConfirm.title' : 'tradeBot.instruments.disableConfirm.title',
@@ -70,7 +72,8 @@ export class InstrumentsPage {
       confirmText: next ? 'tradeBot.instruments.enable' : 'tradeBot.instruments.disable',
       variant: next ? 'default' : 'danger',
     });
-    if (ok) this.store.toggle(i.id, next);
+    if (ok) await this.store.toggle(i.id, next);
+    sw.writeValue(this.store.rows().find((r) => r.id === i.id)?.active ?? i.active);
   }
 
   protected onFilters(v: Record<string, unknown>): void {

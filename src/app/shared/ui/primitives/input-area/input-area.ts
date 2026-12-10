@@ -1,5 +1,6 @@
 import type { AfterViewInit, ElementRef, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { Component, Input, ViewChild } from '@angular/core';
+import { Component, Input, ViewChild, inject } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
 import type { EditorState as CodeMirrorEditorState, Extension } from '@codemirror/state';
 import type { EditorView as CodeMirrorEditorView } from '@codemirror/view';
 import { BaseInput, provideValueAccessor } from '../base-input';
@@ -147,6 +148,14 @@ export class InputArea extends BaseInput<string> implements AfterViewInit, OnCha
     void this.initializeDialogJsonEditor().catch(() => undefined);
   }
 
+  private readonly i18n = inject(I18nService);
+
+  /** Tên hiển thị cho trình đọc màn hình: nhãn/placeholder đã dịch (không để lộ khoá i18n). */
+  protected accessibleName(): string {
+    const raw = this.label || this.placeholder;
+    return raw ? this.i18n.t(raw) : 'JSON editor';
+  }
+
   private async createJsonEditor(
     container: HTMLDivElement,
     expanded: boolean,
@@ -164,8 +173,8 @@ export class InputArea extends BaseInput<string> implements AfterViewInit, OnCha
           json(),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({
-            'aria-label': this.label || this.placeholder || 'JSON editor',
-            title: this.label || this.placeholder || 'JSON editor',
+            'aria-label': this.accessibleName(),
+            title: this.accessibleName(),
           }),
           EditorState.readOnly.of(!editable),
           EditorView.editable.of(editable),

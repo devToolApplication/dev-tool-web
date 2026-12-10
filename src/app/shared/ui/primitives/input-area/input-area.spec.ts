@@ -51,4 +51,14 @@ describe('InputArea', () => {
     expect(component.inlineTextMaxHeight).toBeNull();
     expect(component.inlineJsonHeight).toBeNull();
   });
+
+  it('tên truy cập của trình soạn JSON là bản đã dịch, không phải khoá i18n', () => {
+    component.label = 'shared.error.title';
+    const name = (component as unknown as { accessibleName(): string }).accessibleName();
+    expect(name).not.toBe('shared.error.title');
+    expect(name.length).toBeGreaterThan(0);
+    component.label = '';
+    component.placeholder = '';
+    expect((component as unknown as { accessibleName(): string }).accessibleName()).toBe('JSON editor');
+  });
 });

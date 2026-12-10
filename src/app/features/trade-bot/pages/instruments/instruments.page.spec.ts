@@ -1,9 +1,10 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
+import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { TRADE_BOT_REALTIME } from '../../../../core/integrations/stomp/realtime-client';
 import { InstrumentsApiService } from '../../api/instruments-api.service';
 import { TradeChartsApiService } from '../../api/trade-charts-api.service';
@@ -14,11 +15,12 @@ import { InstrumentsPage } from './instruments.page';
 
 const inst = (id: string, over: Partial<Instrument> = {}): Instrument => ({ id, symbol: id, exchange: 'Binance Futures', active: true, syncState: 'OK', monthsDone: 30, monthsTotal: 30, lastClosedCandleAt: Date.UTC(2026, 0, 1, 15, 0), lagMinutes: 0, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [], ...over });
 
-function setup(perms: string[], narrow = false) {
+function setup(perms: string[], narrow = false, confirmResult: boolean | null = null, setActive: () => unknown = () => of(inst('BTCUSDT', { active: false }))) {
   TestBed.resetTestingModule();
   const api = {
     searchInstruments: vi.fn().mockReturnValue(of({ items: [inst('BTCUSDT'), inst('ETHUSDT', { active: false, syncState: 'ERROR', lastError: '429' })], page: 0, size: 20, totalElements: 2, totalPages: 1, counts: null })),
     getStats: vi.fn().mockReturnValue(of({ active: 1, total: 2, backfilling: 0, stale: 0, errors: 1 })),
+    setActive: vi.fn().mockImplementation(setActive),
   };
   TestBed.configureTestingModule({
     imports: [TradeBotModule],
@@ -27,13 +29,14 @@ function setup(perms: string[], narrow = false) {
       { provide: PermissionService, useValue: { has: (p: string) => perms.includes(p) } },
       { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() },
       { provide: InstrumentsApiService, useValue: api },
+      ...(confirmResult === null ? [] : [{ provide: ConfirmDialogService, useValue: { confirm: vi.fn().mockResolvedValue(confirmResult) } }]),
       { provide: TradeChartsApiService, useValue: { getCandles: () => of([]) } },
       { provide: BreakpointObserver, useValue: { observe: () => of({ matches: narrow, breakpoints: {} }) } },
     ],
   });
   const f = TestBed.createComponent(InstrumentsPage);
   f.detectChanges();
-  return { f, el: f.nativeElement as HTMLElement };
+  return { f, el: f.nativeElement as HTMLElement, api };
 }
 
 const ADMIN = ['TRADE_BOT_READ', 'TRADE_BOT_CONFIG_WRITE', 'TRADE_BOT_RUNTIME_OPERATE'];
@@ -83,5 +86,25 @@ describe('InstrumentsPage', () => {
     const narrow = setup(ADMIN, true);
     expect(narrow.el.querySelector('aside tb-instrument-detail')).toBeNull();
     expect(narrow.el.querySelector('app-drawer')).not.toBeNull();
+  });
+  it('huỷ xác nhận → công tắc trả về đúng trạng thái của store, không gọi API', async () => {
+    const { f, el, api } = setup(ADMIN, false, false);
+    const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    sw.click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(api.setActive).not.toHaveBeenCalled();
+    expect((el.querySelector('button[role=switch]') as HTMLButtonElement).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('API lỗi trả lời ngay cùng nhịp → công tắc về trạng thái cũ (không kẹt ở trạng thái lạc quan)', async () => {
+    const { f, el, api } = setup(ADMIN, false, true, () => throwError(() => new Error('x')));
+    const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;
+    sw.click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(api.setActive).toHaveBeenCalled();
+    expect((el.querySelector('button[role=switch]') as HTMLButtonElement).getAttribute('aria-checked')).toBe('true');
   });
 });

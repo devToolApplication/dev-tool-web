@@ -26,7 +26,7 @@
     >
       <ng-template appTableCell="active" let-row>
         <span [attr.title]="adminOnlyReason()">
-          <app-toggle-switch [label]="toggleLabel(row)" [value]="row.active" [disabled]="!canAdmin() || store.pending().has(row.id)" (valueChange)="onToggle(row, $event)"></app-toggle-switch>
+          <app-toggle-switch #sw [label]="toggleLabel(row)" [value]="row.active" [disabled]="!canAdmin() || store.pending().has(row.id)" (valueChange)="onToggle(row, $event, sw)"></app-toggle-switch>
         </span>
       </ng-template>
       <ng-template appTableCell="sync" let-row>

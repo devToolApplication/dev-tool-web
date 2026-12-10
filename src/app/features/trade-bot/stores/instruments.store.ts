@@ -59,22 +59,27 @@ export class InstrumentsStore {
   }
 
   /** Bật/tắt: cập nhật ngay; API lỗi thì trả về trạng thái cũ và báo bằng toast. */
-  toggle(id: string, active: boolean): void {
+  /** Bật/tắt lạc quan; promise xong khi API trả lời (thành công hoặc đã hoàn tác) để UI đồng bộ lại công tắc. */
+  toggle(id: string, active: boolean): Promise<void> {
     const before = this.rows().find((r) => r.id === id);
-    if (!before || before.active === active || this.pending().has(id)) return;
+    if (!before || before.active === active || this.pending().has(id)) return Promise.resolve();
     this.patch(id, { active });
     this.setPending(id, true);
-    this.api.setActive(id, active).subscribe({
-      next: (updated) => {
-        this.setPending(id, false);
-        this.patch(id, { active: updated.active });
-        this.loadStats();
-      },
-      error: (e: unknown) => {
-        this.setPending(id, false);
-        this.patch(id, { active: before.active });
-        this.toast.error(extractErrorMessage(e) ?? this.i18n.t('tradeBot.instruments.toggleFailed'));
-      },
+    return new Promise<void>((resolve) => {
+      this.api.setActive(id, active).subscribe({
+        next: (updated) => {
+          this.setPending(id, false);
+          this.patch(id, { active: updated.active });
+          this.loadStats();
+          resolve();
+        },
+        error: (e: unknown) => {
+          this.setPending(id, false);
+          this.patch(id, { active: before.active });
+          this.toast.error(extractErrorMessage(e) ?? this.i18n.t('tradeBot.instruments.toggleFailed'));
+          resolve();
+        },
+      });
     });
   }
 
