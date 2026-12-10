@@ -1,21 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { I18nService } from '@core/i18n/i18n.service';
 import { PermissionService } from '@core/auth/permission.service';
-import { CommandSearchService } from '../../../../app-shell/navigation/command-search.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import type { TablePage, TableSort } from '@shared/ui/patterns/table/table-config.model';
-import { SetupsApiService } from '../../api/setups-api.service';
 import type { SetupRow, SetupSearchCriteria } from '../../models/setup/setup.model';
 import { SETUP_STATUS } from '../../models/status';
 import type { SetupStatus } from '../../models/status';
-import { AwaitingThreadsService } from '../../stores/awaiting-threads.service';
+import { SetupsCommandSearchService } from '../../stores/setups-command-search.service';
 import { SetupsStore } from '../../stores/setups.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
-import { buildSetupsTableConfig, toDeltaVm } from './setups-list.vm';
-import { MAX_DRAWDOWN_THRESHOLD } from './setups-list.vm';
+import { buildSetupsTableConfig } from './setups-list.vm';
 
 const DEFAULT_SIZE = 10;
 
@@ -40,7 +36,7 @@ export function criteriaFromQuery(q: { get(k: string): string | null }): SetupSe
   selector: 'tb-setups-list-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [SetupsStore],
+  providers: [SetupsStore, SetupsCommandSearchService],
   templateUrl: './setups-list.page.html',
   styleUrl: './setups-list.page.css',
 })
@@ -48,15 +44,12 @@ export class SetupsListPage {
   protected readonly store = inject(SetupsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly i18n = inject(I18nService);
   private readonly permissions = inject(PermissionService);
   protected readonly canWrite = computed(() => this.permissions.has('TRADE_BOT_CONFIG_WRITE'));
   protected readonly exploreOpen = signal(false);
 
   protected readonly config = buildSetupsTableConfig();
   protected readonly routes = TRADE_BOT_ROUTES;
-  protected readonly toDeltaVm = toDeltaVm;
-  protected readonly threshold = MAX_DRAWDOWN_THRESHOLD;
 
   protected readonly criteria = toSignal(this.route.queryParamMap.pipe(map((q) => criteriaFromQuery(q))), { initialValue: criteriaFromQuery(new URLSearchParams()) });
 
@@ -88,21 +81,11 @@ export class SetupsListPage {
   protected readonly awaiting = computed(() => this.store.counts()?.awaitingAiThreads ?? 0);
 
   constructor() {
-    const api = inject(SetupsApiService);
-    // Danh sách setup đã có tổng số luồng chờ AI: dùng làm giá trị đầu cho badge menu "Thảo luận".
-    const badge = inject(AwaitingThreadsService);
+    inject(SetupsCommandSearchService);
     effect(() => {
-      const n = this.store.counts()?.awaitingAiThreads;
-      if (typeof n === 'number') badge.set(n);
+      const criteria = this.criteria();
+      untracked(() => this.store.loadPage(criteria));
     });
-    inject(CommandSearchService).registerProvider('tradeBot.setups', (q) =>
-      api.searchSetups({ q, size: 8 }).pipe(
-        map((page) =>
-          page.items.map((s) => ({ id: `setup:${s.code}`, label: s.code, group: this.i18n.t('tradeBot.nav.setups'), hint: this.i18n.t(`tradeBot.setupStatus.${s.status}`), route: TRADE_BOT_ROUTES.setup(s.code) })),
-        ),
-      ),
-    );
-    this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((q) => this.store.loadPage(criteriaFromQuery(q)));
   }
 
   protected onFilters(values: Record<string, unknown>): void {
