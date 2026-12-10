@@ -19,7 +19,7 @@ Trước khi làm bất kỳ việc gì trong thư mục này, đọc các file 
 | Việc | File |
 |---|---|
 | Làm màn tradebot | `docs/superpowers/specs/tradebot/dev-tool-web/README.md` và `mockups/` cùng thư mục |
-| Thực hiện plan tradebot | `docs/superpowers/plans/2026-12-04-tradebot-web-p4.md`, `2026-12-04-tradebot-web-p5.md` |
+| Thực hiện plan tradebot | `docs/superpowers/plans/2026-12-09-tradebot-web-foundation.md`, `2026-12-09-tradebot-web-p4.md`, `2026-12-09-tradebot-web-p5.md`; thiết kế: `docs/superpowers/specs/2026-12-09-tradebot-web-ui-redesign-design.md` |
 | Gọi API backend | Spec của service trong `docs/superpowers/specs/tradebot/` (`trade-bot-mcrs/`, `ai-agent-mcrs.md`, `job-service.md`); FE chỉ gọi `ai-agent-mcrs`, không gọi `ai-agent-excute-service` |
 | Viết Playwright E2E | `web/dev-tool-web/.env.example` (tên biến tài khoản test) và `web/dev-tool-web/e2e/` |
 | Lệnh chạy (dev, test, lint, build, e2e) | `web/dev-tool-web/README.md` |
