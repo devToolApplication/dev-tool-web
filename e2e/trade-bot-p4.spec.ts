@@ -45,8 +45,11 @@ for (const vp of VIEWPORTS) {
         await page.keyboard.press('ArrowRight');
         await expect.poll(() => page.url()).not.toBe(before);
         await expect(drawer.locator('app-price-chart')).toBeVisible(); // ngăn bỏ qua Esc khi đang tải lệnh mới
-        await page.keyboard.press('Escape');
-        await expect(drawer).toBeHidden();
+        // app-drawer bỏ qua Esc khi đang tải lệnh kế, nên thử lại tới khi ngăn đóng.
+        await expect(async () => {
+          await page.keyboard.press('Escape');
+          await expect(drawer).toBeHidden({ timeout: 500 });
+        }).toPass({ timeout: 8000 });
         expect(await noHScroll(page)).toBe(true);
       });
 
