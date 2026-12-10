@@ -22,7 +22,7 @@ import type { TimelineNodeVm } from '../setup-detail.vm';
       }
     </ol>
     @if (nodes().length > 1) {
-      <button type="button" class="tl__compare" (click)="compare.emit()">{{ 'tradeBot.setupDetail.compareVersions' | translateContent }} →</button>
+      <app-button variant="secondary" size="sm" label="tradeBot.setupDetail.compareVersions" icon="pi pi-arrow-right" (buttonClick)="compare.emit()"></app-button>
     }
   `,
   styles: `
@@ -34,7 +34,6 @@ import type { TimelineNodeVm } from '../setup-detail.vm';
     .tl__head { display: flex; align-items: center; gap: 8px; }
     .tl__sum { margin: 2px 0; font-size: 13px; }
     .tl__meta { margin: 0; font-size: 12px; color: var(--app-text-muted); }
-    .tl__compare { margin-top: 12px; background: none; border: 0; color: var(--app-link); cursor: pointer; padding: 0; font-size: 13px; }
     @media (min-width: 1280px) {
       .tl { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
       .tl__node { border-left: 0; border-top: 2px solid var(--app-border); padding: 16px 12px 0 0; margin: 0; }

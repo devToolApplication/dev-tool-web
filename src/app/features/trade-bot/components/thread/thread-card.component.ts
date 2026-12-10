@@ -12,6 +12,7 @@ import type { EvidenceTarget } from '../../utils/evidence-navigation';
   host: { '[class.is-selected]': 'selected()', '[attr.aria-current]': "selected() ? 'true' : null", '(click)': 'onClick($event)' },
   template: `
     <header class="head">
+      <!-- Lệch rule 2.5 có chủ đích: nút dạng liên kết trong dòng, chưa có biến thể link của app-button (cần mở rộng shared, rule 10.2). -->
       <button type="button" class="anchor" (click)="anchorClick.emit(thread().anchor)">{{ label() }}</button>
       <tb-thread-status-badge [status]="thread().status"></tb-thread-status-badge>
     </header>

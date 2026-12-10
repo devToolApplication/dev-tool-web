@@ -37,6 +37,7 @@ import { planText, priceBar } from '../signals.vm';
       } @else {
         <div class="row">
           @for (v of items(); track v.s.id) {
+            <!-- Lệch rule 2.5 có chủ đích: mục danh sách dạng thẻ có nhiều dòng, không phải nút thao tác. -->
             <button type="button" class="item" (click)="pick.emit(v.s)">
               <span class="top">
                 <span class="coin">{{ v.s.instrumentId }}</span>

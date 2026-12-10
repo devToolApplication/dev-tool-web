@@ -15,6 +15,7 @@ import type { ThreadGroupVm } from '../discussions.vm';
   template: `
     <section class="grp" role="rowgroup" [attr.aria-label]="group().setupCode">
       <header class="grp__head" role="row">
+        <!-- Lệch rule 2.5 có chủ đích: nút mở/đóng cả dòng tiêu đề nhóm (disclosure), app-button không có bố cục này. -->
         <button type="button" class="grp__toggle" [attr.aria-expanded]="!collapsed()" (click)="collapsed.set(!collapsed())">
           <span class="grp__chev" aria-hidden="true">{{ collapsed() ? '▸' : '▾' }}</span>
           <span class="grp__name">{{ group().setupCode }}</span>
