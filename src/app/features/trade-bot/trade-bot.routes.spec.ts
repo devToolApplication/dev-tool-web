@@ -36,3 +36,14 @@ describe('TRADE_BOT_ROUTES', () => {
     expect(TRADE_BOT_ROUTES.rulePreview('R1')).toBe('/trade-bot/rules/R1/preview');
   });
 });
+
+describe('rulesMatcher', () => {
+  const seg = (...p: string[]) => p.map((path) => ({ path, parameters: {} }) as never);
+  it('khớp rules và rules/:code, không khớp rules/:code/preview', async () => {
+    const { rulesMatcher } = await import('./trade-bot.routes');
+    expect(rulesMatcher(seg('rules'), null as never, null as never)).not.toBeNull();
+    expect(rulesMatcher(seg('rules', 'A'), null as never, null as never)?.posParams?.['code']).toBeDefined();
+    expect(rulesMatcher(seg('rules', 'A', 'preview'), null as never, null as never)).toBeNull();
+    expect(rulesMatcher(seg('signals'), null as never, null as never)).toBeNull();
+  });
+});

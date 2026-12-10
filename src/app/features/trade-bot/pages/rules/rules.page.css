@@ -1,0 +1,5 @@
+:host { display: block; min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1280px) { .split:not(.split--one) { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); } }
+.split__list, .split__detail { display: grid; gap: 12px; min-width: 0; }

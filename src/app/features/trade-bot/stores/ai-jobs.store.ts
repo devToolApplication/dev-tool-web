@@ -143,6 +143,7 @@ export class AiJobsStore {
       const [ra, rb] = link.ref.split('|');
       if (ra && rb) return `${TRADE_BOT_ROUTES.compare(ra, rb).path}?a=${encodeURIComponent(ra)}&b=${encodeURIComponent(rb)}`;
     }
+    if (link.kind === 'RULE_DRAFT') return TRADE_BOT_ROUTES.rule(link.ref);
     return TRADE_BOT_ROUTES.aiJob(job.id);
   }
 }

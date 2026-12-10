@@ -1,5 +1,5 @@
 import type { Type } from '@angular/core';
-import type { Routes } from '@angular/router';
+import type { Routes, UrlMatcher } from '@angular/router';
 import { permissionGuard } from '@core/auth/permission.guard';
 import type { AppPermission } from '@core/auth/permission.service';
 import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
@@ -12,8 +12,16 @@ import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { ChartPage } from './pages/chart/chart.page';
 import { RulePreviewPage } from './pages/rule-preview/rule-preview.page';
 import { SignalsPage } from './pages/signals/signals.page';
+import { RulesPage } from './pages/rules/rules.page';
 import { RunComparePage } from './pages/run-compare/run-compare.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
+
+/** `rules` hoặc `rules/:code` (không khớp `rules/:code/preview`). */
+export const rulesMatcher: UrlMatcher = (segments) => {
+  if (segments[0]?.path !== 'rules' || segments.length > 2) return null;
+  const code = segments[1];
+  return code ? { consumed: segments, posParams: { code } } : { consumed: segments };
+};
 
 const READ: AppPermission[] = ['TRADE_BOT_READ'];
 const OPERATE: AppPermission[] = ['TRADE_BOT_RUNTIME_OPERATE'];
@@ -39,8 +47,8 @@ export const tradeBotRoutes: Routes = [
   guarded('ai-jobs/:id', READ, 'tradeBot.nav.aiJobs', AiJobDetailPage),
   guarded('chart', READ, 'tradeBot.nav.chart', ChartPage),
   guarded('signals', READ, 'tradeBot.nav.signals', SignalsPage),
-  guarded('rules', READ, 'tradeBot.nav.rules'),
-  guarded('rules/:code', READ, 'tradeBot.nav.rules'),
+  // Một route cho cả `rules` và `rules/:code` để trang master-detail không bị tạo lại khi đổi rule.
+  { ...guarded('', READ, 'tradeBot.nav.rules', RulesPage), path: undefined, matcher: rulesMatcher },
   guarded('rules/:code/preview', READ, 'tradeBot.nav.rules', RulePreviewPage),
   guarded('experiments', READ, 'tradeBot.nav.experiments'),
   guarded('experiments/:id', READ, 'tradeBot.nav.experiments'),

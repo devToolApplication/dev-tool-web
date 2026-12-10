@@ -70,6 +70,7 @@ export class SetupDetailPage implements OnInit {
   protected readonly diffMode = signal(false);
   protected readonly specs = signal<Record<number, unknown>>({});
   protected readonly editing = signal(false);
+  protected readonly aiDraftOpen = signal(false);
   private readonly dirty = signal(false);
   /** Run đến từ nút "Duyệt…" ở báo cáo run: tự mở hộp duyệt một lần khi dữ liệu đã tải. */
   protected readonly approveRunId = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('approveRun'))), { initialValue: null });
@@ -151,6 +152,11 @@ export class SetupDetailPage implements OnInit {
   }
 
   protected readonly validateFn = (spec: unknown): Observable<ValidationIssue[]> => this.api.validateSetup(spec);
+
+  protected onAiDrafted(): void {
+    this.aiDraftOpen.set(false);
+    this.store.load(this.code());
+  }
 
   protected onSaveDraft(spec: unknown): void {
     this.store.createDraft(spec).subscribe((v) => {

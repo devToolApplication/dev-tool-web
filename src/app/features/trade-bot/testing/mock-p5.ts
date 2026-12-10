@@ -126,7 +126,15 @@ export class MockDbP5 {
       errors: this.instruments.filter((i) => i['syncState'] === 'ERROR').length,
     });
     const find = (r: MockRequest): Rec | undefined => this.instruments.find((i) => i['id'] === r.params['id']);
-    const findRule = (r: MockRequest): Rec | undefined => this.rules.find((x) => x['code'] === r.params['code']);
+    const findRule = (r: MockRequest): Rec | undefined => {
+      const code = r.params['code'];
+      const found = this.rules.find((x) => x['code'] === code);
+      if (found || !code?.startsWith('AI_DRAFT_')) return found;
+      // Bản nháp do AI soạn: tạo khi mở lần đầu để mock không cần liên kết hai lớp.
+      const row: Rec = { code, name: 'Bản nháp AI', concepts: ['AI'], evaluator: 'zone_touch', version: 1, status: 'DRAFT', setupCount: 0, spec: { code, evaluator: 'zone_touch', params: { lookback: 20 } } };
+      this.rules.unshift(row);
+      return row;
+    };
     return [
       {
         method: 'GET',

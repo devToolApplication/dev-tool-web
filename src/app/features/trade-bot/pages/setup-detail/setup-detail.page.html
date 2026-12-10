@@ -137,6 +137,7 @@
             <app-button variant="secondary" [label]="diffMode() ? 'tradeBot.setupDetail.hideDiff' : 'tradeBot.setupDetail.compareVersions'" [disabled]="store.versions().length < 2" (buttonClick)="diffMode() ? diffMode.set(false) : openConfig(true)"></app-button>
             @if (canWrite()) {
               <app-button label="tradeBot.setupDetail.newDraft" (buttonClick)="editing.set(!editing())"></app-button>
+              <app-button variant="secondary" icon="pi pi-sparkles" label="tradeBot.setupDetail.aiDraft" (buttonClick)="aiDraftOpen.set(true)"></app-button>
             }
           </div>
           @if (editing()) {
@@ -192,5 +193,8 @@
       (cancel)="showApprove.set(false)"
     ></tb-approve-setup-dialog>
     <tb-disable-setup-dialog [visible]="showDisable()" [saving]="store.isSaving()" [error]="store.actionError()" (confirm)="onDisable($event)" (cancel)="showDisable.set(false)"></tb-disable-setup-dialog>
+  }
+  @if (canWrite()) {
+    <tb-ai-draft-dialog [visible]="aiDraftOpen()" kind="SETUP" [baseRef]="code()" (cancel)="aiDraftOpen.set(false)" (created)="onAiDrafted()"></tb-ai-draft-dialog>
   }
 </app-page-shell>

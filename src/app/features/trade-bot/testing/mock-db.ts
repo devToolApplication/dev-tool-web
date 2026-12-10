@@ -89,7 +89,7 @@ export class MockDb {
       job['status'] = 'SUCCEEDED';
       job['finishedAt'] = fx.iso(0);
       job['usage'] = { apiCalls: 41, backtests: 0 };
-      job['resultLinks'] = [type === 'REVIEW_RUN' ? { kind: 'REVIEW', ref: 'rev_2' } : type === 'COMPARE_RUNS' ? { kind: 'COMPARISON', ref: `${target['runA']}|${target['runB']}` } : { kind: 'THREAD', ref: 'thr_2' }];
+      job['resultLinks'] = [type === 'REVIEW_RUN' ? { kind: 'REVIEW', ref: 'rev_2' } : type === 'COMPARE_RUNS' ? { kind: 'COMPARISON', ref: `${target['runA']}|${target['runB']}` } : type === 'DRAFT_RULE' ? { kind: 'RULE_DRAFT', ref: `AI_DRAFT_${job['id'].toString().slice(-4).toUpperCase()}` } : { kind: 'THREAD', ref: 'thr_2' }];
       if (type === 'COMPARE_RUNS') this.comparisons.add(`${target['runA']}|${target['runB']}`);
       if (type === 'REPLY_THREADS') this.threadList.filter((t) => t['status'] === 'AWAITING_AI').forEach((t) => (t['status'] = 'AI_REPLIED'));
       this.publish(job);

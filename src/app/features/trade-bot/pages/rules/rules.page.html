@@ -1,0 +1,58 @@
+<app-page-shell title="tradeBot.rules.title" subtitle="tradeBot.rules.subtitle" layout="wide" [breadcrumb]="breadcrumb()">
+  <div page-actions class="actions">
+    <app-select-button [options]="viewOptions" [value]="store.view()" (valueChange)="setView($event)"></app-select-button>
+    @if (canWrite()) {
+      <app-button icon="pi pi-sparkles" variant="secondary" label="tradeBot.rules.aiDraft" (buttonClick)="aiOpen.set(true)"></app-button>
+    }
+  </div>
+
+  @if (store.view() === 'catalog') {
+    <tb-rule-catalog [entries]="store.catalog()" [loading]="store.catalogLoading()" [error]="store.catalogError()" (retry)="store.loadCatalog()"></tb-rule-catalog>
+  } @else {
+    <div class="split" [class.split--one]="narrow()">
+      @if (showList()) {
+        <aside class="split__list">
+          <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+          <tb-rule-list
+            [rules]="store.rules()"
+            [activeIndex]="store.activeIndex()"
+            [selectedCode]="store.selectedCode()"
+            [loading]="store.isLoading()"
+            [error]="store.error()"
+            (pick)="open($event)"
+            (step)="store.step($event)"
+            (retry)="store.load()"
+          ></tb-rule-list>
+        </aside>
+      }
+      @if (showDetail()) {
+        <div class="split__detail">
+          @if (narrow() && code()) {
+            <app-button variant="secondary" icon="pi pi-arrow-left" label="tradeBot.rules.back" (buttonClick)="back()"></app-button>
+          }
+          @if (code()) {
+            <tb-rule-detail
+              [rule]="store.detail()"
+              [versions]="store.versions()"
+              [loading]="store.detailLoading()"
+              [error]="store.detailError()"
+              [canWrite]="canWrite()"
+              [saving]="store.isSaving()"
+              [actionError]="store.actionError()"
+              [validate]="store.validate"
+              (save)="store.saveDraft($event)"
+              (activate)="store.activate($event.code, $event.version)"
+              (preview)="openPreview($event)"
+              (retry)="store.select(code())"
+            ></tb-rule-detail>
+          } @else {
+            <app-error-state title="tradeBot.rules.pickTitle" message="tradeBot.rules.pickHint" retryLabel=""></app-error-state>
+          }
+        </div>
+      }
+    </div>
+  }
+  @if (canWrite()) {
+    <tb-ai-draft-dialog [visible]="aiOpen()" kind="RULE" (cancel)="aiOpen.set(false)" (created)="aiOpen.set(false); open($event)"></tb-ai-draft-dialog>
+  }
+</app-page-shell>
