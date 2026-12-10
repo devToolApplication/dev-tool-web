@@ -1,31 +1,26 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { SelectOption } from '@shared/ui/primitives/select/select';
 import type { LineOverlay, SubPane, VisibleRange } from '@shared/ui/patterns/price-chart/price-chart.models';
 import { formatDateTime } from '@shared/utils/date-time';
-import { InstrumentsApiService } from '../../api/instruments-api.service';
-import { RunsApiService } from '../../api/runs-api.service';
 import { CHART_TFS, CHART_TF_MS } from '../../models/chart/chart.model';
-import type { ChartTf, LayerId, PaneId, TradeOutcome } from '../../models/chart/chart.model';
+import type { LayerId, PaneId, TradeOutcome } from '../../models/chart/chart.model';
+import { ChartChoicesStore } from '../../stores/chart-choices.store';
 import { ChartStore } from '../../stores/chart.store';
 import { TradesStore } from '../../stores/trades.store';
 import { interpolate } from '../../utils/interpolate';
 import { toTradeChartModel } from '../run-report/tabs/trades/trades-tab.vm';
-import { outcomeCounts, parseMarkerId, toChartMarkers, toSignalMarkers, toWindowVerticals, toZoneBands } from './chart.vm';
-
-const DEFAULT_LAYERS: LayerId[] = ['trades', 'windows', 'live'];
-const ALL_LAYERS: readonly LayerId[] = ['trades', 'signals', 'zones', 'ma', 'windows', 'live'];
-const csv = (s: ReadonlySet<string>): string | null => (s.size ? [...s].sort().join(',') : null);
+import { outcomeCounts, parseChartUrlState, parseMarkerId, toChartMarkers, toCoinOptions, toLayersQuery, toQueryList, toRunOptions, toSignalMarkers, toWindowVerticals, toZoneBands } from './chart.vm';
 
 @Component({
   selector: 'tb-chart-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ChartStore, TradesStore],
+  providers: [ChartStore, TradesStore, ChartChoicesStore],
   templateUrl: './chart.page.html',
   styleUrl: './chart.page.css',
 })
@@ -35,13 +30,13 @@ export class ChartPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
-  private readonly instrumentsApi = inject(InstrumentsApiService);
-  private readonly runsApi = inject(RunsApiService);
+  private readonly choices = inject(ChartChoicesStore);
 
   protected readonly narrow = toSignal(inject(BreakpointObserver).observe('(max-width: 1279.98px)').pipe(map((s) => s.matches)), { initialValue: false });
   protected readonly layersOpen = signal(false);
-  protected readonly coinOptions = signal<SelectOption[]>([]);
-  protected readonly runOptions = signal<SelectOption[]>([]);
+  protected readonly coinOptions = computed(() => toCoinOptions(this.choices.symbols()));
+  protected readonly runOptions = computed(() => toRunOptions(this.choices.runs()));
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot?.queryParamMap });
   protected readonly tfOptions: SelectOption[] = CHART_TFS.map((t) => ({ label: t, value: t }));
   private tradesRun: string | null = null;
 
@@ -81,28 +76,20 @@ export class ChartPage {
   });
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
-    this.instrumentsApi.searchInstruments({ size: 100 }).subscribe({ next: (p) => this.coinOptions.set(p.items.map((i) => ({ label: i.symbol, value: i.symbol }))) });
-    this.runsApi.searchRuns({ size: 20 }).subscribe({ next: (p) => this.runOptions.set(p.items.map((r) => ({ label: `${r.setupCode} v${r.version} · ${r.runId}`, value: r.runId }))) });
-    this.route.queryParamMap.pipe(takeUntilDestroyed(destroyRef)).subscribe((q) => this.apply(q));
-    destroyRef.onDestroy(() => this.store.stopLive());
+    this.choices.load();
+    effect(() => {
+      const q = this.query();
+      if (q) untracked(() => this.apply(q));
+    });
   }
 
   private apply(q: { get(k: string): string | null }): void {
     const s = this.store;
-    const id = q.get('instrumentId') ?? 'BTCUSDT';
-    const tf = (CHART_TFS as readonly string[]).includes(q.get('tf') ?? '') ? (q.get('tf') as ChartTf) : 'H1';
-    const run = q.get('runId');
-    const reload = id !== s.instrumentId() || tf !== s.tf() || s.bars().length === 0;
-    const runChanged = run !== s.runId();
-    const layerParam = q.get('layers');
-    s.applyUrlState({
-      runId: run,
-      outcome: (['win', 'loss'] as const).find((o) => o === q.get('outcome')) ?? 'all',
-      layers: new Set(layerParam === null ? DEFAULT_LAYERS : (layerParam.split(',').filter((l) => (ALL_LAYERS as readonly string[]).includes(l)) as LayerId[])),
-      panes: new Set((q.get('panes') ?? '').split(',').filter((p) => p === 'rsi' || p === 'volume') as PaneId[]),
-    });
-    s.setInstrument(id, tf);
+    const url = parseChartUrlState(q);
+    const reload = url.instrumentId !== s.instrumentId() || url.tf !== s.tf() || s.bars().length === 0;
+    const runChanged = url.runId !== s.runId();
+    s.applyUrlState({ runId: url.runId, outcome: url.outcome, layers: url.layers, panes: url.panes });
+    s.setInstrument(url.instrumentId, url.tf);
     if (reload) s.loadInitial();
     else if (runChanged) s.loadOverlays();
     if (s.layers().has('live') && !s.liveOn()) s.watchLive();
@@ -132,14 +119,14 @@ export class ChartPage {
     const next = new Set(this.store.layers());
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    this.nav({ layers: next.size === DEFAULT_LAYERS.length && DEFAULT_LAYERS.every((l) => next.has(l)) ? null : (csv(next) ?? '') });
+    this.nav({ layers: toLayersQuery(next) });
   }
 
   protected togglePane(id: PaneId): void {
     const next = new Set(this.store.panes());
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    this.nav({ panes: csv(next) });
+    this.nav({ panes: toQueryList(next) });
   }
 
   protected onRange(r: VisibleRange): void {

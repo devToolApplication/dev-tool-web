@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunTradeMark } from '../../models/chart/chart.model';
-import { filterTrades, outcomeCounts, parseMarkerId, toChartMarkers, toWindowVerticals, toZoneBands } from './chart.vm';
+import { filterTrades, outcomeCounts, parseMarkerId, toChartMarkers, toWindowVerticals, toZoneBands, parseChartUrlState, toCoinOptions, toLayersQuery, toQueryList, toRunOptions } from './chart.vm';
 
 const trades: RunTradeMark[] = [
   { tradeNo: 1, instrumentId: 'BTCUSDT', entryTime: 1_700_000_000_000, side: 'BUY', exitReason: 'TP', r: 1.5 },
@@ -38,5 +38,44 @@ describe('chart.vm', () => {
 
   it('toZoneBands sắp top ≥ bottom', () => {
     expect(toZoneBands([{ id: 'z', from: 1000, to: 2000, top: 5, bottom: 9 }])[0]).toMatchObject({ top: 9, bottom: 5, from: 1, to: 2 });
+  });
+});
+
+describe('parseChartUrlState', () => {
+  const q = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
+
+  it('thiếu param → mặc định BTCUSDT, H1, mọi kết quả, bộ lớp mặc định, không pane', () => {
+    const s = parseChartUrlState(q({}));
+    expect(s).toMatchObject({ instrumentId: 'BTCUSDT', tf: 'H1', runId: null, outcome: 'all' });
+    expect([...s.layers].sort()).toEqual(['live', 'trades', 'windows']);
+    expect(s.panes.size).toBe(0);
+  });
+
+  it('giá trị lạ bị loại: tf, outcome, lớp, pane', () => {
+    const s = parseChartUrlState(q({ tf: 'X9', outcome: 'draw', layers: 'ma,zzz,signals', panes: 'rsi,foo' }));
+    expect(s.tf).toBe('H1');
+    expect(s.outcome).toBe('all');
+    expect([...s.layers].sort()).toEqual(['ma', 'signals']);
+    expect([...s.panes]).toEqual(['rsi']);
+  });
+
+  it('layers rỗng (tắt hết) khác thiếu param: không có lớp nào', () => {
+    expect(parseChartUrlState(q({ layers: '' })).layers.size).toBe(0);
+  });
+});
+
+describe('toLayersQuery / toQueryList', () => {
+  it('đúng bộ mặc định → null; tắt hết → chuỗi rỗng; còn lại sắp xếp', () => {
+    expect(toLayersQuery(new Set(['trades', 'windows', 'live']))).toBeNull();
+    expect(toLayersQuery(new Set())).toBe('');
+    expect(toLayersQuery(new Set(['zones', 'ma']))).toBe('ma,zones');
+    expect(toQueryList(new Set())).toBeNull();
+  });
+});
+
+describe('toCoinOptions / toRunOptions', () => {
+  it('tạo nhãn cho coin và run', () => {
+    expect(toCoinOptions(['BTCUSDT'])).toEqual([{ label: 'BTCUSDT', value: 'BTCUSDT' }]);
+    expect(toRunOptions([{ setupCode: 'S', version: 2, runId: 'r1' }])).toEqual([{ label: 'S v2 · r1', value: 'r1' }]);
   });
 });

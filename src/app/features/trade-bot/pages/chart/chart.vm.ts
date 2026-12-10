@@ -1,5 +1,8 @@
 import type { ChartMarker, PriceBand, VerticalMarker } from '@shared/ui/patterns/price-chart/price-chart.models';
-import type { RunTradeMark, SignalMark, TradeOutcome, WalkWindow, ZoneBand } from '../../models/chart/chart.model';
+import type { SelectOption } from '@shared/ui/primitives/select/select';
+import { CHART_TFS } from '../../models/chart/chart.model';
+import type { ChartTf, LayerId, PaneId, RunTradeMark, SignalMark, TradeOutcome, WalkWindow, ZoneBand } from '../../models/chart/chart.model';
+import type { Run } from '../../models/run/run.model';
 
 const sec = (ms: number): number => Math.floor(ms / 1000);
 
@@ -52,4 +55,53 @@ export function toWindowVerticals(windows: readonly WalkWindow[], labels: { trai
 
 export function toZoneBands(zones: readonly ZoneBand[]): PriceBand[] {
   return zones.map((z) => ({ id: z.id, from: sec(z.from), to: sec(z.to), top: Math.max(z.top, z.bottom), bottom: Math.min(z.top, z.bottom), tone: 'zone' }) satisfies PriceBand);
+}
+
+export const DEFAULT_LAYERS: readonly LayerId[] = ['trades', 'windows', 'live'];
+export const ALL_LAYERS: readonly LayerId[] = ['trades', 'signals', 'zones', 'ma', 'windows', 'live'];
+const ALL_PANES: readonly PaneId[] = ['rsi', 'volume'];
+const DEFAULT_INSTRUMENT = 'BTCUSDT';
+const DEFAULT_TF: ChartTf = 'H1';
+
+export interface ChartUrlState {
+  readonly instrumentId: string;
+  readonly tf: ChartTf;
+  readonly runId: string | null;
+  readonly outcome: TradeOutcome;
+  readonly layers: ReadonlySet<LayerId>;
+  readonly panes: ReadonlySet<PaneId>;
+}
+
+const pick = <T extends string>(allowed: readonly T[], raw: string): T[] => raw.split(',').filter((v): v is T => (allowed as readonly string[]).includes(v));
+
+/** Đọc query param của màn Chart; giá trị lạ rơi về mặc định, thiếu `layers` thì dùng bộ lớp mặc định. */
+export function parseChartUrlState(q: { get(key: string): string | null }): ChartUrlState {
+  const tf = CHART_TFS.find((t) => t === q.get('tf')) ?? DEFAULT_TF;
+  const layerParam = q.get('layers');
+  return {
+    instrumentId: q.get('instrumentId') ?? DEFAULT_INSTRUMENT,
+    tf,
+    runId: q.get('runId'),
+    outcome: (['win', 'loss'] as const).find((o) => o === q.get('outcome')) ?? 'all',
+    layers: new Set(layerParam === null ? DEFAULT_LAYERS : pick(ALL_LAYERS, layerParam)),
+    panes: new Set(pick(ALL_PANES, q.get('panes') ?? '')),
+  };
+}
+
+/** Giá trị query cho tập lớp/pane: rỗng → null (bỏ param); đúng bộ mặc định → null. */
+export function toQueryList(set: ReadonlySet<string>): string | null {
+  return set.size ? [...set].sort().join(',') : null;
+}
+
+export function toLayersQuery(layers: ReadonlySet<LayerId>): string | null {
+  const isDefault = layers.size === DEFAULT_LAYERS.length && DEFAULT_LAYERS.every((l) => layers.has(l));
+  return isDefault ? null : (toQueryList(layers) ?? '');
+}
+
+export function toCoinOptions(symbols: readonly string[]): SelectOption[] {
+  return symbols.map((symbol) => ({ label: symbol, value: symbol }));
+}
+
+export function toRunOptions(runs: readonly Pick<Run, 'setupCode' | 'version' | 'runId'>[]): SelectOption[] {
+  return runs.map((r) => ({ label: `${r.setupCode} v${r.version} · ${r.runId}`, value: r.runId }));
 }

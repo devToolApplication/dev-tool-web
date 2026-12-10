@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
@@ -21,7 +21,7 @@ const toBar = (c: CandleDto, live = false): PriceBar => ({ time: sec(c.t), open:
 
 /** Màn Chart: tải nến theo đoạn 5000, cache LRU 20 cặp (coin, khung), nến realtime. Không lưu localStorage. */
 @Injectable()
-export class ChartStore {
+export class ChartStore implements OnDestroy {
   private readonly api = inject(TradeChartsApiService);
   private readonly realtime = inject(TRADE_BOT_REALTIME);
   private readonly destroyRef = inject(DestroyRef);
@@ -244,6 +244,10 @@ export class ChartStore {
       .watch<CandleDto>(`/topic/candles.live.${id}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((c) => this.applyLive(c));
+  }
+
+  ngOnDestroy(): void {
+    this.stopLive();
   }
 
   stopLive(): void {

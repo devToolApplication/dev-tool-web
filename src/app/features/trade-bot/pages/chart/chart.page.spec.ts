@@ -78,6 +78,7 @@ describe('ChartPage', () => {
     expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { tf: 'H4' }, queryParamsHandling: 'merge' }));
     charts.getCandles.mockClear();
     q$.next(convertToParamMap({ runId: 'r1', tf: 'H4' }));
+    f.detectChanges();
     expect(charts.getCandles).toHaveBeenCalledWith(expect.objectContaining({ tf: 'H4' }));
   });
 
