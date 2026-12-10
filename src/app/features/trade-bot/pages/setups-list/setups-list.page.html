@@ -27,7 +27,7 @@
   </div>
 
   @if (showEmptyCta()) {
-    <app-empty-state title="tradeBot.setups.empty.title" description="tradeBot.setups.empty.description"></app-empty-state>
+    <app-empty-state title="tradeBot.setups.empty.title" description="tradeBot.setups.empty.description" [primaryActionLabel]="canWrite() ? 'tradeBot.exploreIdea.open' : undefined" (primaryAction)="exploreOpen.set(true)"></app-empty-state>
   } @else {
     <app-table
       [config]="config"
@@ -106,5 +106,8 @@
         }
       </ng-template>
     </app-table>
+  }
+  @if (canWrite()) {
+    <tb-explore-idea-dialog [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="onExplored($event)"></tb-explore-idea-dialog>
   }
 </app-page-shell>

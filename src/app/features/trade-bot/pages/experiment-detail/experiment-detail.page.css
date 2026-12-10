@@ -1,0 +1,8 @@
+:host { display: block; min-width: 0; }
+.head { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; margin-bottom: 16px; }
+@media (min-width: 900px) { .head { grid-template-columns: minmax(0, 1fr) 320px; } }
+.intent { min-width: 0; }
+.h { margin: 0 0 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: var(--app-text-muted); }
+.intent__text { margin: 0 0 8px; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.meta { margin: 0; font-size: 0.8125rem; color: var(--app-text-muted); overflow-wrap: anywhere; }
+.stack { display: grid; gap: 16px; min-width: 0; }

@@ -13,6 +13,8 @@ import { ChartPage } from './pages/chart/chart.page';
 import { RulePreviewPage } from './pages/rule-preview/rule-preview.page';
 import { SignalsPage } from './pages/signals/signals.page';
 import { RulesPage } from './pages/rules/rules.page';
+import { ExperimentsListPage } from './pages/experiments-list/experiments-list.page';
+import { ExperimentDetailPage } from './pages/experiment-detail/experiment-detail.page';
 import { RunComparePage } from './pages/run-compare/run-compare.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
@@ -50,8 +52,8 @@ export const tradeBotRoutes: Routes = [
   // Một route cho cả `rules` và `rules/:code` để trang master-detail không bị tạo lại khi đổi rule.
   { ...guarded('', READ, 'tradeBot.nav.rules', RulesPage), path: undefined, matcher: rulesMatcher },
   guarded('rules/:code/preview', READ, 'tradeBot.nav.rules', RulePreviewPage),
-  guarded('experiments', READ, 'tradeBot.nav.experiments'),
-  guarded('experiments/:id', READ, 'tradeBot.nav.experiments'),
+  guarded('experiments', READ, 'tradeBot.nav.experiments', ExperimentsListPage),
+  guarded('experiments/:id', READ, 'tradeBot.nav.experiments', ExperimentDetailPage),
   guarded('instruments', READ, 'tradeBot.nav.instruments'),
   guarded('operations', OPERATE, 'tradeBot.nav.operations'),
 ];

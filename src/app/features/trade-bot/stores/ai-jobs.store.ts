@@ -54,6 +54,11 @@ export class AiJobsStore {
     });
   }
 
+  /** Job theo mã (đã được theo dõi); `null` nếu chưa tải. */
+  jobById(id: string | null): Signal<AiJob | null> {
+    return computed(() => (id ? (this.jobsById().get(id) ?? null) : null));
+  }
+
   isStarting(key: string): Signal<boolean> {
     return computed(() => this.starting().has(key));
   }
@@ -143,6 +148,7 @@ export class AiJobsStore {
       const [ra, rb] = link.ref.split('|');
       if (ra && rb) return `${TRADE_BOT_ROUTES.compare(ra, rb).path}?a=${encodeURIComponent(ra)}&b=${encodeURIComponent(rb)}`;
     }
+    if (link.kind === 'EXPERIMENT') return TRADE_BOT_ROUTES.experiment(link.ref);
     if (link.kind === 'RULE_DRAFT') return TRADE_BOT_ROUTES.rule(link.ref);
     return TRADE_BOT_ROUTES.aiJob(job.id);
   }

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
+import { PermissionService } from '@core/auth/permission.service';
 import { CommandSearchService } from '../../../../app-shell/navigation/command-search.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import type { TablePage, TableSort } from '@shared/ui/patterns/table/table-config.model';
@@ -49,6 +50,9 @@ export class SetupsListPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
+  private readonly permissions = inject(PermissionService);
+  protected readonly canWrite = computed(() => this.permissions.has('TRADE_BOT_CONFIG_WRITE'));
+  protected readonly exploreOpen = signal(false);
 
   protected readonly config = buildSetupsTableConfig();
   protected readonly routes = TRADE_BOT_ROUTES;
@@ -112,6 +116,11 @@ export class SetupsListPage {
       awaitingAi: values['awaitingAi'] === true ? 'true' : null,
       page: null,
     });
+  }
+
+  protected onExplored(id: string): void {
+    this.exploreOpen.set(false);
+    void this.router.navigateByUrl(TRADE_BOT_ROUTES.experiment(id));
   }
 
   protected onReset(): void {

@@ -93,12 +93,41 @@ function previewResult(r: MockRequest): Rec {
   return { matches: branches[0]['matches'], branches, scannedBars: scanned, durationMs: 120 + Math.floor(scanned / 40), strongestFilter: 'vol.spike', points, pivots };
 }
 
+
+function seedExperiments(): Rec[] {
+  const mk = (id: string, title: string, intent: string, status: string, used: number, pass: number, running: number, total: number, daysAgo: number, notes: Rec[] | null, drafts: Rec[]): Rec => ({
+    id, title, intent, status, budget: { maxRuns: 200, used, maxConcurrent: 4 }, runsSummary: { pass, running, total }, createdAt: fx.iso(-daysAgo * 86_400_000), activeJobId: null,
+    criteria: { minCagrPct: 12, maxDrawdownPct: 25, minProfitableInstrumentsPct: 60 }, walkForward: { trainMonths: 24, testMonths: 6, stepMonths: 6, mode: 'ROLLING' }, notes, draftSetups: drafts,
+  });
+  return [
+    mk('exp_1', 'Bán tại kháng cự có đảo chiều', 'Bán khi giá chạm kháng cự H4 và có nến đảo chiều, SL trên râu nến, TP theo RR 2.', 'OPEN', 37, 6, 2, 37, 2,
+      [{ at: fx.iso(-2 * 86_400_000), text: 'Giả thuyết: SL quá sát nên bị quét trước khi giá đảo chiều.' }, { at: fx.iso(-86_400_000), text: 'Nới SL thêm 0,3 ATR cải thiện tỷ lệ thắng nhưng giảm Calmar.' }, { at: fx.iso(-3_600_000), text: 'Ba bản nháp đạt ngưỡng ngoài mẫu, cần xem độ ổn định tham số.' }],
+      [{ code: 'SELL_RES_REJECT', version: 7 }, { code: 'SELL_RES_REJECT_WIDE', version: 1 }]),
+    mk('exp_2', 'Breakout retest theo xu hướng D1', 'Chỉ vào lệnh breakout khi xu hướng D1 cùng chiều, chờ retest vùng vừa phá.', 'CLOSED', 120, 14, 0, 120, 9, [{ at: fx.iso(-9 * 86_400_000), text: 'Phiên đóng: đủ ngân sách, chọn BRK_RETEST v3.' }], [{ code: 'BRK_RETEST', version: 3 }]),
+    mk('exp_3', 'Biến động tăng đột ngột', 'Thử bắt đợt tăng khối lượng bất thường trên khung M15.', 'OPEN', 4, 0, 1, 4, 0, null, []),
+  ];
+}
+
+function seedLeaderboard(id: string): Rec[] {
+  const rows: Rec[] = [];
+  for (let i = 0; i < 8; i++) {
+    const pass = i < 3;
+    rows.push({
+      runId: `${id}_r${i + 1}`, setup: { code: i % 2 ? 'SELL_RES_REJECT_WIDE' : 'SELL_RES_REJECT', version: 7 - (i % 3) }, mode: 'WALK_FORWARD',
+      calmar: Math.round((1.9 - i * 0.2) * 100) / 100, cagrPct: Math.round((22 - i * 1.7) * 10) / 10, maxDrawdownPct: Math.round((14 + i * 2.1) * 10) / 10, profitablePct: Math.round(78 - i * 5),
+      pass, failedChecks: pass ? [] : i % 2 ? ['maxDrawdownPct', 'profitableInstrumentsPct'] : ['maxDrawdownPct'],
+    });
+  }
+  return rows;
+}
+
 /** Mock đợt 2 (P5): đăng ký riêng qua `TRADE_BOT_MOCK_HANDLERS`, đúng hợp đồng `chart/signal/rule/marketdata`. */
 @Injectable({ providedIn: 'root' })
 export class MockDbP5 {
   private readonly instruments: Rec[] = seedInstruments();
   private readonly rules: Rec[] = seedRules();
   private readonly signals: Rec[] = seedSignals();
+  private readonly experiments: Rec[] = seedExperiments();
   private signalSeq = 200;
   /** Tín hiệu mới cho `MockRealtimeClient` (topic `/topic/signals`). */
   readonly signals$ = new Subject<Rec>();
@@ -126,6 +155,15 @@ export class MockDbP5 {
       errors: this.instruments.filter((i) => i['syncState'] === 'ERROR').length,
     });
     const find = (r: MockRequest): Rec | undefined => this.instruments.find((i) => i['id'] === r.params['id']);
+    const findExperiment = (r: MockRequest): Rec | undefined => {
+      const id = r.params['id'];
+      const found = this.experiments.find((x) => x['id'] === id);
+      if (found || !id?.startsWith('exp_ai_')) return found;
+      // Phiên do AI tạo từ ý tưởng: tạo khi mở lần đầu.
+      const row: Rec = { id, title: 'Phiên từ ý tưởng', intent: 'Phiên tạo bằng “Tạo phiên từ ý tưởng”.', status: 'OPEN', budget: { maxRuns: 50, used: 12, maxConcurrent: 4 }, runsSummary: { pass: 1, running: 2, total: 12 }, createdAt: fx.iso(0), activeJobId: null, criteria: null, walkForward: null, notes: [{ at: fx.iso(0), text: 'AI đã tạo phiên và đang chạy các lần thử đầu tiên.' }], draftSetups: [] };
+      this.experiments.unshift(row);
+      return row;
+    };
     const findRule = (r: MockRequest): Rec | undefined => {
       const code = r.params['code'];
       const found = this.rules.find((x) => x['code'] === code);
@@ -189,6 +227,26 @@ export class MockDbP5 {
           if (!this.db.comparisons.has(`${a}|${b}`)) return err(404, 'TRADE_BOT_NOT_FOUND', 'Chưa có nhận xét so sánh');
           return ok({ markdown: `**${b}** giảm thụt vốn so với **${a}** nhưng đánh đổi bằng CAGR thấp hơn.\n\n- Tham số \`lookback\` đổi làm số lệnh giảm.\n- Ổn định tham số tốt hơn ở bản mới, nên ưu tiên duyệt bản B nếu chấp nhận CAGR thấp hơn.` });
         },
+      },
+      {
+        method: 'GET',
+        pattern: '/experiments',
+        handle: (r) => {
+          let list = [...this.experiments];
+          const st = r.query.get('status');
+          if (st) list = list.filter((x) => x['status'] === st);
+          return page(list, r.query);
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/experiments/:id/leaderboard',
+        handle: (r) => (findExperiment(r) ? ok(seedLeaderboard(String(r.params['id'])).slice(0, Number(r.query.get('limit') ?? 20))) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy phiên thử nghiệm')),
+      },
+      {
+        method: 'GET',
+        pattern: '/experiments/:id',
+        handle: (r) => (findExperiment(r) ? ok(findExperiment(r)) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy phiên thử nghiệm')),
       },
       { method: 'POST', pattern: '/rules/preview', handle: (r) => ok(previewResult(r)) },
       { method: 'POST', pattern: '/setups/preview', handle: (r) => ok(previewResult(r)) },

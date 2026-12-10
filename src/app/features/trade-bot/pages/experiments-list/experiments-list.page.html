@@ -1,0 +1,15 @@
+<app-page-shell title="tradeBot.experiments.title" subtitle="tradeBot.experiments.subtitle" layout="wide" [breadcrumb]="breadcrumb">
+  @if (canWrite()) {
+    <div page-actions>
+      <app-button icon="pi pi-sparkles" label="tradeBot.exploreIdea.open" (buttonClick)="exploreOpen.set(true)"></app-button>
+    </div>
+  }
+  <app-table [config]="config()" [rows]="store.rows()" [loading]="store.isLoading()" [error]="store.error()" [page]="store.page()" [clickableRows]="true" (rowClick)="open($event)" (pageChange)="onPage($event)" (retry)="store.loadList({ page: 0, size: 10 })">
+    <ng-template appTableCell="budget" let-row>
+      <app-progress-meter [value]="pct(row.budget)" size="sm" [label]="row.budget.used + ' / ' + row.budget.maxRuns"></app-progress-meter>
+    </ng-template>
+  </app-table>
+  @if (canWrite()) {
+    <tb-explore-idea-dialog [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="exploreOpen.set(false); openId($event)"></tb-explore-idea-dialog>
+  }
+</app-page-shell>

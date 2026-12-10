@@ -1,0 +1,28 @@
+<app-page-shell [title]="store.detail()?.title ?? ''" layout="wide" [breadcrumb]="breadcrumb()">
+  @if (store.detailError()) {
+    <app-error-state [message]="store.detailError()!" retryLabel="retry" (retry)="store.loadDetail(id())"></app-error-state>
+  } @else if (store.detailLoading() && !store.detail()) {
+    <app-skeleton-card></app-skeleton-card>
+  } @else if (store.detail(); as d) {
+    <div class="head">
+      <section class="intent">
+        <h2 class="h">{{ 'tradeBot.experiments.intent' | translateContent }}</h2>
+        <p class="intent__text">{{ d.intent }}</p>
+        @if (d.walkForward; as w) {
+          <p class="meta">{{ 'tradeBot.experiments.walkForward' | translateContent }}: {{ w.trainMonths }}/{{ w.testMonths }}/{{ w.stepMonths }} · {{ w.mode }}</p>
+        }
+        @if (d.criteria; as c) {
+          <p class="meta">{{ 'tradeBot.experiments.criteria' | translateContent }}: {{ c | json }}</p>
+        }
+      </section>
+      <tb-experiment-budget [experiment]="d" [job]="job()" (stop)="jobs.stopJob($event)"></tb-experiment-budget>
+    </div>
+    <div class="stack">
+      <tb-experiment-leaderboard [rows]="store.leaderboard()" [error]="store.leaderboardError()"></tb-experiment-leaderboard>
+      @if (d.notes) {
+        <tb-experiment-notes [notes]="d.notes"></tb-experiment-notes>
+      }
+      <tb-experiment-drafts [drafts]="d.draftSetups"></tb-experiment-drafts>
+    </div>
+  }
+</app-page-shell>
