@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { CatalogApiService } from '../api/catalog-api.service';
@@ -9,6 +10,7 @@ import type { CatalogEntry, Rule, RuleSearchCriteria, RuleStatus, RuleVersion } 
 @Injectable()
 export class RulesStore {
   private readonly api = inject(RulesApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly catalogApi = inject(CatalogApiService);
   private listSeq = 0;
   private detailSeq = 0;
@@ -42,7 +44,7 @@ export class RulesStore {
     this.isLoading.set(true);
     this.error.set(null);
     const c: RuleSearchCriteria = { q: this.q() || null, status: this.status(), size: 100 };
-    this.api.searchRules(c).subscribe({
+    this.api.searchRules(c).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.listSeq) return;
         this.rules.set(p.items);
@@ -90,7 +92,7 @@ export class RulesStore {
     if (this.hasLoaded() && !this.isLoading() && !this.rules().some((r) => r.code === code)) this.load();
     const seq = ++this.detailSeq;
     this.detailLoading.set(true);
-    forkJoin({ rule: this.api.getRule(code), versions: this.api.listRuleVersions(code) }).subscribe({
+    forkJoin({ rule: this.api.getRule(code), versions: this.api.listRuleVersions(code) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ rule, versions }) => {
         if (seq !== this.detailSeq) return;
         this.detail.set(rule);
@@ -111,7 +113,7 @@ export class RulesStore {
   saveDraft(spec: unknown, onDone?: () => void): void {
     this.isSaving.set(true);
     this.actionError.set(null);
-    this.api.createRule(spec).subscribe({
+    this.api.createRule(spec).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.isSaving.set(false);
         this.load();
@@ -128,7 +130,7 @@ export class RulesStore {
   activate(code: string, version: number): void {
     this.isSaving.set(true);
     this.actionError.set(null);
-    this.api.activateRule(code, version).subscribe({
+    this.api.activateRule(code, version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.isSaving.set(false);
         this.load();
@@ -149,7 +151,7 @@ export class RulesStore {
   loadCatalog(): void {
     this.catalogLoading.set(true);
     this.catalogError.set(null);
-    this.catalogApi.listRuleTypes().subscribe({
+    this.catalogApi.listRuleTypes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (c) => {
         this.catalog.set(c);
         this.catalogLoading.set(false);

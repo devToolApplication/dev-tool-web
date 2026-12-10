@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorMessage } from '@core/http/error-message';
 import type { Page } from '@core/http/base-response.model';
 import { RunsApiService } from '../api/runs-api.service';
@@ -28,6 +29,7 @@ type FilterKey = keyof Omit<TradeSearchCriteria, 'page' | 'size'>;
 @Injectable()
 export class TradesStore {
   private readonly runsApi = inject(RunsApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly chartsApi = inject(TradeChartsApiService);
 
   private runId = '';
@@ -113,7 +115,7 @@ export class TradesStore {
       this.detailLoading.set(false);
       pending = 99;
     };
-    this.runsApi.getTrade(this.runId, key.instrumentId, key.tradeNo).subscribe({
+    this.runsApi.getTrade(this.runId, key.instrumentId, key.tradeNo).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (d) => {
         if (seq !== this.detailSeq) return;
         this.detail.set(d);
@@ -121,7 +123,7 @@ export class TradesStore {
       },
       error: fail,
     });
-    this.chartsApi.getTradeOverlays(this.runId, key.instrumentId, key.tradeNo).subscribe({
+    this.chartsApi.getTradeOverlays(this.runId, key.instrumentId, key.tradeNo).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (o) => {
         if (seq !== this.detailSeq) return;
         this.overlays.set(o);
@@ -185,7 +187,7 @@ export class TradesStore {
     const seq = ++this.listSeq;
     this.isLoading.set(true);
     this.error.set(null);
-    this.runsApi.searchTrades(this.runId, { ...this.filters(), page: p, size: TRADES_PAGE_SIZE }).subscribe({
+    this.runsApi.searchTrades(this.runId, { ...this.filters(), page: p, size: TRADES_PAGE_SIZE }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
         if (seq !== this.listSeq) return;
         this.result.set(r);
@@ -210,7 +212,7 @@ export class TradesStore {
     const seq = ++this.candleSeq;
     this.candlesLoading.set(true);
     this.candlesError.set(null);
-    this.chartsApi.getCandles({ instrumentId: k.instrumentId, tf: this.tf(), from: center - BARS_BEFORE * step, to: Math.max(o.exitTime, center) + BARS_AFTER * step }).subscribe({
+    this.chartsApi.getCandles({ instrumentId: k.instrumentId, tf: this.tf(), from: center - BARS_BEFORE * step, to: Math.max(o.exitTime, center) + BARS_AFTER * step }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (c) => {
         if (seq !== this.candleSeq) return;
         this.candles.set(c);

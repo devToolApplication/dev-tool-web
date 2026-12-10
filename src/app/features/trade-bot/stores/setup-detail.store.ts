@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { extractErrorMessage } from '@core/http/error-message';
@@ -14,6 +15,7 @@ import type { Violation } from '../pages/setup-detail/setup-detail.vm';
 @Injectable()
 export class SetupDetailStore {
   private readonly setups = inject(SetupsApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly runsApi = inject(RunsApiService);
   private readonly notesApi = inject(NotesApiService);
 
@@ -40,7 +42,7 @@ export class SetupDetailStore {
       live: this.setups.getLiveVsBacktest(code).pipe(catchError(() => of(null))),
       notes: this.notesApi.listNotes(code).pipe(catchError(() => of([] as Note[]))),
       runs: this.runsApi.searchRuns({ setupCode: code, size: 50 }).pipe(map((p) => p.items), catchError(() => of([] as Run[]))),
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
         this.setup.set(r.setup);
         this.versions.set(r.versions);
@@ -101,14 +103,14 @@ export class SetupDetailStore {
   }
 
   updateNote(id: string, conclusion: string): void {
-    this.notesApi.updateNote(this.code, id, conclusion).subscribe({
+    this.notesApi.updateNote(this.code, id, conclusion).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (n) => this.notes.update((list) => list.map((x) => (x.id === id ? n : x))),
       error: (err: unknown) => this.actionError.set(extractErrorMessage(err) ?? 'tradeBot.common.saveFailed'),
     });
   }
 
   deleteNote(id: string): void {
-    this.notesApi.deleteNote(this.code, id).subscribe({
+    this.notesApi.deleteNote(this.code, id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.notes.update((list) => list.filter((x) => x.id !== id)),
       error: (err: unknown) => this.actionError.set(extractErrorMessage(err) ?? 'tradeBot.common.saveFailed'),
     });

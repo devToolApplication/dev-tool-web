@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
+import { DestroyRef, ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { InstrumentsApiService } from '../../api/instruments-api.service';
@@ -68,6 +69,7 @@ const MONTHS = [1, 3, 6, 12];
 export class RulePreviewPanelComponent implements OnChanges {
   protected readonly store = inject(RulePreviewStore);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly instrumentsApi = inject(InstrumentsApiService);
 
   /** Văn bản JSON đang sửa (trình sửa) — ưu tiên hơn `ref`. */
@@ -101,7 +103,7 @@ export class RulePreviewPanelComponent implements OnChanges {
   });
 
   constructor() {
-    this.instrumentsApi.searchInstruments({ size: 100 }).subscribe({ next: (p) => this.coins.set(p.items.map((i) => ({ label: i.symbol, value: i.symbol }))) });
+    this.instrumentsApi.searchInstruments({ size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (p) => this.coins.set(p.items.map((i) => ({ label: i.symbol, value: i.symbol }))) });
     queueMicrotask(() => this.instrumentId.set(this.initialInstrument()));
   }
 

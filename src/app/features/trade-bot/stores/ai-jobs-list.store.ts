@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorMessage } from '@core/http/error-message';
 import { AiJobsApiService } from '../api/ai-jobs-api.service';
 import type { AiJob, AiJobSearchCriteria } from '../models/ai-job/ai-job.model';
@@ -7,6 +8,7 @@ import type { AiJob, AiJobSearchCriteria } from '../models/ai-job/ai-job.model';
 @Injectable()
 export class AiJobsListStore {
   private readonly api = inject(AiJobsApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private seq = 0;
 
   readonly rows = signal<readonly AiJob[]>([]);
@@ -20,7 +22,7 @@ export class AiJobsListStore {
     const seq = ++this.seq;
     this.isLoading.set(true);
     this.error.set(null);
-    this.api.searchJobs(c).subscribe({
+    this.api.searchJobs(c).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.seq) return;
         this.rows.set(p.items);

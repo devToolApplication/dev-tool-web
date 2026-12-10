@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorCode, extractErrorMessage } from '@core/http/error-message';
 import { ToastService } from '@core/notifications/toast.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -10,6 +11,7 @@ import { INSTRUMENTS_PAGE_SIZE } from '../pages/instruments/instruments.vm';
 @Injectable()
 export class InstrumentsStore {
   private readonly api = inject(InstrumentsApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
   private seq = 0;
@@ -34,7 +36,7 @@ export class InstrumentsStore {
     const seq = ++this.seq;
     this.isLoading.set(true);
     this.error.set(null);
-    this.api.searchInstruments({ ...c, size: INSTRUMENTS_PAGE_SIZE }).subscribe({
+    this.api.searchInstruments({ ...c, size: INSTRUMENTS_PAGE_SIZE }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.seq) return;
         this.rows.set(p.items);
@@ -55,7 +57,7 @@ export class InstrumentsStore {
 
   loadStats(): void {
     this.statsError.set(null);
-    this.api.getStats().subscribe({ next: (s) => this.stats.set(s), error: (e: unknown) => this.statsError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.statsFailed') });
+    this.api.getStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (s) => this.stats.set(s), error: (e: unknown) => this.statsError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.statsFailed') });
   }
 
   /** Bật/tắt: cập nhật ngay; API lỗi thì trả về trạng thái cũ và báo bằng toast. */
@@ -66,7 +68,7 @@ export class InstrumentsStore {
     this.patch(id, { active });
     this.setPending(id, true);
     return new Promise<void>((resolve) => {
-      this.api.setActive(id, active).subscribe({
+      this.api.setActive(id, active).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (updated) => {
           this.setPending(id, false);
           this.patch(id, { active: updated.active });
@@ -87,7 +89,7 @@ export class InstrumentsStore {
   add(symbol: string, onDone: () => void): void {
     this.isSaving.set(true);
     this.addError.set(null);
-    this.api.addInstrument(symbol.trim().toUpperCase()).subscribe({
+    this.api.addInstrument(symbol.trim().toUpperCase()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.isSaving.set(false);
         this.load();
@@ -103,7 +105,7 @@ export class InstrumentsStore {
   updateFees(id: string, fees: InstrumentFees, onDone: () => void): void {
     this.isSaving.set(true);
     this.formError.set(null);
-    this.api.updateFees(id, fees).subscribe({
+    this.api.updateFees(id, fees).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (u) => {
         this.isSaving.set(false);
         this.patch(id, u);
@@ -119,7 +121,7 @@ export class InstrumentsStore {
   resync(id: string, from: string, onDone: () => void): void {
     this.isSaving.set(true);
     this.formError.set(null);
-    this.api.resync(id, from).subscribe({
+    this.api.resync(id, from).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (u) => {
         this.isSaving.set(false);
         this.patch(id, u);

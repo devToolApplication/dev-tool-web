@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { DestroyRef, ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PermissionService } from '@core/auth/permission.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { AnchorOption } from '../../../../components/thread/thread-composer.component';
@@ -63,9 +64,9 @@ const MAX_ANCHOR_OPTIONS = 30;
                 [canOperate]="canOperate()"
                 [itemText]="itemText(t.anchor)"
                 (select)="selectThread(t.id)"
-                (reply)="store.reply(t.id, $event).subscribe()"
+                (reply)="onReply(t.id, $event)"
                 (resolve)="resolving.set(t.id)"
-                (reopen)="store.reopen(t.id).subscribe()"
+                (reopen)="onReopen(t.id)"
                 (anchorClick)="anchorClick.emit($event)"
                 (evidenceNavigate)="evidenceNavigate.emit($event)"
               ></tb-thread-card>
@@ -102,6 +103,7 @@ const MAX_ANCHOR_OPTIONS = 30;
 export class ThreadPanelComponent {
   protected readonly store = inject(ThreadsStore);
   private readonly permissions = inject(PermissionService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
 
   readonly runId = input.required<string>();
@@ -162,7 +164,15 @@ export class ThreadPanelComponent {
   }
 
   protected send(body: string): void {
-    this.store.submit(body).subscribe();
+    this.store.submit(body).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  protected onReply(id: string, body: string): void {
+    this.store.reply(id, body).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  protected onReopen(id: string): void {
+    this.store.reopen(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   protected selectThread(id: string): void {
@@ -172,6 +182,6 @@ export class ThreadPanelComponent {
 
   protected confirmResolve(conclusion: string): void {
     const id = this.resolving();
-    if (id) this.store.resolve(id, conclusion).subscribe((ok) => ok && this.resolving.set(null));
+    if (id) this.store.resolve(id, conclusion).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((ok) => ok && this.resolving.set(null));
   }
 }

@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of, catchError } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ExperimentsApiService } from '../api/experiments-api.service';
@@ -8,6 +9,7 @@ import type { Experiment, ExperimentDetail, ExperimentSearchCriteria, Leaderboar
 @Injectable()
 export class ExperimentsStore {
   private readonly api = inject(ExperimentsApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private listSeq = 0;
   private detailSeq = 0;
 
@@ -27,7 +29,7 @@ export class ExperimentsStore {
     const seq = ++this.listSeq;
     this.isLoading.set(true);
     this.error.set(null);
-    this.api.searchExperiments(c).subscribe({
+    this.api.searchExperiments(c).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.listSeq) return;
         this.rows.set(p.items);
@@ -59,7 +61,7 @@ export class ExperimentsStore {
           return of([] as LeaderboardRow[]);
         }),
       ),
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ detail, board }) => {
         if (seq !== this.detailSeq) return;
         this.detail.set(detail);

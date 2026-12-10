@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorMessage } from '@core/http/error-message';
 import { SetupsApiService } from '../api/setups-api.service';
 import type { SetupCounts, SetupRow, SetupSearchCriteria } from '../models/setup/setup.model';
@@ -6,6 +7,7 @@ import type { SetupCounts, SetupRow, SetupSearchCriteria } from '../models/setup
 @Injectable()
 export class SetupsStore {
   private readonly api = inject(SetupsApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly rowsState = signal<readonly SetupRow[]>([]);
   private readonly countsState = signal<SetupCounts | null>(null);
@@ -27,7 +29,7 @@ export class SetupsStore {
     const seq = ++this.requestSeq;
     this.loadingState.set(true);
     this.errorState.set(null);
-    this.api.searchSetups(criteria).subscribe({
+    this.api.searchSetups(criteria).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => {
         if (seq !== this.requestSeq) return;
         this.rowsState.set(page.items);

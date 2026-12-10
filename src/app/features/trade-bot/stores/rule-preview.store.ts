@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorMessage } from '@core/http/error-message';
 import { RulesApiService } from '../api/rules-api.service';
 import { TradeChartsApiService } from '../api/trade-charts-api.service';
@@ -23,6 +24,7 @@ export interface PreviewParams {
 @Injectable()
 export class RulePreviewStore {
   private readonly api = inject(RulesApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly charts = inject(TradeChartsApiService);
   private seq = 0;
 
@@ -58,14 +60,14 @@ export class RulePreviewStore {
     const seq = ++this.seq;
     this.isRunning.set(true);
     this.error.set(null);
-    (p.target === 'setup' ? this.api.previewSetup(req) : this.api.previewRule(req)).subscribe({
+    (p.target === 'setup' ? this.api.previewSetup(req) : this.api.previewRule(req)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
         if (seq !== this.seq) return;
         this.result.set(r);
         this.visible.set(new Set(r.branches.map((b) => b.alias)));
         this.isStale.set(false);
         this.isRunning.set(false);
-        this.charts.getCandles({ instrumentId: p.instrumentId, tf: p.tf, from: p.from, to: p.to }).subscribe({ next: (c) => seq === this.seq && this.candles.set(c), error: () => seq === this.seq && this.candles.set([]) });
+        this.charts.getCandles({ instrumentId: p.instrumentId, tf: p.tf, from: p.from, to: p.to }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (c) => seq === this.seq && this.candles.set(c), error: () => seq === this.seq && this.candles.set([]) });
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
