@@ -16,6 +16,7 @@ import { RulesPage } from './pages/rules/rules.page';
 import { ExperimentsListPage } from './pages/experiments-list/experiments-list.page';
 import { ExperimentDetailPage } from './pages/experiment-detail/experiment-detail.page';
 import { InstrumentsPage } from './pages/instruments/instruments.page';
+import { OperationsPage } from './pages/operations/operations.page';
 import { RunComparePage } from './pages/run-compare/run-compare.page';
 import { TbComingSoonPage } from './pages/placeholder/coming-soon.page';
 
@@ -56,5 +57,5 @@ export const tradeBotRoutes: Routes = [
   guarded('experiments', READ, 'tradeBot.nav.experiments', ExperimentsListPage),
   guarded('experiments/:id', READ, 'tradeBot.nav.experiments', ExperimentDetailPage),
   guarded('instruments', READ, 'tradeBot.nav.instruments', InstrumentsPage),
-  guarded('operations', OPERATE, 'tradeBot.nav.operations'),
+  guarded('operations', OPERATE, 'tradeBot.nav.operations', OperationsPage),
 ];

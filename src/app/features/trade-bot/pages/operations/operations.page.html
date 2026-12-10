@@ -1,0 +1,24 @@
+<app-page-shell title="tradeBot.operations.title" subtitle="tradeBot.operations.subtitle" layout="wide" [breadcrumb]="breadcrumb">
+  <div page-actions>
+    <app-button variant="secondary" icon="pi pi-refresh" label="tradeBot.operations.refresh" (buttonClick)="store.refresh()"></app-button>
+  </div>
+  @if (store.error() && !store.overview()) {
+    <app-error-state [message]="store.error()!" (retry)="store.refresh()"></app-error-state>
+  } @else if (store.overview(); as o) {
+    <div class="ops">
+      <tb-ops-summary [issues]="o.issues" [updatedAt]="o.updatedAt"></tb-ops-summary>
+      @if (store.error()) {
+        <app-alert variant="warning" [message]="store.error()!" actionLabel="tradeBot.operations.refresh" (action)="store.refresh()"></app-alert>
+      }
+      <div class="grid">
+        <tb-ops-websocket [data]="o.websocket" [points]="o.wsLatencySeries" [error]="store.sectionError('websocket')" (retry)="store.refresh()"></tb-ops-websocket>
+        <tb-ops-sync [data]="o.sync" [points]="o.weightSeries" [error]="store.sectionError('sync')" (retry)="store.refresh()"></tb-ops-sync>
+        <tb-ops-backfill [items]="o.backfill" [error]="store.sectionError('backfill')" (retry)="store.refresh()"></tb-ops-backfill>
+        <tb-ops-running-ai-jobs [jobs]="store.activeJobs()" [canOperate]="canOperate()" (stop)="store.stopJob($event)"></tb-ops-running-ai-jobs>
+      </div>
+      <tb-ops-backtest-queue [queue]="o.queue" [failed]="o.recentFailed" [canOperate]="canOperate()" [cancelling]="store.cancelling()" [error]="store.sectionError('queue')" (cancel)="cancelRun($event)" (retry)="store.refresh()"></tb-ops-backtest-queue>
+    </div>
+  } @else {
+    <app-loading-skeleton type="detail" [rows]="6"></app-loading-skeleton>
+  }
+</app-page-shell>
