@@ -15,12 +15,12 @@
       <span class="header__logo" aria-hidden="true">DT</span>
       <strong>{{ 'layout.brandName' | translateContent }}</strong>
     </div>
+    <h1 class="header__title header__title--desktop">{{ pageTitle() | translateContent }}</h1>
     <button type="button" class="header__search" (click)="searchClick.emit()">
       <app-icon name="search" [size]="16"></app-icon>
       <span>{{ 'layout.search' | translateContent }}</span>
       <app-kbd [keys]="['Ctrl', 'K']"></app-kbd>
     </button>
-    <h1 class="header__title header__title--desktop">{{ pageTitle() | translateContent }}</h1>
   }
 
   <div class="header__end">

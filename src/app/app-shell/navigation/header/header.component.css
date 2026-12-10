@@ -12,11 +12,12 @@
   background: var(--app-surface);
 }
 
+/* Desktop/tablet: khu logo rộng đúng bằng rail + sidebar để mọi thứ thẳng cột với khung bên dưới. */
 @media (min-width: 768px) {
   .header {
     height: 3.25rem;
     gap: 1rem;
-    padding: 0 1rem;
+    padding: 0 1rem 0 0;
   }
 }
 
@@ -24,7 +25,31 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-width: 11rem;
+}
+
+@media (min-width: 768px) {
+  .header__brand {
+    box-sizing: border-box;
+    align-self: stretch;
+    flex: none;
+    width: 8rem;
+    padding: 0 1rem;
+    border-right: 1px solid var(--app-border);
+  }
+
+  .header__brand strong {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .header__brand {
+    width: 18rem;
+  }
+
+  .header__brand strong {
+    display: inline;
+  }
 }
 
 .header__logo {
@@ -43,7 +68,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-width: 16rem;
+  flex: none;
+  width: 18rem;
+  max-width: 34vw;
   height: 2.25rem;
   padding: 0 0.75rem;
   border: 1px solid var(--app-input-border);
@@ -71,20 +98,15 @@
 }
 
 .header__title--desktop {
-  display: none;
-}
-
-@media (min-width: 1280px) {
-  .header__title--desktop {
-    display: block;
-  }
+  display: block;
+  padding-left: 0.25rem;
 }
 
 .header__end {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.5rem;
-  margin-left: auto;
 }
 
 .header__icon-btn,
