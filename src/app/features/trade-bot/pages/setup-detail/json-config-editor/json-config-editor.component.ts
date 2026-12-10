@@ -1,7 +1,10 @@
+import { toOneOf } from '../../../utils/select-value';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { Observable, Subject, debounceTime, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { ValidationIssue } from '../../../models/setup/setup.model';
+
+type EditorTab = 'json' | 'tree' | 'preview';
 
 export const VALIDATE_DEBOUNCE_MS = 800;
 
@@ -60,7 +63,7 @@ export function checkJsonSyntax(text: string): JsonSyntaxError | null {
   template: `
     <div class="ed">
       @if (tabs()) {
-        <app-tabs [tabs]="tabItems" [value]="tab()" idPrefix="tb-ed-tab" (valueChange)="tab.set($any($event))"></app-tabs>
+        <app-tabs [tabs]="tabItems" [value]="tab()" idPrefix="tb-ed-tab" (valueChange)="onTabChange($event)"></app-tabs>
       }
       @if (tabs()) {
         <!-- Luôn render để giữ kết quả xem trước khi chuyển tab; sửa JSON sẽ đánh dấu "đã cũ". -->
@@ -107,7 +110,12 @@ export class JsonConfigEditorComponent {
   readonly dirtyChange = output<boolean>();
 
   protected readonly text = signal('');
-  protected readonly tab = signal<'json' | 'tree' | 'preview'>('json');
+  protected readonly tab = signal<EditorTab>('json');
+  protected onTabChange(value: string): void {
+    const next = toOneOf(value, ['json', 'tree', 'preview'] as const);
+    if (next) this.tab.set(next);
+  }
+
   protected readonly tabItems = [
     { label: 'tradeBot.rules.tab.json', value: 'json' },
     { label: 'tradeBot.rules.tab.tree', value: 'tree' },

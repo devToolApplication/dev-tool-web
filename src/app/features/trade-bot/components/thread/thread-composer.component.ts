@@ -1,3 +1,4 @@
+import { toStringOrNull, type SelectEmitted } from '../../utils/select-value';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 export interface AnchorOption {
@@ -20,7 +21,7 @@ export interface AnchorOption {
             label="tradeBot.thread.changeAnchor"
             [options]="selectOptions()"
             [value]="anchorKey()"
-            (valueChange)="changeAnchor.emit($any($event))"
+            (valueChange)="onAnchorChange($event)"
           ></app-select>
         }
       </div>
@@ -64,6 +65,11 @@ export class ThreadComposerComponent {
   readonly error = input<string | null>(null);
 
   readonly changeAnchor = output<string>();
+
+  protected onAnchorChange(value: SelectEmitted): void {
+    const anchor = toStringOrNull(value);
+    if (anchor !== null) this.changeAnchor.emit(anchor);
+  }
   readonly bodyChange = output<string>();
   readonly saveDraft = output<void>();
   readonly submit = output<string>();

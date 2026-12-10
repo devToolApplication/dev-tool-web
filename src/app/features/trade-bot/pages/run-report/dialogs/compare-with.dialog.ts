@@ -1,3 +1,4 @@
+import { toStringOrNull } from '../../../utils/select-value';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import type { Run } from '../../../models/run/run.model';
 
@@ -14,7 +15,7 @@ import type { Run } from '../../../models/run/run.model';
           <app-alert variant="info" message="tradeBot.compare.noOtherRun"></app-alert>
         } @else {
           <p class="hint">{{ 'tradeBot.compare.withHint' | translateContent }}</p>
-          <app-select label="tradeBot.compare.withRun" [options]="options()" [value]="picked()" (valueChange)="picked.set($any($event))"></app-select>
+          <app-select label="tradeBot.compare.withRun" [options]="options()" [value]="picked()" (valueChange)="picked.set(toPicked($event))"></app-select>
         }
         <div class="dlg__actions">
           <app-button variant="secondary" label="tradeBot.common.cancel" (buttonClick)="cancel.emit()"></app-button>
@@ -31,6 +32,7 @@ export class CompareWithDialog {
   readonly cancel = output<void>();
   readonly chosen = output<string>();
   protected readonly picked = signal<string | null>(null);
+  protected readonly toPicked = toStringOrNull;
   protected readonly options = computed(() => this.runs().filter((r) => r.runId !== this.currentRunId()).map((r) => ({ label: `v${r.version} · ${r.runId}`, value: r.runId })));
 
   protected confirm(): void {
