@@ -3,6 +3,10 @@ import { Inject, Pipe } from '@angular/core';
 import type { AppLanguage } from '@core/i18n/i18n.service';
 import { I18nService } from '@core/i18n/i18n.service';
 
+/**
+ * Lệch rule có chủ đích: pipe phải impure vì kết quả phụ thuộc ngôn ngữ hiện tại (signal của I18nService),
+ * mà đầu vào (khoá dịch) không đổi khi người dùng đổi ngôn ngữ.
+ */
 @Pipe({
   name: 'translateContent',
   standalone: false,

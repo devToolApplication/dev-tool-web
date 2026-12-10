@@ -47,14 +47,23 @@ export class Select extends BaseInput<SelectValue> {
     super();
   }
 
+  /** Danh sách phẳng khi `group` tắt. */
+  get flatOptions(): SelectOption[] {
+    return (this.options as SelectOption[] | null) ?? [];
+  }
+
+  /** Danh sách theo nhóm khi `group` bật. */
+  get groupedOptions(): SelectOptionGroup[] {
+    return (this.options as SelectOptionGroup[] | null) ?? [];
+  }
+
   get selectedLabel(): string {
     if (this.value == null || this.value === '') return '';
     if (!this.group) {
-      const opt = (this.options as SelectOption[] | null)?.find((o) => o.value === this.value);
+      const opt = this.flatOptions.find((o) => o.value === this.value);
       return opt?.label ?? String(this.value);
     }
-    const groups = (this.options as SelectOptionGroup[] | null) ?? [];
-    for (const grp of groups) {
+    for (const grp of this.groupedOptions) {
       const opt = grp.items.find((o) => o.value === this.value);
       if (opt) return opt.label;
     }

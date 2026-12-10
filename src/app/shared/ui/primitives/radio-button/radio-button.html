@@ -34,7 +34,7 @@
             [name]="groupName"
             [value]="option.value"
             [checked]="value === option.value"
-            (change)="onChange($any(option.value))"
+            (change)="onOptionChange(option.value)"
             [disabled]="disabled || option.disabled || false"
             [required]="required"
             [attr.aria-invalid]="invalid || null"

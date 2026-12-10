@@ -72,6 +72,10 @@ export class CommandPaletteComponent {
     return `${this.listId}-opt-${index}`;
   }
 
+  onInputEvent(event: Event): void {
+    if (event.target instanceof HTMLInputElement) this.onInput(event.target.value);
+  }
+
   onInput(value: string): void {
     this.text.set(value);
     this.query.emit(value);

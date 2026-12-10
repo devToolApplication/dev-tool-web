@@ -33,7 +33,8 @@ export class InputMulti extends BaseInput<string[]> implements OnChanges {
     this.suggestionsOpen = this.suggestions.length > 0;
   }
 
-  onInputKeydown(event: KeyboardEvent): void {
+  onInputKeydown(event: Event): void {
+    if (!(event instanceof KeyboardEvent)) return;
     if (event.key !== 'Enter') return;
     event.preventDefault();
     this.commitCurrentQuery();

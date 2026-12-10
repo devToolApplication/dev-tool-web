@@ -68,6 +68,7 @@
   min-height: 70vh;
 }
 
+/* Lệch rule có chủ đích: CodeMirror tự tạo DOM (.cm-*) ngoài template Angular nên chỉ ::ng-deep mới chạm tới được. */
 :host ::ng-deep .input-area__json-shell--invalid .input-area__json-editor {
   border-color: var(--app-control-danger-text);
 }

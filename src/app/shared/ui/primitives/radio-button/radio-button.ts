@@ -15,4 +15,9 @@ export class RadioButton extends BaseInput<string | number> {
   @Input() optionLayout: 'horizontal' | 'vertical' = 'horizontal';
 
   groupName = crypto.randomUUID();
+
+  /** Chỉ nhận giá trị chuỗi/số; kiểu khác (boolean, null) bị bỏ qua. */
+  onOptionChange(v: unknown): void {
+    if (typeof v === 'string' || typeof v === 'number') this.onChange(v);
+  }
 }

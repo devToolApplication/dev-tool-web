@@ -23,7 +23,7 @@
           [attr.aria-label]="'shared.commandPalette.title' | translateContent"
           [placeholder]="placeholder() | translateContent"
           [value]="text()"
-          (input)="onInput($any($event.target).value)"
+          (input)="onInputEvent($event)"
         />
         <app-kbd [keys]="['Esc']"></app-kbd>
       </div>
