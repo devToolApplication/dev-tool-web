@@ -1,5 +1,5 @@
 import { toOneOf } from '../../../utils/select-value';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Observable, Subject, debounceTime, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { ValidationIssue } from '../../../models/setup/setup.model';
@@ -109,7 +109,8 @@ export class JsonConfigEditorComponent {
   readonly save = output<unknown>();
   readonly dirtyChange = output<boolean>();
 
-  protected readonly text = signal('');
+  /** Văn bản đang sửa; nạp lại mỗi khi `value` mới tới. */
+  protected readonly text = linkedSignal<unknown, string>({ source: this.value, computation: (v) => JSON.stringify(v, null, 2) });
   protected readonly tab = signal<EditorTab>('json');
   protected onTabChange(value: string): void {
     const next = toOneOf(value, ['json', 'tree', 'preview'] as const);
@@ -122,21 +123,15 @@ export class JsonConfigEditorComponent {
     { label: 'tradeBot.rules.tab.preview', value: 'preview' },
   ];
   protected readonly parsed = computed(() => (checkJsonSyntax(this.text()) ? null : JSON.parse(this.text())));
-  protected readonly issues = signal<readonly ValidationIssue[]>([]);
-  private baseline = '';
+  protected readonly issues = linkedSignal<unknown, readonly ValidationIssue[]>({ source: this.value, computation: () => [] });
+  private readonly baseline = computed(() => JSON.stringify(this.value(), null, 2));
   private readonly typed = new Subject<string>();
 
   protected readonly syntax = computed(() => checkJsonSyntax(this.text()));
-  readonly dirty = computed(() => this.text() !== this.baseline);
+  readonly dirty = computed(() => this.text() !== this.baseline());
   protected readonly canSave = computed(() => this.dirty() && !this.syntax() && this.issues().length === 0 && !this.saving());
 
   constructor() {
-    effect(() => {
-      const pretty = JSON.stringify(this.value(), null, 2);
-      this.baseline = pretty;
-      this.text.set(pretty);
-      this.issues.set([]);
-    });
     effect(() => this.dirtyChange.emit(this.dirty()));
     this.typed
       .pipe(
@@ -157,7 +152,7 @@ export class JsonConfigEditorComponent {
   }
 
   protected reset(): void {
-    this.text.set(this.baseline);
+    this.text.set(this.baseline());
     this.issues.set([]);
   }
 

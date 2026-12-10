@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import type { Instrument } from '../../../models/instrument/instrument.model';
 import { validateResyncFrom } from '../instruments.vm';
 
@@ -33,19 +33,12 @@ export class ResyncDialog {
   readonly error = input<string | null>(null);
   readonly cancel = output<void>();
   readonly confirm = output<{ id: string; from: string }>();
-  protected readonly from = signal('');
-  protected readonly touched = signal(false);
+  /** Mỗi lần mở hộp thoại, ô ngày và trạng thái đã chạm được đặt lại. */
+  protected readonly from = linkedSignal<boolean, string>({ source: this.visible, computation: () => '' });
+  protected readonly touched = linkedSignal<boolean, boolean>({ source: this.visible, computation: () => false });
   protected readonly fromError = computed(() => validateResyncFrom(this.from()));
   protected readonly shownError = computed(() => (this.touched() ? this.fromError() : null));
 
-  constructor() {
-    effect(() => {
-      if (this.visible()) {
-        this.from.set('');
-        this.touched.set(false);
-      }
-    });
-  }
 
   protected submit(id: string): void {
     this.touched.set(true);

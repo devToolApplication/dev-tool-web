@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import type { Instrument, InstrumentFees } from '../../../models/instrument/instrument.model';
 import { validateFee } from '../instruments.vm';
 
@@ -36,23 +36,15 @@ export class EditFeesDialog {
   readonly error = input<string | null>(null);
   readonly cancel = output<void>();
   readonly confirm = output<{ id: string; fees: InstrumentFees }>();
-  protected readonly fee = signal<number | null>(0);
-  protected readonly slip = signal<number | null>(0);
-  protected readonly tags = signal('');
+  /** Giá trị form nạp lại từ coin mỗi lần mở hộp thoại; đóng thì giữ nguyên. */
+  private readonly opened = computed(() => (this.visible() ? this.instrument() : null));
+  protected readonly fee = linkedSignal<Instrument | null, number | null>({ source: this.opened, computation: (i, prev) => (i ? i.feePct : (prev?.value ?? 0)) });
+  protected readonly slip = linkedSignal<Instrument | null, number | null>({ source: this.opened, computation: (i, prev) => (i ? i.slippagePct : (prev?.value ?? 0)) });
+  protected readonly tags = linkedSignal<Instrument | null, string>({ source: this.opened, computation: (i, prev) => (i ? i.tags.join(', ') : (prev?.value ?? '')) });
   protected readonly feeError = computed(() => validateFee(this.fee()));
   protected readonly slipError = computed(() => validateFee(this.slip()));
   protected readonly valid = computed(() => !this.feeError() && !this.slipError());
 
-  constructor() {
-    effect(() => {
-      const i = this.instrument();
-      if (i && this.visible()) {
-        this.fee.set(i.feePct);
-        this.slip.set(i.slippagePct);
-        this.tags.set(i.tags.join(', '));
-      }
-    });
-  }
 
   protected submit(id: string): void {
     const fee = this.fee();
