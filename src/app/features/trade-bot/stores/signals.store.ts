@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, switchMap, timer } from 'rxjs';
@@ -18,6 +19,7 @@ export class SignalsStore {
   private readonly api = inject(SignalsApiService);
   private readonly realtime = inject(TRADE_BOT_REALTIME);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly doc = inject(DOCUMENT);
   private seq = 0;
   private criteria: SignalSearchCriteria = {};
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
@@ -57,7 +59,7 @@ export class SignalsStore {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        if (typeof document === 'undefined' || document.visibilityState === 'visible') this.refresh();
+        if (this.doc.visibilityState === 'visible') this.refresh();
       });
     this.destroyRef.onDestroy(() => this.timers.forEach((t) => clearTimeout(t)));
   }

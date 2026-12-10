@@ -1,5 +1,6 @@
+import { DOCUMENT } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -23,6 +24,7 @@ export class DiscussionsPage {
   protected readonly store = inject(DiscussionsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly doc = inject(DOCUMENT);
   private readonly permissions = inject(PermissionService);
 
   protected readonly statuses = STATUS_FILTERS;
@@ -56,7 +58,7 @@ export class DiscussionsPage {
   private trigger: HTMLElement | null = null;
 
   constructor() {
-    this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((q) => this.store.loadPage(criteriaFromQuery(q)));
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.store.loadPage(criteriaFromQuery(q)));
     effect(() => {
       const id = this.threadId();
       if (id && this.isMobile()) untracked(() => this.store.ensureThread(id));
@@ -81,7 +83,7 @@ export class DiscussionsPage {
 
   protected open(t: Thread): void {
     if (this.isMobile()) {
-      this.trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      this.trigger = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
       this.navigate({ thread: t.id });
       return;
     }

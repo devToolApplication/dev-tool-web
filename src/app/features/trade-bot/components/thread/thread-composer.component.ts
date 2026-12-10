@@ -11,7 +11,7 @@ export interface AnchorOption {
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="cmp" (submit)="onSubmit($event)" (keydown.escape)="blurActive()">
+    <form class="cmp" (submit)="onSubmit($event)" (keydown.escape)="blurActive($event)">
       <div class="cmp__anchor">
         <span class="cmp__k">{{ 'tradeBot.thread.attachTo' | translateContent }}</span>
         <app-chip [label]="anchorLabel()" variant="link"></app-chip>
@@ -89,7 +89,7 @@ export class ThreadComposerComponent {
   }
 
   /** Esc trong ô nhập chỉ rời ô, không xoá nội dung. */
-  protected blurActive(): void {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+  protected blurActive(e: Event): void {
+    if (e.target instanceof HTMLElement) e.target.blur();
   }
 }
