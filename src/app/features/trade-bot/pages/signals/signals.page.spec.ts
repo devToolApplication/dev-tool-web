@@ -48,7 +48,7 @@ describe('SignalsPage', () => {
 
   it('setup kém hơn ngoài mẫu có chữ cảnh báo, không chỉ màu', () => {
     const { el } = setup();
-    expect(el.querySelector('tb-live-vs-backtest .flag')?.textContent).toContain('Kém hơn ngoài mẫu');
+    expect(el.querySelector('tb-live-vs-backtest')?.textContent).toContain('Kém hơn ngoài mẫu');
   });
 
   it('không có banner dự phòng khi realtime ổn; có khi fallback', () => {

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { formatR } from '@shared/utils/number-format';
 import type { LiveSummaryRow } from '../../../models/signal/signal.model';
 import { liveTone } from '../signals.vm';
@@ -27,16 +29,6 @@ const r = (v: number | null): string => (v === null ? '—' : formatR(v));
     :host { display: block; min-width: 0; }
     .card { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); display: grid; gap: 8px; }
     h3 { margin: 0; font-size: 1rem; }
-    .wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
-    th, td { padding: 8px 10px; text-align: end; white-space: nowrap; }
-    th:first-child, td:first-child { text-align: start; }
-    th { color: var(--app-text-muted); font-weight: 500; border-bottom: 1px solid var(--app-border); }
-    td { font-variant-numeric: tabular-nums; }
-    .name { font-family: ui-monospace, monospace; }
-    .bad td { color: var(--app-bad); }
-    .good td.live { color: var(--app-ok); }
-    .flag { margin-inline-start: 6px; font-size: 0.75rem; font-weight: 600; font-family: system-ui, sans-serif; }
     .empty { margin: 0; font-size: 0.8125rem; color: var(--app-text-muted); }
   `,
   template: `
@@ -47,42 +39,14 @@ const r = (v: number | null): string => (v === null ? '—' : formatR(v));
       } @else if (rows().length === 0) {
         <p class="empty">{{ 'tradeBot.signals.liveVsEmpty' | translateContent }}</p>
       } @else {
-        <div class="wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{{ 'tradeBot.signals.col.setup' | translateContent }}</th>
-                <th scope="col">{{ 'tradeBot.signals.liveWin' | translateContent }}</th>
-                <th scope="col">{{ 'tradeBot.signals.oosWin' | translateContent }}</th>
-                <th scope="col">{{ 'tradeBot.signals.liveR' | translateContent }}</th>
-                <th scope="col">{{ 'tradeBot.signals.oosR' | translateContent }}</th>
-                <th scope="col">{{ 'tradeBot.signals.count' | translateContent }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (v of rows(); track v.key) {
-                <tr [class.bad]="v.bad" [class.good]="v.good">
-                  <td class="name">
-                    {{ v.name }}
-                    @if (v.bad) {
-                      <span class="flag">{{ 'tradeBot.signals.worse' | translateContent }}</span>
-                    }
-                  </td>
-                  <td class="live">{{ v.win }}</td>
-                  <td>{{ v.oosWin }}</td>
-                  <td class="live">{{ v.avgR }}</td>
-                  <td>{{ v.oosAvgR }}</td>
-                  <td>{{ v.signals }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <app-table [config]="config()" [rows]="rows()"></app-table>
       }
     </section>
   `,
 })
 export class LiveVsBacktestComponent {
+  private readonly i18n = inject(I18nService);
+
   readonly data = input.required<readonly LiveSummaryRow[]>();
   readonly error = input<string | null>(null);
   protected readonly rows = computed<Vm[]>(() =>
@@ -91,4 +55,20 @@ export class LiveVsBacktestComponent {
       return { key: `${d.setupCode}@${d.version}`, name: `${d.setupCode}@v${d.version}`, win: pct(d.liveWinRatePct), oosWin: pct(d.oosWinRatePct), avgR: r(d.liveAvgR), oosAvgR: r(d.oosAvgR), signals: d.signals, bad: tone === 'danger', good: tone === 'ok' };
     }),
   );
+  protected readonly config = computed<TableConfig<Vm>>(() => {
+    this.i18n.language();
+    const worse = this.i18n.t('tradeBot.signals.worse');
+    return {
+      rowKey: (v) => v.key,
+      rowClass: (v) => (v.bad ? 'is-danger' : null),
+      columns: [
+        { key: 'name', header: 'tradeBot.signals.col.setup', type: 'text', mono: true, value: (v) => (v.bad ? `${v.name} · ${worse}` : v.name), mobilePriority: 1 },
+        { key: 'win', header: 'tradeBot.signals.liveWin', type: 'number', align: 'end', mono: true, value: (v) => v.win, mobilePriority: 2 },
+        { key: 'oosWin', header: 'tradeBot.signals.oosWin', type: 'number', align: 'end', mono: true, value: (v) => v.oosWin, hideBelow: 'md' },
+        { key: 'avgR', header: 'tradeBot.signals.liveR', type: 'number', align: 'end', mono: true, value: (v) => v.avgR, mobilePriority: 3 },
+        { key: 'oosAvgR', header: 'tradeBot.signals.oosR', type: 'number', align: 'end', mono: true, value: (v) => v.oosAvgR, hideBelow: 'md' },
+        { key: 'signals', header: 'tradeBot.signals.count', type: 'number', align: 'end', mono: true, value: (v) => String(v.signals), hideBelow: 'md' },
+      ],
+    };
+  });
 }
