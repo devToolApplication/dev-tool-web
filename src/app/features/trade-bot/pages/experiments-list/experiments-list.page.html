@@ -10,6 +10,6 @@
     </ng-template>
   </app-table>
   @if (canWrite()) {
-    <tb-explore-idea-dialog [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="exploreOpen.set(false); openId($event)"></tb-explore-idea-dialog>
+    <tb-explore-idea [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="exploreOpen.set(false); openId($event)"></tb-explore-idea>
   }
 </app-page-shell>

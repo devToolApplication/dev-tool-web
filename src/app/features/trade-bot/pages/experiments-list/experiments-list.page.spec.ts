@@ -41,8 +41,8 @@ describe('ExperimentsListPage', () => {
   });
 
   it('chỉ người có quyền ghi thấy nút Tạo phiên từ ý tưởng', () => {
-    expect(setup(true).el.querySelector('tb-explore-idea-dialog')).not.toBeNull();
-    expect(setup(false).el.querySelector('tb-explore-idea-dialog')).toBeNull();
+    expect(setup(true).el.querySelector('tb-explore-idea')).not.toBeNull();
+    expect(setup(false).el.querySelector('tb-explore-idea')).toBeNull();
   });
 
   it('mở một phiên điều hướng tới experiments/:id', () => {

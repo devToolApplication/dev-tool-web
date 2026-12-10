@@ -1,12 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { targetKey } from '../../../models/ai-job/ai-job-target';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { EXPERIMENT_BUDGET_DEFAULT } from '../../../models/experiment/experiment.model';
-import { AI_JOB_ACTIVE } from '../../../models/status';
 import { validateBudget } from '../../../pages/experiments-list/experiments-list.vm';
-import { AiJobsStore } from '../../../stores/ai-jobs.store';
 
-/** Tạo phiên thử nghiệm từ ý tưởng bằng lời: ngân sách 1–200, universe và khung thời gian tuỳ chọn. */
+/** Nội dung gửi AI khám phá ý tưởng. */
+export interface ExploreIdeaRequest {
+  readonly idea: string;
+  readonly budget: number | null;
+  readonly universe: string[];
+  readonly timeframes: string[];
+}
+
+/** Hộp thoại thuần: ý tưởng bằng lời, ngân sách 1–200, universe và khung thời gian tuỳ chọn; việc chạy job do khung `tb-explore-idea` làm. */
 @Component({
   selector: 'tb-explore-idea-dialog',
   standalone: false,
@@ -42,62 +46,33 @@ import { AiJobsStore } from '../../../stores/ai-jobs.store';
         }
         <div class="dlg__actions">
           <app-button variant="secondary" label="tradeBot.common.cancel" (buttonClick)="cancel.emit()"></app-button>
-          <app-button label="tradeBot.exploreIdea.start" icon="pi pi-sparkles" [disabled]="!canStart()" [loading]="running()" (buttonClick)="start()"></app-button>
+          <app-button label="tradeBot.exploreIdea.start" icon="pi pi-sparkles" [disabled]="!canStart()" [loading]="running()" (buttonClick)="onStart()"></app-button>
         </div>
       </div>
     </app-dialog>
   `,
 })
 export class ExploreIdeaDialogComponent {
-  private readonly jobs = inject(AiJobsStore);
-
   readonly visible = input(false);
+  /** Job đang chạy cho yêu cầu vừa gửi. */
+  readonly running = input(false);
+  /** Đổi giá trị thì xoá ý tưởng đã nhập (sau khi phiên được tạo). */
+  readonly resetToken = input(0);
   readonly cancel = output<void>();
-  /** Mã phiên thử nghiệm vừa tạo (ref của kết quả đầu tiên). */
-  readonly created = output<string>();
+  readonly submitted = output<ExploreIdeaRequest>();
 
-  protected readonly idea = signal('');
+  protected readonly idea = linkedSignal<number, string>({ source: this.resetToken, computation: () => '' });
   protected readonly budget = signal<number | null>(EXPERIMENT_BUDGET_DEFAULT);
   protected readonly universe = signal('');
   protected readonly timeframe = signal('');
   protected readonly touched = signal(false);
   protected readonly budgetError = computed(() => validateBudget(this.budget()));
-  private readonly target = computed(() => ({
-    idea: this.idea().trim(),
-    budget: this.budget(),
-    universe: this.list(this.universe()),
-    timeframes: this.list(this.timeframe()),
-  }));
-  protected readonly key = computed(() => targetKey('EXPLORE_IDEA', this.target()));
-  private readonly job = computed(() => this.jobs.jobFor(this.key())());
-  private readonly jobActive = computed(() => {
-    const j = this.job();
-    return j !== null && AI_JOB_ACTIVE.includes(j.status);
-  });
-  protected readonly running = computed(() => this.jobs.isStarting(this.key())() || this.jobActive());
   protected readonly canStart = computed(() => this.idea().trim().length > 0 && this.budgetError() === null && !this.running());
-  private waitingKey: string | null = null;
 
-  constructor() {
-    this.jobs.finished$.pipe(takeUntilDestroyed()).subscribe((job) => {
-      if (job.type !== 'EXPLORE_IDEA' || job.targetKey !== this.waitingKey || job.status !== 'SUCCEEDED') return;
-      const ref = job.resultLinks[0]?.ref;
-      this.waitingKey = null;
-      if (ref) {
-        this.idea.set('');
-        this.created.emit(ref);
-      }
-    });
-    effect(() => {
-      if (!this.visible()) this.waitingKey = null;
-    });
-  }
-
-  protected start(): void {
+  protected onStart(): void {
     this.touched.set(true);
     if (!this.canStart()) return;
-    this.waitingKey = this.key();
-    this.jobs.startJob('EXPLORE_IDEA', this.target());
+    this.submitted.emit({ idea: this.idea().trim(), budget: this.budget(), universe: this.list(this.universe()), timeframes: this.list(this.timeframe()) });
   }
 
   private list(text: string): string[] {

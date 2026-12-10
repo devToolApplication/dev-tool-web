@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AiJobsStore } from '../../../stores/ai-jobs.store';
-import { targetKey } from '../../../models/ai-job/ai-job-target';
-import { AI_JOB_ACTIVE } from '../../../models/status';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 
 export const AI_DRAFT_MIN_CHARS = 20;
 
-/** AI soạn rule hoặc setup từ mô tả bằng lời; xong thì báo mã bản nháp để mở trình sửa. */
+/** Nội dung gửi AI soạn bản nháp. */
+export interface AiDraftRequest {
+  readonly kind: 'RULE' | 'SETUP';
+  readonly description: string;
+  readonly baseRef: string | null;
+}
+
+/** Hộp thoại thuần: nhập mô tả bằng lời cho AI soạn rule/setup; việc chạy job do khung `tb-ai-draft` làm. */
 @Component({
   selector: 'tb-ai-draft-dialog',
   standalone: false,
@@ -28,55 +31,30 @@ export const AI_DRAFT_MIN_CHARS = 20;
         }
         <div class="dlg__actions">
           <app-button variant="secondary" label="tradeBot.common.cancel" (buttonClick)="cancel.emit()"></app-button>
-          <app-button label="tradeBot.aiDraft.start" icon="pi pi-sparkles" [disabled]="!canStart()" [loading]="running()" (buttonClick)="start()"></app-button>
+          <app-button label="tradeBot.aiDraft.start" icon="pi pi-sparkles" [disabled]="!canStart()" [loading]="running()" (buttonClick)="onStart()"></app-button>
         </div>
       </div>
     </app-dialog>
   `,
 })
 export class AiDraftDialogComponent {
-  private readonly jobs = inject(AiJobsStore);
-
   readonly visible = input(false);
   readonly kind = input<'RULE' | 'SETUP'>('RULE');
   readonly baseRef = input<string | null>(null);
+  /** Job đang chạy cho yêu cầu vừa gửi. */
+  readonly running = input(false);
+  /** Đổi giá trị thì xoá mô tả đã nhập (sau khi AI soạn xong). */
+  readonly resetToken = input(0);
   readonly cancel = output<void>();
-  /** Mã bản nháp AI vừa soạn xong (ref của kết quả đầu tiên). */
-  readonly created = output<string>();
+  readonly submitted = output<AiDraftRequest>();
 
   protected readonly min = AI_DRAFT_MIN_CHARS;
-  protected readonly description = signal('');
+  protected readonly description = linkedSignal<number, string>({ source: this.resetToken, computation: () => '' });
   protected readonly trimmed = computed(() => this.description().trim());
-  private readonly target = computed(() => ({ kind: this.kind(), description: this.trimmed(), baseRef: this.baseRef() }));
-  protected readonly key = computed(() => targetKey('DRAFT_RULE', this.target()));
-  private readonly starting = computed(() => this.jobs.isStarting(this.key())());
-  private readonly job = computed(() => this.jobs.jobFor(this.key())());
-  private readonly jobActive = computed(() => {
-    const j = this.job();
-    return j !== null && AI_JOB_ACTIVE.includes(j.status);
-  });
-  protected readonly running = computed(() => this.starting() || this.jobActive());
   protected readonly canStart = computed(() => this.trimmed().length >= AI_DRAFT_MIN_CHARS && !this.running());
-  private waitingKey: string | null = null;
 
-  constructor() {
-    this.jobs.finished$.pipe(takeUntilDestroyed()).subscribe((job) => {
-      if (job.type !== 'DRAFT_RULE' || job.targetKey !== this.waitingKey || job.status !== 'SUCCEEDED') return;
-      const ref = job.resultLinks[0]?.ref;
-      this.waitingKey = null;
-      if (ref) {
-        this.description.set('');
-        this.created.emit(ref);
-      }
-    });
-    effect(() => {
-      if (!this.visible()) this.waitingKey = null;
-    });
-  }
-
-  protected start(): void {
+  protected onStart(): void {
     if (!this.canStart()) return;
-    this.waitingKey = this.key();
-    this.jobs.startJob('DRAFT_RULE', this.target());
+    this.submitted.emit({ kind: this.kind(), description: this.trimmed(), baseRef: this.baseRef() });
   }
 }

@@ -55,8 +55,8 @@ describe('RulesPage', () => {
   });
 
   it('VIEWER/OPERATOR không thấy nút AI soạn từ mô tả; ADMIN thấy', () => {
-    expect(setup({ write: false }).el.querySelector('tb-ai-draft-dialog')).toBeNull();
-    expect(setup({ write: true }).el.querySelector('tb-ai-draft-dialog')).not.toBeNull();
+    expect(setup({ write: false }).el.querySelector('tb-ai-draft')).toBeNull();
+    expect(setup({ write: true }).el.querySelector('tb-ai-draft')).not.toBeNull();
   });
 
   it('dưới 1280: có mã rule thì chỉ hiện chi tiết, không hiện danh sách', () => {

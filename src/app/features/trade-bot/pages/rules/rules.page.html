@@ -53,6 +53,6 @@
     </div>
   }
   @if (canWrite()) {
-    <tb-ai-draft-dialog [visible]="aiOpen()" kind="RULE" (cancel)="aiOpen.set(false)" (created)="aiOpen.set(false); open($event)"></tb-ai-draft-dialog>
+    <tb-ai-draft [visible]="aiOpen()" kind="RULE" (cancel)="aiOpen.set(false)" (created)="aiOpen.set(false); open($event)"></tb-ai-draft>
   }
 </app-page-shell>

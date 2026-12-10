@@ -58,6 +58,6 @@
     </app-table>
   }
   @if (canWrite()) {
-    <tb-explore-idea-dialog [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="onExplored($event)"></tb-explore-idea-dialog>
+    <tb-explore-idea [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="onExplored($event)"></tb-explore-idea>
   }
 </app-page-shell>
