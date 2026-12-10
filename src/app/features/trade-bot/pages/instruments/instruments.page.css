@@ -1,0 +1,4 @@
+:host { display: block; min-width: 0; }
+.split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
+@media (min-width: 1280px) { .split--detail { grid-template-columns: minmax(0, 1fr) 440px; } }
+.split__detail { min-width: 0; position: sticky; top: 72px; }

@@ -1,0 +1,70 @@
+<app-page-shell title="tradeBot.instruments.title" subtitle="tradeBot.instruments.subtitle" layout="wide" [breadcrumb]="breadcrumb">
+  <div page-actions>
+    @if (canAdmin()) {
+      <app-button icon="pi pi-plus" label="tradeBot.instruments.add" (buttonClick)="openAdd()"></app-button>
+    }
+  </div>
+  <div page-summary>
+    <tb-instrument-stats [stats]="store.stats()" [error]="store.statsError()"></tb-instrument-stats>
+  </div>
+  <div page-toolbar>
+    <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+  </div>
+
+  <div class="split" [class.split--detail]="!narrow() && selected()">
+    <app-table
+      [config]="config()"
+      [rows]="store.rows()"
+      [loading]="store.isLoading()"
+      [error]="store.error()"
+      [page]="store.page()"
+      [activeRowKey]="selectedId()"
+      [clickableRows]="true"
+      (rowClick)="select($event)"
+      (pageChange)="onPage($event)"
+      (retry)="store.load()"
+    >
+      <ng-template appTableCell="active" let-row>
+        <span [attr.title]="adminOnlyReason()">
+          <app-toggle-switch [label]="toggleLabel(row)" [value]="row.active" [disabled]="!canAdmin() || store.pending().has(row.id)" (valueChange)="onToggle(row, $event)"></app-toggle-switch>
+        </span>
+      </ng-template>
+      <ng-template appTableCell="sync" let-row>
+        <app-chip [label]="'tradeBot.instruments.sync.' + row.syncState | translateContent" [variant]="variant(row.syncState)" [dot]="true"></app-chip>
+      </ng-template>
+      <ng-template appTableCell="backfill" let-row>
+        <app-progress-meter [value]="pct(row)" size="sm" [label]="row.monthsDone + ' / ' + row.monthsTotal" [tone]="row.syncState === 'ERROR' ? 'danger' : 'default'"></app-progress-meter>
+      </ng-template>
+      <ng-template appTableCell="actions" let-row>
+        @if (canResync()) {
+          <app-button size="sm" variant="secondary" label="tradeBot.instruments.resyncAction" (buttonClick)="openResync(row)"></app-button>
+        }
+        @if (canAdmin()) {
+          <app-button size="sm" variant="secondary" label="tradeBot.instruments.editFees" (buttonClick)="openFees(row)"></app-button>
+        }
+      </ng-template>
+    </app-table>
+
+    @if (!narrow() && selected(); as s) {
+      <aside class="split__detail">
+        <tb-instrument-detail [instrument]="s" (closed)="closeDetail()"></tb-instrument-detail>
+      </aside>
+    }
+  </div>
+
+  @if (narrow()) {
+    <app-drawer [open]="!!selected()" [title]="selected()?.symbol ?? ''" size="wide" (openChange)="!$event && closeDetail()">
+      @if (selected(); as s) {
+        <tb-instrument-detail [instrument]="s" (closed)="closeDetail()"></tb-instrument-detail>
+      }
+    </app-drawer>
+  }
+
+  @if (canAdmin()) {
+    <tb-add-instrument-dialog [visible]="addOpen()" [saving]="store.isSaving()" [serverError]="store.addError()" (cancel)="addOpen.set(false)" (confirm)="onAdd($event)"></tb-add-instrument-dialog>
+    <tb-edit-fees-dialog [visible]="!!feesFor()" [instrument]="feesFor()" [saving]="store.isSaving()" [error]="store.formError()" (cancel)="feesFor.set(null)" (confirm)="onFees($event)"></tb-edit-fees-dialog>
+  }
+  @if (canResync()) {
+    <tb-resync-dialog [visible]="!!resyncFor()" [instrument]="resyncFor()" [saving]="store.isSaving()" [error]="store.formError()" (cancel)="resyncFor.set(null)" (confirm)="onResync($event)"></tb-resync-dialog>
+  }
+</app-page-shell>

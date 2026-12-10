@@ -1,3 +1,4 @@
+import { InstrumentsApiService } from '../../api/instruments-api.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -30,6 +31,7 @@ function setup(opts: { write: boolean; narrow?: boolean; code?: string }) {
       { provide: PermissionService, useValue: { has: () => opts.write } },
       { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() },
       { provide: RulesApiService, useValue: api },
+      { provide: InstrumentsApiService, useValue: { searchInstruments: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
       { provide: CatalogApiService, useValue: { listRuleTypes: () => of([]) } },
       { provide: BreakpointObserver, useValue: { observe: () => of({ matches: !!opts.narrow, breakpoints: {} }) } },
       { provide: ActivatedRoute, useValue: { paramMap: params$.asObservable(), snapshot: { paramMap: params$.value } } },

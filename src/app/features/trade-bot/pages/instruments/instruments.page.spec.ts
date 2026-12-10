@@ -1,0 +1,87 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { PermissionService } from '@core/auth/permission.service';
+import { TRADE_BOT_REALTIME } from '../../../../core/integrations/stomp/realtime-client';
+import { InstrumentsApiService } from '../../api/instruments-api.service';
+import { TradeChartsApiService } from '../../api/trade-charts-api.service';
+import type { Instrument } from '../../models/instrument/instrument.model';
+import { FakeRealtime } from '../../testing/fake-realtime';
+import { TradeBotModule } from '../../trade-bot.module';
+import { InstrumentsPage } from './instruments.page';
+
+const inst = (id: string, over: Partial<Instrument> = {}): Instrument => ({ id, symbol: id, exchange: 'Binance Futures', active: true, syncState: 'OK', monthsDone: 30, monthsTotal: 30, lastClosedCandleAt: Date.UTC(2026, 0, 1, 15, 0), lagMinutes: 0, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [], ...over });
+
+function setup(perms: string[], narrow = false) {
+  TestBed.resetTestingModule();
+  const api = {
+    searchInstruments: vi.fn().mockReturnValue(of({ items: [inst('BTCUSDT'), inst('ETHUSDT', { active: false, syncState: 'ERROR', lastError: '429' })], page: 0, size: 20, totalElements: 2, totalPages: 1, counts: null })),
+    getStats: vi.fn().mockReturnValue(of({ active: 1, total: 2, backfilling: 0, stale: 0, errors: 1 })),
+  };
+  TestBed.configureTestingModule({
+    imports: [TradeBotModule],
+    providers: [
+      provideRouter([]),
+      { provide: PermissionService, useValue: { has: (p: string) => perms.includes(p) } },
+      { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() },
+      { provide: InstrumentsApiService, useValue: api },
+      { provide: TradeChartsApiService, useValue: { getCandles: () => of([]) } },
+      { provide: BreakpointObserver, useValue: { observe: () => of({ matches: narrow, breakpoints: {} }) } },
+    ],
+  });
+  const f = TestBed.createComponent(InstrumentsPage);
+  f.detectChanges();
+  return { f, el: f.nativeElement as HTMLElement };
+}
+
+const ADMIN = ['TRADE_BOT_READ', 'TRADE_BOT_CONFIG_WRITE', 'TRADE_BOT_RUNTIME_OPERATE'];
+const OPERATOR = ['TRADE_BOT_READ', 'TRADE_BOT_RUNTIME_OPERATE'];
+const VIEWER = ['TRADE_BOT_READ'];
+
+describe('InstrumentsPage', () => {
+  it('hiện 4 thẻ thống kê với lỗi đồng bộ = 1', () => {
+    const { el } = setup(ADMIN);
+    const cards = el.querySelectorAll('tb-instrument-stats [role=listitem]');
+    expect(cards).toHaveLength(4);
+    expect(cards[3].textContent).toContain('1');
+    expect(cards[0].textContent).toContain('1 / 2');
+  });
+
+  it('ADMIN: công tắc bật được, có nút Thêm coin và Sửa phí', () => {
+    const { el } = setup(ADMIN);
+    const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;
+    expect(sw.disabled).toBe(false);
+    expect(sw.getAttribute('aria-label')).toBe('Bật BTCUSDT');
+    expect(el.querySelector('tb-add-instrument-dialog')).not.toBeNull();
+    expect(el.textContent).toContain('Sửa phí');
+  });
+
+  it('OPERATOR: thấy Tải lại từ… nhưng công tắc bị khoá kèm lý do; không có Thêm coin / Sửa phí', () => {
+    const { el } = setup(OPERATOR);
+    expect(el.textContent).toContain('Tải lại từ…');
+    expect(el.textContent).not.toContain('Sửa phí');
+    const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;
+    expect(sw.disabled).toBe(true);
+    expect(sw.closest('span[title]')?.getAttribute('title')).toContain('quản trị viên');
+    expect(el.querySelector('tb-add-instrument-dialog')).toBeNull();
+  });
+
+  it('VIEWER: chỉ xem — không có hành động nào, công tắc bị khoá', () => {
+    const { el } = setup(VIEWER);
+    expect(el.textContent).not.toContain('Tải lại từ…');
+    expect(el.textContent).not.toContain('Sửa phí');
+    expect((el.querySelector('button[role=switch]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('bấm dòng ≥ 1280 mở khung chi tiết bên phải; < 1280 dùng drawer', () => {
+    const wide = setup(ADMIN);
+    (wide.f.componentInstance as unknown as { select(i: Instrument): void }).select(inst('BTCUSDT'));
+    wide.f.detectChanges();
+    expect(wide.el.querySelector('aside tb-instrument-detail')).not.toBeNull();
+    const narrow = setup(ADMIN, true);
+    expect(narrow.el.querySelector('aside tb-instrument-detail')).toBeNull();
+    expect(narrow.el.querySelector('app-drawer')).not.toBeNull();
+  });
+});

@@ -1,0 +1,102 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { Subject, of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastService } from '@core/notifications/toast.service';
+import { InstrumentsApiService } from '../api/instruments-api.service';
+import type { Instrument } from '../models/instrument/instrument.model';
+import { InstrumentsStore } from './instruments.store';
+
+const inst = (id: string, active = true): Instrument => ({ id, symbol: id, exchange: 'B', active, syncState: 'OK', monthsDone: 30, monthsTotal: 30, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] });
+const page = (items: Instrument[]) => of({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1, counts: null });
+const httpErr = (status: number, code: string, message: string) => new HttpErrorResponse({ status, error: { errorCode: code, errorMessage: message, data: null } });
+
+describe('InstrumentsStore', () => {
+  let api: Record<string, ReturnType<typeof vi.fn>>;
+  let toast: { error: ReturnType<typeof vi.fn> };
+  const make = () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [InstrumentsStore, { provide: InstrumentsApiService, useValue: api }, { provide: ToastService, useValue: toast }] });
+    const s = TestBed.inject(InstrumentsStore);
+    s.load({});
+    return s;
+  };
+  beforeEach(() => {
+    toast = { error: vi.fn() };
+    api = {
+      searchInstruments: vi.fn().mockReturnValue(page([inst('BTCUSDT'), inst('ETHUSDT', false)])),
+      getStats: vi.fn().mockReturnValue(of({ active: 1, total: 2, backfilling: 0, stale: 0, errors: 0 })),
+      setActive: vi.fn((id: string, active: boolean) => of(inst(id, active))),
+      addInstrument: vi.fn().mockReturnValue(of(inst('SOLUSDT'))),
+      updateFees: vi.fn().mockReturnValue(of({ ...inst('BTCUSDT'), feePct: 0.1 })),
+      resync: vi.fn().mockReturnValue(of({ ...inst('BTCUSDT'), syncState: 'BACKFILLING' })),
+    };
+  });
+
+  it('tải danh sách và thống kê', () => {
+    const s = make();
+    expect(s.rows()).toHaveLength(2);
+    expect(s.stats()?.total).toBe(2);
+    expect(s.hasLoaded()).toBe(true);
+  });
+
+  it('bật/tắt lạc quan: đổi ngay trước khi API trả về; xong thì mở khoá công tắc và tải lại thống kê', () => {
+    const s = make();
+    const reply = new Subject<Instrument>();
+    api['setActive'].mockReturnValue(reply);
+    api['getStats'].mockClear();
+    s.toggle('ETHUSDT', true);
+    expect(s.rows().find((r) => r.id === 'ETHUSDT')?.active).toBe(true);
+    expect(s.pending().has('ETHUSDT')).toBe(true);
+    s.toggle('ETHUSDT', false);
+    expect(api['setActive']).toHaveBeenCalledTimes(1);
+    reply.next(inst('ETHUSDT', true));
+    reply.complete();
+    expect(s.pending().size).toBe(0);
+    expect(api['getStats']).toHaveBeenCalledTimes(1);
+  });
+
+  it('setActive lỗi → công tắc về cũ và có toast lỗi', () => {
+    api['setActive'].mockReturnValue(throwError(() => httpErr(500, 'TRADE_BOT_INTERNAL', 'Không đổi được trạng thái coin')));
+    const s = make();
+    s.toggle('BTCUSDT', false);
+    expect(s.rows().find((r) => r.id === 'BTCUSDT')?.active).toBe(true);
+    expect(toast.error).toHaveBeenCalledWith('Không đổi được trạng thái coin');
+    expect(s.pending().size).toBe(0);
+  });
+
+  it('không gọi API khi trạng thái không đổi', () => {
+    const s = make();
+    s.toggle('BTCUSDT', true);
+    expect(api['setActive']).not.toHaveBeenCalled();
+  });
+
+  it('SYMBOL_NOT_FOUND → lỗi tại ô nhập, không gọi onDone (dialog không đóng)', () => {
+    api['addInstrument'].mockReturnValue(throwError(() => httpErr(404, 'SYMBOL_NOT_FOUND', 'Binance không có cặp FAKEUSDT')));
+    const s = make();
+    const done = vi.fn();
+    s.add('fakeusdt', done);
+    expect(api['addInstrument']).toHaveBeenCalledWith('FAKEUSDT');
+    expect(s.addError()).toBe('Binance không có cặp FAKEUSDT');
+    expect(done).not.toHaveBeenCalled();
+    expect(s.isSaving()).toBe(false);
+  });
+
+  it('thêm coin thành công → tải lại và đóng dialog', () => {
+    const s = make();
+    const done = vi.fn();
+    s.add('SOLUSDT', done);
+    expect(done).toHaveBeenCalled();
+    expect(s.addError()).toBeNull();
+  });
+
+  it('sửa phí và tải lại cập nhật dòng; lỗi hiện formError', () => {
+    const s = make();
+    const done = vi.fn();
+    s.updateFees('BTCUSDT', { feePct: 0.1, slippagePct: 0.03, tags: [] }, done);
+    expect(s.rows().find((r) => r.id === 'BTCUSDT')?.feePct).toBe(0.1);
+    api['resync'].mockReturnValue(throwError(() => httpErr(500, 'X', 'Không tải lại được')));
+    s.resync('BTCUSDT', '2026-01-01', done);
+    expect(s.formError()).toBe('Không tải lại được');
+  });
+});
