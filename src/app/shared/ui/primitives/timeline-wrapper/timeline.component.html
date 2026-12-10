@@ -3,7 +3,7 @@
   [class]="styleClass"
   [ngClass]="{ 'flex-col': layout === 'vertical', 'flex-row': layout === 'horizontal' }"
 >
-  @for (item of value; track $index) {
+  @for (item of value; track item) {
     <div
       class="flex"
       [ngClass]="{

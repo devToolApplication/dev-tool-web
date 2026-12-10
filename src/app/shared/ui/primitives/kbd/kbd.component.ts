@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-kbd',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@for (key of keys(); track $index) {<kbd class="app-kbd">{{ key }}</kbd>}`,
+  template: `@for (key of keys(); track key) {<kbd class="app-kbd">{{ key }}</kbd>}`,
   styleUrl: './kbd.component.css',
 })
 export class KbdComponent {

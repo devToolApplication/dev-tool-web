@@ -7,14 +7,14 @@ import { parseMarkdownLite } from '../../utils/markdown-lite';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @for (b of blocks(); track $index) {
+    @for (b of blocks(); track b) {
       @switch (b.type) {
         @case ('paragraph') {
           <p class="md__p"><ng-container *ngTemplateOutlet="inline; context: { $implicit: b.children }"></ng-container></p>
         }
         @case ('list') {
           <ul class="md__ul">
-            @for (item of b.items; track $index) {
+            @for (item of b.items; track item) {
               <li><ng-container *ngTemplateOutlet="inline; context: { $implicit: item }"></ng-container></li>
             }
           </ul>
@@ -25,7 +25,7 @@ import { parseMarkdownLite } from '../../utils/markdown-lite';
       }
     }
     <ng-template #inline let-nodes>
-      @for (n of nodes; track $index) {
+      @for (n of nodes; track n) {
         @switch (n.type) {
           @case ('strong') {<strong>{{ n.value }}</strong>}
           @case ('em') {<em>{{ n.value }}</em>}

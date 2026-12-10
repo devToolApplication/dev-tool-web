@@ -34,7 +34,7 @@ import { clockText, issueCounts } from '../operations.vm';
         <app-button variant="ghost" size="sm" [icon]="open() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" [label]="open() ? 'tradeBot.operations.hideIssues' : 'tradeBot.operations.showIssues'" (buttonClick)="open.set(!open())"></app-button>
         @if (open()) {
           <ul>
-            @for (i of issues(); track $index) {
+            @for (i of issues(); track i) {
               <li><app-chip [label]="'tradeBot.operations.severity.' + i.severity | translateContent" [variant]="i.severity === 'error' ? 'danger' : 'warning'"></app-chip><span>{{ i.message }}</span></li>
             }
           </ul>

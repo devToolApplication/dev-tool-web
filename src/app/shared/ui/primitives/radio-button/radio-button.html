@@ -22,7 +22,7 @@
       [id]="inputId"
       [attr.aria-describedby]="describedBy || null"
     >
-      @for (option of options; track $index) {
+      @for (option of options; track option.value) {
         <label
           [for]="inputId + '-' + $index"
           class="inline-flex items-center gap-2 cursor-pointer"

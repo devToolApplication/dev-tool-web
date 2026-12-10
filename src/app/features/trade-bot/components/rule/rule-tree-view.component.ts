@@ -34,7 +34,7 @@ function flatten(v: unknown, key: string, depth: number, out: Node[]): void {
   template: `
     @if (nodes().length) {
       <ul role="tree" [attr.aria-label]="'tradeBot.rules.tree' | translateContent">
-        @for (n of nodes(); track $index) {
+        @for (n of nodes(); track n) {
           <li role="treeitem" [attr.aria-level]="n.depth + 1" [style.padding-left.px]="n.depth * 16">
             <span class="k">{{ n.key }}</span>@if (n.value !== null) {<span class="k">: </span><span class="v">{{ n.value }}</span>}
           </li>

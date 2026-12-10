@@ -20,7 +20,7 @@
 
   @if (selectedFiles.length > 0) {
     <div class="mt-3 space-y-2">
-      @for (file of selectedFiles; track $index) {
+      @for (file of selectedFiles; track file) {
         <div
           class="flex items-center justify-between rounded-md border border-[var(--app-border-soft)] bg-[var(--app-surface)] px-3 py-2 text-sm"
         >

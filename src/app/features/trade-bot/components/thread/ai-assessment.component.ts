@@ -17,11 +17,11 @@ interface Point {
         <section class="as__col" [class.as__col--ok]="col.id === 'ok'" [class.as__col--bad]="col.id === 'bad'">
           <h4 class="as__h">{{ col.titleKey | translateContent }}</h4>
           <ul class="as__ul">
-            @for (p of col.points; track $index) {
+            @for (p of col.points; track p) {
               <li>
                 <tb-md-text [source]="p.text"></tb-md-text>
                 <span class="as__ev">
-                  @for (e of p.evidence; track $index) {
+                  @for (e of p.evidence; track e) {
                     <tb-evidence-chip [evidence]="e" [runId]="runId()" (navigate)="navigate.emit($event)"></tb-evidence-chip>
                   }
                 </span>

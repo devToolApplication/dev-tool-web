@@ -18,7 +18,7 @@ import type { ReviewItem } from '../../../../models/review/review.model';
       <p class="prev"><span class="prev__k">{{ 'tradeBot.review.previous' | translateContent }}:</span> <del>{{ item().previousText }}</del></p>
     }
     <div class="foot">
-      @for (e of item().evidence; track $index) {
+      @for (e of item().evidence; track e) {
         <tb-evidence-chip [evidence]="e" [runId]="runId()" (navigate)="navigate.emit($event)"></tb-evidence-chip>
       }
       <app-button variant="ghost" size="sm" [label]="commentLabel()" (buttonClick)="comment.emit()"></app-button>
