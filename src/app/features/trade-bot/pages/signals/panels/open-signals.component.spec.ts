@@ -1,0 +1,25 @@
+import { describe, expect, it, vi } from 'vitest';
+import { toSignal } from '../../../models/signal/signal.mapper';
+import { render } from '../../../testing/render';
+import { OpenSignalsComponent } from './open-signals.component';
+
+const sig = (id: string, status = 'PENDING_ENTRY') => toSignal({ id, time: '2026-01-01T00:00:00Z', setupCode: 'S1', version: 1, instrumentId: 'BTCUSDT', side: 'SELL', status, plan: { entry: 100, sl: 101, tp: 97 }, price: 100, r: null, closedAt: null });
+
+describe('OpenSignalsComponent', () => {
+  it('hiện số tín hiệu mở và số đang chờ vào lệnh', () => {
+    const { el } = render(OpenSignalsComponent, { signals: [sig('a'), sig('b', 'OPEN')] });
+    expect(el.querySelectorAll('.item').length).toBe(2);
+    expect(el.querySelector('h3')?.textContent).toMatch(/2.*1/);
+  });
+  it('không có tín hiệu → báo trống', () => {
+    const { el } = render(OpenSignalsComponent, { signals: [] });
+    expect(el.querySelector('.empty')).not.toBeNull();
+  });
+  it('bấm một thẻ → phát pick kèm tín hiệu đó', () => {
+    const r = render(OpenSignalsComponent, { signals: [sig('a')] });
+    const fn = vi.fn();
+    r.c.pick.subscribe(fn);
+    (r.el.querySelector('.item') as HTMLElement).click();
+    expect(fn.mock.calls[0][0].id).toBe('a');
+  });
+});
