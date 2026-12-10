@@ -13,6 +13,10 @@ const FEATURE_ROUTES: Routes = [
     path: 'trade-bot',
     loadChildren: () => import('./trade-bot/trade-bot.module').then((m) => m.TradeBotModule),
   },
+  {
+    path: 'settings',
+    loadChildren: () => import('./settings/settings.module').then((m) => m.SettingsModule),
+  },
   ...errorRoutes,
   { path: '**', redirectTo: '404' },
 ];

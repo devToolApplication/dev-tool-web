@@ -59,4 +59,34 @@ describe('ThemeService', () => {
     expect(() => svc.setMode('light')).not.toThrow();
     expect(svc.mode()).toBe('light');
   });
+
+  it('preference: mặc định "system"; chọn light/dark thì lưu, chọn system thì xoá khoá và theo hệ thống', () => {
+    mockSystemDark(true);
+    const svc = create();
+    expect(svc.preference()).toBe('system');
+    svc.setPreference('light');
+    expect(svc.preference()).toBe('light');
+    expect(svc.mode()).toBe('light');
+    expect(localStorage.getItem(THEME_MODE_STORAGE_KEY)).toBe('light');
+    svc.setPreference('system');
+    expect(svc.preference()).toBe('system');
+    expect(svc.mode()).toBe('dark');
+    expect(localStorage.getItem(THEME_MODE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('preference đọc lại từ giá trị đã lưu; đổi hệ thống chỉ có tác dụng khi đang "system"', () => {
+    const listeners: ((e: { matches: boolean }) => void)[] = [];
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false, addEventListener: (_: string, fn: (e: { matches: boolean }) => void) => listeners.push(fn) }));
+    window.matchMedia = globalThis.matchMedia;
+    localStorage.setItem(THEME_MODE_STORAGE_KEY, 'dark');
+    const svc = create();
+    expect(svc.preference()).toBe('dark');
+    listeners.forEach((l) => l({ matches: false }));
+    expect(svc.mode()).toBe('dark');
+    svc.setPreference('system');
+    listeners.forEach((l) => l({ matches: true }));
+    expect(svc.mode()).toBe('dark');
+    listeners.forEach((l) => l({ matches: false }));
+    expect(svc.mode()).toBe('light');
+  });
 });

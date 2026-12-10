@@ -23,4 +23,12 @@ describe('SelectButton', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('nút đang chọn có aria-pressed=true để trình đọc màn hình biết lựa chọn hiện tại', async () => {
+    fixture.componentRef.setInput('options', [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }]);
+    fixture.componentRef.setInput('value', 'b');
+    fixture.detectChanges();
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+  });
 });

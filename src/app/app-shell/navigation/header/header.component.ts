@@ -53,6 +53,7 @@ export class HeaderComponent implements OnInit {
   readonly userInitials = signal('DT');
 
   readonly accountMenuItems: MenuItemType[] = [
+    { label: 'layout.settings', icon: 'pi pi-cog', command: () => this.openSettings() },
     { label: 'layout.logout', icon: 'pi pi-sign-out', command: () => this.logout() },
   ];
 
@@ -69,6 +70,11 @@ export class HeaderComponent implements OnInit {
 
   toggleAccountMenu(event: Event): void {
     this.userMenu.toggle(event);
+  }
+
+  private openSettings(): void {
+    this.userMenu.hide();
+    void this.router.navigateByUrl('/settings');
   }
 
   private logout(): void {

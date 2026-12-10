@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { KeycloakService } from '@core/auth/keycloak.service';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
@@ -44,5 +45,14 @@ describe('HeaderComponent', () => {
     (el.querySelector('.header__icon-btn') as HTMLElement).click();
     expect(menus).toBe(1);
     expect(el.querySelectorAll('.header__icon-btn').length).toBe(2);
+  });
+
+  it('menu tài khoản có mục Cài đặt (trước Đăng xuất) và mở màn /settings', () => {
+    const f = setup(false);
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const items = f.componentInstance.accountMenuItems;
+    expect(items.map((i) => i.label)).toEqual(['layout.settings', 'layout.logout']);
+    items[0].command?.({} as never);
+    expect(nav).toHaveBeenCalledWith('/settings');
   });
 });

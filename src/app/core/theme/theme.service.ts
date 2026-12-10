@@ -3,6 +3,8 @@ import { Injectable, signal } from '@angular/core';
 export const THEME_MODE_STORAGE_KEY = 'app.theme';
 
 export type ThemeMode = 'light' | 'dark';
+/** Lựa chọn của người dùng: `system` = theo hệ điều hành. */
+export type ThemePreference = ThemeMode | 'system';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -12,13 +14,14 @@ export class ThemeService {
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null;
   private readonly modeState = signal<ThemeMode>('light');
-  private userChose = false;
+  private readonly preferenceState = signal<ThemePreference>('system');
 
   readonly mode = this.modeState.asReadonly();
+  readonly preference = this.preferenceState.asReadonly();
 
   constructor() {
     const saved = this.readSaved();
-    this.userChose = saved !== null;
+    this.preferenceState.set(saved ?? 'system');
     this.apply(saved ?? this.systemMode());
     this.watchSystemTheme();
   }
@@ -32,10 +35,16 @@ export class ThemeService {
   }
 
   setMode(mode: ThemeMode): void {
-    this.userChose = true;
-    this.apply(mode);
+    this.setPreference(mode);
+  }
+
+  /** `system` xoá lựa chọn đã lưu và theo hệ điều hành; light/dark được lưu lại. */
+  setPreference(preference: ThemePreference): void {
+    this.preferenceState.set(preference);
+    this.apply(preference === 'system' ? this.systemMode() : preference);
     try {
-      localStorage.setItem(THEME_MODE_STORAGE_KEY, mode);
+      if (preference === 'system') localStorage.removeItem(THEME_MODE_STORAGE_KEY);
+      else localStorage.setItem(THEME_MODE_STORAGE_KEY, preference);
     } catch {
       // localStorage bị chặn: giữ chế độ trong phiên.
     }
@@ -77,7 +86,7 @@ export class ThemeService {
 
   private watchSystemTheme(): void {
     this.mediaQuery?.addEventListener?.('change', (event) => {
-      if (!this.userChose) {
+      if (this.preferenceState() === 'system') {
         this.apply(event.matches ? 'dark' : 'light');
       }
     });

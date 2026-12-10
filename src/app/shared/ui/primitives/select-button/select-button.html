@@ -13,6 +13,7 @@
     @for (opt of options; track opt.value) {
       <button
         type="button"
+        [attr.aria-pressed]="isOptionSelected(opt.value)"
         [disabled]="disabled"
         class="rounded-md px-3 py-1.5 text-sm font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--app-primary)]/25 disabled:cursor-not-allowed disabled:opacity-60"
         [class]="

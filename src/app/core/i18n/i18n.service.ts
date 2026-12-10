@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import commonTranslations from '../i18n/common/common.i18n.json';
 import errorsTranslations from '../i18n/features/errors.i18n.json';
 import layoutTranslations from '../i18n/features/layout.i18n.json';
+import settingsTranslations from '../i18n/features/settings.i18n.json';
 import tradeBotTranslations from '../i18n/features/trade-bot.i18n.json';
 
 export type AppLanguage = 'vi' | 'en';
@@ -13,25 +14,37 @@ const TRANSLATIONS: TranslationMap = {
   vi: {
     ...commonTranslations.vi,
     ...layoutTranslations.vi,
+    ...settingsTranslations.vi,
     ...tradeBotTranslations.vi,
     ...errorsTranslations.vi,
   },
   en: {
     ...commonTranslations.en,
     ...layoutTranslations.en,
+    ...settingsTranslations.en,
     ...tradeBotTranslations.en,
     ...errorsTranslations.en,
   },
 };
 
+export const APP_LANGUAGES: readonly AppLanguage[] = ['vi', 'en'];
+
+function readSavedLanguage(): AppLanguage {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return APP_LANGUAGES.find((l) => l === saved) ?? 'vi';
+}
+
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  readonly language = signal<AppLanguage>(
-    (localStorage.getItem(STORAGE_KEY) as AppLanguage) ?? 'vi',
-  );
+  readonly language = signal<AppLanguage>(readSavedLanguage());
+
+  constructor() {
+    document.documentElement.lang = this.language();
+  }
 
   setLanguage(language: AppLanguage): void {
     this.language.set(language);
+    document.documentElement.lang = language;
     localStorage.setItem(STORAGE_KEY, language);
   }
 

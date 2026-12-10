@@ -1,0 +1,28 @@
+{
+  "vi": {
+    "settings.title": "Cài đặt",
+    "settings.subtitle": "Ngôn ngữ và giao diện của ứng dụng",
+    "settings.autoSaved": "Thay đổi được áp dụng ngay và lưu trên trình duyệt này.",
+    "settings.language.title": "Ngôn ngữ",
+    "settings.language.description": "Ngôn ngữ hiển thị của toàn bộ ứng dụng.",
+    "settings.theme.title": "Giao diện",
+    "settings.theme.description": "Chọn màu hiển thị. “Theo hệ thống” sẽ đổi theo cài đặt sáng/tối của thiết bị.",
+    "settings.theme.system": "Theo hệ thống",
+    "settings.theme.light": "Sáng",
+    "settings.theme.dark": "Tối",
+    "settings.theme.current": "Đang hiển thị"
+  },
+  "en": {
+    "settings.title": "Settings",
+    "settings.subtitle": "Application language and appearance",
+    "settings.autoSaved": "Changes apply immediately and are saved in this browser.",
+    "settings.language.title": "Language",
+    "settings.language.description": "Display language for the whole application.",
+    "settings.theme.title": "Appearance",
+    "settings.theme.description": "Choose the colors. “Follow system” switches with your device’s light/dark setting.",
+    "settings.theme.system": "Follow system",
+    "settings.theme.light": "Light",
+    "settings.theme.dark": "Dark",
+    "settings.theme.current": "Currently showing"
+  }
+}
