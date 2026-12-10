@@ -1,0 +1,4 @@
+:host { display: block; min-width: 0; }
+.stack { display: grid; gap: 16px; min-width: 0; }
+.filters { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .filters { grid-template-columns: repeat(2, minmax(0, 220px)); } }

@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import type { Provider } from '@angular/core';
 import { NEVER, filter, interval, map, merge } from 'rxjs';
 import { MockDb } from './mock-db';
+import { MockDbP5 } from './mock-p5';
 import type { Observable } from 'rxjs';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
 import type { RealtimeClient } from '../../../core/integrations/stomp/realtime-client';
@@ -12,12 +13,14 @@ export class MockRealtimeClient implements RealtimeClient {
   readonly status = signal<'connected'>('connected').asReadonly();
   readonly fallback = signal(false).asReadonly();
   private readonly db = inject(MockDb);
+  private readonly p5 = inject(MockDbP5);
   watch<T>(topic: string): Observable<T> {
     if (topic === '/topic/ai-jobs') return this.db.jobEvents$ as Observable<T>;
     if (topic.startsWith('/topic/ai-jobs.')) {
       const id = topic.slice('/topic/ai-jobs.'.length);
       return merge(this.db.jobEvents$.pipe(filter((j) => j['id'] === id)), this.db.callEvents$.pipe(filter((c) => c['jobId'] === id))) as Observable<T>;
     }
+    if (topic === '/topic/signals') return interval(20_000).pipe(map(() => this.p5.newSignal() as unknown)) as Observable<T>;
     if (topic.startsWith('/topic/candles.live.')) {
       // Nến giờ hiện tại nhích giá mỗi 3 giây, đủ để thấy cờ "đang chạy" trên chart khi chạy mock.
       const step = 3_600_000;

@@ -30,6 +30,13 @@ import { RuleBranchListComponent } from './components/rule/rule-branch-list.comp
 import { RuleTreeViewComponent } from './components/rule/rule-tree-view.component';
 import { RulePreviewPanelComponent } from './components/rule/rule-preview-panel.component';
 import { RulePreviewPage } from './pages/rule-preview/rule-preview.page';
+import { SignalsPage } from './pages/signals/signals.page';
+import { SignalsFallbackBannerComponent } from './pages/signals/panels/fallback-banner.component';
+import { LiveVsBacktestComponent } from './pages/signals/panels/live-vs-backtest.component';
+import { OpenSignalsComponent } from './pages/signals/panels/open-signals.component';
+import { SignalHistoryComponent } from './pages/signals/panels/signal-history.component';
+import { SignalChartDrawerComponent } from './pages/signals/panels/signal-chart-drawer.component';
+import { SetupSignalsTabComponent } from './pages/signals/panels/setup-signals-tab.component';
 import { RunComparePage } from './pages/run-compare/run-compare.page';
 import { CompareRunColumnComponent } from './pages/run-compare/panels/run-column.component';
 import { CompareParamDiffComponent } from './pages/run-compare/panels/param-diff.component';
@@ -68,7 +75,7 @@ import { ThreadCardComponent } from './components/thread/thread-card.component';
 import { ThreadComposerComponent } from './components/thread/thread-composer.component';
 import { ResolveThreadDialogComponent } from './components/thread/resolve-thread-dialog.component';
 @NgModule({
-  declarations: [TbComingSoonPage, RunComparePage, CompareRunColumnComponent, CompareParamDiffComponent, CompareEquityOverlayComponent, CompareAiComponent, CompareWithDialog, RuleBranchListComponent, RuleTreeViewComponent, RulePreviewPanelComponent, RulePreviewPage, ChartPage, ChartLayerPanelComponent, LiveCandleFlagComponent, ThreadPanelComponent, ThreadCardComponent, ThreadComposerComponent, ResolveThreadDialogComponent, ReviewTabComponent, ReviewVersionSelectComponent, ReviewUpdateBannerComponent, ReviewItemComponent, ReviewShortcutsHintComponent, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, TradesTabComponent, TradeChartComponent, TradeDetailDrawerComponent, DiscussionsPage, AwaitingBannerComponent, ThreadGroupComponent, ThreadFullscreenComponent, AiJobsListPage, AiJobDetailPage, JobHeaderComponent, CallLogComponent, JobResultComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
+  declarations: [TbComingSoonPage, SignalsPage, SignalsFallbackBannerComponent, LiveVsBacktestComponent, OpenSignalsComponent, SignalHistoryComponent, SignalChartDrawerComponent, SetupSignalsTabComponent, RunComparePage, CompareRunColumnComponent, CompareParamDiffComponent, CompareEquityOverlayComponent, CompareAiComponent, CompareWithDialog, RuleBranchListComponent, RuleTreeViewComponent, RulePreviewPanelComponent, RulePreviewPage, ChartPage, ChartLayerPanelComponent, LiveCandleFlagComponent, ThreadPanelComponent, ThreadCardComponent, ThreadComposerComponent, ResolveThreadDialogComponent, ReviewTabComponent, ReviewVersionSelectComponent, ReviewUpdateBannerComponent, ReviewItemComponent, ReviewShortcutsHintComponent, RunReportPage, RunHeaderComponent, RunCompactHeaderComponent, RunMetricsTabComponent, RunInstrumentsTabComponent, LossAnalysisTabComponent, TradesTabComponent, TradeChartComponent, TradeDetailDrawerComponent, DiscussionsPage, AwaitingBannerComponent, ThreadGroupComponent, ThreadFullscreenComponent, AiJobsListPage, AiJobDetailPage, JobHeaderComponent, CallLogComponent, JobResultComponent, SetupDetailPage, ApproveSetupDialog, DisableSetupDialog, JsonConfigEditorComponent, VersionTimelineComponent, SetupsListPage, SetupsKpisComponent, AiJobButtonComponent, AiJobPopoverComponent, AiJobStatusChipComponent,
     VerdictBadgeComponent,
     CheckChipRowComponent,
     MetricStripComponent,

@@ -150,6 +150,9 @@
         </section>
       }
 
+      @case ('signals') {
+        <tb-setup-signals-tab [setupCode]="code()"></tb-setup-signals-tab>
+      }
       @case ('notes') {
         <section class="card">
           @for (n of store.notes(); track n.id) {

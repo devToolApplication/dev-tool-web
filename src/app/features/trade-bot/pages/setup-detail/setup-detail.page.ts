@@ -14,7 +14,7 @@ import { SetupDetailStore } from '../../stores/setup-detail.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { toVersionTimelineVm } from './setup-detail.vm';
 
-const TABS = ['overview', 'runs', 'config', 'notes'] as const;
+const TABS = ['overview', 'runs', 'config', 'signals', 'notes'] as const;
 type Tab = (typeof TABS)[number];
 
 @Component({
@@ -46,6 +46,7 @@ export class SetupDetailPage implements OnInit {
     { value: 'overview', label: 'tradeBot.setupDetail.tab.overview' },
     { value: 'runs', label: 'tradeBot.setupDetail.tab.runs', count: this.store.runs().length },
     { value: 'config', label: 'tradeBot.setupDetail.tab.config' },
+    { value: 'signals', label: 'tradeBot.setupDetail.tab.signals' },
     { value: 'notes', label: 'tradeBot.setupDetail.tab.notes', count: this.store.notes().length },
   ]);
 

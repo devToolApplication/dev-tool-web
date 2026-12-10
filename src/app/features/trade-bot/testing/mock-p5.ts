@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import type { MockHandler, MockRequest, MockResult } from './mock-handler';
 import { MockDb, page } from './mock-db';
 import * as fx from './fixtures';
+import { Subject } from 'rxjs';
 
 type Rec = Record<string, any>;
 
@@ -19,6 +20,26 @@ function seedInstruments(): Rec[] {
       lastClosedCandleAt: Math.floor((Date.now() - (stale ? 95 : 3) * 60_000) / 900_000) * 900_000,
       lagMinutes: stale ? 95 : 0, feePct: 0.04, slippagePct: i % 3 === 0 ? 0.02 : 0.03, tags: i < 2 ? ['major'] : ['alt'],
       stale, lastError: error ? 'Binance 429: rate limit khi tải nến M15' : null, gapsConfirmed: i === 3 ? ['2025-03-14'] : [],
+    };
+  });
+}
+
+function seedSignals(): Rec[] {
+  const setups: [string, number, string, number][] = [['SELL_RES_REJECT', 6, 'SELL', 240], ['BRK_RETEST', 3, 'BUY', 100], ['SELL_RES_REJECT', 6, 'SELL', 150]];
+  const coins = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT'];
+  const rnd = fx.seeded(11);
+  return Array.from({ length: 36 }, (_, i) => {
+    const [setupCode, version, side, base] = setups[i % 3];
+    const open = i < 5;
+    const status = open ? (i % 2 ? 'ENTERED' : 'PENDING_ENTRY') : (['TP', 'SL', 'TP', 'EXPIRED', 'SL'] as const)[i % 5];
+    const entry = Math.round((base + rnd() * 10) * 100) / 100;
+    const sl = side === 'SELL' ? entry * 1.01 : entry * 0.99;
+    const tp = side === 'SELL' ? entry * 0.97 : entry * 1.03;
+    const r = status === 'TP' ? 2.4 : status === 'SL' ? -1 : null;
+    return {
+      id: `sg_${100 - i}`, time: fx.iso(-(i * 5 + 1) * 3_600_000), setupCode, version, instrumentId: coins[i % coins.length], side, status,
+      plan: { entry, sl: Math.round(sl * 100) / 100, tp: Math.round(tp * 100) / 100 }, price: open ? Math.round(entry * (1 + (rnd() - 0.5) * 0.01) * 100) / 100 : null, r,
+      closedAt: r === null ? null : fx.iso(-i * 5 * 3_600_000),
     };
   });
 }
@@ -77,7 +98,22 @@ function previewResult(r: MockRequest): Rec {
 export class MockDbP5 {
   private readonly instruments: Rec[] = seedInstruments();
   private readonly rules: Rec[] = seedRules();
+  private readonly signals: Rec[] = seedSignals();
+  private signalSeq = 200;
+  /** Tín hiệu mới cho `MockRealtimeClient` (topic `/topic/signals`). */
+  readonly signals$ = new Subject<Rec>();
   private readonly db = inject(MockDb);
+
+  /** Sinh một tín hiệu mới, thêm vào đầu danh sách và trả về (dùng cho realtime giả). */
+  newSignal(): Rec {
+    const coins = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];
+    const n = ++this.signalSeq;
+    const entry = 100 + (n % 7);
+    const row: Rec = { id: `sg_${n}`, time: fx.iso(0), setupCode: 'SELL_RES_REJECT', version: 6, instrumentId: coins[n % 3], side: 'SELL', status: 'PENDING_ENTRY', plan: { entry, sl: entry * 1.01, tp: entry * 0.97 }, price: entry, r: null, closedAt: null };
+    this.signals.unshift(row);
+    this.signals$.next(row);
+    return row;
+  }
 
   handlers(): MockHandler[] {
     const ok = (data: unknown): MockResult => ({ status: 200, data });
@@ -92,6 +128,50 @@ export class MockDbP5 {
     const find = (r: MockRequest): Rec | undefined => this.instruments.find((i) => i['id'] === r.params['id']);
     const findRule = (r: MockRequest): Rec | undefined => this.rules.find((x) => x['code'] === r.params['code']);
     return [
+      {
+        method: 'GET',
+        pattern: '/signals/live-summary',
+        handle: () =>
+          ok([
+            { setupCode: 'SELL_RES_REJECT', version: 6, liveWinRatePct: 41.2, oosWinRatePct: 47.9, liveAvgR: 0.02, oosAvgR: 0.18, signals: 14, totalR: 3.2 },
+            { setupCode: 'BRK_RETEST', version: 3, liveWinRatePct: 52.0, oosWinRatePct: 49.5, liveAvgR: 0.21, oosAvgR: 0.17, signals: 9, totalR: 4.1 },
+          ]),
+      },
+      {
+        method: 'GET',
+        pattern: '/signals/overlay',
+        handle: (r) => {
+          const from = Number(r.query.get('from'));
+          const to = Number(r.query.get('to'));
+          const mid = Math.floor((from + to) / 2);
+          return ok({
+            signals: [{ id: 'sg_1', time: mid, side: 'SELL', setupCode: 'SELL_RES_REJECT' }, { id: 'sg_2', time: mid + 36 * 3_600_000, side: 'BUY', setupCode: 'BRK_RETEST' }],
+            zones: [{ id: 'zone_1', from: mid - 60 * 3_600_000, to: mid + 60 * 3_600_000, top: 102, bottom: 99.5 }],
+          });
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/signals/:id',
+        handle: (r) => {
+          const row = this.signals.find((s) => s['id'] === r.params['id']);
+          return row ? ok(row) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy tín hiệu');
+        },
+      },
+      {
+        method: 'GET',
+        pattern: '/signals',
+        handle: (r) => {
+          let list = [...this.signals];
+          const f = (k: string): string | null | undefined => r.query.get(k);
+          if (f('setupCode')) list = list.filter((s) => s['setupCode'] === f('setupCode'));
+          if (f('instrumentId')) list = list.filter((s) => s['instrumentId'] === f('instrumentId'));
+          if (f('side')) list = list.filter((s) => s['side'] === f('side'));
+          const st = f('status')?.split(',');
+          if (st) list = list.filter((s) => st.includes(String(s['status'])));
+          return page(list, r.query);
+        },
+      },
       {
         method: 'GET',
         pattern: '/comparisons',
@@ -178,19 +258,6 @@ export class MockDbP5 {
             rsi.push({ t, v: Math.round((50 + Math.sin(t / (step * 8)) * 25) * 10) / 10 });
           }
           return ok({ ma, rsi });
-        },
-      },
-      {
-        method: 'GET',
-        pattern: '/signals/overlay',
-        handle: (r) => {
-          const from = Number(r.query.get('from'));
-          const to = Number(r.query.get('to'));
-          const mid = Math.floor((from + to) / 2);
-          return ok({
-            signals: [{ id: 'sg_1', time: mid, side: 'SELL', setupCode: 'SELL_RES_REJECT' }, { id: 'sg_2', time: mid + 36 * 3_600_000, side: 'BUY', setupCode: 'BRK_RETEST' }],
-            zones: [{ id: 'zone_1', from: mid - 60 * 3_600_000, to: mid + 60 * 3_600_000, top: 102, bottom: 99.5 }],
-          });
         },
       },
       {

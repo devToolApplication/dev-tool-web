@@ -1,0 +1,26 @@
+<app-page-shell title="tradeBot.signals.title" subtitle="tradeBot.signals.subtitle" layout="wide" [breadcrumb]="breadcrumb">
+  @if (store.fallback()) {
+    <tb-signals-fallback-banner></tb-signals-fallback-banner>
+  }
+  <div class="stack">
+    <tb-live-vs-backtest [data]="store.liveSummary()" [error]="store.summaryError()"></tb-live-vs-backtest>
+    <tb-open-signals [signals]="store.open()" (pick)="openChart($event)"></tb-open-signals>
+    <div class="filters">
+      <app-select label="tradeBot.signals.col.side" [options]="sideOptions" [value]="criteria().side ?? 'ALL'" (valueChange)="setFilter('side', $event)"></app-select>
+      <app-select label="tradeBot.signals.col.status" [options]="statusOptions" [value]="criteria().status ?? 'ALL'" (valueChange)="setFilter('status', $event)"></app-select>
+    </div>
+    <tb-signal-history
+      [rows]="store.rows()"
+      [page]="pageInfo()"
+      [loading]="store.isLoading()"
+      [error]="store.error()"
+      [newCount]="store.newCount()"
+      [isNew]="isNew"
+      (pick)="openChart($event)"
+      (pageChange)="onPage($event)"
+      (showNew)="showNew()"
+      (retry)="store.loadHistory(criteria())"
+    ></tb-signal-history>
+  </div>
+  <tb-signal-chart-drawer [open]="drawerOpen()" [signal]="picked()" (closed)="drawerOpen.set(false)"></tb-signal-chart-drawer>
+</app-page-shell>
