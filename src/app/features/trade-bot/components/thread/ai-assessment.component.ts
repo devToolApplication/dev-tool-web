@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { Evidence } from '../../models/review/review.model';
 import type { EvidenceTarget } from '../../utils/evidence-navigation';
 
@@ -13,40 +13,25 @@ interface Point {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="as">
-      <section class="as__col as__col--ok">
-        <h4 class="as__h">{{ 'tradeBot.assessment.supporting' | translateContent }}</h4>
-        <ul class="as__ul">
-          @for (p of supporting(); track $index) {
-            <li>
-              <tb-md-text [source]="p.text"></tb-md-text>
-              <span class="as__ev">
-                @for (e of p.evidence; track $index) {
-                  <tb-evidence-chip [evidence]="e" [runId]="runId()" (navigate)="navigate.emit($event)"></tb-evidence-chip>
-                }
-              </span>
-            </li>
-          } @empty {
-            <li class="as__empty">—</li>
-          }
-        </ul>
-      </section>
-      <section class="as__col as__col--bad">
-        <h4 class="as__h">{{ 'tradeBot.assessment.opposing' | translateContent }}</h4>
-        <ul class="as__ul">
-          @for (p of opposing(); track $index) {
-            <li>
-              <tb-md-text [source]="p.text"></tb-md-text>
-              <span class="as__ev">
-                @for (e of p.evidence; track $index) {
-                  <tb-evidence-chip [evidence]="e" [runId]="runId()" (navigate)="navigate.emit($event)"></tb-evidence-chip>
-                }
-              </span>
-            </li>
-          } @empty {
-            <li class="as__empty">—</li>
-          }
-        </ul>
-      </section>
+      @for (col of columns(); track col.id) {
+        <section class="as__col" [class.as__col--ok]="col.id === 'ok'" [class.as__col--bad]="col.id === 'bad'">
+          <h4 class="as__h">{{ col.titleKey | translateContent }}</h4>
+          <ul class="as__ul">
+            @for (p of col.points; track $index) {
+              <li>
+                <tb-md-text [source]="p.text"></tb-md-text>
+                <span class="as__ev">
+                  @for (e of p.evidence; track $index) {
+                    <tb-evidence-chip [evidence]="e" [runId]="runId()" (navigate)="navigate.emit($event)"></tb-evidence-chip>
+                  }
+                </span>
+              </li>
+            } @empty {
+              <li class="as__empty">—</li>
+            }
+          </ul>
+        </section>
+      }
     </div>
   `,
   styles: `
@@ -67,4 +52,9 @@ export class AiAssessmentComponent {
   readonly opposing = input<readonly Point[]>([]);
   readonly runId = input.required<string>();
   readonly navigate = output<EvidenceTarget>();
+
+  protected readonly columns = computed(() => [
+    { id: 'ok', titleKey: 'tradeBot.assessment.supporting', points: this.supporting() },
+    { id: 'bad', titleKey: 'tradeBot.assessment.opposing', points: this.opposing() },
+  ]);
 }
