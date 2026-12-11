@@ -147,12 +147,21 @@ export class MockDbP5 {
   handlers(): MockHandler[] {
     const ok = (data: unknown): MockResult => ({ status: 200, data });
     const err = (status: number, errorCode: string, errorMessage: string): MockResult => ({ status, errorCode, errorMessage });
-    const stats = (): Rec => ({
-      active: this.instruments.filter((i) => i['active']).length,
-      total: this.instruments.length,
-      backfilling: this.instruments.filter((i) => i['syncState'] === 'BACKFILLING').length,
-      stale: this.instruments.filter((i) => i['stale']).length,
-      errors: this.instruments.filter((i) => i['syncState'] === 'ERROR').length,
+    const beStatus = (i: Rec): string => (i['syncState'] === 'BACKFILLING' ? 'BACKFILLING' : i['syncState'] === 'ERROR' ? 'ERROR' : 'READY');
+    /** Dựng lại `InstrumentResponse` của BE từ dòng mock (mock lưu dạng hiển thị của web). */
+    const beInstrument = (i: Rec): Rec => ({
+      id: i['id'], source: 'BINANCE_UM', symbol: i['symbol'], assetClass: 'CRYPTO', contract: 'PERPETUAL', active: i['active'],
+      exchange: { status: 'TRADING', onboardDate: null, deliveryDate: null, tickSize: 0.01, stepSize: 0.001, refreshedAt: null },
+      costs: { feeBps: Math.round(Number(i['feePct']) * 100), slippageBps: Math.round(Number(i['slippagePct']) * 100) },
+      allowShort: true,
+      syncState: {
+        status: beStatus(i),
+        historyStart: null,
+        lastClosedOpenTime: i['lastClosedCandleAt'] ? new Date(i['lastClosedCandleAt']).toISOString() : i['lagMinutes'] != null ? new Date(Date.now() - i['lagMinutes'] * 60_000).toISOString() : null,
+        backfill: { monthsTotal: i['monthsTotal'], monthsDone: i['monthsDone'], phase: 'DOWNLOAD', attempts: 0 },
+        resyncFrom: null, lastSyncAt: null, lastError: i['lastError'],
+      },
+      tags: i['tags'],
     });
     const find = (r: MockRequest): Rec | undefined => this.instruments.find((i) => i['id'] === r.params['id']);
     const findExperiment = (r: MockRequest): Rec | undefined => {
@@ -328,21 +337,15 @@ export class MockDbP5 {
       },
       {
         method: 'GET',
-        pattern: '/instruments/stats',
-        handle: () => ok(stats()),
-      },
-      {
-        method: 'GET',
         pattern: '/instruments',
         handle: (r) => {
           let list = [...this.instruments];
-          const q = r.query.get('q')?.toUpperCase();
-          if (q) list = list.filter((i) => i['symbol'].includes(q));
-          const sync = r.query.get('syncState');
-          if (sync) list = list.filter((i) => i['syncState'] === sync);
+          const status = r.query.get('status');
+          if (status) list = list.filter((i) => beStatus(i) === status);
           const active = r.query.get('active');
           if (active) list = list.filter((i) => String(i['active']) === active);
-          return page(list, r.query);
+          const out = page(list, r.query) as Rec;
+          return { ...out, data: (out['data'] as Rec[]).map(beInstrument) };
         },
       },
       {
@@ -354,28 +357,24 @@ export class MockDbP5 {
           if (this.instruments.some((i) => i['symbol'] === symbol)) return err(409, 'INSTRUMENT_EXISTS', `${symbol} đã có trong danh sách`);
           const row: Rec = { id: symbol, symbol, exchange: 'Binance Futures', active: false, syncState: 'BACKFILLING', monthsDone: 0, monthsTotal: 30, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] };
           this.instruments.push(row);
-          return ok(row);
+          return ok(beInstrument(row));
         },
       },
       {
         method: 'PATCH',
-        pattern: '/instruments/:id/active',
+        pattern: '/instruments/:id',
         handle: (r) => {
           const row = find(r);
           if (!row) return err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy coin');
-          if (r.query.get('fail') === '1' || row['symbol'] === 'DOGEUSDT') return err(500, 'TRADE_BOT_INTERNAL', 'Không đổi được trạng thái coin, thử lại sau');
-          row['active'] = Boolean((r.body as Rec)?.['active']);
-          return ok(row);
-        },
-      },
-      {
-        method: 'PUT',
-        pattern: '/instruments/:id/fees',
-        handle: (r) => {
-          const row = find(r);
-          if (!row) return err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy coin');
-          Object.assign(row, r.body as Rec);
-          return ok(row);
+          const body = (r.body ?? {}) as Rec;
+          if (body['active'] !== undefined) {
+            if (r.query.get('fail') === '1' || row['symbol'] === 'DOGEUSDT') return err(500, 'TRADE_BOT_INTERNAL', 'Không đổi được trạng thái coin, thử lại sau');
+            row['active'] = Boolean(body['active']);
+          }
+          if (body['feeBps'] !== undefined) row['feePct'] = Number(body['feeBps']) / 100;
+          if (body['slippageBps'] !== undefined) row['slippagePct'] = Number(body['slippageBps']) / 100;
+          if (body['tags'] !== undefined) row['tags'] = body['tags'];
+          return ok(beInstrument(row));
         },
       },
       {
@@ -387,7 +386,7 @@ export class MockDbP5 {
           row['syncState'] = 'BACKFILLING';
           row['monthsDone'] = 0;
           row['lastError'] = null;
-          return ok(row);
+          return ok(beInstrument(row));
         },
       },
     ];

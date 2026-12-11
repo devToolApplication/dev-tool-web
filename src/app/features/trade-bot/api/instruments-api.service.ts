@@ -6,35 +6,71 @@ import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model
 import { toPage } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
-import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentStats } from '../models/instrument/instrument.model';
+import { pctToBps, toInstrument } from '../models/instrument/instrument.mapper';
+import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentStats, InstrumentSync } from '../models/instrument/instrument.model';
 
 const base = () => `${environment.apiUrl.tradeBotUrl}/instruments`;
+const adminBase = () => `${environment.apiUrl.tradeBotAdminUrl}/instruments`;
+
+/** `GET /instruments` tối đa 100 dòng mỗi trang (MAX_PAGE_SIZE của BE). */
+const STATS_PAGE_SIZE = 100;
+const MARKET_SOURCE = 'BINANCE_UM';
+
+/** Trạng thái hiển thị của web sang `status` BE; STALE do web tự tính nên BE không lọc được. */
+const SYNC_TO_STATUS: Partial<Record<InstrumentSync, string>> = { OK: 'READY', BACKFILLING: 'BACKFILLING', ERROR: 'ERROR' };
 
 @Injectable({ providedIn: 'root' })
 export class InstrumentsApiService {
   private readonly http = inject(HttpClient);
 
+  /**
+   * BE không có ô tìm theo mã: `q` được lọc trên trang vừa tải, nên tổng số trang chỉ đúng khi không có `q`.
+   */
   searchInstruments(c: InstrumentSearchCriteria): Observable<Page<Instrument>> {
-    return this.http.get<BaseResponse<PageDto<Instrument>>>(base(), { params: toHttpParams(c) }).pipe(map((r) => toPage(unwrapData(r), (d) => d as Instrument)));
+    const { q, syncState, ...rest } = c;
+    const status = syncState ? SYNC_TO_STATUS[syncState] : null;
+    const params = toHttpParams({ ...rest, status });
+    const term = q?.trim().toUpperCase();
+    return this.http.get<BaseResponse<PageDto<unknown>>>(base(), { params }).pipe(
+      map((r) => toPage(unwrapData(r), (d) => toInstrument(d))),
+      map((page) => {
+        const items = page.items.filter((i) => (term ? i.symbol.includes(term) : true) && (syncState === 'STALE' ? i.stale : true));
+        return { ...page, items };
+      }),
+    );
   }
 
   getStats(): Observable<InstrumentStats> {
-    return this.http.get<BaseResponse<InstrumentStats>>(`${base()}/stats`).pipe(map((r) => unwrapData(r)));
+    return this.http.get<BaseResponse<PageDto<unknown>>>(base(), { params: toHttpParams({ size: STATS_PAGE_SIZE }) }).pipe(
+      map((r) => toPage(unwrapData(r), (d) => toInstrument(d)).items),
+      map((items) => ({
+        active: items.filter((i) => i.active).length,
+        total: items.length,
+        backfilling: items.filter((i) => i.syncState === 'BACKFILLING').length,
+        stale: items.filter((i) => i.stale).length,
+        errors: items.filter((i) => i.syncState === 'ERROR').length,
+      })),
+    );
   }
 
   addInstrument(symbol: string): Observable<Instrument> {
-    return this.http.post<BaseResponse<Instrument>>(base(), { symbol }).pipe(map((r) => unwrapData(r)));
+    return this.http
+      .post<BaseResponse<unknown>>(adminBase(), { source: MARKET_SOURCE, symbol, active: false })
+      .pipe(map((r) => toInstrument(unwrapData(r))));
   }
 
   setActive(id: string, active: boolean): Observable<Instrument> {
-    return this.http.patch<BaseResponse<Instrument>>(`${base()}/${encodeURIComponent(id)}/active`, { active }).pipe(map((r) => unwrapData(r)));
+    return this.http.patch<BaseResponse<unknown>>(`${adminBase()}/${encodeURIComponent(id)}`, { active }).pipe(map((r) => toInstrument(unwrapData(r))));
   }
 
   updateFees(id: string, fees: InstrumentFees): Observable<Instrument> {
-    return this.http.put<BaseResponse<Instrument>>(`${base()}/${encodeURIComponent(id)}/fees`, fees).pipe(map((r) => unwrapData(r)));
+    const body = { feeBps: pctToBps(fees.feePct), slippageBps: pctToBps(fees.slippagePct), tags: fees.tags };
+    return this.http.patch<BaseResponse<unknown>>(`${adminBase()}/${encodeURIComponent(id)}`, body).pipe(map((r) => toInstrument(unwrapData(r))));
   }
 
   resync(id: string, from: string): Observable<Instrument> {
-    return this.http.post<BaseResponse<Instrument>>(`${base()}/${encodeURIComponent(id)}/resync`, { from }).pipe(map((r) => unwrapData(r)));
+    return this.http
+      .post<BaseResponse<unknown>>(`${adminBase()}/${encodeURIComponent(id)}/resync`, {}, { params: toHttpParams({ from }) })
+      .pipe(map((r) => toInstrument(unwrapData(r))));
   }
 }
