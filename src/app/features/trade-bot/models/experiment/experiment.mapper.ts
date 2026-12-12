@@ -29,18 +29,28 @@ export function toExperimentDetail(d: Dto): ExperimentDetail {
   return { ...toExperiment(d), criteria: d['criteria'] && typeof d['criteria'] === 'object' ? (d['criteria'] as Dto) : null, walkForward, notes, draftSetups };
 }
 
+/** Bảng xếp hạng BE: `{variantsTried, items:[{runId, setupCode, metrics, failedChecks:[{name,...}]}]}`; vẫn nhận dạng phẳng cũ. */
 export function toLeaderboardRow(d: Dto): LeaderboardRow {
   const setup = obj(d['setup']);
+  const m = obj(d['metrics']);
+  const pick = (k: string) => num(m[k] ?? d[k]);
+  const failed = Array.isArray(d['failedChecks']) ? (d['failedChecks'] as unknown[]) : [];
   return {
     runId: str(d['runId']),
     setupCode: str(setup['code'] ?? d['setupCode']),
-    version: num(setup['version'] ?? d['version']) ?? 0,
+    version: num(setup['version'] ?? d['setupVersion'] ?? d['version']) ?? 0,
     mode: str(d['mode']),
-    calmar: num(d['calmar']),
-    cagrPct: num(d['cagrPct']),
-    maxDrawdownPct: num(d['maxDrawdownPct']),
-    profitablePct: num(d['profitablePct']),
+    calmar: pick('calmar'),
+    cagrPct: pick('cagrPct'),
+    maxDrawdownPct: pick('maxDrawdownPct'),
+    profitablePct: pick('profitablePct'),
     pass: d['pass'] === true,
-    failedChecks: Array.isArray(d['failedChecks']) ? (d['failedChecks'] as unknown[]).filter((c): c is string => typeof c === 'string') : [],
+    failedChecks: failed.map((c) => (typeof c === 'string' ? c : str(obj(c)['name']))).filter((c) => c !== ''),
   };
+}
+
+/** Nhận cả mảng phẳng (mock) lẫn `{items}` của BE. */
+export function toLeaderboardRows(raw: unknown): LeaderboardRow[] {
+  const items = Array.isArray(raw) ? raw : Array.isArray(obj(raw)['items']) ? (obj(raw)['items'] as unknown[]) : [];
+  return items.map((i) => toLeaderboardRow(obj(i)));
 }

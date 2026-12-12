@@ -6,7 +6,7 @@ import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model
 import { toPage } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
-import { toExperiment, toExperimentDetail, toLeaderboardRow } from '../models/experiment/experiment.mapper';
+import { toExperiment, toExperimentDetail, toLeaderboardRows } from '../models/experiment/experiment.mapper';
 import type { Experiment, ExperimentDetail, ExperimentSearchCriteria, LeaderboardRow } from '../models/experiment/experiment.model';
 
 const base = () => `${environment.apiUrl.tradeBotUrl}/experiments`;
@@ -24,6 +24,6 @@ export class ExperimentsApiService {
   }
 
   getLeaderboard(id: string, q: { sort?: string; limit?: number } = {}): Observable<LeaderboardRow[]> {
-    return this.http.get<BaseResponse<Record<string, unknown>[]>>(`${base()}/${encodeURIComponent(id)}/leaderboard`, { params: toHttpParams(q) }).pipe(map((r) => unwrapData(r).map(toLeaderboardRow)));
+    return this.http.get<BaseResponse<never>>(`${base()}/${encodeURIComponent(id)}/leaderboard`, { params: toHttpParams(q) }).pipe(map((r) => toLeaderboardRows(unwrapData(r))));
   }
 }

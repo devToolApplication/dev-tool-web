@@ -50,13 +50,25 @@ describe('RulesApiService', () => {
     activate.flush(envelope({}));
   });
 
-  it('previewRule gọi /rules/preview, previewSetup gọi /setups/preview', () => {
+  it('previewRule gọi /rules/preview, previewSetup gọi /setups/preview với body đúng hợp đồng BE', () => {
     const http = setupHttp();
     const api = TestBed.inject(RulesApiService);
-    const req = { instrumentId: 'BTCUSDT' } as never;
+    const req = { instrumentId: 'BTCUSDT', tf: 'H1', from: 0, to: 1000, spec: { kind: 'ATOMIC' } } as never;
     api.previewRule(req).subscribe();
     api.previewSetup(req).subscribe();
-    http.expectOne(`${base}/preview`).flush(envelope({}));
+    const rule = http.expectOne(`${base}/preview`);
+    expect(rule.request.body).toMatchObject({ instrumentId: 'BINANCE_UM:BTCUSDT', from: '1970-01-01T00:00:00.000Z' });
+    rule.flush(envelope({}));
     http.expectOne(`${root}/setups/preview`).flush(envelope({}));
+  });
+
+  it('ref không kèm phiên bản thì tra bản mới nhất trước khi xem trước', () => {
+    const http = setupHttp();
+    const api = TestBed.inject(RulesApiService);
+    api.previewRule({ instrumentId: 'BTCUSDT', tf: 'H1', from: 0, to: 1000, ref: 'RS' } as never).subscribe();
+    http.expectOne(`${base}/RS/versions`).flush(envelope([{ version: 1 }, { version: 3 }]));
+    const post = http.expectOne(`${base}/preview`);
+    expect(post.request.body.ref).toEqual({ kind: 'RULE', code: 'RS', version: 3 });
+    post.flush(envelope({}));
   });
 });

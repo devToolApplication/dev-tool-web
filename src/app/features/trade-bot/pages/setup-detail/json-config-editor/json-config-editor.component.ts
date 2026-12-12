@@ -28,7 +28,9 @@ function locateByPrefix(text: string): number | null {
   return null;
 }
 
-export function checkJsonSyntax(text: string): JsonSyntaxError | null {
+export function checkJsonSyntax(text: string | null | undefined): JsonSyntaxError | null {
+  // Spec chưa tải xong thì chưa có gì để kiểm, tránh ném lỗi trong locateByPrefix.
+  if (typeof text !== 'string') return null;
   try {
     JSON.parse(text);
     return null;

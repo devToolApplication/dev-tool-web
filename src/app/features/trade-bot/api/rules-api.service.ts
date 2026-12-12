@@ -1,12 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, of, switchMap } from 'rxjs';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model';
 import { toPage } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
 import type { PreviewRequest, PreviewResult, Rule, RuleSearchCriteria, RuleVersion } from '../models/rule/rule.model';
+import { numOr0 } from '../models/dto';
+import { parsePreviewRef, toPreviewBody, toPreviewResult } from '../models/rule/preview.mapper';
+import type { PreviewTarget } from '../models/rule/preview.mapper';
 import type { ValidationIssue } from '../models/setup/setup.model';
 
 const base = () => `${environment.apiUrl.tradeBotUrl}/rules`;
@@ -40,10 +43,31 @@ export class RulesApiService {
   }
 
   previewRule(req: PreviewRequest): Observable<PreviewResult> {
-    return this.http.post<BaseResponse<PreviewResult>>(`${base()}/preview`, req).pipe(map((r) => unwrapData(r)));
+    return this.latestVersion(req, 'rule').pipe(
+      switchMap((v) => this.http.post<BaseResponse<unknown>>(`${base()}/preview`, toPreviewBody(req, 'rule', v))),
+      map((r) => toPreviewResult(unwrapData(r))),
+    );
   }
 
   previewSetup(req: PreviewRequest): Observable<PreviewResult> {
-    return this.http.post<BaseResponse<PreviewResult>>(`${environment.apiUrl.tradeBotUrl}/setups/preview`, req).pipe(map((r) => unwrapData(r)));
+    return this.latestVersion(req, 'setup').pipe(
+      switchMap((v) => this.http.post<BaseResponse<unknown>>(`${environment.apiUrl.tradeBotUrl}/setups/preview`, toPreviewBody(req, 'setup', v))),
+      map((r) => toPreviewResult(unwrapData(r))),
+    );
+  }
+
+  /** `ref` không kèm `@N` thì tra phiên bản mới nhất, vì BE bắt buộc có số phiên bản. */
+  private latestVersion(req: PreviewRequest, target: PreviewTarget): Observable<number | null> {
+    if (req.spec !== undefined && req.spec !== null) return of(null);
+    const { code, version } = parsePreviewRef(req.ref ?? '');
+    if (version !== null) return of(version);
+    const url = target === 'setup' ? `${environment.apiUrl.tradeBotUrl}/setups/${encodeURIComponent(code)}` : `${base()}/${encodeURIComponent(code)}/versions`;
+    return this.http.get<BaseResponse<unknown>>(url).pipe(
+      map((r) => {
+        const d = unwrapData(r);
+        if (Array.isArray(d)) return d.reduce<number>((m, v) => Math.max(m, numOr0((v as Record<string, unknown>)['version'])), 0) || null;
+        return numOr0((d as Record<string, unknown>)['latestVersion']) || null;
+      }),
+    );
   }
 }
