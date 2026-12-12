@@ -262,11 +262,11 @@ export class MockDb {
       },
       {
         method: 'GET',
-        pattern: '/candles',
+        pattern: '/charts/candles',
         handle: (r) => {
           const instrumentId = r.query.get('instrumentId') ?? '';
-          const from = Number(r.query.get('from'));
-          const to = Number(r.query.get('to'));
+          const from = Date.parse(r.query.get('from') ?? '');
+          const to = Date.parse(r.query.get('to') ?? '');
           if (!instrumentId || !Number.isFinite(from) || !Number.isFinite(to) || to < from) return err(422, 'TRADE_BOT_INVALID_RANGE', 'Khoảng thời gian không hợp lệ');
           let anchor: { time: number; price: number } | null = null;
           for (const list of this.tradesByRun.values()) {
@@ -277,7 +277,8 @@ export class MockDb {
             }
           }
           if (to < fx.DATA_START) return ok([]);
-          return ok(fx.buildCandles(instrumentId, r.query.get('tf') ?? 'H1', r.query.get('from') && from < fx.DATA_START ? fx.DATA_START : from, to, anchor));
+          const bars = fx.buildCandles(instrumentId, r.query.get('tf') ?? 'H1', r.query.get('from') && from < fx.DATA_START ? fx.DATA_START : from, to, anchor);
+          return ok(bars.map((b) => ({ openTime: new Date(b['t']).toISOString(), open: b['o'], high: b['h'], low: b['l'], close: b['c'], volume: b['v'], incomplete: false })));
         },
       },
       { method: 'GET', pattern: '/runs/:runId/loss-analysis', handle: () => ok(fx.lossAnalysis()) },

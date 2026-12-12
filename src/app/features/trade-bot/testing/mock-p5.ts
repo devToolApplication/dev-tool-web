@@ -201,15 +201,13 @@ export class MockDbP5 {
       },
       {
         method: 'GET',
-        pattern: '/signals/overlay',
+        pattern: '/charts/signals',
         handle: (r) => {
-          const from = Number(r.query.get('from'));
-          const to = Number(r.query.get('to'));
+          const from = Date.parse(r.query.get('from') ?? '');
+          const to = Date.parse(r.query.get('to') ?? '');
           const mid = Math.floor((from + to) / 2);
-          return ok({
-            signals: [{ id: 'sg_1', time: mid, side: 'SELL', setupCode: 'SELL_RES_REJECT' }, { id: 'sg_2', time: mid + 36 * 3_600_000, side: 'BUY', setupCode: 'BRK_RETEST' }],
-            zones: [{ id: 'zone_1', from: mid - 60 * 3_600_000, to: mid + 60 * 3_600_000, top: 102, bottom: 99.5 }],
-          });
+          const sig = (id: string, t: number, side: string, setupCode: string) => ({ id, setupCode, setupVersion: 1, instrumentId: r.query.get('instrumentId'), barTime: new Date(t).toISOString(), side, status: 'CLOSED' });
+          return ok([sig('sg_1', mid, 'SELL', 'SELL_RES_REJECT'), sig('sg_2', mid + 36 * 3_600_000, 'BUY', 'BRK_RETEST')]);
         },
       },
       {
@@ -307,39 +305,40 @@ export class MockDbP5 {
       { method: 'GET', pattern: '/rules/:code', handle: (r) => (findRule(r) ? ok(findRule(r)) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy rule')) },
       {
         method: 'GET',
-        pattern: '/runs/:id/chart-overlays',
+        pattern: '/charts/overlays',
         handle: (r) => {
           const instrumentId = r.query.get('instrumentId') ?? 'BTCUSDT';
-          const rnd = fx.seeded(instrumentId.length * 31 + r.params['id'].length);
+          const rnd = fx.seeded(instrumentId.length * 31 + (r.query.get('runId') ?? '').length);
           const start = Math.floor((Date.now() - 26 * 86_400_000) / 3_600_000) * 3_600_000;
           const trades = Array.from({ length: 38 }, (_, i) => {
             const rr = Math.round((rnd() * 4 - 1.6) * 100) / 100;
             return {
-              tradeNo: i + 1, instrumentId, entryTime: start + i * 16 * 3_600_000 + Math.floor(rnd() * 6) * 3_600_000,
+              tradeNo: i + 1, instrumentId, entryTime: new Date(start + i * 16 * 3_600_000 + Math.floor(rnd() * 6) * 3_600_000).toISOString(),
               side: rnd() > 0.5 ? 'BUY' : 'SELL', exitReason: rr > 0 ? 'TP' : rnd() > 0.25 ? 'SL' : 'TIMEOUT', r: rr,
             };
           });
           const windows = Array.from({ length: 4 }, (_, k) => {
             const trainFrom = start + k * 6.5 * 86_400_000;
-            return { index: k + 1, trainFrom, trainTo: trainFrom + 4.5 * 86_400_000, testFrom: trainFrom + 4.5 * 86_400_000, testTo: trainFrom + 6.5 * 86_400_000 };
+            return { index: k + 1, testFrom: new Date(trainFrom + 4.5 * 86_400_000).toISOString(), testToExclusive: new Date(trainFrom + 6.5 * 86_400_000).toISOString() };
           });
           return ok({ trades, windows });
         },
       },
       {
         method: 'GET',
-        pattern: '/indicators',
+        pattern: '/charts/indicators',
         handle: (r) => {
-          const from = Number(r.query.get('from'));
-          const to = Number(r.query.get('to'));
+          const from = Date.parse(r.query.get('from') ?? '');
+          const to = Date.parse(r.query.get('to') ?? '');
           const step = Math.max(3_600_000, Math.floor((to - from) / 300));
           const ma: Rec[] = [];
           const rsi: Rec[] = [];
           for (let t = Math.ceil(from / step) * step; t <= to; t += step) {
-            ma.push({ t, v: Math.round((100 + Math.sin(t / (step * 20)) * 4) * 100) / 100 });
-            rsi.push({ t, v: Math.round((50 + Math.sin(t / (step * 8)) * 25) * 10) / 10 });
+            const barTime = new Date(t).toISOString();
+            ma.push({ barTime, value: Math.round((100 + Math.sin(t / (step * 20)) * 4) * 100) / 100, facts: {} });
+            rsi.push({ barTime, value: Math.round((50 + Math.sin(t / (step * 8)) * 25) * 10) / 10, facts: {} });
           }
-          return ok({ ma, rsi });
+          return ok([{ spec: 'rsi:14', points: rsi }, { spec: 'sma:50', points: ma }]);
         },
       },
       {

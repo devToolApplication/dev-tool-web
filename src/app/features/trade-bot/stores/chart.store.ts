@@ -186,10 +186,10 @@ export class ChartStore implements OnDestroy {
     const id = this.instrumentId();
     if (!id) return;
     const seq = ++this.overlaySeq;
-    const run = this.runId();
-    if (run) this.api.getRunOverlays(run, id).subscribe({ next: (o) => seq === this.overlaySeq && this._runOverlays.set(o), error: () => seq === this.overlaySeq && this._runOverlays.set(null) });
-    else this._runOverlays.set(null);
     const r = this.rangeText();
+    const run = this.runId();
+    if (run && r) this.api.getRunOverlays(run, id, r.from, r.to).subscribe({ next: (o) => seq === this.overlaySeq && this._runOverlays.set(o), error: () => seq === this.overlaySeq && this._runOverlays.set(null) });
+    else this._runOverlays.set(null);
     if (!r) return;
     if (this.layers().has('signals') || this.layers().has('zones')) {
       this.api.getSignalsOverlay({ instrumentId: id, from: r.from, to: r.to }).subscribe({ next: (o) => seq === this.overlaySeq && (this._signals.set(o.signals), this._zones.set(o.zones)), error: () => undefined });

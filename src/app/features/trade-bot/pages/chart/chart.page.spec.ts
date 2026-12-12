@@ -60,7 +60,7 @@ describe('ChartPage', () => {
   it('tải nến và lớp lệnh của run; chip kết quả có số: Tất cả 3, Chỉ thắng 1, Chỉ thua 2', () => {
     const { el, charts } = setup();
     expect(charts.getCandles).toHaveBeenCalledWith(expect.objectContaining({ instrumentId: 'BTCUSDT', tf: 'H1' }));
-    expect(charts.getRunOverlays).toHaveBeenCalledWith('r1', 'BTCUSDT');
+    expect(charts.getRunOverlays).toHaveBeenCalledWith('r1', 'BTCUSDT', expect.any(Number), expect.any(Number));
     const chips = [...el.querySelectorAll('.chips app-chip')].map((c) => c.textContent?.replace(/\s+/g, '').trim());
     expect(chips).toEqual(['Tấtcả3', 'Chỉthắng1', 'Chỉthua2']);
   });
