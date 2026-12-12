@@ -26,11 +26,18 @@ export interface RuleSearchCriteria {
   size?: number;
 }
 
+/** `number`: khoảng min…max; `choice`: chọn một giá trị; `list`: chọn nhiều giá trị. */
+export type CatalogParamKind = 'number' | 'choice' | 'list';
+
 export interface CatalogParam {
   readonly name: string;
+  readonly kind: CatalogParamKind;
   readonly min: number | null;
   readonly max: number | null;
-  readonly default: number | null;
+  readonly step: number | null;
+  /** Giá trị cho phép của `choice`/`list` chữ; rỗng với số. */
+  readonly values: readonly string[];
+  readonly default: number | string | readonly (number | string)[] | null;
 }
 
 export interface CatalogEntry {

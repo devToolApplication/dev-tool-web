@@ -27,8 +27,8 @@ describe('CatalogApiService', () => {
         concept: 'SR',
         description: '',
         params: [
-          { name: 'lookback', min: 5, max: 100, default: 20 },
-          { name: 'mode', min: null, max: null, default: null },
+          { name: 'lookback', kind: 'number', min: 5, max: 100, step: null, values: [], default: 20 },
+          { name: 'mode', kind: 'choice', min: null, max: null, step: null, values: ['a'], default: null },
         ],
         facts: ['zoneId'],
       },
