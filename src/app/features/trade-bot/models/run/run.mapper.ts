@@ -61,25 +61,27 @@ export function toInstrumentStat(d: Rec): InstrumentStat {
   };
 }
 
+/** `TradeResponse` của BE → `Trade`: BE đặt tên `n`, `entry`, `exit`, `stopLoss`, `takeProfit`, `entryTime`, `exitTime`. */
 export function toTrade(d: Rec): Trade {
   return {
-    tradeNo: num(d['tradeNo']) ?? 0,
+    tradeNo: num(d['n']) ?? 0,
     instrumentId: String(d['instrumentId']),
     side: d['side'] === 'BUY' ? 'BUY' : 'SELL',
-    entryAt: String(d['entryAt']),
-    exitAt: String(d['exitAt']),
-    entryPrice: num(d['entryPrice']) ?? 0,
-    exitPrice: num(d['exitPrice']) ?? 0,
-    sl: num(d['sl']) ?? 0,
-    tp: num(d['tp']),
+    entryAt: String(d['entryTime']),
+    exitAt: String(d['exitTime']),
+    entryPrice: num(d['entry']) ?? 0,
+    exitPrice: num(d['exit']) ?? 0,
+    sl: num(d['stopLoss']) ?? 0,
+    tp: num(d['takeProfit']),
     r: num(d['r']) ?? 0,
     exitReason: String(d['exitReason'] ?? ''),
     barsHeld: num(d['barsHeld']) ?? 0,
   };
 }
 
+/** BE chưa trả nhóm lệnh tương tự nên `groups` luôn rỗng. */
 export function toTradeDetail(d: Rec): TradeDetail {
-  return { ...toTrade(d), mfeR: num(d['mfeR']), maeR: num(d['maeR']), groups: (d['groups'] as TradeDetail['groups'] | undefined) ?? [] };
+  return { ...toTrade(d), mfeR: num(d['mfeR']), maeR: num(d['maeR']), groups: [] };
 }
 
 export function toLossAnalysis(d: Rec | null | undefined): LossAnalysis {

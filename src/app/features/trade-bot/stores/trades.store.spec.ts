@@ -3,10 +3,15 @@ import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RunsApiService } from '../api/runs-api.service';
 import { TradeChartsApiService } from '../api/trade-charts-api.service';
-import { toTrade, toTradeDetail } from '../models/run/run.mapper';
+import { toTrade } from '../models/run/run.mapper';
+import type { TradeDetail } from '../models/run/run.model';
 import { TF_MS, TradesStore, parseTradeKey } from './trades.store';
 
-const mk = (n: number, inst = 'BTCUSDT') => toTrade({ tradeNo: n, instrumentId: inst, entryAt: '2026-01-01T00:00:00Z', exitAt: '2026-01-01T05:00:00Z' });
+/** Dựng thẳng `TradeDetail` (BE chưa trả nhóm lệnh, nên test nhóm không đi qua mapper). */
+const detail = (o: Record<string, unknown>): TradeDetail => ({ mfeR: null, maeR: null, groups: [], ...o }) as unknown as TradeDetail;
+
+
+const mk = (n: number, inst = 'BTCUSDT') => toTrade({ n, instrumentId: inst, entryTime: '2026-01-01T00:00:00Z', exitTime: '2026-01-01T05:00:00Z' });
 const pageOf = (items: ReturnType<typeof mk>[], page: number, totalPages: number) => ({ items, page, size: 2, totalElements: 4, totalPages, counts: null });
 const T0 = Date.parse('2026-01-01T00:00:00Z');
 
@@ -17,7 +22,7 @@ describe('TradesStore', () => {
   beforeEach(() => {
     runs = {
       searchTrades: vi.fn((_: string, c: { page: number }) => of(c.page === 0 ? pageOf([mk(1), mk(2)], 0, 2) : pageOf([mk(3), mk(4)], 1, 2))),
-      getTrade: vi.fn((_: string, i: string, n: number) => of(toTradeDetail({ ...mk(n, i), groups: [] }))),
+      getTrade: vi.fn((_: string, i: string, n: number) => of(detail({ ...mk(n, i), groups: [] }))),
     };
     charts = {
       getCandles: vi.fn().mockReturnValue(of([])),
@@ -91,7 +96,7 @@ describe('TradesStore', () => {
     runs.getTrade.mockReturnValue(throwError(() => new Error('x')));
     s.openTrade({ instrumentId: 'BTCUSDT', tradeNo: 1 });
     expect(s.detailError()).toBeTruthy();
-    runs.getTrade.mockReturnValue(of(toTradeDetail({ ...mk(1) })));
+    runs.getTrade.mockReturnValue(of(detail({ ...mk(1) })));
     charts.getCandles.mockReturnValue(throwError(() => new Error('x')));
     s.openTrade({ instrumentId: 'BTCUSDT', tradeNo: 1 });
     expect(s.candlesError()).toBeTruthy();

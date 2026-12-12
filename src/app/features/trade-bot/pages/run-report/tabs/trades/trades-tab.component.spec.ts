@@ -7,20 +7,25 @@ import { PermissionService } from '@core/auth/permission.service';
 import { TRADE_BOT_REALTIME } from '../../../../../../core/integrations/stomp/realtime-client';
 import { RunsApiService } from '../../../../api/runs-api.service';
 import { TradeChartsApiService } from '../../../../api/trade-charts-api.service';
-import { toTrade, toTradeDetail } from '../../../../models/run/run.mapper';
+import { toTrade } from '../../../../models/run/run.mapper';
+import type { TradeDetail } from '../../../../models/run/run.model';
 import { FakeRealtime } from '../../../../testing/fake-realtime';
 import { TradeBotModule } from '../../../../trade-bot.module';
 import { TradeDetailDrawerComponent } from '../../../../components/trade/trade-detail-drawer.component';
 import { TradesTabComponent } from './trades-tab.component';
 
+/** Dựng thẳng `TradeDetail` (BE chưa trả nhóm lệnh, nên test nhóm không đi qua mapper). */
+const detail = (o: Record<string, unknown>): TradeDetail => ({ mfeR: null, maeR: null, groups: [], ...o }) as unknown as TradeDetail;
+
+
 const adapter = { applyPalette() {}, setBars() {}, setMarkers() {}, setLines() {}, setBands() {}, setOverlays() {}, setVerticals() {}, setSubPanes() {}, setUtc() {}, setHeight() {}, destroy() {} };
 const T0 = Date.parse('2026-01-01T00:00:00Z');
-const mk = (n: number) => toTrade({ tradeNo: n, instrumentId: 'BTCUSDT', side: 'SELL', entryAt: '2026-01-01T00:00:00Z', exitAt: '2026-01-01T05:00:00Z', entryPrice: 100, exitPrice: 98, sl: 101, tp: 98, r: 2, exitReason: 'TP', barsHeld: 5 });
+const mk = (n: number) => toTrade({ n, instrumentId: 'BTCUSDT', side: 'SELL', entryTime: '2026-01-01T00:00:00Z', exitTime: '2026-01-01T05:00:00Z', entry: 100, exit: 98, stopLoss: 101, takeProfit: 98, r: 2, exitReason: 'TP', barsHeld: 5 });
 
 function setup(groups: unknown[] = [{ dimension: 'volRegime', bucket: 'LOW', label: 'Biến động LOW', count: 87 }], query: Record<string, string> = {}) {
   const runs = {
     searchTrades: vi.fn().mockReturnValue(of({ items: [mk(1), mk(2)], page: 0, size: 50, totalElements: 2, totalPages: 1, counts: null })),
-    getTrade: vi.fn((_: string, i: string, n: number) => of(toTradeDetail({ ...mk(n), instrumentId: i, groups }))),
+    getTrade: vi.fn((_: string, i: string, n: number) => of(detail({ ...mk(n), instrumentId: i, groups }))),
   };
   const charts = {
     getCandles: vi.fn().mockReturnValue(of([{ t: T0, o: 1, h: 2, l: 0.5, c: 1.5 }])),
@@ -104,7 +109,7 @@ describe('TradeDetailDrawerComponent', () => {
     });
     const f = TestBed.createComponent(TradeDetailDrawerComponent);
     f.componentRef.setInput('open', true);
-    f.componentRef.setInput('trade', toTradeDetail({ ...mk(1), mfeR: 1, maeR: -0.5, groups }));
+    f.componentRef.setInput('trade', detail({ ...mk(1), mfeR: 1, maeR: -0.5, groups }));
     f.componentRef.setInput('chart', { bars: [], markers: [], lines: [], bands: [] });
     f.componentRef.setInput('hasPrev', over.hasPrev ?? true);
     f.componentRef.setInput('hasNext', over.hasNext ?? true);

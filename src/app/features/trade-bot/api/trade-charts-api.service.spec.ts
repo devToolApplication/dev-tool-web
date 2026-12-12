@@ -36,10 +36,13 @@ describe('TradeChartsApiService', () => {
     expect(await p).toEqual({ rsi: [{ t: 0, v: 55 }], ma: [{ t: 3_600_000, v: 101.5 }] });
   });
 
-  it('getTradeOverlays: path có runId, instrumentId, tradeNo', () => {
+  it('getTradeOverlays: path có runId, instrumentId, tradeNo; đổi ISO sang mili-giây', async () => {
     const http = setupHttp();
-    TestBed.inject(TradeChartsApiService).getTradeOverlays('r1', 'BTC', 7).subscribe();
-    http.expectOne(`${base}/runs/r1/trades/BTC/7/overlays`).flush(envelope({}));
+    const p = firstValueFrom(TestBed.inject(TradeChartsApiService).getTradeOverlays('r1', 'BTC', 7));
+    http.expectOne(`${base}/runs/r1/trades/BTC/7/overlays`).flush(
+      envelope({ entryTime: '1970-01-01T00:00:01Z', exitTime: '1970-01-01T00:00:02Z', entryPrice: 100, exitPrice: 90, sl: 105, tp: null, zoneTop: 104.5, zoneBottom: null }),
+    );
+    expect(await p).toEqual({ entryTime: 1000, exitTime: 2000, entryPrice: 100, exitPrice: 90, sl: 105, tp: null, zoneTop: 104.5, zoneBottom: null });
   });
 
   it('getRunOverlays: GET /charts/overlays, map trades và cửa sổ test', async () => {

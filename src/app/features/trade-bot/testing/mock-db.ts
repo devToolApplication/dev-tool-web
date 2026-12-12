@@ -31,6 +31,14 @@ export function page(items: Rec[], q: MockRequest['query'], extra: Rec = {}): Re
 export const targetKeyOf = (type: string, target: Rec): string => targetKey(type as AiJobType, target);
 
 /** CSDL mock trong bộ nhớ, đúng hợp đồng API đợt 1. Tắt `tradeBotMock` là BE thật thay thế, không đổi code gọi. */
+/** Dạng BE của một lệnh (`TradeResponse`): `n`, `entry`, `exit`, `stopLoss`, `takeProfit`, `entryTime`, `exitTime`. */
+function beTrade(t: Rec): Rec {
+  return {
+    n: t['tradeNo'], instrumentId: t['instrumentId'], side: t['side'], entryTime: t['entryAt'], exitTime: t['exitAt'], entry: t['entryPrice'], exit: t['exitPrice'],
+    stopLoss: t['sl'], takeProfit: t['tp'], r: t['r'], exitReason: t['exitReason'], barsHeld: t['barsHeld'], mfeR: t['mfeR'], maeR: t['maeR'],
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class MockDb {
   private readonly rows: Rec[] = fx.setupRows();
@@ -238,7 +246,7 @@ export class MockDb {
           const dim = q.get('dimension');
           const bucket = q.get('bucket');
           if (dim && bucket) list = list.filter((t) => String(t[dim] ?? t['exitReason']) === bucket);
-          return ok(page(list, r.query));
+          return ok(page(list.map(beTrade), r.query));
         },
       },
       {
@@ -247,7 +255,7 @@ export class MockDb {
         handle: (r) => {
           const t = this.trades(r.params['runId']).find((x) => x['tradeNo'] === Number(r.params['tradeNo']));
           return t
-            ? ok({ entryTime: Date.parse(t['entryAt']), exitTime: Date.parse(t['exitAt']), entryPrice: t['entryPrice'], exitPrice: t['exitPrice'], sl: t['sl'], tp: t['tp'], zoneTop: Math.round(t['sl'] * 1.003 * 100) / 100, zoneBottom: Math.round(t['entryPrice'] * 100) / 100 })
+            ? ok({ entryTime: t['entryAt'], exitTime: t['exitAt'], entryPrice: t['entryPrice'], exitPrice: t['exitPrice'], sl: t['sl'], tp: t['tp'], zoneTop: Math.round(t['sl'] * 1.003 * 100) / 100, zoneBottom: Math.round(t['entryPrice'] * 100) / 100 })
             : err(404, 'TRADE_NOT_FOUND', 'Không tìm thấy lệnh');
         },
       },
@@ -257,7 +265,7 @@ export class MockDb {
         handle: (r) => {
           const t = this.trades(r.params['runId']).find((x) => x['tradeNo'] === Number(r.params['tradeNo']));
           if (!t) return err(404, 'TRADE_NOT_FOUND', 'Không tìm thấy lệnh');
-          return ok({ ...t, groups: [{ dimension: 'volRegime', bucket: t['volRegime'], label: `Biến động ${t['volRegime']}`, count: 87 }, { dimension: 'htfTrend', bucket: t['htfTrend'], label: `D1 ${t['htfTrend']}`, count: 121 }] });
+          return ok(beTrade(t));
         },
       },
       {

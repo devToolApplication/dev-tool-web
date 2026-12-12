@@ -1,3 +1,4 @@
+import type { TradeOverlays } from '../../api/trade-charts-api.service';
 import { dto, dtoList, numOr0 } from '../dto';
 import type { ChartIndicators, IndicatorPoint, RunChartOverlays, RunTradeMark, SignalMark, WalkWindow, ZoneBand } from './chart.model';
 
@@ -50,4 +51,21 @@ export function toRunOverlays(raw: unknown): RunChartOverlays {
 export function toSignalOverlay(raw: unknown): { signals: SignalMark[]; zones: ZoneBand[] } {
   const signals = dtoList(raw).map((s) => ({ id: str(s['id']), time: ms(s['barTime']), side: side(s['side']), setupCode: str(s['setupCode']) }));
   return { signals, zones: [] };
+}
+
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** `TradeOverlayResponse` của BE (thời gian ISO) → `TradeOverlays` (mili-giây). */
+export function toTradeOverlays(raw: unknown): TradeOverlays {
+  const r = dto(raw);
+  return {
+    entryTime: ms(r['entryTime']),
+    exitTime: ms(r['exitTime']),
+    entryPrice: numOr0(r['entryPrice']),
+    exitPrice: numOr0(r['exitPrice']),
+    sl: numOr0(r['sl']),
+    tp: numOrNull(r['tp']),
+    zoneTop: numOrNull(r['zoneTop']),
+    zoneBottom: numOrNull(r['zoneBottom']),
+  };
 }

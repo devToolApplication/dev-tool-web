@@ -5,7 +5,7 @@ import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
-import { CHART_INDICATOR_SPECS, toCandle, toIndicators, toIso, toRunOverlays, toSignalOverlay } from '../models/chart/chart.mapper';
+import { CHART_INDICATOR_SPECS, toCandle, toIndicators, toIso, toRunOverlays, toSignalOverlay, toTradeOverlays } from '../models/chart/chart.mapper';
 import { dtoList } from '../models/dto';
 import type { ChartIndicators, RunChartOverlays, SignalMark, ZoneBand } from '../models/chart/chart.model';
 
@@ -44,10 +44,10 @@ export class TradeChartsApiService {
 
   getTradeOverlays(runId: string, instrumentId: string, tradeNo: number): Observable<TradeOverlays> {
     return this.http
-      .get<BaseResponse<TradeOverlays>>(
+      .get<BaseResponse<unknown>>(
         `${environment.apiUrl.tradeBotUrl}/runs/${encodeURIComponent(runId)}/trades/${encodeURIComponent(instrumentId)}/${tradeNo}/overlays`,
       )
-      .pipe(map((r) => unwrapData(r)));
+      .pipe(map((r) => toTradeOverlays(unwrapData(r))));
   }
 
   getIndicators(q: { instrumentId: string; tf: string; from: number; to: number }): Observable<ChartIndicators> {

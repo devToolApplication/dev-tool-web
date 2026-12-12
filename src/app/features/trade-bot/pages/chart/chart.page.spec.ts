@@ -35,7 +35,7 @@ function setup(query: Record<string, string> = { runId: 'r1' }, narrow = false) 
   const runs = {
     searchRuns: vi.fn().mockReturnValue(of({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, counts: null })),
     searchTrades: vi.fn().mockReturnValue(of({ items: [], page: 0, size: 50, totalElements: 0, totalPages: 0, counts: null })),
-    getTrade: vi.fn((_: string, i: string, n: number) => of(toTradeDetail({ tradeNo: n, instrumentId: i, side: 'SELL', entryAt: '2026-01-01T00:00:00Z', exitAt: '2026-01-01T05:00:00Z', entryPrice: 100, exitPrice: 98, sl: 101, tp: 98, r: 2, exitReason: 'TP', barsHeld: 5, groups: [] }))),
+    getTrade: vi.fn((_: string, i: string, n: number) => of(toTradeDetail({ n, instrumentId: i, side: 'SELL', entryTime: '2026-01-01T00:00:00Z', exitTime: '2026-01-01T05:00:00Z', entry: 100, exit: 98, stopLoss: 101, takeProfit: 98, r: 2, exitReason: 'TP', barsHeld: 5 }))),
   };
   TestBed.configureTestingModule({
     imports: [TradeBotModule],
