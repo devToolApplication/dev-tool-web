@@ -1,44 +1,94 @@
 import { RUN_MODE, RUN_STATUS, oneOf } from '../status';
 import type { RunMode, RunStatus } from '../status';
-import type { CurvePoint, ExitReasonRow, InstrumentStat, LossAnalysis, LossDimension, LossFinding, Run, RunCheck, RunMetrics, StabilityRow, Trade, TradeDetail, WindowRow, YearRow } from './run.model';
+import type { CurvePoint, RunSummary, ExitReasonRow, InstrumentStat, LossAnalysis, LossDimension, LossFinding, Run, RunCheck, RunMetrics, StabilityRow, Trade, TradeDetail, WindowRow, YearRow } from './run.model';
 import { dtoList, isDto, list } from '../dto';
 
 type Rec = Record<string, unknown>;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
+/** `RunResponse` của BE lồng `setup`, `period`, `progress`, `result`; vẫn nhận dạng phẳng cũ để mock và dữ liệu cũ chạy được. */
 export function toRun(d: Rec): Run {
-  const s = d['summary'] as Rec | null | undefined;
+  const setup = isDto(d['setup']) ? d['setup'] : {};
+  const period = isDto(d['period']) ? d['period'] : {};
+  const progress = isDto(d['progress']) ? d['progress'] : {};
+  const result = isDto(d['result']) ? d['result'] : null;
+  const verdict = result && isDto(result['verdict']) ? result['verdict'] : null;
+  const s = (result && isDto(result['metrics']) ? result['metrics'] : d['summary']) as Rec | null | undefined;
+  const checks = toChecks((result?.['checks'] ?? d['checks']) as Rec[] | undefined);
   return {
-    runId: String(d['runId']),
-    setupCode: String(d['setupCode'] ?? ''),
-    version: num(d['version']) ?? 0,
+    runId: String(d['id'] ?? d['runId']),
+    setupCode: String(setup['code'] ?? d['setupCode'] ?? ''),
+    version: num(setup['version']) ?? num(d['version']) ?? 0,
     mode: (oneOf(RUN_MODE, d['mode']) ?? 'QUICK') as RunMode,
     status: (oneOf(RUN_STATUS, d['status']) ?? 'QUEUED') as RunStatus,
-    pass: typeof d['pass'] === 'boolean' ? d['pass'] : null,
-    progressPct: num(d['progressPct']),
-    from: str(d['from']),
-    to: str(d['to']),
-    instrumentCount: num(d['instrumentCount']),
+    pass: typeof verdict?.['pass'] === 'boolean' ? verdict['pass'] : typeof d['pass'] === 'boolean' ? d['pass'] : null,
+    progressPct: num(progress['pct']) ?? num(d['progressPct']),
+    from: str(period['from']) ?? str(d['from']),
+    to: str(period['to']) ?? str(d['to']),
+    instrumentCount: Array.isArray(d['universe']) ? d['universe'].length : num(d['instrumentCount']),
     paramSetCount: num(d['paramSetCount']),
     finishedAt: str(d['finishedAt']),
-    checks: ((d['checks'] as Rec[] | undefined) ?? []).map(
-      (c): RunCheck => ({ key: String(c['key']), value: num(c['value']), threshold: num(c['threshold']), op: c['op'] === 'GTE' ? 'GTE' : 'LTE' }),
-    ),
-    summary: s
-      ? {
-          cagrPct: num(s['cagrPct']),
-          maxDrawdownPct: num(s['maxDrawdownPct']),
-          profitableInstrumentsPct: num(s['profitableInstrumentsPct']),
-          totalTrades: num(s['totalTrades']),
-          expectancyR: num(s['expectancyR']),
-          paramStability: num(s['paramStability']),
-        }
-      : null,
-    metrics: isDto(d['metrics']) ? toRunMetrics(d['metrics']) : null,
-    instrumentStats: dtoList(d['instrumentStats']).map(toInstrumentStat),
-    errorMessage: str(d['errorMessage']),
+    checks,
+    summary: s ? toSummary(s, checks, result) : null,
+    metrics: result ? toBeMetrics(result) : isDto(d['metrics']) ? toRunMetrics(d['metrics']) : null,
+    instrumentStats: dtoList(result?.['instruments'] ?? d['instrumentStats']).map(toInstrumentStat),
+    errorMessage: str(d['errorMessage']) ?? str(d['errorCode']),
   };
+}
+
+function toChecks(raw: Rec[] | undefined): RunCheck[] {
+  return (raw ?? []).map(
+    (c): RunCheck => ({
+      key: String(c['code'] ?? c['key']),
+      value: num(c['actual']) ?? num(c['value']),
+      threshold: num(c['threshold']),
+      op: c['op'] === 'GTE' ? 'GTE' : 'LTE',
+    }),
+  );
+}
+
+function toSummary(s: Rec, checks: readonly RunCheck[], result: Rec | null): RunSummary {
+  const profitable = checks.find((c) => c.key === 'profitableInstrumentsPct')?.value ?? null;
+  const stability = result && isDto(result['paramStability']) ? num(result['paramStability']['score']) : null;
+  return {
+    cagrPct: num(s['cagrPct']),
+    maxDrawdownPct: num(s['maxDrawdownPct']),
+    profitableInstrumentsPct: num(s['profitableInstrumentsPct']) ?? profitable,
+    totalTrades: num(s['totalTrades']) ?? num(s['trades']),
+    expectancyR: num(s['expectancyR']),
+    paramStability: num(s['paramStability']) ?? stability,
+  };
+}
+
+/** Dựng số liệu chi tiết từ `result` của BE: đường vốn, theo năm, theo cửa sổ và lý do thoát. */
+function toBeMetrics(result: Rec): RunMetrics {
+  return {
+    curve: toCurve(dtoList(result['equityCurve'])),
+    byYear: dtoList(result['yearly']).map((y): YearRow => ({ year: num(y['year']) ?? 0, trades: num(y['trades']) ?? 0, totalR: num(y['totalR']) ?? 0, returnPct: num(y['returnPct']) ?? 0 })),
+    byWindow: dtoList(result['windows']).map((w): WindowRow => {
+      const m = isDto(w['testMetrics']) ? w['testMetrics'] : {};
+      return { window: String(w['index'] ?? ''), from: String(w['testFrom'] ?? ''), to: String(w['testTo'] ?? ''), returnPct: num(m['cagrPct']) ?? 0, trades: num(m['trades']) ?? 0 };
+    }),
+    stability: list<StabilityRow>(result['stability']),
+    exitReasons: toExitReasons(result['exitReasons']),
+  };
+}
+
+function toCurve(points: Rec[]): CurvePoint[] {
+  let peak = 0;
+  return points.map((p) => {
+    const equity = num(p['equity']) ?? 0;
+    peak = Math.max(peak, equity);
+    return { t: String(p['time'] ?? p['t']), equity, drawdownPct: peak > 0 ? ((peak - equity) / peak) * 100 : 0 };
+  });
+}
+
+function toExitReasons(raw: unknown): readonly ExitReasonRow[] {
+  if (Array.isArray(raw)) return list<ExitReasonRow>(raw);
+  if (!isDto(raw)) return [];
+  const total = Object.values(raw).reduce<number>((a, v) => a + (num(v) ?? 0), 0);
+  return Object.entries(raw).map(([reason, v]) => ({ reason, count: num(v) ?? 0, sharePct: total > 0 ? ((num(v) ?? 0) / total) * 100 : 0 }));
 }
 
 export function toRunMetrics(d: Rec | null | undefined): RunMetrics {
@@ -55,7 +105,7 @@ export function toInstrumentStat(d: Rec): InstrumentStat {
   return {
     instrumentId: String(d['instrumentId']),
     trades: num(d['trades']) ?? 0,
-    winRatePct: num(d['winRatePct']) ?? 0,
+    winRatePct: num(d['winRatePct']) ?? num(d['winRate']) ?? 0,
     avgR: num(d['avgR']) ?? 0,
     totalR: num(d['totalR']) ?? 0,
   };
