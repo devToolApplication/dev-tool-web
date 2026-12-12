@@ -68,6 +68,13 @@ const CATALOG: Rec[] = [
   { evaluator: 'rsi_threshold', concept: 'Động lượng', description: 'RSI vượt ngưỡng quá mua/quá bán.', params: [{ name: 'period', min: 2, max: 50, default: 14 }, { name: 'level', min: 50, max: 95, default: 70 }], facts: ['rsi'] },
 ];
 
+/** Dạng BE của một mục catalog: `{name, concepts, params:{properties}, facts}`. */
+function beCatalog(e: Rec): Rec {
+  const props: Rec = {};
+  for (const p of e['params'] as Rec[]) props[String(p['name'])] = { type: 'number', minimum: p['min'], maximum: p['max'], default: p['default'] };
+  return { name: e['evaluator'], concepts: [e['concept']], params: { properties: props }, facts: e['facts'] };
+}
+
 function previewResult(r: MockRequest): Rec {
   const b = (r.body ?? {}) as Rec;
   const from = Number(b['from']);
@@ -259,7 +266,7 @@ export class MockDbP5 {
       },
       { method: 'POST', pattern: '/rules/preview', handle: (r) => ok(previewResult(r)) },
       { method: 'POST', pattern: '/setups/preview', handle: (r) => ok(previewResult(r)) },
-      { method: 'GET', pattern: '/catalog/rule-types', handle: () => ok(CATALOG) },
+      { method: 'GET', pattern: '/catalog/rule-types', handle: () => ok(CATALOG.map(beCatalog)) },
       {
         method: 'GET',
         pattern: '/rules',

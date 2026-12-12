@@ -11,8 +11,28 @@ describe('CatalogApiService', () => {
     const p = firstValueFrom(TestBed.inject(CatalogApiService).listRuleTypes());
     const req = http.expectOne(`${environment.apiUrl.tradeBotUrl}/catalog/rule-types`);
     expect(req.request.method).toBe('GET');
-    req.flush(envelope([{ type: 'EMA_CROSS' }]));
-    expect(await p).toEqual([{ type: 'EMA_CROSS' }]);
+    req.flush(
+      envelope([
+        {
+          name: 'zone_touch',
+          concepts: ['SR', 'ZONE'],
+          params: { properties: { lookback: { type: 'integer', minimum: 5, maximum: 100, default: 20 }, mode: { type: 'string', enum: ['a'] } } },
+          facts: ['zoneId'],
+        },
+      ]),
+    );
+    expect(await p).toEqual([
+      {
+        evaluator: 'zone_touch',
+        concept: 'SR',
+        description: '',
+        params: [
+          { name: 'lookback', min: 5, max: 100, default: 20 },
+          { name: 'mode', min: null, max: null, default: null },
+        ],
+        facts: ['zoneId'],
+      },
+    ]);
   });
 
   it('lỗi HTTP đi lên nguyên vẹn, không bị nuốt', async () => {
