@@ -1,3 +1,4 @@
+import { toInstrumentId } from '../models/rule/preview.mapper';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorMessage } from '@core/http/error-message';
@@ -79,7 +80,7 @@ export class RulePreviewStore {
         this._visible.set(new Set(r.branches.map((b) => b.alias)));
         this._isStale.set(false);
         this._isRunning.set(false);
-        this.charts.getCandles({ instrumentId: p.instrumentId, tf: p.tf, from: p.from, to: p.to }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (c) => seq === this.seq && this._candles.set(c), error: () => seq === this.seq && this._candles.set([]) });
+        this.charts.getCandles({ instrumentId: toInstrumentId(p.instrumentId), tf: p.tf, from: p.from, to: p.to }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (c) => seq === this.seq && this._candles.set(c), error: () => seq === this.seq && this._candles.set([]) });
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
