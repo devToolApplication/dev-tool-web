@@ -75,7 +75,8 @@ export class RulePreviewPanelComponent implements OnChanges {
   protected readonly coins = computed<SelectOption[]>(() => this.store.coins().map((c) => ({ label: c, value: c })));
   protected readonly instrumentId = signal('BTCUSDT');
   protected readonly tf = signal<ChartTf>('H4');
-  protected readonly months = signal(3);
+  // BE giới hạn 5000 nến kích hoạt; 1 tháng vẫn vừa với rule chạy khung M15.
+  protected readonly months = signal(1);
   protected readonly tfOptions: SelectOption[] = CHART_TFS.map((t) => ({ label: t, value: t }));
   private readonly i18n = inject(I18nService);
   protected readonly monthOptions = computed<SelectOption[]>(() => {
