@@ -35,7 +35,7 @@ export const targetKeyOf = (type: string, target: Rec): string => targetKey(type
 function beTrade(t: Rec): Rec {
   return {
     n: t['tradeNo'], instrumentId: t['instrumentId'], side: t['side'], entryTime: t['entryAt'], exitTime: t['exitAt'], entry: t['entryPrice'], exit: t['exitPrice'],
-    stopLoss: t['sl'], takeProfit: t['tp'], r: t['r'], exitReason: t['exitReason'], barsHeld: t['barsHeld'], mfeR: t['mfeR'], maeR: t['maeR'],
+    stopLoss: t['sl'], takeProfit: t['tp'], r: t['r'], exitReason: t['exitReason'], barsHeld: t['barsHeld'], mfeR: t['mfeR'], maeR: t['maeR'], groups: t['groups'],
   };
 }
 
@@ -265,7 +265,8 @@ export class MockDb {
         handle: (r) => {
           const t = this.trades(r.params['runId']).find((x) => x['tradeNo'] === Number(r.params['tradeNo']));
           if (!t) return err(404, 'TRADE_NOT_FOUND', 'Không tìm thấy lệnh');
-          return ok(beTrade(t));
+          const groups = [{ dimension: 'volRegime', bucket: t['volRegime'], label: `Biến động ${t['volRegime']}`, count: 87 }, { dimension: 'htfTrend', bucket: t['htfTrend'], label: `D1 ${t['htfTrend']}`, count: 121 }];
+          return ok({ ...beTrade(t), groups });
         },
       },
       {

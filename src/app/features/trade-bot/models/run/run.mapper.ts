@@ -1,6 +1,6 @@
 import { RUN_MODE, RUN_STATUS, oneOf } from '../status';
 import type { RunMode, RunStatus } from '../status';
-import type { CurvePoint, RunSummary, ExitReasonRow, InstrumentStat, LossAnalysis, LossDimension, LossFinding, Run, RunCheck, RunMetrics, StabilityRow, Trade, TradeDetail, WindowRow, YearRow } from './run.model';
+import type { CurvePoint, RunSummary, ExitReasonRow, InstrumentStat, LossAnalysis, LossDimension, LossFinding, Run, RunCheck, RunMetrics, StabilityRow, Trade, TradeDetail, TradeGroup, WindowRow, YearRow } from './run.model';
 import { dtoList, isDto, list } from '../dto';
 
 type Rec = Record<string, unknown>;
@@ -129,9 +129,9 @@ export function toTrade(d: Rec): Trade {
   };
 }
 
-/** BE chưa trả nhóm lệnh tương tự nên `groups` luôn rỗng. */
+/** BE chưa trả nhóm lệnh tương tự nên `groups` rỗng; mock vẫn có thể cấp `groups`. */
 export function toTradeDetail(d: Rec): TradeDetail {
-  return { ...toTrade(d), mfeR: num(d['mfeR']), maeR: num(d['maeR']), groups: [] };
+  return { ...toTrade(d), mfeR: num(d['mfeR']), maeR: num(d['maeR']), groups: list<TradeGroup>(d['groups']) };
 }
 
 export function toLossAnalysis(d: Rec | null | undefined): LossAnalysis {

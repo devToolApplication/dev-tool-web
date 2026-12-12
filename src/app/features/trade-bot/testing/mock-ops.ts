@@ -31,7 +31,7 @@ export class MockDbOps {
               { instrumentId: 'LINKUSDT', monthsDone: 6, monthsTotal: 30 },
             ],
             queue: {
-              active: this.queue.filter((q) => q['status'] === 'RUNNING' || q['status'] === 'QUEUED').map((q) => ({ runId: q['runId'], setupCode: q['setupCode'], version: 1, status: q['status'], progress: 0, startedAt: null })),
+              active: this.queue.filter((q) => q['status'] === 'RUNNING' || q['status'] === 'QUEUED' || q['status'] === 'CANCELLED').map((q) => ({ runId: q['runId'], setupCode: q['setupCode'], version: 1, status: q['status'], progress: 0, startedAt: null })),
               failedRecent: [{ runId: 'run_f1', setupCode: 'BRK_RETEST', version: 1, errorCode: 'NO_DATA', finishedAt: iso(now - 3 * HOUR) }],
             },
             aiJobs: { running: 0, recent: [] },
