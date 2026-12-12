@@ -99,13 +99,36 @@ export function toSetupDetail(d: Rec): SetupDetail {
   };
 }
 
-export function toLiveVsBacktest(d: Rec | null | undefined): LiveVsBacktest {
+const VERSION_META_KEYS = ['version', 'status', 'origin', 'approval', 'createdAt'] as const;
+
+/** `GET /setups/{code}/versions/{v}` trả chính `SetupResponse`; phần spec là bản đó bỏ các trường siêu dữ liệu. */
+export function toVersionDetail(d: Rec): SetupDetail & { spec: Record<string, unknown> } {
+  if ('latestVersion' in d || 'spec' in d) return toSetupDetail(d) as SetupDetail & { spec: Record<string, unknown> };
+  const spec = Object.fromEntries(Object.entries(d).filter(([k]) => !(VERSION_META_KEYS as readonly string[]).includes(k)));
   return {
-    signals: num(d?.['signals']) ?? 0,
-    rows: ((d?.['rows'] as Rec[] | undefined) ?? []).map((r) => ({
-      metric: String(r['metric']),
-      live: num(r['live']),
-      outOfSample: num(r['outOfSample']),
-    })),
+    code: String(d['code']),
+    side: d['side'] === 'BUY' ? 'BUY' : 'SELL',
+    status: (oneOf(SETUP_STATUS, d['status']) ?? 'DRAFT') as SetupStatus,
+    approvedVersion: null,
+    latestVersion: num(d['version']) ?? 1,
+    spec,
+  };
+}
+
+const LIVE_VS_METRICS: readonly (readonly [string, string])[] = [['winRatePct', 'winRatePct'], ['avgR', 'expectancyR'], ['totalR', 'totalR']];
+
+/** `LiveVsBacktestResponse` của BE ({live, backtestOos}) → dạng bảng so sánh; vẫn nhận dạng `{signals, rows}` cũ. */
+export function toLiveVsBacktest(d: Rec | null | undefined): LiveVsBacktest {
+  if (Array.isArray(d?.['rows'])) {
+    return {
+      signals: num(d?.['signals']) ?? 0,
+      rows: (d['rows'] as Rec[]).map((r) => ({ metric: String(r['metric']), live: num(r['live']), outOfSample: num(r['outOfSample']) })),
+    };
+  }
+  const live = (d?.['live'] ?? null) as Rec | null;
+  const oos = (d?.['backtestOos'] ?? null) as Rec | null;
+  return {
+    signals: num(live?.['trades']) ?? 0,
+    rows: LIVE_VS_METRICS.map(([metric, key]) => ({ metric, live: num(live?.[key]), outOfSample: num(oos?.[key]) })),
   };
 }

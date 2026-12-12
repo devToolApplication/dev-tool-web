@@ -6,7 +6,7 @@ import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model
 import { toPage } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
-import { toLiveVsBacktest, toSetupCounts, toSetupDetail, toSetupRow, toSetupVersion } from '../models/setup/setup.mapper';
+import { toLiveVsBacktest, toSetupCounts, toSetupDetail, toSetupRow, toSetupVersion, toVersionDetail } from '../models/setup/setup.mapper';
 import type {
   LiveVsBacktest,
   SetupCounts,
@@ -48,7 +48,7 @@ export class SetupsApiService {
   getVersion(code: string, version: number): Observable<SetupDetail & { spec: Record<string, unknown> }> {
     return this.http
       .get<BaseResponse<never>>(`${base()}/setups/${encodeURIComponent(code)}/versions/${version}`)
-      .pipe(map((r) => toSetupDetail(unwrapData(r)) as never));
+      .pipe(map((r) => toVersionDetail(unwrapData(r))));
   }
 
   getLiveVsBacktest(code: string): Observable<LiveVsBacktest> {
