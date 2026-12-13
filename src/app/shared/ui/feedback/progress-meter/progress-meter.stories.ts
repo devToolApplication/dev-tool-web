@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ProgressMeterComponent } from './progress-meter.component';
 
 const meta: Meta<ProgressMeterComponent> = {

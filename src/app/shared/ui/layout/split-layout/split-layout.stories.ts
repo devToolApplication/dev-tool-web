@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { SplitLayoutComponent } from './split-layout.component';
 
 const meta: Meta<SplitLayoutComponent> = {

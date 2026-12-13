@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/angular';
-import { moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { AiJobStatusChipComponent } from './ai-job-status-chip.component';
 
 const meta: Meta<AiJobStatusChipComponent> = {

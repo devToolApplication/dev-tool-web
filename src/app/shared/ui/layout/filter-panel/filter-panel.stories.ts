@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { FilterPanelComponent, type FilterPanelField } from './filter-panel.component';
 
 const sampleFilters: FilterPanelField[] = [

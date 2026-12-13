@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { SectionPanelComponent } from './section-panel.component';
 
 const meta: Meta<SectionPanelComponent> = {

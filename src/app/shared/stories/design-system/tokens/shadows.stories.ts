@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 const shadowLevels = [
   { name: 'None', class: 'shadow-none', css: 'none' },

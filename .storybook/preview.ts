@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, withHashLocation } from '@angular/router';
-import { applicationConfig, moduleMetadata } from '@storybook/angular';
-import type { Preview } from '@storybook/angular';
+import { applicationConfig, moduleMetadata } from '@storybook/angular-vite';
+import type { Preview } from '@storybook/angular-vite';
 import { SharedModule } from '../src/app/shared/shared.module';
 
 const preview: Preview = {

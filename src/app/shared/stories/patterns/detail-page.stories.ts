@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 import type { KeyValueItem } from '../../ui/data-display/key-value-list/key-value-list.component';
 import type { TimelineItem } from '../../ui/data-display/timeline/timeline.component';

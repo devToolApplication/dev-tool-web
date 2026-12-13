@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { LoadingSkeletonComponent } from './loading-skeleton.component';
 
 const meta: Meta<LoadingSkeletonComponent> = {

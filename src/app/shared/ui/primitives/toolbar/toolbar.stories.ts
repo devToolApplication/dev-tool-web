@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ToolbarComponent } from './toolbar';
 
 const meta: Meta<ToolbarComponent> = {
