@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import type { SelectOption } from '@shared/ui/primitives/select/select';
+import { CHART_TFS } from '../../../models/chart/chart.model';
 import { EXPERIMENT_BUDGET_DEFAULT } from '../../../models/experiment/experiment.model';
 import { validateBudget } from '../../../pages/experiments-list/experiments-list.vm';
 
@@ -10,7 +12,7 @@ export interface ExploreIdeaRequest {
   readonly timeframes: string[];
 }
 
-/** Hộp thoại thuần: ý tưởng bằng lời, ngân sách 1–200, universe và khung thời gian tuỳ chọn; việc chạy job do khung `tb-explore-idea` làm. */
+/** Hộp thoại thuần: ý tưởng bằng lời, ngân sách 1–200, coin và khung thời gian chọn từ danh sách (để trống là tất cả); việc chạy job do khung `tb-explore-idea` làm. */
 @Component({
   selector: 'tb-explore-idea-dialog',
   standalone: false,
@@ -38,9 +40,26 @@ export interface ExploreIdeaRequest {
           (valueChange)="budget.set($event); touched.set(true)"
         ></app-input-number>
         <div class="row">
-          <app-input-text label="tradeBot.exploreIdea.universe" placeholder="tradeBot.exploreIdea.universePlaceholder" [value]="universe()" (valueChange)="universe.set($event ?? '')"></app-input-text>
-          <app-input-text label="tradeBot.exploreIdea.timeframe" placeholder="tradeBot.exploreIdea.timeframePlaceholder" [value]="timeframe()" (valueChange)="timeframe.set($event ?? '')"></app-input-text>
+          <app-select-multi
+            label="tradeBot.exploreIdea.universe"
+            placeholder="tradeBot.exploreIdea.allPlaceholder"
+            [options]="symbolSelectOptions()"
+            [loading]="symbolsLoading()"
+            [enableFilter]="true"
+            [value]="universe()"
+            (valueChange)="universe.set(toList($event))"
+          ></app-select-multi>
+          <app-select-multi
+            label="tradeBot.exploreIdea.timeframe"
+            placeholder="tradeBot.exploreIdea.allPlaceholder"
+            [options]="timeframeOptions"
+            [value]="timeframe()"
+            (valueChange)="timeframe.set(toList($event))"
+          ></app-select-multi>
         </div>
+        @if (symbolsError(); as symErr) {
+          <app-alert variant="danger" [message]="symErr"></app-alert>
+        }
         @if (running()) {
           <app-alert variant="info" message="tradeBot.exploreIdea.running"></app-alert>
         }
@@ -58,13 +77,20 @@ export class ExploreIdeaDialogComponent {
   readonly running = input(false);
   /** Đổi giá trị thì xoá ý tưởng đã nhập (sau khi phiên được tạo). */
   readonly resetToken = input(0);
+  /** Mã coin đang có trong hệ thống để chọn làm universe. */
+  readonly symbolOptions = input<readonly string[]>([]);
+  readonly symbolsLoading = input(false);
+  /** Lỗi tải danh sách coin (key i18n): hiện cảnh báo, không giả danh sách. */
+  readonly symbolsError = input<string | null>(null);
   readonly cancel = output<void>();
   readonly submitted = output<ExploreIdeaRequest>();
 
   protected readonly idea = linkedSignal<number, string>({ source: this.resetToken, computation: () => '' });
   protected readonly budget = signal<number | null>(EXPERIMENT_BUDGET_DEFAULT);
-  protected readonly universe = signal('');
-  protected readonly timeframe = signal('');
+  protected readonly universe = signal<string[]>([]);
+  protected readonly timeframe = signal<string[]>([]);
+  protected readonly timeframeOptions: SelectOption[] = CHART_TFS.map((tf) => ({ label: tf, value: tf }));
+  protected readonly symbolSelectOptions = computed<SelectOption[]>(() => this.symbolOptions().map((sym) => ({ label: sym, value: sym })));
   protected readonly touched = signal(false);
   protected readonly budgetError = computed(() => validateBudget(this.budget()));
   protected readonly canStart = computed(() => this.idea().trim().length > 0 && this.budgetError() === null && !this.running());
@@ -72,10 +98,10 @@ export class ExploreIdeaDialogComponent {
   protected onStart(): void {
     this.touched.set(true);
     if (!this.canStart()) return;
-    this.submitted.emit({ idea: this.idea().trim(), budget: this.budget(), universe: this.list(this.universe()), timeframes: this.list(this.timeframe()) });
+    this.submitted.emit({ idea: this.idea().trim(), budget: this.budget(), universe: this.universe(), timeframes: this.timeframe() });
   }
 
-  private list(text: string): string[] {
-    return text.split(',').map((x) => x.trim()).filter(Boolean);
+  protected toList(value: Array<string | number> | null): string[] {
+    return (value ?? []).map(String);
   }
 }
