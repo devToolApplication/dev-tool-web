@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { TimelineComponent, type TimelineItem } from './timeline.component';
 
 const sampleItems: TimelineItem[] = [

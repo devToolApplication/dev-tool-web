@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { KeyValueListComponent, type KeyValueItem } from './key-value-list.component';
 
 const sampleItems: KeyValueItem[] = [

@@ -1,0 +1,65 @@
+<app-page-shell title="jobScheduler.services.title" subtitle="jobScheduler.services.subtitle" layout="wide" [breadcrumb]="breadcrumb">
+  <div page-actions>
+    @if (canWrite()) {
+      <app-button icon="pi pi-plus" label="jobScheduler.services.add" (buttonClick)="openForm(null)"></app-button>
+    }
+  </div>
+  <div page-summary>
+    <js-service-targets-kpis [total]="store.page().totalElements" [enabled]="store.enabledCount()" [issues]="store.issueCount()"></js-service-targets-kpis>
+  </div>
+  <div page-toolbar>
+    <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+  </div>
+
+  <app-table
+    [config]="config()"
+    [rows]="store.rows()"
+    [loading]="store.loading()"
+    [error]="store.error()"
+    [page]="store.page()"
+    (pageChange)="onPage($event)"
+    (retry)="store.load()"
+  >
+    <ng-template appTableCell="service" let-row>
+      <div class="cell-name">
+        <strong>{{ row.name }}</strong>
+        <span class="cell-name__code">{{ row.code }}</span>
+      </div>
+    </ng-template>
+    <ng-template appTableCell="auth" let-row>
+      <app-chip [label]="'jobScheduler.services.auth.' + row.authType | translateContent" [variant]="row.authType === 'SECRET_REF' ? 'link' : 'default'"></app-chip>
+    </ng-template>
+    <ng-template appTableCell="status" let-row>
+      <app-chip [label]="(row.enabled ? 'jobScheduler.services.status.enabled' : 'jobScheduler.services.status.disabled') | translateContent" [variant]="row.enabled ? 'success' : 'warning'" [dot]="true"></app-chip>
+    </ng-template>
+    <ng-template appTableCell="connection" let-row>
+      <div class="cell-conn">
+        @if (store.checks()[row.code]; as c) {
+          @if (c.state === 'checking') {
+            <app-chip label="jobScheduler.services.conn.checking" variant="default"></app-chip>
+          } @else {
+            <app-chip [label]="connectionLabel(c.result)" [variant]="variant(c)" [dot]="true"></app-chip>
+            <span class="cell-conn__meta">{{ c.result.latencyMs }} ms</span>
+          }
+        } @else {
+          <span class="cell-conn__meta">{{ 'jobScheduler.services.conn.unchecked' | translateContent }}</span>
+        }
+      </div>
+    </ng-template>
+    <ng-template appTableCell="actions" let-row>
+      <div class="cell-actions">
+        @if (canRun()) {
+          <app-button size="sm" variant="secondary" label="jobScheduler.services.check" [loading]="store.checks()[row.code]?.state === 'checking'" (buttonClick)="store.check(row.code)"></app-button>
+        }
+        @if (canWrite()) {
+          <app-button size="sm" variant="secondary" label="jobScheduler.services.edit" (buttonClick)="openForm(row.code)"></app-button>
+          <app-button size="sm" variant="secondary" label="jobScheduler.services.delete" [disabled]="store.removing().has(row.code)" (buttonClick)="onDelete(row)"></app-button>
+        }
+      </div>
+    </ng-template>
+  </app-table>
+
+  @if (canWrite()) {
+    <js-service-target-drawer [open]="formCode() !== undefined" [code]="formCode() ?? null" (saved)="onSaved()" (closed)="formCode.set(undefined)"></js-service-target-drawer>
+  }
+</app-page-shell>

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { LineChartComponent } from './line-chart.component';
 
 const start = Date.UTC(2025, 0, 1) / 1000;

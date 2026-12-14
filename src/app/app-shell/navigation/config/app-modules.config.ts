@@ -31,6 +31,8 @@ export interface AppModule {
 
 const READ: readonly AppPermission[] = ['TRADE_BOT_READ'];
 
+const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
+
 export const APP_MODULES: readonly AppModule[] = [
   {
     id: 'tradeBot',
@@ -74,6 +76,22 @@ export const APP_MODULES: readonly AppModule[] = [
           { id: 'tradeBot.instruments', label: 'tradeBot.nav.instruments', icon: 'coin', route: '/trade-bot/instruments', permissions: READ },
           { id: 'tradeBot.operations', label: 'tradeBot.nav.operations', icon: 'pulse', route: '/trade-bot/operations', permissions: ['TRADE_BOT_RUNTIME_OPERATE'] },
           { id: 'tradeBot.aiJobs', label: 'tradeBot.nav.aiJobs', icon: 'sparkle', route: '/trade-bot/ai-jobs', permissions: READ, badgeSource: 'tradeBot.runningAiJobs', badgeTone: 'ai' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'jobScheduler',
+    label: 'jobScheduler.nav.module',
+    icon: 'clock',
+    rootRoute: '/job-scheduler',
+    groups: [
+      {
+        id: 'config',
+        label: 'jobScheduler.nav.group.config',
+        collapsible: false,
+        items: [
+          { id: 'jobScheduler.services', label: 'jobScheduler.nav.services', icon: 'flow', route: '/job-scheduler/services', permissions: JOB_READ },
         ],
       },
     ],

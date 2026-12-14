@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 const radiusTokens = [
   { name: 'None', class: 'rounded-none', value: '0px' },

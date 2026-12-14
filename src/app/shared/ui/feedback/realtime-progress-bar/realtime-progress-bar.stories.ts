@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { RealtimeProgressBarComponent } from './realtime-progress-bar.component';
 import type { ProgressState } from './realtime-progress-bar.component';
 

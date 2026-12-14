@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ErrorPageComponent } from './error-page.component';
 
 const meta: Meta<ErrorPageComponent> = {

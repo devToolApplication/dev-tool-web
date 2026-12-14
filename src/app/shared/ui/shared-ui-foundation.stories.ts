@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 import type { FilterPanelField } from './layout/filter-panel/filter-panel.component';
 import type { ActionToolbarAction } from './layout/action-toolbar/action-toolbar.component';

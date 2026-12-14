@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ToggleButton } from './toggle-button';
 
 const meta: Meta<ToggleButton> = {

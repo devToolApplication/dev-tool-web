@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import commonTranslations from '../i18n/common/common.i18n.json';
 import errorsTranslations from '../i18n/features/errors.i18n.json';
 import layoutTranslations from '../i18n/features/layout.i18n.json';
+import jobSchedulerTranslations from '../i18n/features/job-scheduler.i18n.json';
 import settingsTranslations from '../i18n/features/settings.i18n.json';
 import tradeBotTranslations from '../i18n/features/trade-bot.i18n.json';
 
@@ -15,6 +16,7 @@ const TRANSLATIONS: TranslationMap = {
     ...commonTranslations.vi,
     ...layoutTranslations.vi,
     ...settingsTranslations.vi,
+    ...jobSchedulerTranslations.vi,
     ...tradeBotTranslations.vi,
     ...errorsTranslations.vi,
   },
@@ -22,6 +24,7 @@ const TRANSLATIONS: TranslationMap = {
     ...commonTranslations.en,
     ...layoutTranslations.en,
     ...settingsTranslations.en,
+    ...jobSchedulerTranslations.en,
     ...tradeBotTranslations.en,
     ...errorsTranslations.en,
   },

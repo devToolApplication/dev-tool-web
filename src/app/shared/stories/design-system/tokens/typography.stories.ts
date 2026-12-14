@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 const typographyScale = [
   { class: 'text-xs', size: '0.75rem / 12px', weight: '400' },

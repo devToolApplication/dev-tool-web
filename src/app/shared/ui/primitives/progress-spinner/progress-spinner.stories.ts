@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ProgressSpinnerComponent } from './progress-spinner.component';
 
 const meta: Meta<ProgressSpinnerComponent> = {

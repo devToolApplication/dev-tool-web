@@ -25,4 +25,19 @@ describe('APP_MODULES', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
     for (const item of items) expect(item.route.startsWith(tradeBot?.rootRoute ?? '#')).toBe(true);
   });
+
+  describe('jobScheduler', () => {
+    const job = APP_MODULES.find((m) => m.id === 'jobScheduler');
+
+    it('có mục Danh mục service yêu cầu JOB_SCHEDULER_READ', () => {
+      const item = job?.groups.flatMap((g) => g.items).find((i) => i.id === 'jobScheduler.services');
+      expect(item).toMatchObject({ label: 'jobScheduler.nav.services', route: '/job-scheduler/services', permissions: ['JOB_SCHEDULER_READ'] });
+    });
+
+    it('route nằm dưới rootRoute và id duy nhất toàn cục', () => {
+      for (const item of job?.groups.flatMap((g) => g.items) ?? []) expect(item.route.startsWith(job?.rootRoute ?? '#')).toBe(true);
+      const ids = APP_MODULES.flatMap((m) => m.groups.flatMap((g) => g.items.map((i) => i.id)));
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+  });
 });

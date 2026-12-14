@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import type { ChartMarker, PriceBand, PriceBar } from './price-chart.models';
 import { PriceChartComponent } from './price-chart.component';
 

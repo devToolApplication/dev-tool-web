@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 const spacingScale = [
   { token: '0.25rem', px: '4px', class: 'p-1' },

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 const breakpoints = [
   { name: 'sm', min: '640px', description: 'Mobile landscape' },

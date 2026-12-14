@@ -15,6 +15,10 @@ const FEATURE_ROUTES: Routes = [
     loadChildren: () => import('./trade-bot/trade-bot.module').then((m) => m.TradeBotModule),
   },
   {
+    path: 'job-scheduler',
+    loadChildren: () => import('./job-scheduler/job-scheduler.module').then((m) => m.JobSchedulerModule),
+  },
+  {
     path: SETTINGS_ROUTE_PATH,
     loadChildren: () => import('./settings/settings.module').then((m) => m.SettingsModule),
   },
