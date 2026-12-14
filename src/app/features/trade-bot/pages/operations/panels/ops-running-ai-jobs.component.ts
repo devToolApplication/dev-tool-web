@@ -8,7 +8,7 @@ import { TRADE_BOT_ROUTES } from '../../../trade-bot.constants';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host { display: grid; min-width: 0; }
     ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
     li { display: grid; gap: 6px; }
     .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }

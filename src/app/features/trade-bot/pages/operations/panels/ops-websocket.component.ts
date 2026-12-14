@@ -7,7 +7,7 @@ import { toLineSeries, wsVariant } from '../operations.vm';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host { display: grid; min-width: 0; }
     .grid { display: grid; gap: 12px; }
     dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
     dt { font-size: 0.75rem; color: var(--app-text-muted); }

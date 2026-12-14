@@ -6,7 +6,7 @@ import type { OpsBackfillItem } from '../../../models/ops/ops.model';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host { display: grid; min-width: 0; }
     ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
     .sym { font-family: ui-monospace, monospace; font-size: 0.8125rem; }
   `,

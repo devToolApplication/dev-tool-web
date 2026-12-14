@@ -1,10 +1,12 @@
 :host {
-  display: block;
+  /* grid để khi ô cha cao hơn nội dung (hàng lưới) thì khung giãn bằng ô, không bị ngắn */
+  display: grid;
   min-width: 0;
 }
 
 .section-panel {
   display: grid;
+  align-content: start;
   min-width: 0;
   overflow: visible;
   border: 1px solid var(--app-border);
