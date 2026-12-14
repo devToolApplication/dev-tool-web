@@ -69,10 +69,11 @@ export class InstrumentDetailComponent {
 
   constructor() {
     effect(() => {
-      const symbol = this.instrument().symbol;
+      // BE yêu cầu id đầy đủ <SOURCE>:<SYMBOL>, không phải mã ngắn.
+      const id = this.instrument().id;
       untracked(() => {
         this.store.stopLive();
-        this.store.setInstrument(symbol, 'H1');
+        this.store.setInstrument(id, 'H1');
         this.store.loadInitial();
         this.store.watchLive();
       });

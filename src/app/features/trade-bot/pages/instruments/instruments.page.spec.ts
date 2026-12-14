@@ -1,5 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,16 +10,28 @@ import { TRADE_BOT_REALTIME } from '../../../../core/integrations/stomp/realtime
 import { InstrumentsApiService } from '../../api/instruments-api.service';
 import { TradeChartsApiService } from '../../api/trade-charts-api.service';
 import type { Instrument } from '../../models/instrument/instrument.model';
+import { InstrumentDetailComponent } from './panels/instrument-detail.component';
+import { ChartStore } from '../../stores/chart.store';
 import { FakeRealtime } from '../../testing/fake-realtime';
 import { TradeBotModule } from '../../trade-bot.module';
 import { InstrumentsPage } from './instruments.page';
 
 const inst = (id: string, over: Partial<Instrument> = {}): Instrument => ({ id, symbol: id, exchange: 'Binance Futures', active: true, syncState: 'OK', monthsDone: 30, monthsTotal: 30, lastClosedCandleAt: Date.UTC(2026, 0, 1, 15, 0), lagMinutes: 0, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [], ...over });
 
-function setup(perms: string[], narrow = false, confirmResult: boolean | null = null, setActive: () => unknown = () => of(inst('BTCUSDT', { active: false }))) {
+/** jsdom không có matchMedia; biểu đồ trong khung chi tiết cần nó. */
+function ensureMatchMedia(): void {
+  if (typeof window.matchMedia === 'function') return;
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined }),
+  });
+}
+
+function setup(perms: string[], narrow = false, confirmResult: boolean | null = null, setActive: () => unknown = () => of(inst('BTCUSDT', { active: false })), items: Instrument[] = [inst('BTCUSDT'), inst('ETHUSDT', { active: false, syncState: 'ERROR', lastError: '429' })]) {
+  ensureMatchMedia();
   TestBed.resetTestingModule();
   const api = {
-    searchInstruments: vi.fn().mockReturnValue(of({ items: [inst('BTCUSDT'), inst('ETHUSDT', { active: false, syncState: 'ERROR', lastError: '429' })], page: 0, size: 20, totalElements: 2, totalPages: 1, counts: null })),
+    searchInstruments: vi.fn().mockReturnValue(of({ items, page: 0, size: 20, totalElements: 2, totalPages: 1, counts: null })),
     getStats: vi.fn().mockReturnValue(of({ active: 1, total: 2, backfilling: 0, stale: 0, errors: 1 })),
     setActive: vi.fn().mockImplementation(setActive),
   };
@@ -86,6 +99,14 @@ describe('InstrumentsPage', () => {
     const narrow = setup(ADMIN, true);
     expect(narrow.el.querySelector('aside tb-instrument-detail')).toBeNull();
     expect(narrow.el.querySelector('app-drawer')).not.toBeNull();
+  });
+  it('khung chi tiết nạp nến bằng id đầy đủ <SOURCE>:<SYMBOL>, không dùng mã ngắn (BE trả 400)', () => {
+    const row = inst('BINANCE_UM:BTCUSDT', { symbol: 'BTCUSDT' });
+    const { f } = setup(ADMIN, false, null, () => of(row), [row]);
+    (f.componentInstance as unknown as { select(i: Instrument): void }).select(row);
+    f.detectChanges();
+    const store = f.debugElement.query(By.directive(InstrumentDetailComponent)).injector.get(ChartStore);
+    expect(store.instrumentId()).toBe('BINANCE_UM:BTCUSDT');
   });
   it('huỷ xác nhận → công tắc trả về đúng trạng thái của store, không gọi API', async () => {
     const { f, el, api } = setup(ADMIN, false, false);
