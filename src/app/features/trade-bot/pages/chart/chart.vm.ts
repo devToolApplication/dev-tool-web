@@ -3,6 +3,7 @@ import type { SelectOption } from '@shared/ui/primitives/select/select';
 import { CHART_TFS } from '../../models/chart/chart.model';
 import type { ChartTf, LayerId, PaneId, RunTradeMark, SignalMark, TradeOutcome, WalkWindow, ZoneBand } from '../../models/chart/chart.model';
 import type { Run } from '../../models/run/run.model';
+import { toInstrumentId } from '../../models/rule/preview.mapper';
 
 const sec = (ms: number): number => Math.floor(ms / 1000);
 
@@ -79,7 +80,7 @@ export function parseChartUrlState(q: { get(key: string): string | null }): Char
   const tf = CHART_TFS.find((t) => t === q.get('tf')) ?? DEFAULT_TF;
   const layerParam = q.get('layers');
   return {
-    instrumentId: q.get('instrumentId') ?? DEFAULT_INSTRUMENT,
+    instrumentId: toInstrumentId(q.get('instrumentId') ?? DEFAULT_INSTRUMENT),
     tf,
     runId: q.get('runId'),
     outcome: (['win', 'loss'] as const).find((o) => o === q.get('outcome')) ?? 'all',
@@ -99,7 +100,8 @@ export function toLayersQuery(layers: ReadonlySet<LayerId>): string | null {
 }
 
 export function toCoinOptions(symbols: readonly string[]): SelectOption[] {
-  return symbols.map((symbol) => ({ label: symbol, value: symbol }));
+  // BE chỉ nhận id đầy đủ `<nguồn>:<ký hiệu>`; nhãn vẫn hiển thị ký hiệu ngắn.
+  return symbols.map((symbol) => ({ label: symbol, value: toInstrumentId(symbol) }));
 }
 
 export function toRunOptions(runs: readonly Pick<Run, 'setupCode' | 'version' | 'runId'>[]): SelectOption[] {

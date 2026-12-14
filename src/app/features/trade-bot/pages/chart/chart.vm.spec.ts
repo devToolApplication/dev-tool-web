@@ -44,9 +44,9 @@ describe('chart.vm', () => {
 describe('parseChartUrlState', () => {
   const q = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
 
-  it('thiếu param → mặc định BTCUSDT, H1, mọi kết quả, bộ lớp mặc định, không pane', () => {
+  it('thiếu param → mặc định BINANCE_UM:BTCUSDT, H1, mọi kết quả, bộ lớp mặc định, không pane', () => {
     const s = parseChartUrlState(q({}));
-    expect(s).toMatchObject({ instrumentId: 'BTCUSDT', tf: 'H1', runId: null, outcome: 'all' });
+    expect(s).toMatchObject({ instrumentId: 'BINANCE_UM:BTCUSDT', tf: 'H1', runId: null, outcome: 'all' });
     expect([...s.layers].sort()).toEqual(['live', 'trades', 'windows']);
     expect(s.panes.size).toBe(0);
   });
@@ -75,7 +75,7 @@ describe('toLayersQuery / toQueryList', () => {
 
 describe('toCoinOptions / toRunOptions', () => {
   it('tạo nhãn cho coin và run', () => {
-    expect(toCoinOptions(['BTCUSDT'])).toEqual([{ label: 'BTCUSDT', value: 'BTCUSDT' }]);
+    expect(toCoinOptions(['BTCUSDT'])).toEqual([{ label: 'BTCUSDT', value: 'BINANCE_UM:BTCUSDT' }]);
     expect(toRunOptions([{ setupCode: 'S', version: 2, runId: 'r1' }])).toEqual([{ label: 'S v2 · r1', value: 'r1' }]);
   });
 });
