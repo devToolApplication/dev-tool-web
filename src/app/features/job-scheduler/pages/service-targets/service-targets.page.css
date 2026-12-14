@@ -1,0 +1,6 @@
+:host { display: block; min-width: 0; }
+.cell-name { display: grid; gap: 2px; min-width: 0; }
+.cell-name__code { font-family: var(--app-font-mono, monospace); font-size: 0.8125rem; color: var(--app-text-muted); overflow-wrap: anywhere; }
+.cell-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cell-conn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cell-conn__meta { font-size: 0.75rem; color: var(--app-text-muted); font-variant-numeric: tabular-nums; }
