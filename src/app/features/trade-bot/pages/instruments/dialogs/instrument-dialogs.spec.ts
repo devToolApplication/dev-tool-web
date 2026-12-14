@@ -10,11 +10,12 @@ describe('AddInstrumentDialog', () => {
     TestBed.configureTestingModule({ imports: [TradeBotModule] });
     const f = TestBed.createComponent(AddInstrumentDialog);
     f.componentRef.setInput('visible', true);
+    f.componentRef.setInput('options', ['BNBUSDT', 'SOLUSDT']);
     f.detectChanges();
-    return { f, c: f.componentInstance as unknown as { symbol: { set(v: string): void }; submit(): void; localError(): string | null } };
+    return { f, c: f.componentInstance as unknown as { symbol: { set(v: string): void }; submit(): void } };
   };
 
-  it('mã sai định dạng → không phát confirm; mã đúng → phát chữ HOA', () => {
+  it('mã ngoài danh sách → không phát confirm; mã trong danh sách → phát chữ HOA', () => {
     const { f, c } = make();
     const confirm = vi.fn();
     f.componentInstance.confirm.subscribe(confirm);

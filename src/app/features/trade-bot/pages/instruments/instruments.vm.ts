@@ -3,7 +3,6 @@ import type { Instrument, InstrumentStats, InstrumentSync } from '../../models/i
 import { interpolate } from '../../utils/interpolate';
 
 export const INSTRUMENTS_PAGE_SIZE = 20;
-export const SYMBOL_PATTERN = /^[A-Z0-9]{5,15}$/;
 export const FEE_MAX_PCT = 5;
 
 export type StatTone = 'ok' | 'warning' | 'danger';
@@ -27,13 +26,6 @@ export function lastCandleText(i: Pick<Instrument, 'lastClosedCandleAt' | 'lagMi
 
 export function backfillPct(i: Pick<Instrument, 'monthsDone' | 'monthsTotal'>): number {
   return i.monthsTotal > 0 ? Math.min(100, Math.max(0, Math.round((i.monthsDone / i.monthsTotal) * 100))) : 0;
-}
-
-/** Mã cặp hợp lệ khi viết hoa: 5–15 ký tự chữ và số. Trả khoá i18n lỗi hoặc `null`. */
-export function validateSymbol(raw: string): string | null {
-  const s = raw.trim().toUpperCase();
-  if (!s) return 'tradeBot.instruments.symbolRequired';
-  return SYMBOL_PATTERN.test(s) ? null : 'tradeBot.instruments.symbolInvalid';
 }
 
 export function validateFee(v: number | null): string | null {

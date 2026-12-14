@@ -7,6 +7,8 @@ import { InstrumentsApiService } from '../api/instruments-api.service';
 import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentStats } from '../models/instrument/instrument.model';
 import { INSTRUMENTS_PAGE_SIZE } from '../pages/instruments/instruments.vm';
 
+const SYMBOL_SEARCH_DEBOUNCE_MS = 250;
+
 /** Coin và dữ liệu: danh sách phân trang, thống kê, bật/tắt lạc quan có hoàn tác, thêm coin, phí, tải lại. */
 @Injectable()
 export class InstrumentsStore {
@@ -41,6 +43,15 @@ export class InstrumentsStore {
   readonly addError = this._addError.asReadonly();
   private readonly _formError = signal<string | null>(null);
   readonly formError = this._formError.asReadonly();
+  /** Mã sàn còn có thể thêm (BE đã loại các mã có sẵn) cho ô chọn của dialog Thêm coin. */
+  private readonly _symbolOptions = signal<readonly string[]>([]);
+  readonly symbolOptions = this._symbolOptions.asReadonly();
+  private readonly _symbolsLoading = signal(false);
+  readonly symbolsLoading = this._symbolsLoading.asReadonly();
+  private readonly _symbolsError = signal<string | null>(null);
+  readonly symbolsError = this._symbolsError.asReadonly();
+  private symbolSeq = 0;
+  private symbolTimer: ReturnType<typeof setTimeout> | null = null;
 
   load(c: InstrumentSearchCriteria = this.criteria): void {
     this.criteria = c;
@@ -64,6 +75,32 @@ export class InstrumentsStore {
       },
     });
     this.loadStats();
+  }
+
+  /** Nạp danh sách mã theo tiền tố ngay lập tức; kết quả của lần gọi cũ bị bỏ. */
+  loadSymbols(prefix: string): void {
+    const seq = ++this.symbolSeq;
+    this._symbolsLoading.set(true);
+    this._symbolsError.set(null);
+    this.api.searchSymbols(prefix).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (symbols) => {
+        if (seq !== this.symbolSeq) return;
+        this._symbolOptions.set(symbols);
+        this._symbolsLoading.set(false);
+      },
+      error: (e: unknown) => {
+        if (seq !== this.symbolSeq) return;
+        this._symbolOptions.set([]);
+        this._symbolsError.set(extractErrorMessage(e) ?? 'tradeBot.instruments.symbolsLoadFailed');
+        this._symbolsLoading.set(false);
+      },
+    });
+  }
+
+  /** Gõ tìm mã: chờ {@link SYMBOL_SEARCH_DEBOUNCE_MS} ms sau lần gõ cuối rồi mới gọi API. */
+  searchSymbols(prefix: string): void {
+    if (this.symbolTimer) clearTimeout(this.symbolTimer);
+    this.symbolTimer = setTimeout(() => this.loadSymbols(prefix), SYMBOL_SEARCH_DEBOUNCE_MS);
   }
 
   loadStats(): void {

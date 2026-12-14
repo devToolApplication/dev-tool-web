@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backfillPct, buildInstrumentsTableConfig, lastCandleText, statTones, syncVariant, validateFee, validateResyncFrom, validateSymbol } from './instruments.vm';
+import { backfillPct, buildInstrumentsTableConfig, lastCandleText, statTones, syncVariant, validateFee, validateResyncFrom } from './instruments.vm';
 
 const t = (k: string): string => (k === 'tradeBot.instruments.lag' ? 'trễ {n} phút' : k);
 
@@ -21,12 +21,6 @@ describe('instruments.vm', () => {
     expect(backfillPct({ monthsDone: 14, monthsTotal: 30 })).toBe(47);
     expect(backfillPct({ monthsDone: 40, monthsTotal: 30 })).toBe(100);
     expect(backfillPct({ monthsDone: 1, monthsTotal: 0 })).toBe(0);
-  });
-  it('validateSymbol: viết thường vẫn hợp lệ; ký tự lạ, quá ngắn, rỗng thì lỗi', () => {
-    expect(validateSymbol('btcusdt')).toBeNull();
-    expect(validateSymbol('')).toBe('tradeBot.instruments.symbolRequired');
-    expect(validateSymbol('BTC-USDT')).toBe('tradeBot.instruments.symbolInvalid');
-    expect(validateSymbol('BTC')).toBe('tradeBot.instruments.symbolInvalid');
   });
   it('validateFee: 0–5%', () => {
     expect(validateFee(0)).toBeNull();

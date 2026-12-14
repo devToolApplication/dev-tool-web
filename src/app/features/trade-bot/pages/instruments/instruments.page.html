@@ -61,7 +61,18 @@
   }
 
   @if (canAdmin()) {
-    <tb-add-instrument-dialog [visible]="addOpen()" [saving]="store.isSaving()" [serverError]="store.addError()" (cancel)="addOpen.set(false)" (confirm)="onAdd($event)"></tb-add-instrument-dialog>
+    <tb-add-instrument-dialog
+      [visible]="addOpen()"
+      [saving]="store.isSaving()"
+      [serverError]="store.addError()"
+      [options]="store.symbolOptions()"
+      [loading]="store.symbolsLoading()"
+      [loadError]="store.symbolsError()"
+      (search)="store.searchSymbols($event)"
+      (retry)="store.loadSymbols('')"
+      (cancel)="addOpen.set(false)"
+      (confirm)="onAdd($event)"
+    ></tb-add-instrument-dialog>
     <tb-edit-fees-dialog [visible]="!!feesFor()" [instrument]="feesFor()" [saving]="store.isSaving()" [error]="store.formError()" (cancel)="feesFor.set(null)" (confirm)="onFees($event)"></tb-edit-fees-dialog>
   }
   @if (canResync()) {

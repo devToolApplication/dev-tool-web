@@ -29,6 +29,7 @@ describe('InstrumentsStore', () => {
       setActive: vi.fn((id: string, active: boolean) => of(inst(id, active))),
       addInstrument: vi.fn().mockReturnValue(of(inst('SOLUSDT'))),
       updateFees: vi.fn().mockReturnValue(of({ ...inst('BTCUSDT'), feePct: 0.1 })),
+      searchSymbols: vi.fn().mockReturnValue(of(['SOLUSDT', 'BNBUSDT'])),
       resync: vi.fn().mockReturnValue(of({ ...inst('BTCUSDT'), syncState: 'BACKFILLING' })),
     };
   });
@@ -98,5 +99,41 @@ describe('InstrumentsStore', () => {
     api['resync'].mockReturnValue(throwError(() => httpErr(500, 'X', 'Không tải lại được')));
     s.resync('BTCUSDT', '2026-01-01', done);
     expect(s.formError()).toBe('Không tải lại được');
+  });
+  describe('danh sách mã có thể thêm', () => {
+    it('loadSymbols nạp options và xoá lỗi cũ', () => {
+      const s = make();
+      s.loadSymbols('');
+      expect(api['searchSymbols']).toHaveBeenCalledWith('');
+      expect(s.symbolOptions()).toEqual(['SOLUSDT', 'BNBUSDT']);
+      expect(s.symbolsError()).toBeNull();
+      expect(s.symbolsLoading()).toBe(false);
+    });
+
+    it('searchSymbols debounce 250ms và chỉ gọi với lần gõ cuối', () => {
+      vi.useFakeTimers();
+      try {
+        const s = make();
+        s.searchSymbols('S');
+        s.searchSymbols('SO');
+        s.searchSymbols('SOL');
+        vi.advanceTimersByTime(249);
+        expect(api['searchSymbols']).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(api['searchSymbols']).toHaveBeenCalledTimes(1);
+        expect(api['searchSymbols']).toHaveBeenCalledWith('SOL');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('lỗi tải đặt symbolsError và để options rỗng', () => {
+      api['searchSymbols'] = vi.fn().mockReturnValue(throwError(() => httpErr(502, 'EXTERNAL_SERVICE_FAILED', 'Binance lỗi')));
+      const s = make();
+      s.loadSymbols('');
+      expect(s.symbolOptions()).toEqual([]);
+      expect(s.symbolsError()).toBe('Binance lỗi');
+      expect(s.symbolsLoading()).toBe(false);
+    });
   });
 });

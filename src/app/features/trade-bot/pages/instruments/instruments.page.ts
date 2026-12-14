@@ -102,6 +102,7 @@ export class InstrumentsPage {
 
   protected openAdd(): void {
     this.store.clearErrors();
+    this.store.loadSymbols('');
     this.addOpen.set(true);
   }
 
