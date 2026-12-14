@@ -1,19 +1,31 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import type { Instrument } from '../../../models/instrument/instrument.model';
-import { validateResyncFrom } from '../instruments.vm';
+import { RESYNC_PRESETS, presetDate, toResyncDate, validateResyncDate } from '../instruments.vm';
 
-/** Tải lại dữ liệu nến từ một ngày (YYYY-MM-DD). */
+/** Tải lại dữ liệu nến từ một ngày chọn bằng bộ chọn ngày (hoặc nút nhanh). */
 @Component({
   selector: 'tb-resync-dialog',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `.dlg { display: grid; gap: 12px; } .dlg__actions { display: flex; justify-content: flex-end; gap: 8px; } .err { margin: 0; color: var(--app-bad); font-size: 0.8125rem; } .hint { margin: 0; font-size: 0.8125rem; color: var(--app-text-muted); }`,
+  styles: `.dlg { display: grid; gap: 12px; } .dlg__actions { display: flex; justify-content: flex-end; gap: 8px; } .err { margin: 0; color: var(--app-bad); font-size: 0.8125rem; } .presets { display: flex; flex-wrap: wrap; gap: 8px; } .hint { margin: 0; font-size: 0.8125rem; color: var(--app-text-muted); }`,
   template: `
     @if (instrument(); as i) {
       <app-dialog [visible]="visible()" header="tradeBot.instruments.resyncTitle" width="440px" (visibleChange)="!$event && cancel.emit()">
         <div class="dlg">
           <p class="hint">{{ i.symbol }} · {{ 'tradeBot.instruments.resyncHint' | translateContent }}</p>
-          <app-input-text label="tradeBot.instruments.from" placeholder="YYYY-MM-DD" [value]="from()" [invalid]="!!shownError()" [errorMessage]="shownError() ? (shownError()! | translateContent) : undefined" (valueChange)="from.set($event ?? ''); touched.set(true)"></app-input-text>
+          <app-date-picker
+            label="tradeBot.instruments.from"
+            dateFormat="dd/mm/yy"
+            [value]="from()"
+            [invalid]="!!shownError()"
+            [errorMessage]="shownError() ? (shownError()! | translateContent) : undefined"
+            (valueChange)="onPick($event)"
+          ></app-date-picker>
+          <div class="presets">
+            @for (p of presets; track p.key) {
+              <app-button size="sm" variant="secondary" [label]="p.key" (buttonClick)="pickPreset(p.months)"></app-button>
+            }
+          </div>
           @if (error()) {
             <p class="err" role="alert">{{ error() }}</p>
           }
@@ -33,16 +45,27 @@ export class ResyncDialog {
   readonly error = input<string | null>(null);
   readonly cancel = output<void>();
   readonly confirm = output<{ id: string; from: string }>();
-  /** Mỗi lần mở hộp thoại, ô ngày và trạng thái đã chạm được đặt lại. */
-  protected readonly from = linkedSignal<boolean, string>({ source: this.visible, computation: () => '' });
+  protected readonly presets = RESYNC_PRESETS;
+  /** Mỗi lần mở hộp thoại, ngày đã chọn và trạng thái đã chạm được đặt lại. */
+  protected readonly from = linkedSignal<boolean, Date | null>({ source: this.visible, computation: () => null });
   protected readonly touched = linkedSignal<boolean, boolean>({ source: this.visible, computation: () => false });
-  protected readonly fromError = computed(() => validateResyncFrom(this.from()));
+  protected readonly fromError = computed(() => validateResyncDate(this.from()));
   protected readonly shownError = computed(() => (this.touched() ? this.fromError() : null));
 
+  protected onPick(value: unknown): void {
+    this.from.set(value instanceof Date ? value : null);
+    this.touched.set(true);
+  }
+
+  protected pickPreset(months: number): void {
+    this.from.set(presetDate(months));
+    this.touched.set(true);
+  }
 
   protected submit(id: string): void {
     this.touched.set(true);
-    if (this.fromError()) return;
-    this.confirm.emit({ id, from: this.from().trim() });
+    const d = this.from();
+    if (this.fromError() || !d) return;
+    this.confirm.emit({ id, from: toResyncDate(d) });
   }
 }

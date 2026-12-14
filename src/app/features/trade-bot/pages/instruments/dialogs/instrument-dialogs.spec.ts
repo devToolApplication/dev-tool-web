@@ -37,22 +37,22 @@ describe('AddInstrumentDialog', () => {
 });
 
 describe('ResyncDialog', () => {
-  it('ngày tương lai hoặc sai định dạng → không phát confirm; ngày hợp lệ → phát', () => {
+  it('chưa chọn ngày hoặc ngày tương lai → không phát confirm; ngày hợp lệ → phát', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ imports: [TradeBotModule] });
     const f = TestBed.createComponent(ResyncDialog);
     f.componentRef.setInput('instrument', { id: 'BTCUSDT', symbol: 'BTCUSDT' });
     f.componentRef.setInput('visible', true);
     f.detectChanges();
-    const c = f.componentInstance as unknown as { from: { set(v: string): void }; submit(id: string): void };
+    const c = f.componentInstance as unknown as { from: { set(v: Date | null): void }; submit(id: string): void };
     const confirm = vi.fn();
     f.componentInstance.confirm.subscribe(confirm);
-    c.from.set('abc');
+    c.from.set(null);
     c.submit('BTCUSDT');
-    c.from.set('2999-01-01');
+    c.from.set(new Date(2999, 0, 1));
     c.submit('BTCUSDT');
     expect(confirm).not.toHaveBeenCalled();
-    c.from.set('2025-03-01');
+    c.from.set(new Date(2025, 2, 1));
     c.submit('BTCUSDT');
     expect(confirm).toHaveBeenCalledWith({ id: 'BTCUSDT', from: '2025-03-01' });
   });

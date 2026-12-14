@@ -32,13 +32,30 @@ export function validateFee(v: number | null): string | null {
   return v === null || !Number.isFinite(v) || v < 0 || v > FEE_MAX_PCT ? 'tradeBot.instruments.feeRange' : null;
 }
 
-/** Ngày tải lại: YYYY-MM-DD hợp lệ và không ở tương lai. */
-export function validateResyncFrom(raw: string, now = Date.now()): string | null {
-  const s = raw.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return 'tradeBot.instruments.fromInvalid';
-  const t = Date.parse(`${s}T00:00:00Z`);
-  if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== s) return 'tradeBot.instruments.fromInvalid';
-  return t > now ? 'tradeBot.instruments.fromFuture' : null;
+/** Nút nhanh của ô chọn ngày tải lại: số tháng lùi về trước. */
+export const RESYNC_PRESETS: readonly { readonly key: string; readonly months: number }[] = [
+  { key: 'tradeBot.instruments.preset1m', months: 1 },
+  { key: 'tradeBot.instruments.preset3m', months: 3 },
+  { key: 'tradeBot.instruments.preset1y', months: 12 },
+];
+
+/** `YYYY-MM-DD` theo ngày địa phương của người dùng (không đổi sang UTC để không lệch ngày). */
+export function toResyncDate(d: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Ngày cách `now` đúng `months` tháng; ngày vượt cuối tháng đích thì kẹp về cuối tháng đó. */
+export function presetDate(months: number, now: Date = new Date()): Date {
+  const target = new Date(now.getFullYear(), now.getMonth() - months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return new Date(target.getFullYear(), target.getMonth(), Math.min(now.getDate(), lastDay));
+}
+
+/** Ngày tải lại: phải chọn và không ở tương lai (so theo ngày địa phương, hôm nay hợp lệ). */
+export function validateResyncDate(d: Date | null, now = Date.now()): string | null {
+  if (!d) return 'tradeBot.instruments.fromRequired';
+  return toResyncDate(d) > toResyncDate(new Date(now)) ? 'tradeBot.instruments.fromFuture' : null;
 }
 
 export function buildInstrumentsTableConfig(t: (key: string) => string = (k) => k): TableConfig<Instrument> {

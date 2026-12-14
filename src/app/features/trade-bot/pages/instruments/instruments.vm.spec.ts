@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backfillPct, buildInstrumentsTableConfig, lastCandleText, statTones, syncVariant, validateFee, validateResyncFrom } from './instruments.vm';
+import { backfillPct, buildInstrumentsTableConfig, lastCandleText, statTones, syncVariant, presetDate, toResyncDate, validateFee, validateResyncDate } from './instruments.vm';
 
 const t = (k: string): string => (k === 'tradeBot.instruments.lag' ? 'trễ {n} phút' : k);
 
@@ -29,12 +29,22 @@ describe('instruments.vm', () => {
     expect(validateFee(5.1)).toBe('tradeBot.instruments.feeRange');
     expect(validateFee(null)).toBe('tradeBot.instruments.feeRange');
   });
-  it('validateResyncFrom: định dạng, ngày không tồn tại, tương lai', () => {
-    const now = Date.UTC(2026, 5, 1);
-    expect(validateResyncFrom('2026-01-15', now)).toBeNull();
-    expect(validateResyncFrom('15/01/2026', now)).toBe('tradeBot.instruments.fromInvalid');
-    expect(validateResyncFrom('2026-02-31', now)).toBe('tradeBot.instruments.fromInvalid');
-    expect(validateResyncFrom('2026-12-01', now)).toBe('tradeBot.instruments.fromFuture');
+  it('toResyncDate: lấy năm/tháng/ngày theo giờ địa phương, không dịch sang UTC', () => {
+    expect(toResyncDate(new Date(2026, 2, 1, 0, 30))).toBe('2026-03-01');
+    expect(toResyncDate(new Date(2026, 2, 1, 23, 59))).toBe('2026-03-01');
+    expect(toResyncDate(new Date(2026, 0, 9))).toBe('2026-01-09');
+  });
+  it('presetDate: trừ đúng số tháng, kẹp ngày cuối tháng (31/05 trừ 3 tháng = 28/02)', () => {
+    expect(toResyncDate(presetDate(1, new Date(2026, 5, 15)))).toBe('2026-05-15');
+    expect(toResyncDate(presetDate(12, new Date(2026, 5, 15)))).toBe('2025-06-15');
+    expect(toResyncDate(presetDate(3, new Date(2026, 4, 31)))).toBe('2026-02-28');
+  });
+  it('validateResyncDate: bắt buộc chọn ngày, không cho ngày tương lai, hôm nay hợp lệ', () => {
+    const now = new Date(2026, 5, 1, 12, 0).getTime();
+    expect(validateResyncDate(null, now)).toBe('tradeBot.instruments.fromRequired');
+    expect(validateResyncDate(new Date(2026, 0, 15), now)).toBeNull();
+    expect(validateResyncDate(new Date(2026, 5, 1), now)).toBeNull();
+    expect(validateResyncDate(new Date(2026, 5, 2), now)).toBe('tradeBot.instruments.fromFuture');
   });
   it('bảng: dòng lỗi là is-danger, dòng chậm là is-warning', () => {
     const cfg = buildInstrumentsTableConfig(t);
