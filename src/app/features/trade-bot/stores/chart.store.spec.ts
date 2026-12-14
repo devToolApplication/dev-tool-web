@@ -118,6 +118,15 @@ describe('ChartStore', () => {
     expect(s.isLiveStale()).toBe(false);
   });
 
+  it('instrument OANDA không có live stream → watchLive không bật cờ và không đăng ký topic', () => {
+    const s = make();
+    s.setInstrument('OANDA:EUR_USD', 'H1');
+    s.watchLive();
+    expect(s.liveOn()).toBe(false);
+    rt.emit('/topic/candles.live.OANDA:EUR_USD', candle(0, 1));
+    expect(s.isLiveStale()).toBe(false);
+  });
+
   it('đổi coin → huỷ đăng ký topic cũ (cập nhật cũ không còn đổi bars)', () => {
     const s = make();
     s.setInstrument('BTCUSDT', 'H1');

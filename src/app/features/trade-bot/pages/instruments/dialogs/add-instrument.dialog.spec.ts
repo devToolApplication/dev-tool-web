@@ -55,4 +55,23 @@ describe('AddInstrumentDialog', () => {
     expect(retry).toHaveBeenCalled();
     expect(el).toBeTruthy();
   });
+
+  it('đổi nguồn → xoá mã đã gõ và phát sourceChange với nguồn mới', () => {
+    const { c } = render(AddInstrumentDialog, { visible: true, options: OPTIONS });
+    const fn = vi.fn();
+    c.sourceChange.subscribe(fn);
+    const i = c as unknown as I;
+    i.symbol.set('SOLUSDT');
+    (c as unknown as { onSource(v: string | null): void }).onSource('OANDA');
+    expect(fn).toHaveBeenCalledWith('OANDA');
+    expect((c as unknown as { symbol(): string }).symbol()).toBe('');
+  });
+
+  it('nguồn không hợp lệ bị bỏ qua, không phát sourceChange', () => {
+    const { c } = render(AddInstrumentDialog, { visible: true, options: OPTIONS });
+    const fn = vi.fn();
+    c.sourceChange.subscribe(fn);
+    (c as unknown as { onSource(v: string | null): void }).onSource('KRAKEN');
+    expect(fn).not.toHaveBeenCalled();
+  });
 });

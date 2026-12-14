@@ -7,14 +7,14 @@ import { toPage } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
 import { pctToBps, toInstrument } from '../models/instrument/instrument.mapper';
-import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentStats, InstrumentSync } from '../models/instrument/instrument.model';
+import { DEFAULT_MARKET_SOURCE } from '../models/instrument/instrument.model';
+import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentStats, InstrumentSync, MarketSource } from '../models/instrument/instrument.model';
 
 const base = () => `${environment.apiUrl.tradeBotUrl}/instruments`;
 const adminBase = () => `${environment.apiUrl.tradeBotAdminUrl}/instruments`;
 
 /** `GET /instruments` tối đa 100 dòng mỗi trang (MAX_PAGE_SIZE của BE). */
 const STATS_PAGE_SIZE = 100;
-const MARKET_SOURCE = 'BINANCE_UM';
 const SYMBOLS_DEFAULT_LIMIT = 50;
 
 /** Trạng thái hiển thị của web sang `status` BE; STALE do web tự tính nên BE không lọc được. */
@@ -55,9 +55,9 @@ export class InstrumentsApiService {
   }
 
   /** Mã sàn còn có thể thêm thành coin (BE đã loại các mã đã có), lọc theo tiền tố `prefix`. */
-  searchSymbols(prefix: string, limit: number = SYMBOLS_DEFAULT_LIMIT): Observable<string[]> {
+  searchSymbols(prefix: string, limit: number = SYMBOLS_DEFAULT_LIMIT, source: MarketSource = DEFAULT_MARKET_SOURCE): Observable<string[]> {
     const q = prefix.trim();
-    const params = toHttpParams({ source: MARKET_SOURCE, q: q || null, limit });
+    const params = toHttpParams({ source, q: q || null, limit });
     return this.http.get<BaseResponse<{ symbol: string }[]>>(`${adminBase()}/symbols`, { params }).pipe(map((r) => unwrapData(r).map((s) => s.symbol)));
   }
 
@@ -68,9 +68,9 @@ export class InstrumentsApiService {
     );
   }
 
-  addInstrument(symbol: string): Observable<Instrument> {
+  addInstrument(symbol: string, source: MarketSource = DEFAULT_MARKET_SOURCE): Observable<Instrument> {
     return this.http
-      .post<BaseResponse<unknown>>(adminBase(), { source: MARKET_SOURCE, symbol, active: false })
+      .post<BaseResponse<unknown>>(adminBase(), { source, symbol, active: false })
       .pipe(map((r) => toInstrument(unwrapData(r))));
   }
 

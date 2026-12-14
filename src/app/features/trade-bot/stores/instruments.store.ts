@@ -4,7 +4,8 @@ import { extractErrorCode, extractErrorMessage } from '@core/http/error-message'
 import { ToastService } from '@core/notifications/toast.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { InstrumentsApiService } from '../api/instruments-api.service';
-import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentStats } from '../models/instrument/instrument.model';
+import { DEFAULT_MARKET_SOURCE } from '../models/instrument/instrument.model';
+import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentStats, MarketSource } from '../models/instrument/instrument.model';
 import { INSTRUMENTS_PAGE_SIZE } from '../pages/instruments/instruments.vm';
 
 const SYMBOL_SEARCH_DEBOUNCE_MS = 250;
@@ -78,11 +79,11 @@ export class InstrumentsStore {
   }
 
   /** Nạp danh sách mã theo tiền tố ngay lập tức; kết quả của lần gọi cũ bị bỏ. */
-  loadSymbols(prefix: string): void {
+  loadSymbols(prefix: string, source: MarketSource = DEFAULT_MARKET_SOURCE): void {
     const seq = ++this.symbolSeq;
     this._symbolsLoading.set(true);
     this._symbolsError.set(null);
-    this.api.searchSymbols(prefix).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.searchSymbols(prefix, undefined, source).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (symbols) => {
         if (seq !== this.symbolSeq) return;
         this._symbolOptions.set(symbols);
@@ -98,9 +99,9 @@ export class InstrumentsStore {
   }
 
   /** Gõ tìm mã: chờ {@link SYMBOL_SEARCH_DEBOUNCE_MS} ms sau lần gõ cuối rồi mới gọi API. */
-  searchSymbols(prefix: string): void {
+  searchSymbols(prefix: string, source: MarketSource = DEFAULT_MARKET_SOURCE): void {
     if (this.symbolTimer) clearTimeout(this.symbolTimer);
-    this.symbolTimer = setTimeout(() => this.loadSymbols(prefix), SYMBOL_SEARCH_DEBOUNCE_MS);
+    this.symbolTimer = setTimeout(() => this.loadSymbols(prefix, source), SYMBOL_SEARCH_DEBOUNCE_MS);
   }
 
   loadStats(): void {
@@ -134,10 +135,10 @@ export class InstrumentsStore {
   }
 
   /** Thêm coin; `SYMBOL_NOT_FOUND` hiện tại ô nhập và dialog giữ nguyên. */
-  add(symbol: string, onDone: () => void): void {
+  add(symbol: string, onDone: () => void, source: MarketSource = DEFAULT_MARKET_SOURCE): void {
     this._isSaving.set(true);
     this._addError.set(null);
-    this.api.addInstrument(symbol.trim().toUpperCase()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.addInstrument(symbol.trim().toUpperCase(), source).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this._isSaving.set(false);
         this.load();

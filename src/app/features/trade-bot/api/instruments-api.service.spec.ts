@@ -72,7 +72,7 @@ describe('InstrumentsApiService', () => {
 
   it('searchSymbols: GET /admin/instruments/symbols với source, q, limit và trả mảng mã', async () => {
     const http = setupHttp();
-    const p = firstValueFrom(TestBed.inject(InstrumentsApiService).searchSymbols('SOL', 20));
+    const p = firstValueFrom(TestBed.inject(InstrumentsApiService).searchSymbols('SOL', 20, 'BINANCE_UM'));
     const req = http.expectOne((r) => r.url === `${admin}/symbols`);
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('source')).toBe('BINANCE_UM');
@@ -80,6 +80,15 @@ describe('InstrumentsApiService', () => {
     expect(req.request.params.get('limit')).toBe('20');
     req.flush(envelope([{ symbol: 'SOLUSDT' }, { symbol: 'SOLBUSD' }]));
     expect(await p).toEqual(['SOLUSDT', 'SOLBUSD']);
+  });
+
+  it('searchSymbols: gửi source OANDA khi chọn nguồn OANDA', () => {
+    const http = setupHttp();
+    TestBed.inject(InstrumentsApiService).searchSymbols('EUR', 50, 'OANDA').subscribe();
+    const req = http.expectOne((r) => r.url === `${admin}/symbols`);
+    expect(req.request.params.get('source')).toBe('OANDA');
+    expect(req.request.params.get('q')).toBe('EUR');
+    req.flush(envelope([{ symbol: 'EUR_USD' }]));
   });
 
   it('searchSymbols: bỏ q rỗng và dùng limit mặc định 50', () => {
@@ -106,6 +115,14 @@ describe('InstrumentsApiService', () => {
     const req = http.expectOne(admin);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ source: 'BINANCE_UM', symbol: 'ETHUSDT', active: false });
+    req.flush(envelope(beInstrument()));
+  });
+
+  it('addInstrument: gửi source đã chọn (OANDA)', () => {
+    const http = setupHttp();
+    TestBed.inject(InstrumentsApiService).addInstrument('EUR_USD', 'OANDA').subscribe();
+    const req = http.expectOne(admin);
+    expect(req.request.body).toEqual({ source: 'OANDA', symbol: 'EUR_USD', active: false });
     req.flush(envelope(beInstrument()));
   });
 

@@ -6,6 +6,7 @@ import type { PriceBar } from '@shared/ui/patterns/price-chart/price-chart.model
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
 import { TradeChartsApiService } from '../api/trade-charts-api.service';
 import type { CandleDto } from '../api/trade-charts-api.service';
+import { supportsLiveStream } from '../models/instrument/instrument.model';
 import { CHART_CACHE_PAIRS, CHART_INITIAL_BARS, CHART_MAX_BARS, CHART_TF_MS, LIVE_STALE_MS } from '../models/chart/chart.model';
 import type { ChartIndicators, ChartTf, LayerId, PaneId, RunChartOverlays, SignalMark, TradeOutcome, ZoneBand } from '../models/chart/chart.model';
 
@@ -237,7 +238,7 @@ export class ChartStore implements OnDestroy {
   watchLive(): void {
     const id = this.instrumentId();
     this.stopLive();
-    if (!id || !this.layers().has('live')) return;
+    if (!id || !this.layers().has('live') || !supportsLiveStream(id)) return;
     this._liveOn.set(true);
     this.armStale();
     this.liveSub = this.realtime

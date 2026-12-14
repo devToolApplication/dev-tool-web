@@ -157,7 +157,7 @@ export class MockDbP5 {
     const beStatus = (i: Rec): string => (i['syncState'] === 'BACKFILLING' ? 'BACKFILLING' : i['syncState'] === 'ERROR' ? 'ERROR' : 'READY');
     /** Dựng lại `InstrumentResponse` của BE từ dòng mock (mock lưu dạng hiển thị của web). */
     const beInstrument = (i: Rec): Rec => ({
-      id: i['id'], source: 'BINANCE_UM', symbol: i['symbol'], assetClass: 'CRYPTO', contract: 'PERPETUAL', active: i['active'],
+      id: i['id'], source: i['source'] ?? 'BINANCE_UM', symbol: i['symbol'], assetClass: i['source'] === 'OANDA' ? 'FOREX' : 'CRYPTO', contract: i['source'] === 'OANDA' ? 'SPOT_FX' : 'PERPETUAL', active: i['active'],
       exchange: { status: 'TRADING', onboardDate: null, deliveryDate: null, tickSize: 0.01, stepSize: 0.001, refreshedAt: null },
       costs: { feeBps: Math.round(Number(i['feePct']) * 100), slippageBps: Math.round(Number(i['slippagePct']) * 100) },
       allowShort: true,
@@ -347,8 +347,10 @@ export class MockDbP5 {
         handle: (r) => {
           const q = (r.query.get('q') ?? '').trim().toUpperCase();
           const limit = Number(r.query.get('limit') ?? 50);
+          const source = r.query.get('source') ?? 'BINANCE_UM';
           const added = new Set(this.instruments.map((i) => String(i['symbol'])));
-          const symbols = ['AAVEUSDT', 'NEARUSDT', 'OPUSDT', 'SUIUSDT'].filter((sym) => !added.has(sym) && sym.startsWith(q)).slice(0, limit);
+          const catalog = source === 'OANDA' ? ['EUR_USD', 'GBP_USD', 'USD_JPY'] : ['AAVEUSDT', 'NEARUSDT', 'OPUSDT', 'SUIUSDT'];
+          const symbols = catalog.filter((sym) => !added.has(sym) && sym.startsWith(q)).slice(0, limit);
           return ok(symbols.map((symbol) => ({ symbol })));
         },
       },
@@ -370,9 +372,10 @@ export class MockDbP5 {
         pattern: '/instruments',
         handle: (r) => {
           const symbol = String((r.body as Rec)?.['symbol'] ?? '').trim().toUpperCase();
-          if (!/^[A-Z0-9]{5,15}$/.test(symbol) || symbol.startsWith('FAKE') || symbol.startsWith('XXX')) return err(404, 'SYMBOL_NOT_FOUND', `Binance không có cặp ${symbol || '(trống)'}`);
+          const source = String((r.body as Rec)?.['source'] ?? 'BINANCE_UM');
+          if (!/^[A-Z0-9_]{5,15}$/.test(symbol) || symbol.startsWith('FAKE') || symbol.startsWith('XXX')) return err(404, 'SYMBOL_NOT_FOUND', `Binance không có cặp ${symbol || '(trống)'}`);
           if (this.instruments.some((i) => i['symbol'] === symbol)) return err(409, 'INSTRUMENT_EXISTS', `${symbol} đã có trong danh sách`);
-          const row: Rec = { id: symbol, symbol, exchange: 'Binance Futures', active: false, syncState: 'BACKFILLING', monthsDone: 0, monthsTotal: 30, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] };
+          const row: Rec = { id: symbol, source, symbol, exchange: source === 'OANDA' ? 'OANDA' : 'Binance Futures', active: false, syncState: 'BACKFILLING', monthsDone: 0, monthsTotal: 30, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] };
           this.instruments.push(row);
           return ok(beInstrument(row));
         },

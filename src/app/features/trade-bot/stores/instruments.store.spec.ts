@@ -77,7 +77,7 @@ describe('InstrumentsStore', () => {
     const s = make();
     const done = vi.fn();
     s.add('fakeusdt', done);
-    expect(api['addInstrument']).toHaveBeenCalledWith('FAKEUSDT');
+    expect(api['addInstrument']).toHaveBeenCalledWith('FAKEUSDT', 'BINANCE_UM');
     expect(s.addError()).toBe('Binance không có cặp FAKEUSDT');
     expect(done).not.toHaveBeenCalled();
     expect(s.isSaving()).toBe(false);
@@ -104,10 +104,25 @@ describe('InstrumentsStore', () => {
     it('loadSymbols nạp options và xoá lỗi cũ', () => {
       const s = make();
       s.loadSymbols('');
-      expect(api['searchSymbols']).toHaveBeenCalledWith('');
+      expect(api['searchSymbols']).toHaveBeenCalledWith('', undefined, 'BINANCE_UM');
       expect(s.symbolOptions()).toEqual(['SOLUSDT', 'BNBUSDT']);
       expect(s.symbolsError()).toBeNull();
       expect(s.symbolsLoading()).toBe(false);
+    });
+
+    it('loadSymbols với nguồn OANDA gọi API với nguồn đó; BE đang tắt nguồn (409) → hiện lỗi, không tự về ô gõ tay', () => {
+      api['searchSymbols'].mockReturnValueOnce(throwError(() => httpErr(409, 'MARKET_SOURCE_DISABLED', 'Nguồn OANDA chưa bật')));
+      const s = make();
+      s.loadSymbols('EUR', 'OANDA');
+      expect(api['searchSymbols']).toHaveBeenCalledWith('EUR', undefined, 'OANDA');
+      expect(s.symbolsError()).toBe('Nguồn OANDA chưa bật');
+      expect(s.symbolOptions()).toEqual([]);
+    });
+
+    it('add với nguồn OANDA gửi nguồn xuống API', () => {
+      const s = make();
+      s.add('eur_usd', vi.fn(), 'OANDA');
+      expect(api['addInstrument']).toHaveBeenCalledWith('EUR_USD', 'OANDA');
     });
 
     it('searchSymbols debounce 250ms và chỉ gọi với lần gõ cuối', () => {
@@ -121,7 +136,7 @@ describe('InstrumentsStore', () => {
         expect(api['searchSymbols']).not.toHaveBeenCalled();
         vi.advanceTimersByTime(1);
         expect(api['searchSymbols']).toHaveBeenCalledTimes(1);
-        expect(api['searchSymbols']).toHaveBeenCalledWith('SOL');
+        expect(api['searchSymbols']).toHaveBeenCalledWith('SOL', undefined, 'BINANCE_UM');
       } finally {
         vi.useRealTimers();
       }

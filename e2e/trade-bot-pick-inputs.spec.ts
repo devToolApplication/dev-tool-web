@@ -33,6 +33,21 @@ for (const vp of VIEWPORTS) {
         expect(await noHScroll(page)).toBe(true);
       });
 
+      test('Thêm coin: đổi nguồn sang OANDA, chọn EUR_USD từ danh sách forex và thêm', async ({ page }) => {
+        await page.getByRole('button', { name: 'Thêm coin' }).first().click();
+        const dlg = page.getByRole('dialog');
+        await dlg.getByLabel('Nguồn dữ liệu').first().click();
+        await dlg.getByRole('button', { name: 'OANDA (Forex)' }).click();
+        await dlg.getByLabel('Mã cặp').first().fill('EUR');
+        await dlg.getByRole('button', { name: 'EUR_USD' }).click();
+        const add = dlg.getByRole('button', { name: /Thêm|Lưu/ }).last();
+        await expect(add).toBeEnabled();
+        await add.click();
+        await expect(dlg).toBeHidden({ timeout: 10_000 });
+        await expect(page.getByText('EUR_USD').first()).toBeVisible();
+        expect(await noHScroll(page)).toBe(true);
+      });
+
       test('Tải lại từ…: dùng bộ chọn ngày và nút nhanh, không có ô gõ YYYY-MM-DD', async ({ page }) => {
         await page.getByRole('button', { name: 'Tải lại từ…' }).first().click();
         const dlg = page.getByRole('dialog');

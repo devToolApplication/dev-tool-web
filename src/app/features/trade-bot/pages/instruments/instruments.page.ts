@@ -8,8 +8,8 @@ import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-pan
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import type { ToggleSwitch } from '@shared/ui/primitives/toggle-switch/toggle-switch';
-import { INSTRUMENT_SYNC } from '../../models/instrument/instrument.model';
-import type { Instrument, InstrumentFees, InstrumentSync } from '../../models/instrument/instrument.model';
+import { DEFAULT_MARKET_SOURCE, INSTRUMENT_SYNC } from '../../models/instrument/instrument.model';
+import type { Instrument, InstrumentFees, InstrumentSync, MarketSource } from '../../models/instrument/instrument.model';
 import { InstrumentsStore } from '../../stores/instruments.store';
 import { interpolate } from '../../utils/interpolate';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
@@ -36,6 +36,7 @@ export class InstrumentsPage {
   protected readonly selectedId = signal<string | null>(null);
   protected readonly selected = computed(() => this.store.rows().find((r) => r.id === this.selectedId()) ?? null);
   protected readonly addOpen = signal(false);
+  protected readonly addSource = signal<MarketSource>(DEFAULT_MARKET_SOURCE);
   /** Gợi ý tag cho hộp thoại Sửa phí: tập tag không trùng từ các coin đang hiển thị. */
   protected readonly tagOptions = computed(() => [...new Set(this.store.rows().flatMap((r) => r.tags))].sort());
   protected readonly feesFor = signal<Instrument | null>(null);
@@ -104,12 +105,18 @@ export class InstrumentsPage {
 
   protected openAdd(): void {
     this.store.clearErrors();
-    this.store.loadSymbols('');
+    this.store.loadSymbols('', this.addSource());
     this.addOpen.set(true);
   }
 
+  protected onAddSource(source: MarketSource): void {
+    this.addSource.set(source);
+    this.store.clearErrors();
+    this.store.loadSymbols('', source);
+  }
+
   protected onAdd(symbol: string): void {
-    this.store.add(symbol, () => this.addOpen.set(false));
+    this.store.add(symbol, () => this.addOpen.set(false), this.addSource());
   }
 
   protected openFees(i: Instrument): void {
