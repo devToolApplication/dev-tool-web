@@ -58,4 +58,8 @@
       </div>
     </ng-template>
   </app-table>
+
+  @if (canWrite()) {
+    <js-service-target-drawer [open]="formCode() !== undefined" [code]="formCode() ?? null" (saved)="onSaved()" (closed)="formCode.set(undefined)"></js-service-target-drawer>
+  }
 </app-page-shell>

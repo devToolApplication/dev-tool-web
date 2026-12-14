@@ -1,0 +1,51 @@
+<app-drawer [open]="open()" [title]="title()" size="wide" [loading]="loading()" [error]="loadError()" (openChange)="!$event && closed.emit()" (retry)="saved.emit()">
+  <form class="form" [formGroup]="form" (ngSubmit)="save()">
+    @if (serverError(); as err) {
+      <app-alert variant="danger" [message]="err"></app-alert>
+    }
+
+    <div class="form__row form__row--2">
+      <app-input-text label="jobScheduler.services.drawer.code" formControlName="code" [required]="true" helpText="jobScheduler.services.drawer.codeHelp" [invalid]="form.controls.code.invalid && form.controls.code.touched" [errorMessage]="'jobScheduler.services.drawer.codeInvalid' | translateContent"></app-input-text>
+      <app-input-text label="jobScheduler.services.drawer.name" formControlName="name" [required]="true" [invalid]="form.controls.name.invalid && form.controls.name.touched" [errorMessage]="'jobScheduler.services.drawer.nameRequired' | translateContent"></app-input-text>
+    </div>
+
+    <app-input-text label="jobScheduler.services.drawer.baseUrl" formControlName="baseUrl" [required]="true" placeholder="http://trade-bot-mcrs.dev.svc.cluster.local:8080/trade-bot-mcrs" helpText="jobScheduler.services.drawer.baseUrlHelp" [invalid]="form.controls.baseUrl.invalid && form.controls.baseUrl.touched" [errorMessage]="'jobScheduler.services.drawer.baseUrlInvalid' | translateContent"></app-input-text>
+    <p class="form__hint">{{ 'jobScheduler.services.drawer.baseUrlBlocked' | translateContent }}</p>
+
+    <app-input-area label="jobScheduler.services.drawer.description" formControlName="description" [rows]="2"></app-input-area>
+
+    <div class="form__row form__row--2">
+      <app-select label="jobScheduler.services.drawer.auth" formControlName="authType" [options]="authOptions"></app-select>
+      @if (usesSecret) {
+        <app-select label="jobScheduler.services.drawer.secret" formControlName="secretCode" placeholder="jobScheduler.services.drawer.secretPlaceholder" [options]="secretSelectOptions()" [invalid]="!!form.errors?.['secretRequired'] && form.controls.secretCode.touched" [errorMessage]="'jobScheduler.services.drawer.secretRequired' | translateContent"></app-select>
+      }
+    </div>
+
+    <div class="form__row form__row--2">
+      <app-input-number label="jobScheduler.services.drawer.timeout" formControlName="defaultTimeoutMs" [min]="1000" [max]="300000" suffix=" ms" [invalid]="form.controls.defaultTimeoutMs.invalid && form.controls.defaultTimeoutMs.touched" [errorMessage]="'jobScheduler.services.drawer.timeoutInvalid' | translateContent"></app-input-number>
+      <app-input-text label="jobScheduler.services.drawer.healthPath" formControlName="healthPath" [invalid]="form.controls.healthPath.invalid && form.controls.healthPath.touched" [errorMessage]="'jobScheduler.services.drawer.healthPathInvalid' | translateContent"></app-input-text>
+    </div>
+
+    <app-input-area label="jobScheduler.services.drawer.headers" formControlName="headersText" [rows]="3" helpText="jobScheduler.services.drawer.headersHelp"></app-input-area>
+
+    <app-toggle-switch label="jobScheduler.services.drawer.enabled" formControlName="enabled"></app-toggle-switch>
+
+    <section class="check" aria-live="polite">
+      <div class="check__head">
+        <strong>{{ 'jobScheduler.services.drawer.checkTitle' | translateContent }}</strong>
+        <app-button type="button" size="sm" variant="secondary" label="jobScheduler.services.drawer.checkAction" [disabled]="!canCheck()" [loading]="checking()" (buttonClick)="runCheck()"></app-button>
+      </div>
+      @if (!editing()) {
+        <p class="form__hint">{{ 'jobScheduler.services.drawer.checkAfterSave' | translateContent }}</p>
+      }
+      @if (checkResult(); as r) {
+        <app-alert [variant]="r.ok ? 'success' : 'danger'" [message]="checkText(r)"></app-alert>
+      }
+    </section>
+  </form>
+
+  <div drawer-footer class="footer">
+    <app-button type="button" variant="secondary" label="jobScheduler.common.cancel" (buttonClick)="closed.emit()"></app-button>
+    <app-button type="button" label="jobScheduler.common.save" [loading]="saving()" [disabled]="saving() || loading()" (buttonClick)="save()"></app-button>
+  </div>
+</app-drawer>

@@ -83,6 +83,11 @@ export class ServiceTargetsPage {
     this.formCode.set(code);
   }
 
+  protected onSaved(): void {
+    this.formCode.set(undefined);
+    this.store.load();
+  }
+
   protected async onDelete(row: ServiceTargetRow): Promise<void> {
     const ok = await this.confirm.confirm({
       title: 'jobScheduler.services.deleteConfirm.title',
