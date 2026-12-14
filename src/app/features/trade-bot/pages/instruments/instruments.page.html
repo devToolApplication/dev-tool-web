@@ -73,7 +73,7 @@
       (cancel)="addOpen.set(false)"
       (confirm)="onAdd($event)"
     ></tb-add-instrument-dialog>
-    <tb-edit-fees-dialog [visible]="!!feesFor()" [instrument]="feesFor()" [saving]="store.isSaving()" [error]="store.formError()" (cancel)="feesFor.set(null)" (confirm)="onFees($event)"></tb-edit-fees-dialog>
+    <tb-edit-fees-dialog [visible]="!!feesFor()" [instrument]="feesFor()" [tagOptions]="tagOptions()" [saving]="store.isSaving()" [error]="store.formError()" (cancel)="feesFor.set(null)" (confirm)="onFees($event)"></tb-edit-fees-dialog>
   }
   @if (canResync()) {
     <tb-resync-dialog [visible]="!!resyncFor()" [instrument]="resyncFor()" [saving]="store.isSaving()" [error]="store.formError()" (cancel)="resyncFor.set(null)" (confirm)="onResync($event)"></tb-resync-dialog>

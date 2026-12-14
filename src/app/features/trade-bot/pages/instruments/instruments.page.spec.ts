@@ -108,6 +108,11 @@ describe('InstrumentsPage', () => {
     const store = f.debugElement.query(By.directive(InstrumentDetailComponent)).injector.get(ChartStore);
     expect(store.instrumentId()).toBe('BINANCE_UM:BTCUSDT');
   });
+  it('gợi ý tag của hộp thoại Sửa phí là tập tag không trùng từ các coin đang có', () => {
+    const rows = [inst('BTCUSDT', { tags: ['major', 'liquid'] }), inst('ETHUSDT', { tags: ['major', 'alt'] })];
+    const { f } = setup(ADMIN, false, null, () => of(rows[0]), rows);
+    expect((f.componentInstance as unknown as { tagOptions(): string[] }).tagOptions()).toEqual(['alt', 'liquid', 'major']);
+  });
   it('huỷ xác nhận → công tắc trả về đúng trạng thái của store, không gọi API', async () => {
     const { f, el, api } = setup(ADMIN, false, false);
     const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;

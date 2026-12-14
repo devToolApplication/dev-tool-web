@@ -36,6 +36,8 @@ export class InstrumentsPage {
   protected readonly selectedId = signal<string | null>(null);
   protected readonly selected = computed(() => this.store.rows().find((r) => r.id === this.selectedId()) ?? null);
   protected readonly addOpen = signal(false);
+  /** Gợi ý tag cho hộp thoại Sửa phí: tập tag không trùng từ các coin đang hiển thị. */
+  protected readonly tagOptions = computed(() => [...new Set(this.store.rows().flatMap((r) => r.tags))].sort());
   protected readonly feesFor = signal<Instrument | null>(null);
   protected readonly resyncFor = signal<Instrument | null>(null);
   protected readonly q = signal('');
