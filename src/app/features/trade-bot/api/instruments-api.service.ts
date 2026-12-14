@@ -15,6 +15,7 @@ const adminBase = () => `${environment.apiUrl.tradeBotAdminUrl}/instruments`;
 /** `GET /instruments` tối đa 100 dòng mỗi trang (MAX_PAGE_SIZE của BE). */
 const STATS_PAGE_SIZE = 100;
 const MARKET_SOURCE = 'BINANCE_UM';
+const SYMBOLS_DEFAULT_LIMIT = 50;
 
 /** Trạng thái hiển thị của web sang `status` BE; STALE do web tự tính nên BE không lọc được. */
 const SYNC_TO_STATUS: Partial<Record<InstrumentSync, string>> = { OK: 'READY', BACKFILLING: 'BACKFILLING', ERROR: 'ERROR' };
@@ -50,6 +51,20 @@ export class InstrumentsApiService {
         stale: items.filter((i) => i.stale).length,
         errors: items.filter((i) => i.syncState === 'ERROR').length,
       })),
+    );
+  }
+
+  /** Mã sàn còn có thể thêm thành coin (BE đã loại các mã đã có), lọc theo tiền tố `prefix`. */
+  searchSymbols(prefix: string, limit: number = SYMBOLS_DEFAULT_LIMIT): Observable<string[]> {
+    const q = prefix.trim();
+    const params = toHttpParams({ source: MARKET_SOURCE, q: q || null, limit });
+    return this.http.get<BaseResponse<{ symbol: string }[]>>(`${adminBase()}/symbols`, { params }).pipe(map((r) => unwrapData(r).map((s) => s.symbol)));
+  }
+
+  /** Mã ngắn của các coin đang có trong hệ thống (dùng cho ô chọn coin). */
+  listSymbols(): Observable<string[]> {
+    return this.http.get<BaseResponse<PageDto<unknown>>>(base(), { params: toHttpParams({ size: STATS_PAGE_SIZE }) }).pipe(
+      map((r) => toPage(unwrapData(r), (d) => toInstrument(d)).items.map((i) => i.symbol)),
     );
   }
 

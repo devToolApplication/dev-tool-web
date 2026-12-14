@@ -70,6 +70,36 @@ describe('InstrumentsApiService', () => {
     expect(await p).toEqual({ active: 1, total: 2, backfilling: 0, stale: 0, errors: 1 });
   });
 
+  it('searchSymbols: GET /admin/instruments/symbols với source, q, limit và trả mảng mã', async () => {
+    const http = setupHttp();
+    const p = firstValueFrom(TestBed.inject(InstrumentsApiService).searchSymbols('SOL', 20));
+    const req = http.expectOne((r) => r.url === `${admin}/symbols`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('source')).toBe('BINANCE_UM');
+    expect(req.request.params.get('q')).toBe('SOL');
+    expect(req.request.params.get('limit')).toBe('20');
+    req.flush(envelope([{ symbol: 'SOLUSDT' }, { symbol: 'SOLBUSD' }]));
+    expect(await p).toEqual(['SOLUSDT', 'SOLBUSD']);
+  });
+
+  it('searchSymbols: bỏ q rỗng và dùng limit mặc định 50', () => {
+    const http = setupHttp();
+    TestBed.inject(InstrumentsApiService).searchSymbols('  ').subscribe();
+    const req = http.expectOne((r) => r.url === `${admin}/symbols`);
+    expect(req.request.params.has('q')).toBe(false);
+    expect(req.request.params.get('limit')).toBe('50');
+    req.flush(envelope([]));
+  });
+
+  it('listSymbols: mã ngắn của các coin hiện có từ GET /instruments?size=100', async () => {
+    const http = setupHttp();
+    const p = firstValueFrom(TestBed.inject(InstrumentsApiService).listSymbols());
+    const req = http.expectOne((r) => r.url === base);
+    expect(req.request.params.get('size')).toBe('100');
+    req.flush(pageOf([beInstrument(), beInstrument({ id: 'BINANCE_UM:ETHUSDT', symbol: 'ETHUSDT' })]));
+    expect(await p).toEqual(['BTCUSDT', 'ETHUSDT']);
+  });
+
   it('addInstrument: POST /admin/instruments với source, symbol, active=false', () => {
     const http = setupHttp();
     TestBed.inject(InstrumentsApiService).addInstrument('ETHUSDT').subscribe();
