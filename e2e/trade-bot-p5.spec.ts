@@ -87,7 +87,7 @@ for (const vp of VIEWPORTS) {
         expect(await noHScroll(page)).toBe(true);
       });
 
-      test('6. Coin: bật/tắt có xác nhận; API lỗi → công tắc trả về; thêm coin sai → lỗi tại ô', async ({ page }) => {
+      test('6. Coin: bật/tắt có xác nhận; API lỗi → công tắc trả về; gõ mã ngoài danh sách → nút Thêm khoá', async ({ page }) => {
         await open(page, '/trade-bot/instruments');
         const sw = page.getByRole('switch', { name: 'Bật DOGEUSDT' }).first();
         await expect(sw).toBeVisible();
@@ -98,8 +98,8 @@ for (const vp of VIEWPORTS) {
         await page.getByRole('button', { name: 'Thêm coin' }).first().click();
         const dlg = page.getByRole('dialog');
         await dlg.getByLabel('Mã cặp').first().fill('XXXXXX');
-        await dlg.getByRole('button', { name: /Thêm|Lưu/ }).last().click();
-        await expect(dlg.getByText(/Binance không có cặp XXXXXX/)).toBeVisible();
+        await expect(dlg.getByText('Chọn mã từ danh sách')).toBeVisible();
+        await expect(dlg.getByRole('button', { name: /Thêm|Lưu/ }).last()).toBeDisabled();
         await expect(dlg).toBeVisible();
         expect(await noHScroll(page)).toBe(true);
       });

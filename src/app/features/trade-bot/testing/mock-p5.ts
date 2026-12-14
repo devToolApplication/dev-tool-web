@@ -343,6 +343,17 @@ export class MockDbP5 {
       },
       {
         method: 'GET',
+        pattern: '/instruments/symbols',
+        handle: (r) => {
+          const q = (r.query.get('q') ?? '').trim().toUpperCase();
+          const limit = Number(r.query.get('limit') ?? 50);
+          const added = new Set(this.instruments.map((i) => String(i['symbol'])));
+          const symbols = ['AAVEUSDT', 'NEARUSDT', 'OPUSDT', 'SUIUSDT'].filter((sym) => !added.has(sym) && sym.startsWith(q)).slice(0, limit);
+          return ok(symbols.map((symbol) => ({ symbol })));
+        },
+      },
+      {
+        method: 'GET',
         pattern: '/instruments',
         handle: (r) => {
           let list = [...this.instruments];
