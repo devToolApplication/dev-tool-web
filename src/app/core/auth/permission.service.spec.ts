@@ -110,4 +110,39 @@ describe('PermissionService', () => {
     expect(service.has('TRADE_BOT_CONFIG_WRITE')).toBe(true);
     (environment as any).dangerouslySkipPermissions = false;
   });
+
+  describe('job scheduler roles', () => {
+    const asRoles = (...roles: string[]) => keycloakService.hasRole.mockImplementation((r: string) => roles.includes(r));
+
+    it('JOB_VIEWER chỉ đọc', () => {
+      asRoles('JOB_VIEWER');
+      expect(service.has('JOB_SCHEDULER_READ')).toBe(true);
+      expect(service.has('JOB_SCHEDULER_RUN')).toBe(false);
+      expect(service.has('JOB_SCHEDULER_WRITE')).toBe(false);
+    });
+
+    it('JOB_OPERATOR đọc và chạy, không ghi', () => {
+      asRoles('JOB_OPERATOR');
+      expect(service.has('JOB_SCHEDULER_READ')).toBe(true);
+      expect(service.has('JOB_SCHEDULER_RUN')).toBe(true);
+      expect(service.has('JOB_SCHEDULER_WRITE')).toBe(false);
+    });
+
+    it('JOB_ADMIN có cả ba quyền', () => {
+      asRoles('JOB_ADMIN');
+      expect(service.hasAll(['JOB_SCHEDULER_READ', 'JOB_SCHEDULER_RUN', 'JOB_SCHEDULER_WRITE'])).toBe(true);
+    });
+
+    it('role cũ JOB_SCHEDULER_ADMIN không còn cấp quyền nào', () => {
+      asRoles('JOB_SCHEDULER_ADMIN', 'JOB_SCHEDULER_VIEWER', 'JOB_SCHEDULER_OPERATOR');
+      expect(service.has('JOB_SCHEDULER_READ')).toBe(false);
+      expect(service.has('JOB_SCHEDULER_WRITE')).toBe(false);
+    });
+
+    it('bảng role không còn khoá JOB_SCHEDULER_*', () => {
+      expect(Object.keys(APP_ROLE_PERMISSIONS).filter((k) => k.startsWith('JOB_SCHEDULER_'))).toEqual([]);
+      expect(DEVELOPER_GROUP_ROLES.filter((r) => String(r).startsWith('JOB_SCHEDULER_'))).toEqual([]);
+      expect(DEVELOPER_GROUP_ROLES).toEqual(expect.arrayContaining(['JOB_VIEWER', 'JOB_OPERATOR', 'JOB_ADMIN']));
+    });
+  });
 });

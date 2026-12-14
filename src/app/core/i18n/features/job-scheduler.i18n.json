@@ -1,0 +1,12 @@
+{
+  "vi": {
+    "jobScheduler.nav.module": "Job Scheduler",
+    "jobScheduler.nav.group.config": "Cấu hình",
+    "jobScheduler.nav.services": "Danh mục service"
+  },
+  "en": {
+    "jobScheduler.nav.module": "Job Scheduler",
+    "jobScheduler.nav.group.config": "Configuration",
+    "jobScheduler.nav.services": "Service catalog"
+  }
+}
