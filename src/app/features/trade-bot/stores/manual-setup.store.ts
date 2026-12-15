@@ -112,6 +112,18 @@ export class ManualSetupStore {
     this.setDraft(d);
   }
 
+  /** Nhân bản: nạp spec một phiên bản có sẵn làm nháp mới (bỏ code). Lỗi → giữ nháp trống. */
+  loadFrom(code: string, version: number): void {
+    this._error.set(null);
+    this.setups
+      .getVersion(code, version)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (v) => this.setDraft({ ...fromSetupSpec(v.spec), code: '' }),
+        error: (e: unknown) => this._error.set(extractErrorMessage(e) ?? GENERIC_ERROR),
+      });
+  }
+
   /** Tab JSON hợp lệ → thay cả nháp (form là nguồn hiển thị của cùng một nháp). */
   applyJson(spec: unknown): void {
     this.setDraft(fromSetupSpec(spec));

@@ -14,6 +14,9 @@
 
   @if (ready()) {
     <div class="flex flex-col gap-6">
+      @if (cloneError()) {
+        <p data-clone-error role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ 'tradeBot.setupCreate.clone.invalid' | translateContent }}</p>
+      }
       @if (store.error(); as err) {
         <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ err | translateContent }}</p>
       }

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { BehaviorSubject, of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
@@ -168,5 +169,18 @@ describe('SetupDetailPage', () => {
     page.onDirty(true);
     expect(page.hasUnsavedChanges()).toBe(true);
     await expect(page.confirmLeave()).resolves.toBe(true);
+  });
+
+  it('có quyền ghi: nút Nhân bản mở trang tạo với from=code@phiênBảnMới', () => {
+    const f = setup(() => true);
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const btn = (f.nativeElement as HTMLElement).querySelector('[data-action="clone"] button') as HTMLButtonElement;
+    btn.click();
+    expect(nav).toHaveBeenCalledWith([TRADE_BOT_ROUTES.setupNew], { queryParams: { from: 'S@2' } });
+  });
+
+  it('VIEWER: không có nút Nhân bản', () => {
+    const f = setup(() => false);
+    expect((f.nativeElement as HTMLElement).querySelector('[data-action="clone"]')).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '../../models/rule/rule.model';
 import { atomicNode, groupNode, notNode } from '../../models/setup/condition-tree';
 import type { DraftIssue } from '../../stores/manual-setup.store';
-import { buildDiagram, exitIssueMap, nodeIssuesFor, rowIssues, topIssues } from './setup-create.vm';
+import { buildDiagram, parseCloneSource, exitIssueMap, nodeIssuesFor, rowIssues, topIssues } from './setup-create.vm';
 
 const catalog: CatalogEntry[] = [{ evaluator: 'RSI', concept: 'C', description: '', params: [], conditionals: [], facts: [] }];
 const issue = (over: Partial<DraftIssue>): DraftIssue => ({ field: 'x', nodeId: null, param: null, message: 'm', ...over });
@@ -44,5 +44,14 @@ describe('setup-create.vm', () => {
   it('topIssues: lỗi không gắn được vào nút hay ô thoát hiện ở đầu trang', () => {
     const list = [issue({ field: 'code', message: 'mã trùng' }), issue({ field: 'stopLoss.x' }), issue({ field: 'rule', nodeId: 'n' })];
     expect(topIssues(list)).toEqual(['mã trùng']);
+  });
+});
+
+describe('parseCloneSource', () => {
+  it('đọc code@version', () => {
+    expect(parseCloneSource('EUR_TREND@3')).toEqual({ code: 'EUR_TREND', version: 3 });
+  });
+  it('sai định dạng hoặc rỗng → null', () => {
+    for (const bad of [null, '', 'abc', 'abc@', '@3', 'a@0', 'a@x', 'a@-1', 'a@1.5']) expect(parseCloneSource(bad)).toBeNull();
   });
 });

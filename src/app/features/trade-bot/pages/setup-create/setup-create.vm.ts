@@ -45,3 +45,10 @@ export const exitIssueMap = (issues: readonly DraftIssue[]): Record<string, stri
 /** Lỗi không gắn được vào nút hay ô thoát nào: hiện ở đầu trang. */
 export const topIssues = (issues: readonly DraftIssue[]): string[] =>
   issues.filter((i) => i.nodeId === null && !isExitField(i.field)).map((i) => i.message);
+
+/** `from=<code>@<version>` của đường dẫn nhân bản; sai định dạng → null. */
+export function parseCloneSource(raw: string | null): { code: string; version: number } | null {
+  const m = /^([^@]+)@(\d+)$/.exec(raw ?? '');
+  const version = m ? Number(m[2]) : 0;
+  return m && version > 0 ? { code: m[1], version } : null;
+}

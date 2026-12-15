@@ -1,7 +1,7 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { ConditionNode } from '../../models/setup/setup-draft.model';
@@ -10,7 +10,7 @@ import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { toSetupCreateRequest } from '../../models/setup/setup-draft.mapper';
 import { toOneOf } from '../../utils/select-value';
 import type { SaveRuleMeta } from './panels/save-rule-dialog.component';
-import { exitIssueMap, topIssues } from './setup-create.vm';
+import { exitIssueMap, parseCloneSource, topIssues } from './setup-create.vm';
 
 /** Trang tạo setup thủ công: ghép khối Chung, Điều kiện, Thoát lệnh; nghiệp vụ nằm ở `ManualSetupStore`. */
 @Component({
@@ -23,6 +23,7 @@ import { exitIssueMap, topIssues } from './setup-create.vm';
 export class SetupCreatePage {
   protected readonly store = inject(ManualSetupStore);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly confirm = inject(ConfirmDialogService);
   protected readonly routes = TRADE_BOT_ROUTES;
   protected readonly wide = toSignal(inject(BreakpointObserver).observe('(min-width: 1024px)').pipe(map((s) => s.matches)), { initialValue: false });
@@ -36,6 +37,8 @@ export class SetupCreatePage {
 
   protected readonly tab = signal<'form' | 'json'>('form');
   protected readonly saveRuleOpen = signal(false);
+  /** `?from=` sai định dạng: báo lỗi, giữ nháp trống. */
+  protected readonly cloneError = signal(false);
   protected readonly tabItems = [
     { label: 'tradeBot.setupCreate.tab.form', value: 'form' },
     { label: 'tradeBot.setupCreate.tab.json', value: 'json' },
@@ -45,6 +48,12 @@ export class SetupCreatePage {
 
   constructor() {
     this.store.loadCatalog();
+    const raw = this.route.snapshot?.queryParamMap?.get('from') ?? null;
+    if (raw !== null) {
+      const src = parseCloneSource(raw);
+      if (src) this.store.loadFrom(src.code, src.version);
+      else this.cloneError.set(true);
+    }
     effect(() => {
       if (this.store.savedRule()) untracked(() => this.saveRuleOpen.set(false));
     });

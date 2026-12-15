@@ -10,6 +10,7 @@
     @if (store.setup(); as s) {
       <tb-setup-status-badge [status]="s.status"></tb-setup-status-badge>
       @if (canWrite()) {
+        <span data-action="clone"><app-button variant="secondary" label="tradeBot.setupDetail.clone" (buttonClick)="clone()"></app-button></span>
         <app-button variant="destructive-outline" label="tradeBot.setupDetail.disable.open" [disabled]="s.status === 'DISABLED'" (buttonClick)="showDisable.set(true)"></app-button>
         <app-button label="tradeBot.setupDetail.approve.open" [disabled]="!canApprove()" (buttonClick)="showApprove.set(true)"></app-button>
       }

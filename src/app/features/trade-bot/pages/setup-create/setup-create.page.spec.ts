@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,7 +19,7 @@ function providers(over: { rules?: unknown; check?: unknown; create?: unknown } 
     { provide: CatalogApiService, useValue: { listRuleTypes: () => over.rules ?? of([{ evaluator: 'RSI', concept: 'C', description: '', params: [], conditionals: [], facts: [] }]), getExitTypes: () => of(exits) } },
     { provide: InstrumentsApiService, useValue: { listSymbols: () => of(['EURUSD']), searchInstruments: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
     { provide: RulesApiService, useValue: { createRuleWithMeta: vi.fn().mockReturnValue(of({ version: 1 })), searchRules: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
-    { provide: SetupsApiService, useValue: { checkSetup: vi.fn().mockReturnValue(over.check ?? of({ warmupBars: 80, facts: [] })), createSetup: vi.fn().mockReturnValue(over.create ?? of({ version: 1 })) } },
+    { provide: SetupsApiService, useValue: { checkSetup: vi.fn().mockReturnValue(over.check ?? of({ warmupBars: 80, facts: [] })), createSetup: vi.fn().mockReturnValue(over.create ?? of({ version: 1 })), getVersion: vi.fn().mockReturnValue(of({ spec: { code: 'OLD', side: 'SELL', universe: { instruments: ['EURUSD'] } } })) } },
   ];
 }
 const store = (r: ReturnType<typeof render<SetupCreatePage>>) => r.f.debugElement.injector.get(ManualSetupStore);
@@ -119,5 +119,20 @@ describe('SetupCreatePage', () => {
     r.c.openSaveRule();
     r.c.onSaveRule({ code: 'R1', name: 'Rule 1', concepts: ['TREND'] });
     expect(TestBed.inject(RulesApiService).createRuleWithMeta).toHaveBeenCalledTimes(1);
+  });
+
+  const withFrom = (from: string | null) => [...providers(), { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(from ? { from } : {})), snapshot: { queryParamMap: convertToParamMap(from ? { from } : {}) } } }];
+
+  it('?from=code@ver nạp nháp từ phiên bản đó, code để trống', () => {
+    const r = render(SetupCreatePage, {}, withFrom('OLD@2'));
+    expect(TestBed.inject(SetupsApiService).getVersion).toHaveBeenCalledWith('OLD', 2);
+    expect(store(r).draft().side).toBe('SELL');
+    expect(store(r).draft().code).toBe('');
+  });
+
+  it('?from sai định dạng: không gọi API, hiện lỗi', () => {
+    const r = render(SetupCreatePage, {}, withFrom('oops'));
+    expect(TestBed.inject(SetupsApiService).getVersion).not.toHaveBeenCalled();
+    expect(r.el.querySelector('[data-clone-error]')).not.toBeNull();
   });
 });

@@ -14,7 +14,7 @@ const validDraft = (): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments
 const http400 = (field: string) => new HttpErrorResponse({ status: 400, error: { errorCode: 'TRADE_BOT_SETUP_VALIDATION_FAILED', data: { errors: [{ field, code: 'X', message: 'sai' }] } } });
 
 describe('ManualSetupStore', () => {
-  let setups: { checkSetup: ReturnType<typeof vi.fn>; createSetup: ReturnType<typeof vi.fn> };
+  let setups: { checkSetup: ReturnType<typeof vi.fn>; createSetup: ReturnType<typeof vi.fn>; getVersion?: ReturnType<typeof vi.fn> };
   let catalog: { listRuleTypes: ReturnType<typeof vi.fn>; getExitTypes: ReturnType<typeof vi.fn> };
   let instruments: { listSymbols: ReturnType<typeof vi.fn> };
   let rules: { searchRules: ReturnType<typeof vi.fn>; createRuleWithMeta: ReturnType<typeof vi.fn> };
@@ -224,5 +224,26 @@ describe('ManualSetupStore', () => {
     const issues = (await first(s.validateJson({}))) as { message: string }[];
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toBeTruthy();
+  });
+
+  describe('loadFrom (nhân bản)', () => {
+    it('nạp spec của phiên bản vào nháp và xoá code để người dùng đặt mã mới', () => {
+      setups.getVersion = vi.fn().mockReturnValue(of({ code: 'OLD', version: 3, spec: { code: 'OLD', side: 'SELL', triggerTimeframe: 'H4', universe: { instruments: ['EURUSD'] }, rule: { alias: 'root', rule: { kind: 'GROUP', op: 'AND', children: [] } } } }));
+      const s = make();
+      s.loadFrom('OLD', 3);
+      expect(setups.getVersion).toHaveBeenCalledWith('OLD', 3);
+      expect(s.draft().code).toBe('');
+      expect(s.draft().side).toBe('SELL');
+      expect(s.draft().instruments).toEqual(['EURUSD']);
+      expect(s.error()).toBeNull();
+    });
+
+    it('lỗi API giữ nháp trống và báo lỗi, không giả dữ liệu', () => {
+      setups.getVersion = vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+      const s = make();
+      s.loadFrom('OLD', 3);
+      expect(s.draft()).toEqual(emptyDraft());
+      expect(s.error()).not.toBeNull();
+    });
   });
 });

@@ -63,6 +63,12 @@ export class SetupDetailPage {
     });
   }
 
+  protected clone(): void {
+    const version = this.store.setup()?.latestVersion;
+    if (!version) return;
+    void this.router.navigate([TRADE_BOT_ROUTES.setupNew], { queryParams: { from: `${this.code()}@${version}` } });
+  }
+
   protected setTab(value: string): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: value === 'overview' ? null : value, diff: null }, queryParamsHandling: 'merge' });
   }
