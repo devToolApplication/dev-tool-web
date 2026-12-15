@@ -20,6 +20,9 @@
       @if (store.error(); as err) {
         <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ err | translateContent }}</p>
       }
+      @if (nodeIssueCount() > 0) {
+        <p data-node-issues role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ 'tradeBot.setupCreate.issue.nodeSummary' | translateContent }} ({{ nodeIssueCount() }})</p>
+      }
       @for (m of headIssues(); track m) {
         <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ m }}</p>
       }

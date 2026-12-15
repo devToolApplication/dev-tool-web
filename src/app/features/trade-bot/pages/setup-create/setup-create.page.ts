@@ -33,6 +33,8 @@ export class SetupCreatePage {
   protected readonly ready = computed(() => this.store.exitTypes() !== null && this.store.catalog().length > 0);
   protected readonly exitIssues = computed(() => exitIssueMap(this.store.issues()));
   protected readonly headIssues = computed(() => topIssues(this.store.issues()));
+  /** Số lỗi gắn với nút điều kiện (hiện ở sơ đồ/danh sách), báo ở đầu trang để không bị bỏ sót. */
+  protected readonly nodeIssueCount = computed(() => this.store.issues().filter((i) => i.nodeId !== null).length);
   protected readonly localMessages = computed(() => this.store.localIssues().map((i) => i.messageKey));
 
   protected readonly tab = signal<'form' | 'json'>('form');

@@ -135,4 +135,15 @@ describe('SetupCreatePage', () => {
     expect(TestBed.inject(SetupsApiService).getVersion).not.toHaveBeenCalled();
     expect(r.el.querySelector('[data-clone-error]')).not.toBeNull();
   });
+
+  it('lỗi BE gắn vào nút điều kiện: đầu trang có dòng tóm tắt số lỗi để người dùng biết chọn nút đỏ', () => {
+    const err = new HttpErrorResponse({ status: 400, error: { data: { errors: [{ field: 'rule.rule.children[0].rule.params.period', code: 'X', message: 'period sai' }] } } });
+    const r = render(SetupCreatePage, {}, providers({ check: throwError(() => err) }));
+    store(r).replaceDraft(valid());
+    r.f.detectChanges();
+    expect(r.el.querySelector('[data-node-issues]')).toBeNull();
+    btn(r.el, 'check').click();
+    r.f.detectChanges();
+    expect(r.el.querySelector('[data-node-issues]')?.textContent).toContain('1');
+  });
 });

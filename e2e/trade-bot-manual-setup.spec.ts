@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+/** E2E tạo setup thủ công: chạy trên dữ liệu mock tích hợp sẵn (cờ `tradeBotMock`), ở 375px và 1440px. */
+const BYPASS = 'dangerously-skip-permissions';
+const VIEWPORTS = [
+  { name: '1440', width: 1440, height: 900 },
+  { name: '375', width: 375, height: 800 },
+] as const;
+const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const action = (page: Page, key: string) => page.locator(`[data-action="${key}"] button`);
+
+for (const vp of VIEWPORTS) {
+  test.describe(`Tạo setup thủ công · ${vp.name}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+    });
+    const open = async (page: Page, path: string) => {
+      await page.goto(`${path}${path.includes('?') ? '&' : '?'}${BYPASS}`);
+      await page.waitForLoadState('networkidle');
+    };
+
+    test('1. Từ danh sách mở Tạo thủ công; thiếu dữ liệu thì Lưu nháp bị khoá', async ({ page }) => {
+      await open(page, '/trade-bot/setups');
+      await action(page, 'create-manual').click();
+      await expect(page).toHaveURL(/\/trade-bot\/setups\/new/);
+      await expect(page.locator('tb-general-panel')).toBeVisible();
+      await expect(action(page, 'save')).toBeDisabled();
+      expect(await noHScroll(page)).toBe(true);
+    });
+
+    test('2. Điền chung, thêm điều kiện; Kiểm tra lỗi hiện đúng nút; sửa rồi Lưu nháp → điều hướng', async ({ page }) => {
+      await open(page, '/trade-bot/setups/new');
+      await page.locator('tb-general-panel input[type="text"]').first().fill('BAD_PARAM');
+      await page.locator('tb-general-panel app-input-multi').click();
+      await page.getByText('BTCUSDT', { exact: true }).click();
+      await page.keyboard.press('Escape');
+      await page.locator('tb-condition-list app-select').click();
+      await page.getByText('rsi_threshold', { exact: true }).click();
+      await page.getByRole('button', { name: 'Thêm điều kiện' }).click();
+      await expect(action(page, 'save')).toBeEnabled();
+
+      // BE từ chối một tham số → lỗi hiện kèm thông báo; đổi mã rồi kiểm tra lại thì qua.
+      await action(page, 'check').click();
+      await expect(page.locator('[data-node-issues]')).toBeVisible();
+      // Chọn nút lỗi (qua danh sách) → thông báo của BE hiện ở bảng chi tiết, kèm chấm đỏ trên dòng.
+      await page.getByRole('button', { name: 'Danh sách' }).click();
+      await expect(page.locator('tb-condition-list [data-issue]').first()).toBeVisible();
+      await page.locator('tb-condition-list .row-main').nth(1).click();
+      await expect(page.getByText('period phải trong 2–50').first()).toBeVisible();
+      await page.locator('tb-general-panel input[type="text"]').first().fill('E2E_MANUAL');
+      await action(page, 'check').click();
+      await expect(page.getByText(/80/).first()).toBeVisible();
+
+      await action(page, 'save').click();
+      await expect(page).toHaveURL(/\/trade-bot\/setups\/E2E_MANUAL/);
+      expect(await noHScroll(page)).toBe(true);
+    });
+
+    test('3. Tab JSON hiện nháp và quay lại Form giữ nguyên', async ({ page }) => {
+      await open(page, '/trade-bot/setups/new');
+      await page.locator('tb-general-panel input[type="text"]').first().fill('JSON_SETUP');
+      await page.getByRole('tab', { name: 'JSON' }).click();
+      await expect(page.locator('.cm-content').first()).toContainText('JSON_SETUP');
+      await page.getByRole('tab', { name: 'Form' }).click();
+      await expect(page.locator('tb-general-panel input[type="text"]').first()).toHaveValue('JSON_SETUP');
+      expect(await noHScroll(page)).toBe(true);
+    });
+
+    test('4. Nhân bản từ setup có sẵn: nháp nạp từ phiên bản, mã để trống', async ({ page }) => {
+      await open(page, '/trade-bot/setups/SELL_RES_REJECT');
+      await action(page, 'clone').click();
+      await expect(page).toHaveURL(/\/trade-bot\/setups\/new\?.*from=SELL_RES_REJECT(%40|@)\d+/);
+      await expect(page.locator('tb-general-panel')).toBeVisible();
+      await expect(page.locator('tb-general-panel input[type="text"]').first()).toHaveValue('');
+      await expect(page.locator('[data-clone-error]')).toHaveCount(0);
+      expect(await noHScroll(page)).toBe(true);
+    });
+  });
+}

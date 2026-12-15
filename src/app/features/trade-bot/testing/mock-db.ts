@@ -130,7 +130,16 @@ export class MockDb {
           return ok(page(list, q, { counts: fx.setupCounts(this.rows) }));
         },
       },
-      { method: 'POST', pattern: '/setups/validate', handle: (r) => ok({ errors: JSON.stringify(r.body ?? {}).includes('"BAD"') ? [{ field: 'entry.rule', message: 'Rule "BAD" không tồn tại' }] : [] }) },
+      {
+        method: 'POST',
+        pattern: '/setups/validate',
+        handle: (r) => {
+          const body = JSON.stringify(r.body ?? {});
+          // Như BE thật: một lỗi trên một tham số → 400 kèm `data.errors`.
+          if (body.includes('"BAD_PARAM"')) return err(400, 'TRADE_BOT_SETUP_VALIDATION_FAILED', 'Setup không hợp lệ', { errors: [{ field: 'rule.rule.children[0].rule.params.period', code: 'OUT_OF_RANGE', message: 'period phải trong 2–50' }] });
+          return ok({ valid: true, warmupBars: 80, facts: [], errors: body.includes('"BAD"') ? [{ field: 'entry.rule', message: 'Rule "BAD" không tồn tại' }] : [] });
+        },
+      },
       {
         method: 'POST',
         pattern: '/setups',

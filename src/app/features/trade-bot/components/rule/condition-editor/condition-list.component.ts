@@ -35,7 +35,9 @@ import { containerFor, flattenRows, neighbourId, newNodeFor, type RowIssue } fro
         <app-button variant="secondary" label="tradeBot.setupCreate.list.addSequence" (buttonClick)="add('SEQUENCE')" />
         <app-button variant="secondary" label="tradeBot.setupCreate.list.addRef" (buttonClick)="add('REF')" />
       </div>
-      @if (rows().length) {
+      @if (!showTree()) {
+        <!-- chỉ thanh công cụ -->
+      } @else if (rows().length) {
         <ul role="tree" tabindex="0" class="m-0 flex list-none flex-col gap-1 p-0" [attr.aria-label]="'tradeBot.setupCreate.list.title' | translateContent" (keydown)="onKey($event)">
           @for (r of rows(); track r.node.id) {
             <li role="treeitem" [attr.aria-level]="r.depth + 1" [attr.aria-selected]="r.node.id === selectedId()" [style.margin-left.rem]="r.depth * 1.25">
@@ -70,6 +72,8 @@ export class ConditionListComponent {
   readonly catalog = input<readonly CatalogEntry[]>([]);
   readonly selectedId = input<string | null>(null);
   readonly issues = input<readonly RowIssue[]>([]);
+  /** Chế độ sơ đồ ẩn cây nhưng vẫn cần thanh thêm điều kiện. */
+  readonly showTree = input(true);
   readonly select = output<string>();
   readonly rootChange = output<ConditionNode | null>();
 

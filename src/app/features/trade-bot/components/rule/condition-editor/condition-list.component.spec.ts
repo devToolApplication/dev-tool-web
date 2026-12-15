@@ -89,4 +89,10 @@ describe('ConditionListComponent', () => {
     expect(seen[1]!.children).toHaveLength(3);
     expect(seen[2]!.children![0].alias).toBe('n');
   });
+
+  it('showTree=false: ẩn cây nhưng vẫn giữ thanh thêm điều kiện (chế độ sơ đồ)', () => {
+    const { el } = make(tree(), { showTree: false });
+    expect(el.querySelector('[data-toolbar]')).not.toBeNull();
+    expect(el.querySelectorAll('[role="treeitem"]')).toHaveLength(0);
+  });
 });

@@ -68,6 +68,14 @@ const CATALOG: Rec[] = [
   { evaluator: 'rsi_threshold', concept: 'Động lượng', description: 'RSI vượt ngưỡng quá mua/quá bán.', params: [{ name: 'period', min: 2, max: 50, default: 14 }, { name: 'level', min: 50, max: 95, default: 70 }], facts: ['rsi'] },
 ];
 
+const EXIT_TYPES: Rec = {
+  stopLoss: [{ type: 'ATR', params: { atrMult: { min: 0.5, max: 10, step: 0.1 }, period: { min: 2, max: 100 } } }, { type: 'PERCENT', params: { pct: { min: 0.1, max: 20 } } }],
+  takeProfit: [{ type: 'RR', params: { rr: { min: 0.5, max: 10, step: 0.1 } } }],
+  timeExit: { type: 'MAX_BARS', params: { maxBars: { min: 1, max: 500 } } },
+  guards: { maxSpreadPct: { min: 0, max: 5 } },
+  entry: 'NEXT_OPEN',
+};
+
 /** Dạng BE của một mục catalog: `{name, concepts, params:{properties}, facts}`. */
 function beCatalog(e: Rec): Rec {
   const props: Rec = {};
@@ -265,6 +273,7 @@ export class MockDbP5 {
       { method: 'POST', pattern: '/rules/preview', handle: (r) => ok(previewResult(r)) },
       { method: 'POST', pattern: '/setups/preview', handle: (r) => ok(previewResult(r)) },
       { method: 'GET', pattern: '/catalog/rule-types', handle: () => ok(CATALOG.map(beCatalog)) },
+      { method: 'GET', pattern: '/catalog/exit-types', handle: () => ok(EXIT_TYPES) },
       {
         method: 'GET',
         pattern: '/rules',

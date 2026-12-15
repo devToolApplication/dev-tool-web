@@ -24,7 +24,7 @@ export type ConditionMode = 'diagram' | 'list';
           @if (mode() === 'diagram') {
             <app-condition-diagram [nodes]="diagram().nodes" [edges]="diagram().edges" [selectedId]="selectedId()" (nodeSelect)="onSelect($event)" />
           }
-          <tb-condition-list [root]="root()" [catalog]="catalog()" [selectedId]="selectedId()" [issues]="rows()" [hidden]="mode() === 'diagram'" (select)="onSelect($event)" (rootChange)="rootChange.emit($event)" />
+          <tb-condition-list [root]="root()" [catalog]="catalog()" [selectedId]="selectedId()" [issues]="rows()" [showTree]="mode() === 'list'" (select)="onSelect($event)" (rootChange)="rootChange.emit($event)" />
         </div>
         <div class="min-w-0">
           <tb-condition-detail [node]="selected()" [catalog]="catalog()" [issues]="detailIssues()" [refOptions]="refOptions()" (nodeChange)="onNodeChange($event)" (stepChange)="onStepChange($event)" />
