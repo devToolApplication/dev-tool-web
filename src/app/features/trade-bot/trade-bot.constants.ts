@@ -17,6 +17,7 @@ const link = (path: string, query?: Record<string, string>): TradeBotLink => ({
 export const TRADE_BOT_ROUTES = {
   root: ROOT,
   setups: `${ROOT}/setups`,
+  setupNew: `${ROOT}/setups/new`,
   setup: (code: string): string => `${ROOT}/setups/${seg(code)}`,
   run: (runId: string, query?: Record<string, string>): TradeBotLink => link(`${ROOT}/runs/${seg(runId)}`, query),
   discussions: `${ROOT}/discussions`,

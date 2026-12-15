@@ -48,6 +48,19 @@ describe('SetupsListPage', () => {
     expect(api.searchSetups).toHaveBeenCalledWith(expect.objectContaining({ status: 'APPROVED', page: 1, size: 10 }));
   });
 
+  it('có nút Tạo thủ công khi có quyền ghi và bấm thì điều hướng setups/new', () => {
+    const el = create();
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    (el.querySelector('[data-action="create-manual"] button') as HTMLButtonElement).click();
+    expect(nav).toHaveBeenCalledWith('/trade-bot/setups/new');
+  });
+
+  it('không hiện nút Tạo thủ công khi thiếu quyền ghi', () => {
+    TestBed.overrideProvider(PermissionService, { useValue: { has: () => false } });
+    const el = create();
+    expect(el.querySelector('[data-action="create-manual"]')).toBeNull();
+  });
+
   it('criteriaFromQuery bỏ giá trị không hợp lệ', () => {
     const c = criteriaFromQuery(new URLSearchParams('status=WTF&side=X&page=-3&awaitingAi=nope'));
     expect(c).toMatchObject({ status: null, side: null, page: 0, awaitingAi: null });

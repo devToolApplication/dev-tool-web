@@ -3,6 +3,7 @@ import type { Routes, UrlMatcher } from '@angular/router';
 import { permissionGuard } from '@core/auth/permission.guard';
 import type { AppPermission } from '@core/auth/permission.service';
 import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
+import { SetupCreatePage } from './pages/setup-create/setup-create.page';
 import { unsavedChangesGuard } from './unsaved-changes.guard';
 import { RunReportPage } from './pages/run-report/run-report.page';
 import { AiJobsListPage } from './pages/ai-jobs-list/ai-jobs-list.page';
@@ -27,6 +28,7 @@ export const rulesMatcher: UrlMatcher = (segments) => {
 };
 
 const READ: AppPermission[] = ['TRADE_BOT_READ'];
+const CONFIG_WRITE: AppPermission[] = ['TRADE_BOT_CONFIG_WRITE'];
 const OPERATE: AppPermission[] = ['TRADE_BOT_RUNTIME_OPERATE'];
 
 function guarded(path: string, permissions: AppPermission[], title: string, component: Type<unknown>): Routes[number] {
@@ -38,10 +40,12 @@ function guarded(path: string, permissions: AppPermission[], title: string, comp
   };
 }
 
-/** `runs/compare` phải đứng trước `runs/:runId`. */
+/** `setups/new` phải đứng trước `setups/:code`; `runs/compare` phải đứng trước `runs/:runId`. */
 export const tradeBotRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'setups' },
   guarded('setups', READ, 'tradeBot.nav.setups', SetupsListPage),
+  // `setups/new` phải đứng trước `setups/:code`.
+  { ...guarded('setups/new', CONFIG_WRITE, 'tradeBot.setupCreate.title', SetupCreatePage), canDeactivate: [unsavedChangesGuard] },
   { ...guarded('setups/:code', READ, 'tradeBot.nav.setups', SetupDetailPage), canDeactivate: [unsavedChangesGuard] },
   guarded('runs/compare', READ, 'tradeBot.nav.compare', RunComparePage),
   guarded('runs/:runId', READ, 'tradeBot.nav.setups', RunReportPage),

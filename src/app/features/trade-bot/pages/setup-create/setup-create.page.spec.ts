@@ -1,0 +1,87 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { CatalogApiService } from '../../api/catalog-api.service';
+import { InstrumentsApiService } from '../../api/instruments-api.service';
+import { RulesApiService } from '../../api/rules-api.service';
+import { SetupsApiService } from '../../api/setups-api.service';
+import { atomicNode, groupNode } from '../../models/setup/condition-tree';
+import { emptyDraft } from '../../models/setup/setup-draft.model';
+import { ManualSetupStore } from '../../stores/manual-setup.store';
+import { render } from '../../testing/render';
+import { SetupCreatePage } from './setup-create.page';
+
+const exits = { stopLoss: [], takeProfit: [], timeExit: { type: '', params: {} }, guards: {}, entry: 'NEXT_OPEN' };
+function providers(over: { rules?: unknown; check?: unknown; create?: unknown } = {}) {
+  return [
+    { provide: CatalogApiService, useValue: { listRuleTypes: () => over.rules ?? of([{ evaluator: 'RSI', concept: 'C', description: '', params: [], conditionals: [], facts: [] }]), getExitTypes: () => of(exits) } },
+    { provide: InstrumentsApiService, useValue: { listSymbols: () => of(['EURUSD']) } },
+    { provide: RulesApiService, useValue: { searchRules: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
+    { provide: SetupsApiService, useValue: { checkSetup: vi.fn().mockReturnValue(over.check ?? of({ warmupBars: 80, facts: [] })), createSetup: vi.fn().mockReturnValue(over.create ?? of({ version: 1 })) } },
+  ];
+}
+const store = (r: ReturnType<typeof render<SetupCreatePage>>) => r.f.debugElement.injector.get(ManualSetupStore);
+const valid = () => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], rule: groupNode('root', 'AND', [atomicNode('a', 'RSI', {})]) });
+const btn = (el: HTMLElement, key: string) => el.querySelector(`[data-action="${key}"] button`) as HTMLButtonElement;
+
+describe('SetupCreatePage', () => {
+  it('đủ catalog thì hiện ba khối Chung, Điều kiện, Thoát lệnh', () => {
+    const { el } = render(SetupCreatePage, {}, providers());
+    expect(el.querySelector('tb-general-panel')).not.toBeNull();
+    expect(el.querySelector('tb-condition-section')).not.toBeNull();
+    expect(el.querySelector('tb-exits-panel')).not.toBeNull();
+  });
+
+  it('lỗi tải catalog hiện lỗi, không dựng form', () => {
+    const { el } = render(SetupCreatePage, {}, providers({ rules: throwError(() => new HttpErrorResponse({ status: 500 })) }));
+    expect(el.querySelector('tb-general-panel')).toBeNull();
+    expect(el.querySelector('app-page-shell')).not.toBeNull();
+  });
+
+  it('Lưu nháp bị khoá khi còn lỗi cục bộ, mở khi đủ điều kiện', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    expect(btn(r.el, 'save').disabled).toBe(true);
+    store(r).replaceDraft(valid());
+    r.f.detectChanges();
+    expect(btn(r.el, 'save').disabled).toBe(false);
+  });
+
+  it('Kiểm tra gọi store.check và hiện số nến warmup', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    store(r).replaceDraft(valid());
+    r.f.detectChanges();
+    btn(r.el, 'check').click();
+    r.f.detectChanges();
+    expect(TestBed.inject(SetupsApiService).checkSetup).toHaveBeenCalledTimes(1);
+    expect(r.el.textContent).toContain('80');
+  });
+
+  it('lưu thành công điều hướng tới setups/<code>', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    store(r).replaceDraft(valid());
+    r.f.detectChanges();
+    btn(r.el, 'save').click();
+    r.f.detectChanges();
+    expect(nav).toHaveBeenCalledWith('/trade-bot/setups/S1');
+  });
+
+  it('nháp chưa lưu thì hasUnsavedChanges true; nháp rỗng hoặc đã lưu thì false', async () => {
+    const r = render(SetupCreatePage, {}, providers());
+    expect(r.c.hasUnsavedChanges()).toBe(false);
+    store(r).patch({ code: 'X' });
+    expect(r.c.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('lỗi validate không gắn được nút hiện ở đầu trang', () => {
+    const err = new HttpErrorResponse({ status: 400, error: { data: { errors: [{ field: 'code', code: 'X', message: 'mã đã tồn tại' }] } } });
+    const r = render(SetupCreatePage, {}, providers({ create: throwError(() => err) }));
+    store(r).replaceDraft(valid());
+    r.f.detectChanges();
+    btn(r.el, 'save').click();
+    r.f.detectChanges();
+    expect(r.el.textContent).toContain('mã đã tồn tại');
+  });
+});

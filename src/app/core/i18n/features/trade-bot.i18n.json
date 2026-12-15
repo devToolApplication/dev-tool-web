@@ -753,7 +753,23 @@
     "tradeBot.setupCreate.detail.stepAlias": "Tên bước",
     "tradeBot.setupCreate.detail.withinBars": "Trong vòng (nến)",
     "tradeBot.setupCreate.detail.ref": "Rule tham chiếu",
-    "tradeBot.setupCreate.detail.version": "Phiên bản"
+    "tradeBot.setupCreate.detail.version": "Phiên bản",
+    "tradeBot.setupCreate.title": "Tạo setup thủ công",
+    "tradeBot.setupCreate.subtitle": "Tự dựng cây điều kiện và thông số vào/thoát lệnh, không cần nhờ AI",
+    "tradeBot.setupCreate.open": "Tạo thủ công",
+    "tradeBot.setupCreate.check": "Kiểm tra",
+    "tradeBot.setupCreate.save": "Lưu nháp",
+    "tradeBot.setupCreate.checkOk": "Cấu hình hợp lệ.",
+    "tradeBot.setupCreate.warmup": "Số nến khởi động",
+    "tradeBot.setupCreate.section.general": "Chung",
+    "tradeBot.setupCreate.section.conditions": "Điều kiện vào lệnh",
+    "tradeBot.setupCreate.section.exits": "Vào/Thoát lệnh",
+    "tradeBot.setupCreate.mode.label": "Kiểu hiển thị cây điều kiện",
+    "tradeBot.setupCreate.mode.diagram": "Sơ đồ",
+    "tradeBot.setupCreate.mode.list": "Danh sách",
+    "tradeBot.setupCreate.leave.title": "Rời trang?",
+    "tradeBot.setupCreate.leave.message": "Bản nháp chưa lưu sẽ mất.",
+    "tradeBot.setupCreate.leave.confirm": "Rời trang"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -1509,6 +1525,22 @@
     "tradeBot.setupCreate.detail.stepAlias": "Step name",
     "tradeBot.setupCreate.detail.withinBars": "Within (bars)",
     "tradeBot.setupCreate.detail.ref": "Referenced rule",
-    "tradeBot.setupCreate.detail.version": "Version"
+    "tradeBot.setupCreate.detail.version": "Version",
+    "tradeBot.setupCreate.title": "Create setup manually",
+    "tradeBot.setupCreate.subtitle": "Build the condition tree and entry/exit parameters yourself, without asking AI",
+    "tradeBot.setupCreate.open": "Create manually",
+    "tradeBot.setupCreate.check": "Validate",
+    "tradeBot.setupCreate.save": "Save draft",
+    "tradeBot.setupCreate.checkOk": "Configuration is valid.",
+    "tradeBot.setupCreate.warmup": "Warmup bars",
+    "tradeBot.setupCreate.section.general": "General",
+    "tradeBot.setupCreate.section.conditions": "Entry conditions",
+    "tradeBot.setupCreate.section.exits": "Entry/Exit",
+    "tradeBot.setupCreate.mode.label": "Condition tree view",
+    "tradeBot.setupCreate.mode.diagram": "Diagram",
+    "tradeBot.setupCreate.mode.list": "List",
+    "tradeBot.setupCreate.leave.title": "Leave this page?",
+    "tradeBot.setupCreate.leave.message": "The unsaved draft will be lost.",
+    "tradeBot.setupCreate.leave.confirm": "Leave"
   }
 }

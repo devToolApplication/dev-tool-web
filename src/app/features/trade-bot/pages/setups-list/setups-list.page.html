@@ -1,5 +1,8 @@
 <app-page-shell title="tradeBot.setups.title" subtitle="tradeBot.setups.subtitle" layout="wide">
   <ng-container page-actions>
+    @if (canWrite()) {
+      <span data-action="create-manual"><app-button icon="pi pi-plus" label="tradeBot.setupCreate.open" (buttonClick)="createManual()"></app-button></span>
+    }
     @if (awaiting() > 0) {
       <tb-ai-job-button
         type="REPLY_THREADS"

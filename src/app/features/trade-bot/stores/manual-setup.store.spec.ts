@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CatalogApiService } from '../api/catalog-api.service';
+import { InstrumentsApiService } from '../api/instruments-api.service';
+import { RulesApiService } from '../api/rules-api.service';
 import { SetupsApiService } from '../api/setups-api.service';
 import { atomicNode, groupNode } from '../models/setup/condition-tree';
 import { emptyDraft, type SetupDraft } from '../models/setup/setup-draft.model';
@@ -14,12 +16,16 @@ const http400 = (field: string) => new HttpErrorResponse({ status: 400, error: {
 describe('ManualSetupStore', () => {
   let setups: { checkSetup: ReturnType<typeof vi.fn>; createSetup: ReturnType<typeof vi.fn> };
   let catalog: { listRuleTypes: ReturnType<typeof vi.fn>; getExitTypes: ReturnType<typeof vi.fn> };
+  let instruments: { listSymbols: ReturnType<typeof vi.fn> };
+  let rules: { searchRules: ReturnType<typeof vi.fn> };
   const make = () => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [ManualSetupStore, { provide: SetupsApiService, useValue: setups }, { provide: CatalogApiService, useValue: catalog }] });
+    TestBed.configureTestingModule({ providers: [ManualSetupStore, { provide: SetupsApiService, useValue: setups }, { provide: CatalogApiService, useValue: catalog }, { provide: InstrumentsApiService, useValue: instruments }, { provide: RulesApiService, useValue: rules }] });
     return TestBed.inject(ManualSetupStore);
   };
   beforeEach(() => {
+    instruments = { listSymbols: vi.fn().mockReturnValue(of(['EURUSD', 'GBPUSD'])) };
+    rules = { searchRules: vi.fn().mockReturnValue(of({ items: [{ code: 'trend_up', version: 2 }, { code: 'trend_dn', version: 1 }], page: 0, size: 100, totalElements: 2, totalPages: 1, counts: null })) };
     setups = { checkSetup: vi.fn().mockReturnValue(of({ warmupBars: 50, facts: [] })), createSetup: vi.fn().mockReturnValue(of({ version: 1 })) };
     catalog = {
       listRuleTypes: vi.fn().mockReturnValue(of([{ evaluator: 'RSI_THRESHOLD', concept: 'MOMENTUM', description: '', params: [], conditionals: [], facts: [] }])),
@@ -33,6 +39,14 @@ describe('ManualSetupStore', () => {
     expect(s.catalog()).toHaveLength(1);
     expect(s.exitTypes()?.entry).toBe('NEXT_OPEN');
     expect(s.error()).toBeNull();
+  });
+
+  it('loadCatalog tải thêm instrument và rule active cho ô chọn', () => {
+    const s = make();
+    s.loadCatalog();
+    expect(s.instruments()).toEqual(['EURUSD', 'GBPUSD']);
+    expect(s.refRules()).toEqual([{ code: 'trend_up', version: 2 }, { code: 'trend_dn', version: 1 }]);
+    expect(rules.searchRules.mock.calls[0][0]).toMatchObject({ status: 'ACTIVE' });
   });
 
   it('loadCatalog lỗi ghi error và không có dữ liệu giả', () => {

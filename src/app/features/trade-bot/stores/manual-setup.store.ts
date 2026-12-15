@@ -3,8 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { CatalogApiService } from '../api/catalog-api.service';
+import { InstrumentsApiService } from '../api/instruments-api.service';
+import { RulesApiService } from '../api/rules-api.service';
 import { SetupsApiService } from '../api/setups-api.service';
 import type { CatalogEntry } from '../models/rule/rule.model';
+import type { RefOption } from '../components/rule/condition-editor/condition-detail.component';
 import { resolveIssueTarget } from '../models/setup/condition-tree';
 import { localIssues } from '../models/setup/draft-checks';
 import type { ExitTypes } from '../models/setup/exit-types.model';
@@ -28,6 +31,8 @@ const GENERIC_ERROR = 'tradeBot.setupCreate.error.generic';
 export class ManualSetupStore {
   private readonly setups = inject(SetupsApiService);
   private readonly catalogApi = inject(CatalogApiService);
+  private readonly instrumentsApi = inject(InstrumentsApiService);
+  private readonly rulesApi = inject(RulesApiService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly _draft = signal<SetupDraft>(emptyDraft());
@@ -36,6 +41,11 @@ export class ManualSetupStore {
   readonly catalog = this._catalog.asReadonly();
   private readonly _exitTypes = signal<ExitTypes | null>(null);
   readonly exitTypes = this._exitTypes.asReadonly();
+  private readonly _instruments = signal<readonly string[]>([]);
+  readonly instruments = this._instruments.asReadonly();
+  private readonly _refRules = signal<readonly RefOption[]>([]);
+  /** Rule đang ACTIVE để chọn trong nút tham chiếu (REF). */
+  readonly refRules = this._refRules.asReadonly();
   private readonly _issues = signal<readonly DraftIssue[]>([]);
   readonly issues = this._issues.asReadonly();
   private readonly _checkResult = signal<SetupCheck | null>(null);
@@ -54,12 +64,19 @@ export class ManualSetupStore {
 
   loadCatalog(): void {
     this._error.set(null);
-    forkJoin({ rules: this.catalogApi.listRuleTypes(), exits: this.catalogApi.getExitTypes() })
+    forkJoin({
+      rules: this.catalogApi.listRuleTypes(),
+      exits: this.catalogApi.getExitTypes(),
+      symbols: this.instrumentsApi.listSymbols(),
+      refs: this.rulesApi.searchRules({ status: 'ACTIVE', page: 0, size: 100 }),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ rules, exits }) => {
+        next: ({ rules, exits, symbols, refs }) => {
           this._catalog.set(rules);
           this._exitTypes.set(exits);
+          this._instruments.set(symbols);
+          this._refRules.set(refs.items.map((r) => ({ code: r.code, version: r.version })));
         },
         error: (e: unknown) => this._error.set(extractErrorMessage(e) ?? GENERIC_ERROR),
       });

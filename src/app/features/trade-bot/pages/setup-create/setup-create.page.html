@@ -1,0 +1,58 @@
+<app-page-shell
+  title="tradeBot.setupCreate.title"
+  subtitle="tradeBot.setupCreate.subtitle"
+  [breadcrumb]="[{ label: 'tradeBot.nav.setups', routerLink: routes.setups }, { label: 'tradeBot.setupCreate.title' }]"
+  layout="wide"
+  [loading]="!ready() && !loadFailed()"
+  [error]="loadFailed() ? store.error() : null"
+  (retry)="reload()"
+>
+  <ng-container page-actions>
+    <span data-action="check"><app-button variant="secondary" label="tradeBot.setupCreate.check" [loading]="store.isChecking()" [disabled]="store.localIssues().length > 0" (buttonClick)="store.check()" /></span>
+    <span data-action="save"><app-button label="tradeBot.setupCreate.save" [loading]="store.isSaving()" [disabled]="!store.canSave()" (buttonClick)="store.save()" /></span>
+  </ng-container>
+
+  @if (ready()) {
+    <div class="flex flex-col gap-6">
+      @if (store.error(); as err) {
+        <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ err | translateContent }}</p>
+      }
+      @for (m of headIssues(); track m) {
+        <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ m }}</p>
+      }
+      @if (store.checkResult(); as r) {
+        <p class="m-0 text-sm text-[var(--app-text)]" role="status">
+          {{ 'tradeBot.setupCreate.checkOk' | translateContent }} {{ 'tradeBot.setupCreate.warmup' | translateContent }}: <span class="tabular-nums">{{ r.warmupBars }}</span>
+        </p>
+      }
+      @if (store.localIssues().length > 0) {
+        <ul class="m-0 list-disc pl-5 text-sm text-[var(--app-text-muted)]" data-local-issues>
+          @for (k of localMessages(); track k) {
+            <li>{{ k | translateContent }}</li>
+          }
+        </ul>
+      }
+
+      <app-section-panel title="tradeBot.setupCreate.section.general">
+        <tb-general-panel [draft]="store.draft()" [instrumentOptions]="store.instruments()" (draftChange)="store.replaceDraft($event)" />
+      </app-section-panel>
+
+      <app-section-panel title="tradeBot.setupCreate.section.conditions">
+        <tb-condition-section
+          [root]="store.draft().rule"
+          [catalog]="store.catalog()"
+          [issues]="store.issues()"
+          [refOptions]="store.refRules()"
+          [wide]="wide()"
+          (rootChange)="onRoot($event)"
+        />
+      </app-section-panel>
+
+      @if (store.exitTypes(); as exits) {
+        <app-section-panel title="tradeBot.setupCreate.section.exits">
+          <tb-exits-panel [draft]="store.draft()" [exitTypes]="exits" [issues]="exitIssues()" (draftChange)="store.replaceDraft($event)" />
+        </app-section-panel>
+      }
+    </div>
+  }
+</app-page-shell>

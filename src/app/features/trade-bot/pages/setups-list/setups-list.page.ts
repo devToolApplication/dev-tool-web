@@ -99,6 +99,10 @@ export class SetupsListPage {
     });
   }
 
+  protected createManual(): void {
+    void this.router.navigateByUrl(TRADE_BOT_ROUTES.setupNew);
+  }
+
   protected onExplored(id: string): void {
     this.exploreOpen.set(false);
     void this.router.navigateByUrl(TRADE_BOT_ROUTES.experiment(id));
