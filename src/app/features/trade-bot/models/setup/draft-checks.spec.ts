@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { atomicNode, groupNode, notNode, sequenceNode } from './condition-tree';
+import { localIssues } from './draft-checks';
+import type { SetupDraft } from './setup-draft.model';
+import { emptyDraft } from './setup-draft.model';
+
+const base = (rule: SetupDraft['rule']): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], rule });
+const keys = (d: SetupDraft) => localIssues(d).map((i) => i.messageKey);
+const rsi = (alias: string) => atomicNode(alias, 'RSI_THRESHOLD', {});
+
+describe('localIssues', () => {
+  it('cây null → noRule', () => {
+    expect(keys(base(null))).toEqual(['tradeBot.setupCreate.issue.noRule']);
+  });
+
+  it('nhóm rỗng chỉ đúng nút nhóm', () => {
+    const g = groupNode('g', 'AND', []);
+    expect(localIssues(base(g))).toEqual([{ nodeId: g.id, messageKey: 'tradeBot.setupCreate.issue.emptyGroup' }]);
+  });
+
+  it('NOT thiếu con', () => {
+    const n = notNode('n', undefined);
+    expect(keys(base(n))).toEqual(['tradeBot.setupCreate.issue.notMissingChild']);
+  });
+
+  it('chuỗi 0 bước', () => {
+    expect(keys(base(sequenceNode('s', [])))).toEqual(['tradeBot.setupCreate.issue.emptySequence']);
+  });
+
+  it('alias trùng báo ở nút xuất hiện sau', () => {
+    const a1 = rsi('x');
+    const a2 = rsi('x');
+    const issues = localIssues(base(groupNode('r', 'AND', [a1, a2])));
+    expect(issues).toEqual([{ nodeId: a2.id, messageKey: 'tradeBot.setupCreate.issue.aliasDuplicate' }]);
+  });
+
+  it('alias rỗng', () => {
+    const a = rsi('  ');
+    expect(localIssues(base(a))).toEqual([{ nodeId: a.id, messageKey: 'tradeBot.setupCreate.issue.aliasBlank' }]);
+  });
+
+  it('code rỗng và instruments rỗng không gắn nút nào', () => {
+    const d = { ...base(rsi('a')), code: ' ', instruments: [] };
+    expect(localIssues(d)).toEqual([
+      { nodeId: null, messageKey: 'tradeBot.setupCreate.issue.codeBlank' },
+      { nodeId: null, messageKey: 'tradeBot.setupCreate.issue.noInstrument' },
+    ]);
+  });
+
+  it('đủ điều kiện → mảng rỗng', () => {
+    expect(localIssues(base(groupNode('r', 'AND', [rsi('a'), rsi('b')])))).toEqual([]);
+  });
+});
