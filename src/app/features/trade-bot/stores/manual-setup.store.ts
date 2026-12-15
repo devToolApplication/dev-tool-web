@@ -1,0 +1,146 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import { extractErrorMessage } from '@core/http/error-message';
+import { CatalogApiService } from '../api/catalog-api.service';
+import { SetupsApiService } from '../api/setups-api.service';
+import type { CatalogEntry } from '../models/rule/rule.model';
+import { resolveIssueTarget } from '../models/setup/condition-tree';
+import { localIssues } from '../models/setup/draft-checks';
+import type { ExitTypes } from '../models/setup/exit-types.model';
+import { toSetupCreateRequest } from '../models/setup/setup-draft.mapper';
+import { emptyDraft, type ConditionNode, type SetupDraft } from '../models/setup/setup-draft.model';
+import type { SetupCheck } from '../models/setup/setup.model';
+import { toValidationIssues } from '../models/setup/validation.mapper';
+
+export interface DraftIssue {
+  readonly nodeId: string | null;
+  readonly param: string | null;
+  readonly message: string;
+}
+
+const GENERIC_ERROR = 'tradeBot.setupCreate.error.generic';
+
+/** Trạng thái trang tạo setup thủ công. Cung cấp ở cấp page; lá không inject store này. */
+@Injectable()
+export class ManualSetupStore {
+  private readonly setups = inject(SetupsApiService);
+  private readonly catalogApi = inject(CatalogApiService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly _draft = signal<SetupDraft>(emptyDraft());
+  readonly draft = this._draft.asReadonly();
+  private readonly _catalog = signal<readonly CatalogEntry[]>([]);
+  readonly catalog = this._catalog.asReadonly();
+  private readonly _exitTypes = signal<ExitTypes | null>(null);
+  readonly exitTypes = this._exitTypes.asReadonly();
+  private readonly _issues = signal<readonly DraftIssue[]>([]);
+  readonly issues = this._issues.asReadonly();
+  private readonly _checkResult = signal<SetupCheck | null>(null);
+  readonly checkResult = this._checkResult.asReadonly();
+  private readonly _isChecking = signal(false);
+  readonly isChecking = this._isChecking.asReadonly();
+  private readonly _isSaving = signal(false);
+  readonly isSaving = this._isSaving.asReadonly();
+  private readonly _error = signal<string | null>(null);
+  readonly error = this._error.asReadonly();
+  private readonly _savedCode = signal<string | null>(null);
+  readonly savedCode = this._savedCode.asReadonly();
+
+  readonly localIssues = computed(() => localIssues(this._draft()));
+  readonly canSave = computed(() => this.localIssues().length === 0 && !this._isSaving());
+
+  loadCatalog(): void {
+    this._error.set(null);
+    forkJoin({ rules: this.catalogApi.listRuleTypes(), exits: this.catalogApi.getExitTypes() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ rules, exits }) => {
+          this._catalog.set(rules);
+          this._exitTypes.set(exits);
+        },
+        error: (e: unknown) => this._error.set(extractErrorMessage(e) ?? GENERIC_ERROR),
+      });
+  }
+
+  patch(partial: Partial<SetupDraft>): void {
+    this.setDraft({ ...this._draft(), ...partial });
+  }
+
+  updateCondition(fn: (root: ConditionNode | null) => ConditionNode | null): void {
+    this.setDraft({ ...this._draft(), rule: fn(this._draft().rule) });
+  }
+
+  replaceDraft(d: SetupDraft): void {
+    this.setDraft(d);
+  }
+
+  reset(): void {
+    this.setDraft(emptyDraft());
+    this._savedCode.set(null);
+    this._error.set(null);
+  }
+
+  check(): void {
+    if (this._isChecking() || this.localIssues().length > 0) return;
+    this._isChecking.set(true);
+    this._error.set(null);
+    this.setups
+      .checkSetup(toSetupCreateRequest(this._draft()))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => {
+          this._issues.set([]);
+          this._checkResult.set(r);
+          this._isChecking.set(false);
+        },
+        error: (e: unknown) => {
+          this.fail(e);
+          this._isChecking.set(false);
+        },
+      });
+  }
+
+  save(): void {
+    if (this._isSaving() || this.localIssues().length > 0) return;
+    this._isSaving.set(true);
+    this._error.set(null);
+    const code = this._draft().code;
+    this.setups
+      .createSetup(toSetupCreateRequest(this._draft()))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this._savedCode.set(code);
+          this._isSaving.set(false);
+        },
+        error: (e: unknown) => {
+          this.fail(e);
+          this._isSaving.set(false);
+        },
+      });
+  }
+
+  /** Đổi nháp thì lỗi/kết quả kiểm tra cũ không còn đúng với nội dung mới. */
+  private setDraft(d: SetupDraft): void {
+    this._draft.set(d);
+    this._issues.set([]);
+    this._checkResult.set(null);
+  }
+
+  /** 400 validate → lỗi theo nút; còn lại → thông báo chung. Không bao giờ giả kết quả. */
+  private fail(e: unknown): void {
+    const found = toValidationIssues(e);
+    if (found.length === 0) {
+      this._error.set(extractErrorMessage(e) ?? GENERIC_ERROR);
+      return;
+    }
+    const root = this._draft().rule;
+    this._issues.set(
+      found.map((i) => {
+        const t = resolveIssueTarget(i.field, root);
+        return { nodeId: t?.nodeId ?? null, param: t?.param ?? null, message: i.message };
+      }),
+    );
+  }
+}
