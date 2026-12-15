@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { CatalogApiService } from '../api/catalog-api.service';
 import { InstrumentsApiService } from '../api/instruments-api.service';
@@ -8,12 +8,12 @@ import { RulesApiService } from '../api/rules-api.service';
 import { SetupsApiService } from '../api/setups-api.service';
 import type { CatalogEntry } from '../models/rule/rule.model';
 import type { RefOption } from '../components/rule/condition-editor/condition-detail.component';
-import { resolveIssueTarget } from '../models/setup/condition-tree';
+import { childNodes, resolveIssueTarget } from '../models/setup/condition-tree';
 import { localIssues } from '../models/setup/draft-checks';
 import type { ExitTypes } from '../models/setup/exit-types.model';
-import { toSetupCreateRequest } from '../models/setup/setup-draft.mapper';
+import { fromSetupSpec, toRuleSpec, toSetupCreateRequest } from '../models/setup/setup-draft.mapper';
 import { emptyDraft, type ConditionNode, type SetupDraft } from '../models/setup/setup-draft.model';
-import type { SetupCheck } from '../models/setup/setup.model';
+import type { SetupCheck, ValidationIssue } from '../models/setup/setup.model';
 import { toValidationIssues } from '../models/setup/validation.mapper';
 
 export interface DraftIssue {
@@ -59,6 +59,24 @@ export class ManualSetupStore {
   private readonly _savedCode = signal<string | null>(null);
   readonly savedCode = this._savedCode.asReadonly();
 
+  private readonly _savedRule = signal<{ code: string; version: number } | null>(null);
+  /** Rule vừa lưu từ cây điều kiện (để báo cho người dùng). */
+  readonly savedRule = this._savedRule.asReadonly();
+
+  /** Evaluator trong cây mà catalog không biết (vd JSON dán vào): vẫn giữ tham số, chỉ cảnh báo. */
+  readonly unknownEvaluators = computed(() => {
+    const known = new Set(this._catalog().map((c) => c.evaluator));
+    if (known.size === 0) return [];
+    const found = new Set<string>();
+    const walk = (n: ConditionNode): void => {
+      if (n.kind === 'ATOMIC' && n.evaluator && !known.has(n.evaluator)) found.add(n.evaluator);
+      childNodes(n).forEach(walk);
+    };
+    const root = this._draft().rule;
+    if (root) walk(root);
+    return [...found];
+  });
+
   readonly localIssues = computed(() => localIssues(this._draft()));
   readonly canSave = computed(() => this.localIssues().length === 0 && !this._isSaving());
 
@@ -92,6 +110,43 @@ export class ManualSetupStore {
 
   replaceDraft(d: SetupDraft): void {
     this.setDraft(d);
+  }
+
+  /** Tab JSON hợp lệ → thay cả nháp (form là nguồn hiển thị của cùng một nháp). */
+  applyJson(spec: unknown): void {
+    this.setDraft(fromSetupSpec(spec));
+  }
+
+  /** Lưu riêng cây điều kiện thành rule dùng lại được; nháp không đổi. */
+  saveConditionAsRule(meta: { code: string; name: string; concepts: readonly string[] }): void {
+    const root = this._draft().rule;
+    if (!root || this._isSaving()) return;
+    this._isSaving.set(true);
+    this._error.set(null);
+    this.rulesApi
+      .createRuleWithMeta({ ...meta, spec: toRuleSpec(root) })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => {
+          this._savedRule.set({ code: meta.code, version: r.version });
+          this._isSaving.set(false);
+        },
+        error: (e: unknown) => {
+          this._error.set(extractErrorMessage(e) ?? GENERIC_ERROR);
+          this._isSaving.set(false);
+        },
+      });
+  }
+
+  /** Kiểm tra spec của tab JSON: lỗi 400 thành danh sách theo trường; lỗi khác thành một lỗi chung (không giả "hợp lệ"). */
+  validateJson(spec: unknown): Observable<ValidationIssue[]> {
+    return this.setups.checkSetup(spec).pipe(
+      map((): ValidationIssue[] => []),
+      catchError((e: unknown) => {
+        const found = toValidationIssues(e);
+        return of(found.length ? [...found] : [{ field: '', message: extractErrorMessage(e) ?? GENERIC_ERROR }]);
+      }),
+    );
   }
 
   reset(): void {

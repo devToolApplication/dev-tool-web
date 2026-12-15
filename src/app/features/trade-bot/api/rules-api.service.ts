@@ -44,6 +44,11 @@ export class RulesApiService {
     return this.http.post<BaseResponse<RuleVersion>>(base(), { spec }).pipe(map((r) => unwrapData(r)));
   }
 
+  /** Body đầy đủ BE yêu cầu (`code`, `name`, `concepts`, `spec`); `createRule` chỉ gửi `{spec}`. */
+  createRuleWithMeta(body: { code: string; name: string; description?: string; concepts: readonly string[]; spec: unknown }): Observable<RuleVersion> {
+    return this.http.post<BaseResponse<RuleVersion>>(base(), body).pipe(map((r) => unwrapData(r)));
+  }
+
   activateRule(code: string, version: number): Observable<RuleVersion> {
     return this.http.post<BaseResponse<RuleVersion>>(`${base()}/${encodeURIComponent(code)}/versions/${version}/activate`, {}).pipe(map((r) => unwrapData(r)));
   }

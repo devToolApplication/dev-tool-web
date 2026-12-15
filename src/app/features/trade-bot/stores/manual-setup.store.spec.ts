@@ -17,7 +17,7 @@ describe('ManualSetupStore', () => {
   let setups: { checkSetup: ReturnType<typeof vi.fn>; createSetup: ReturnType<typeof vi.fn> };
   let catalog: { listRuleTypes: ReturnType<typeof vi.fn>; getExitTypes: ReturnType<typeof vi.fn> };
   let instruments: { listSymbols: ReturnType<typeof vi.fn> };
-  let rules: { searchRules: ReturnType<typeof vi.fn> };
+  let rules: { searchRules: ReturnType<typeof vi.fn>; createRuleWithMeta: ReturnType<typeof vi.fn> };
   const make = () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [ManualSetupStore, { provide: SetupsApiService, useValue: setups }, { provide: CatalogApiService, useValue: catalog }, { provide: InstrumentsApiService, useValue: instruments }, { provide: RulesApiService, useValue: rules }] });
@@ -25,7 +25,7 @@ describe('ManualSetupStore', () => {
   };
   beforeEach(() => {
     instruments = { listSymbols: vi.fn().mockReturnValue(of(['EURUSD', 'GBPUSD'])) };
-    rules = { searchRules: vi.fn().mockReturnValue(of({ items: [{ code: 'trend_up', version: 2 }, { code: 'trend_dn', version: 1 }], page: 0, size: 100, totalElements: 2, totalPages: 1, counts: null })) };
+    rules = { createRuleWithMeta: vi.fn().mockReturnValue(of({ code: 'R1', version: 1 })), searchRules: vi.fn().mockReturnValue(of({ items: [{ code: 'trend_up', version: 2 }, { code: 'trend_dn', version: 1 }], page: 0, size: 100, totalElements: 2, totalPages: 1, counts: null })) };
     setups = { checkSetup: vi.fn().mockReturnValue(of({ warmupBars: 50, facts: [] })), createSetup: vi.fn().mockReturnValue(of({ version: 1 })) };
     catalog = {
       listRuleTypes: vi.fn().mockReturnValue(of([{ evaluator: 'RSI_THRESHOLD', concept: 'MOMENTUM', description: '', params: [], conditionals: [], facts: [] }])),
@@ -167,5 +167,62 @@ describe('ManualSetupStore', () => {
     s.reset();
     expect(s.draft()).toEqual(emptyDraft());
     expect(s.savedCode()).toBeNull();
+  });
+
+  it('applyJson thay nháp bằng spec đã parse (giữ tham số lạ)', () => {
+    const s = make();
+    s.applyJson({ code: 'J', side: 'SELL', universe: { instruments: ['EURUSD'] }, rule: { alias: 'a', rule: { kind: 'ATOMIC', evaluator: 'FUTURE', params: { weird: [1] } } } });
+    expect(s.draft().code).toBe('J');
+    expect(s.draft().rule?.params).toEqual({ weird: [1] });
+  });
+
+  it('unknownEvaluators báo evaluator không có trong catalog', () => {
+    const s = make();
+    s.loadCatalog();
+    s.applyJson({ code: 'J', rule: { alias: 'g', rule: { kind: 'GROUP', operator: 'AND', children: [{ alias: 'a', rule: { kind: 'ATOMIC', evaluator: 'RSI_THRESHOLD', params: {} } }, { alias: 'b', rule: { kind: 'ATOMIC', evaluator: 'FUTURE', params: {} } }] } } });
+    expect(s.unknownEvaluators()).toEqual(['FUTURE']);
+  });
+
+  it('saveConditionAsRule gọi createRule với spec của cây', () => {
+    const s = make();
+    const d = validDraft();
+    s.replaceDraft(d);
+    s.saveConditionAsRule({ code: 'R1', name: 'Rule 1', concepts: ['TREND'] });
+    expect(rules.createRuleWithMeta).toHaveBeenCalledTimes(1);
+    const body = rules.createRuleWithMeta.mock.calls[0][0];
+    expect(body).toMatchObject({ code: 'R1', name: 'Rule 1', concepts: ['TREND'] });
+    const spec = body.spec;
+    expect(spec).toMatchObject({ alias: 'root', rule: { kind: 'GROUP' } });
+    expect(JSON.stringify(spec)).not.toContain('"id"');
+    expect(s.savedRule()).toEqual({ code: 'R1', version: 1 });
+  });
+
+  it('saveConditionAsRule lỗi ghi error và không đổi nháp', () => {
+    const s = make();
+    const d = validDraft();
+    s.replaceDraft(d);
+    rules.createRuleWithMeta.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    s.saveConditionAsRule({ code: 'R1', name: 'x', concepts: ['T'] });
+    expect(s.error()).not.toBeNull();
+    expect(s.draft()).toBe(d);
+    expect(s.savedRule()).toBeNull();
+  });
+
+  it('saveConditionAsRule không gọi API khi chưa có cây', () => {
+    const s = make();
+    s.saveConditionAsRule({ code: 'R1', name: 'x', concepts: ['T'] });
+    expect(rules.createRuleWithMeta).not.toHaveBeenCalled();
+  });
+
+  it('validateJson: hợp lệ → [], 400 → danh sách lỗi, lỗi khác → một lỗi chung', async () => {
+    const s = make();
+    const first = async (o: import('rxjs').Observable<unknown>) => (await import('rxjs')).firstValueFrom(o);
+    expect(await first(s.validateJson({ code: 'x' }))).toEqual([]);
+    setups.checkSetup.mockReturnValue(throwError(() => http400('rule.rule.children[0]')));
+    expect(await first(s.validateJson({}))).toEqual([{ field: 'rule.rule.children[0]', message: 'sai' }]);
+    setups.checkSetup.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    const issues = (await first(s.validateJson({}))) as { message: string }[];
+    expect(issues).toHaveLength(1);
+    expect(issues[0].message).toBeTruthy();
   });
 });

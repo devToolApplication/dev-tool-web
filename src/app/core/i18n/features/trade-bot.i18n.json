@@ -769,7 +769,19 @@
     "tradeBot.setupCreate.mode.list": "Danh sách",
     "tradeBot.setupCreate.leave.title": "Rời trang?",
     "tradeBot.setupCreate.leave.message": "Bản nháp chưa lưu sẽ mất.",
-    "tradeBot.setupCreate.leave.confirm": "Rời trang"
+    "tradeBot.setupCreate.leave.confirm": "Rời trang",
+    "tradeBot.setupCreate.tab.form": "Form",
+    "tradeBot.setupCreate.tab.json": "JSON",
+    "tradeBot.setupCreate.unknownEvaluators": "Evaluator không có trong catalog (vẫn giữ nguyên tham số)",
+    "tradeBot.setupCreate.saveRule.open": "Lưu cây thành rule",
+    "tradeBot.setupCreate.saveRule.title": "Lưu cây điều kiện thành rule",
+    "tradeBot.setupCreate.saveRule.hint": "Rule dùng lại được ở nhiều setup (nút tham chiếu).",
+    "tradeBot.setupCreate.saveRule.code": "Mã rule",
+    "tradeBot.setupCreate.saveRule.name": "Tên rule",
+    "tradeBot.setupCreate.saveRule.concepts": "Concept",
+    "tradeBot.setupCreate.saveRule.conceptsHelp": "Phân tách bằng dấu phẩy, ví dụ TREND, MOMENTUM",
+    "tradeBot.setupCreate.saveRule.confirm": "Lưu rule",
+    "tradeBot.setupCreate.saveRule.done": "Đã lưu rule"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -1541,6 +1553,18 @@
     "tradeBot.setupCreate.mode.list": "List",
     "tradeBot.setupCreate.leave.title": "Leave this page?",
     "tradeBot.setupCreate.leave.message": "The unsaved draft will be lost.",
-    "tradeBot.setupCreate.leave.confirm": "Leave"
+    "tradeBot.setupCreate.leave.confirm": "Leave",
+    "tradeBot.setupCreate.tab.form": "Form",
+    "tradeBot.setupCreate.tab.json": "JSON",
+    "tradeBot.setupCreate.unknownEvaluators": "Evaluator not in the catalog (parameters are kept as is)",
+    "tradeBot.setupCreate.saveRule.open": "Save tree as rule",
+    "tradeBot.setupCreate.saveRule.title": "Save the condition tree as a rule",
+    "tradeBot.setupCreate.saveRule.hint": "A reusable rule other setups can reference.",
+    "tradeBot.setupCreate.saveRule.code": "Rule code",
+    "tradeBot.setupCreate.saveRule.name": "Rule name",
+    "tradeBot.setupCreate.saveRule.concepts": "Concepts",
+    "tradeBot.setupCreate.saveRule.conceptsHelp": "Comma separated, e.g. TREND, MOMENTUM",
+    "tradeBot.setupCreate.saveRule.confirm": "Save rule",
+    "tradeBot.setupCreate.saveRule.done": "Rule saved"
   }
 }

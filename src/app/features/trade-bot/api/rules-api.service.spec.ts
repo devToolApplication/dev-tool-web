@@ -37,6 +37,14 @@ describe('RulesApiService', () => {
     expect(await p).toEqual([{ field: 'entry' }]);
   });
 
+  it('createRuleWithMeta gửi code, name, concepts và spec (BE bắt buộc đủ)', () => {
+    const http = setupHttp();
+    TestBed.inject(RulesApiService).createRuleWithMeta({ code: 'R1', name: 'Rule 1', concepts: ['TREND'], spec: { alias: 'root' } }).subscribe();
+    const req = http.expectOne((r) => r.url === base && r.method === 'POST');
+    expect(req.request.body).toEqual({ code: 'R1', name: 'Rule 1', concepts: ['TREND'], spec: { alias: 'root' } });
+    req.flush(envelope({ code: 'R1', version: 1 }));
+  });
+
   it('createRule và activateRule dùng đúng method, path, body', () => {
     const http = setupHttp();
     const api = TestBed.inject(RulesApiService);

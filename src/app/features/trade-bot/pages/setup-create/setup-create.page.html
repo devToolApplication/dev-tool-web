@@ -33,11 +33,28 @@
         </ul>
       }
 
+      @if (store.unknownEvaluators().length) {
+        <p data-unknown-evaluators role="status" class="m-0 text-sm text-[var(--app-text-muted)]">
+          {{ 'tradeBot.setupCreate.unknownEvaluators' | translateContent }}: {{ store.unknownEvaluators().join(', ') }}
+        </p>
+      }
+      @if (store.savedRule(); as sr) {
+        <p role="status" class="m-0 text-sm text-[var(--app-text)]">{{ 'tradeBot.setupCreate.saveRule.done' | translateContent }}: {{ sr.code }} v{{ sr.version }}</p>
+      }
+
+      <app-tabs [tabs]="tabItems" [value]="tab()" idPrefix="tb-create-tab" (valueChange)="onTab($event)" />
+
+      @if (tab() === 'json') {
+        <tb-json-config-editor [value]="draftJson()" [validate]="validateJson" [saving]="store.isSaving()" [tabs]="true" previewTarget="setup" (save)="onApplyJson($event)" />
+      } @else {
       <app-section-panel title="tradeBot.setupCreate.section.general">
         <tb-general-panel [draft]="store.draft()" [instrumentOptions]="store.instruments()" (draftChange)="store.replaceDraft($event)" />
       </app-section-panel>
 
       <app-section-panel title="tradeBot.setupCreate.section.conditions">
+        <div actions class="flex justify-end pb-2">
+          <app-button variant="secondary" size="sm" label="tradeBot.setupCreate.saveRule.open" [disabled]="!store.draft().rule" (buttonClick)="openSaveRule()" />
+        </div>
         <tb-condition-section
           [root]="store.draft().rule"
           [catalog]="store.catalog()"
@@ -53,6 +70,8 @@
           <tb-exits-panel [draft]="store.draft()" [exitTypes]="exits" [issues]="exitIssues()" (draftChange)="store.replaceDraft($event)" />
         </app-section-panel>
       }
+      }
     </div>
+    <tb-save-rule-dialog [visible]="saveRuleOpen()" [saving]="store.isSaving()" [error]="store.error()" (confirm)="onSaveRule($event)" (cancel)="saveRuleOpen.set(false)" />
   }
 </app-page-shell>

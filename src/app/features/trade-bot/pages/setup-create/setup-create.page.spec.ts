@@ -17,8 +17,8 @@ const exits = { stopLoss: [], takeProfit: [], timeExit: { type: '', params: {} }
 function providers(over: { rules?: unknown; check?: unknown; create?: unknown } = {}) {
   return [
     { provide: CatalogApiService, useValue: { listRuleTypes: () => over.rules ?? of([{ evaluator: 'RSI', concept: 'C', description: '', params: [], conditionals: [], facts: [] }]), getExitTypes: () => of(exits) } },
-    { provide: InstrumentsApiService, useValue: { listSymbols: () => of(['EURUSD']) } },
-    { provide: RulesApiService, useValue: { searchRules: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
+    { provide: InstrumentsApiService, useValue: { listSymbols: () => of(['EURUSD']), searchInstruments: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
+    { provide: RulesApiService, useValue: { createRuleWithMeta: vi.fn().mockReturnValue(of({ version: 1 })), searchRules: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
     { provide: SetupsApiService, useValue: { checkSetup: vi.fn().mockReturnValue(over.check ?? of({ warmupBars: 80, facts: [] })), createSetup: vi.fn().mockReturnValue(over.create ?? of({ version: 1 })) } },
   ];
 }
@@ -83,5 +83,41 @@ describe('SetupCreatePage', () => {
     btn(r.el, 'save').click();
     r.f.detectChanges();
     expect(r.el.textContent).toContain('mã đã tồn tại');
+  });
+
+  it('tab JSON hiện trình sửa JSON của nháp; tab Form là mặc định', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    expect(r.el.querySelector('tb-json-config-editor')).toBeNull();
+    r.c.setTab('json');
+    r.f.detectChanges();
+    expect(r.el.querySelector('tb-json-config-editor')).not.toBeNull();
+    expect(r.el.querySelector('tb-general-panel')).toBeNull();
+  });
+
+  it('áp dụng JSON thay nháp, quay lại Form thấy dữ liệu mới', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    r.c.setTab('json');
+    r.c.onApplyJson({ code: 'J1', universe: { instruments: ['EURUSD'] } });
+    expect(store(r).draft().code).toBe('J1');
+    r.c.setTab('form');
+    r.f.detectChanges();
+    expect(r.el.querySelector('tb-general-panel')).not.toBeNull();
+  });
+
+  it('cảnh báo evaluator lạ nhưng không chặn lưu', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    store(r).applyJson({ code: 'J', universe: { instruments: ['EURUSD'] }, rule: { alias: 'a', rule: { kind: 'ATOMIC', evaluator: 'FUTURE', params: {} } } });
+    r.f.detectChanges();
+    expect(r.el.querySelector('[data-unknown-evaluators]')?.textContent).toContain('FUTURE');
+    expect(btn(r.el, 'save').disabled).toBe(false);
+  });
+
+  it('lưu cây thành rule: mở hộp thoại, xác nhận gọi createRuleWithMeta', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    store(r).replaceDraft(valid());
+    r.f.detectChanges();
+    r.c.openSaveRule();
+    r.c.onSaveRule({ code: 'R1', name: 'Rule 1', concepts: ['TREND'] });
+    expect(TestBed.inject(RulesApiService).createRuleWithMeta).toHaveBeenCalledTimes(1);
   });
 });

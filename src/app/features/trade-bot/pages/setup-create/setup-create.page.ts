@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -7,6 +7,9 @@ import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-
 import type { ConditionNode } from '../../models/setup/setup-draft.model';
 import { ManualSetupStore } from '../../stores/manual-setup.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
+import { toSetupCreateRequest } from '../../models/setup/setup-draft.mapper';
+import { toOneOf } from '../../utils/select-value';
+import type { SaveRuleMeta } from './panels/save-rule-dialog.component';
 import { exitIssueMap, topIssues } from './setup-create.vm';
 
 /** Trang tạo setup thủ công: ghép khối Chung, Điều kiện, Thoát lệnh; nghiệp vụ nằm ở `ManualSetupStore`. */
@@ -31,12 +34,45 @@ export class SetupCreatePage {
   protected readonly headIssues = computed(() => topIssues(this.store.issues()));
   protected readonly localMessages = computed(() => this.store.localIssues().map((i) => i.messageKey));
 
+  protected readonly tab = signal<'form' | 'json'>('form');
+  protected readonly saveRuleOpen = signal(false);
+  protected readonly tabItems = [
+    { label: 'tradeBot.setupCreate.tab.form', value: 'form' },
+    { label: 'tradeBot.setupCreate.tab.json', value: 'json' },
+  ];
+  protected readonly draftJson = computed(() => toSetupCreateRequest(this.store.draft()));
+  protected readonly validateJson = (spec: unknown) => this.store.validateJson(spec);
+
   constructor() {
     this.store.loadCatalog();
+    effect(() => {
+      if (this.store.savedRule()) untracked(() => this.saveRuleOpen.set(false));
+    });
     effect(() => {
       const code = this.store.savedCode();
       if (code) untracked(() => void this.router.navigateByUrl(TRADE_BOT_ROUTES.setup(code)));
     });
+  }
+
+  setTab(t: 'form' | 'json'): void {
+    this.tab.set(t);
+  }
+
+  protected onTab(v: string): void {
+    const next = toOneOf(v, ['form', 'json'] as const);
+    if (next) this.tab.set(next);
+  }
+
+  onApplyJson(spec: unknown): void {
+    this.store.applyJson(spec);
+  }
+
+  openSaveRule(): void {
+    this.saveRuleOpen.set(true);
+  }
+
+  onSaveRule(meta: SaveRuleMeta): void {
+    this.store.saveConditionAsRule(meta);
   }
 
   protected onRoot(root: ConditionNode | null): void {

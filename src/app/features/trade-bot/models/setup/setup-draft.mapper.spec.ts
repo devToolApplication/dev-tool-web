@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromSetupSpec, toSetupCreateRequest } from './setup-draft.mapper';
+import { fromSetupSpec, toRuleSpec, toSetupCreateRequest } from './setup-draft.mapper';
 import { emptyDraft } from './setup-draft.model';
 import { atomicNode, groupNode } from './condition-tree';
 
@@ -72,5 +72,10 @@ describe('setup-draft.mapper', () => {
     };
     walk(d.rule!);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('toRuleSpec trả đúng nút rule của spec (không id)', () => {
+    const d = fromSetupSpec(spec);
+    expect(toRuleSpec(d.rule!)).toEqual(spec.rule);
   });
 });
