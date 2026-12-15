@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConditionNode } from './setup-draft.model';
 import {
-  addChild, atomicNode, duplicateNode, findNode, groupNode, moveNode, notNode, removeNode, resolveIssueTarget, sequenceNode, uniqueAlias, updateNode, wrapInGroup,
+  addChild, atomicNode, duplicateNode, findNode, groupNode, moveNode, notNode, removeNode, resolveIssueTarget, sequenceNode, uniqueAlias, updateNode, updateStep, wrapInGroup,
 } from './condition-tree';
 
 const rsi = (alias: string) => atomicNode(alias, 'RSI_THRESHOLD', { period: 14 });
@@ -130,5 +130,14 @@ describe('condition-tree', () => {
     expect(resolveIssueTarget('rule.rule.children[9].rule.params.x', t)).toBeNull();
     expect(resolveIssueTarget('code', t)).toBeNull();
     expect(resolveIssueTarget('rule', null)).toBeNull();
+  });
+
+  it('updateStep đổi alias/withinBars của đúng bước, không đổi cây cũ', () => {
+    const s = sequenceNode('s', [{ alias: 'p1', withinBars: 3, node: rsi('p1') }, { alias: 'p2', withinBars: 4, node: rsi('p2') }]);
+    const before = JSON.stringify(s);
+    const next = updateStep(s, s.id, 1, { withinBars: 9 })!;
+    expect(next.steps!.map((x) => x.withinBars)).toEqual([3, 9]);
+    expect(updateStep(s, s.id, 5, { withinBars: 1 })).toBe(s);
+    expect(JSON.stringify(s)).toBe(before);
   });
 });

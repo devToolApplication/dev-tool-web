@@ -195,3 +195,10 @@ function step(n: ConditionNode, token: string): ConditionNode | 'stop' | null {
   if (token === 'child') return n.child ?? null;
   return 'stop';
 }
+
+/** Sửa alias/withinBars của một bước SEQUENCE; chỉ số ngoài phạm vi → cây cũ. */
+export function updateStep(root: ConditionNode | null, seqId: string, index: number, patch: Partial<Pick<SequenceStep, 'alias' | 'withinBars'>>): ConditionNode | null {
+  const seq = findNode(root, seqId);
+  if (!root || !seq?.steps?.[index]) return root;
+  return patchNode(root, seqId, (n) => ({ ...n, steps: (n.steps ?? []).map((s, i) => (i === index ? { ...s, ...patch } : s)) }));
+}
