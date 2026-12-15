@@ -13,7 +13,7 @@ import { toRun } from '../../models/run/run.mapper';
 import { FakeRealtime } from '../../testing/fake-realtime';
 import { TradeBotModule } from '../../trade-bot.module';
 import { ApproveSetupDialog } from './dialogs/approve-setup.dialog';
-import { JsonConfigEditorComponent, VALIDATE_DEBOUNCE_MS, checkJsonSyntax } from './json-config-editor/json-config-editor.component';
+import { JsonConfigEditorComponent, VALIDATE_DEBOUNCE_MS, checkJsonSyntax } from '../../components/setup/json-config-editor/json-config-editor.component';
 import { SetupDetailPage } from './setup-detail.page';
 
 describe('checkJsonSyntax', () => {

@@ -24,7 +24,7 @@ import { SetupCodeCellComponent } from './pages/setups-list/cells/setup-code-cel
 import { SetupsListPage } from './pages/setups-list/setups-list.page';
 import { ApproveSetupDialog } from './pages/setup-detail/dialogs/approve-setup.dialog';
 import { DisableSetupDialog } from './pages/setup-detail/dialogs/disable-setup.dialog';
-import { JsonConfigEditorComponent } from './pages/setup-detail/json-config-editor/json-config-editor.component';
+import { JsonConfigEditorComponent } from './components/setup/json-config-editor/json-config-editor.component';
 import { VersionTimelineComponent } from './pages/setup-detail/panels/version-timeline.component';
 import { SetupDetailPage } from './pages/setup-detail/setup-detail.page';
 import { SetupConfigTabComponent } from './pages/setup-detail/tabs/config-tab.component';

@@ -9,8 +9,8 @@ import type { CandleDto } from '../api/trade-charts-api.service';
 import { CHART_MAX_BARS, CHART_TF_MS } from '../models/chart/chart.model';
 import type { ChartTf } from '../models/chart/chart.model';
 import type { PreviewRequest, PreviewResult } from '../models/rule/rule.model';
-import { checkJsonSyntax } from '../pages/setup-detail/json-config-editor/json-config-editor.component';
-import type { JsonSyntaxError } from '../pages/setup-detail/json-config-editor/json-config-editor.component';
+import { checkJsonSyntax } from '../components/setup/json-config-editor/json-config-editor.component';
+import type { JsonSyntaxError } from '../components/setup/json-config-editor/json-config-editor.component';
 
 export interface PreviewParams {
   readonly ref?: string | null;
