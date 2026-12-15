@@ -14,8 +14,10 @@ import type {
   SetupRow,
   SetupSearchCriteria,
   SetupVersion,
+  SetupCheck,
   ValidationIssue,
 } from '../models/setup/setup.model';
+import { toSetupCheck } from '../models/setup/validation.mapper';
 
 const base = () => environment.apiUrl.tradeBotUrl;
 
@@ -59,6 +61,11 @@ export class SetupsApiService {
 
   validateSetup(spec: unknown): Observable<ValidationIssue[]> {
     return this.http.post<BaseResponse<{ errors?: ValidationIssue[] }>>(`${base()}/setups/validate`, spec).pipe(map((r) => unwrapData(r).errors ?? []));
+  }
+
+  /** Kiểm tra spec: 200 → warmup/facts; 400 đi lên nguyên vẹn (đọc lỗi bằng `toValidationIssues`). */
+  checkSetup(spec: unknown): Observable<SetupCheck> {
+    return this.http.post<BaseResponse<unknown>>(`${base()}/setups/validate`, spec).pipe(map((r) => toSetupCheck(unwrapData(r))));
   }
 
   createSetup(spec: unknown): Observable<SetupVersion> {

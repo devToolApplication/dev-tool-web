@@ -91,3 +91,9 @@ export interface ValidationIssue {
   readonly field: string;
   readonly message: string;
 }
+
+/** Kết quả kiểm tra hợp lệ của BE: số nến warmup và các fact rule tạo ra. */
+export interface SetupCheck {
+  readonly warmupBars: number;
+  readonly facts: readonly string[];
+}

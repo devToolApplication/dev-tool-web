@@ -27,12 +27,25 @@ describe('CatalogApiService', () => {
         concept: 'SR',
         description: '',
         params: [
-          { name: 'lookback', min: 5, max: 100, default: 20 },
-          { name: 'mode', min: null, max: null, default: null },
+          { name: 'lookback', kind: 'integer', min: 5, max: 100, default: 20, step: null, values: [], required: false, defaultValue: 20 },
+          { name: 'mode', kind: 'enum', min: null, max: null, default: null, step: null, values: ['a'], required: false, defaultValue: undefined },
         ],
+        conditionals: [],
         facts: ['zoneId'],
       },
     ]);
+  });
+
+  it('getExitTypes: GET /catalog/exit-types và map về ExitTypes', async () => {
+    const http = setupHttp();
+    const p = firstValueFrom(TestBed.inject(CatalogApiService).getExitTypes());
+    const req = http.expectOne(`${environment.apiUrl.tradeBotUrl}/catalog/exit-types`);
+    expect(req.request.method).toBe('GET');
+    req.flush(envelope({ stopLoss: [{ type: 'ATR', params: { mult: { min: 0.5, max: 5, step: 0.1 } } }], takeProfit: [], timeExit: { type: 'BARS', params: {} }, guards: {}, entry: 'NEXT_OPEN' }));
+    const r = await p;
+    expect(r.stopLoss[0].type).toBe('ATR');
+    expect(r.stopLoss[0].params['mult'].max).toBe(5);
+    expect(r.entry).toBe('NEXT_OPEN');
   });
 
   it('lỗi HTTP đi lên nguyên vẹn, không bị nuốt', async () => {

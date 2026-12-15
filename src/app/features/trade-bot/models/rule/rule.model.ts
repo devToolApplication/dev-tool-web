@@ -26,11 +26,28 @@ export interface RuleSearchCriteria {
   size?: number;
 }
 
+export type CatalogParamKind = 'number' | 'integer' | 'enum' | 'enumList' | 'integerList';
+
 export interface CatalogParam {
   readonly name: string;
+  readonly kind: CatalogParamKind;
   readonly min: number | null;
   readonly max: number | null;
+  /** Mặc định dạng số (giữ cho màn catalog cũ); tham số không phải số thì `null`. */
   readonly default: number | null;
+  readonly step: number | null;
+  /** Giá trị cho phép của enum/enumList. */
+  readonly values: readonly string[];
+  readonly required: boolean;
+  /** Mặc định đúng kiểu schema (số, chuỗi, mảng). */
+  readonly defaultValue: unknown;
+}
+
+/** `if mode ∈ whenIn then require[…]`: tham số bắt buộc phụ thuộc giá trị của tham số khác. */
+export interface ConditionalRequirement {
+  readonly whenParam: string;
+  readonly whenIn: readonly string[];
+  readonly require: readonly string[];
 }
 
 export interface CatalogEntry {
@@ -38,6 +55,7 @@ export interface CatalogEntry {
   readonly concept: string;
   readonly description: string;
   readonly params: readonly CatalogParam[];
+  readonly conditionals: readonly ConditionalRequirement[];
   readonly facts: readonly string[];
 }
 

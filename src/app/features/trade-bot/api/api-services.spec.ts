@@ -7,6 +7,7 @@ import { environment } from '../../../../enviroment/environment';
 import { ApiEnvelopeError } from '@core/http/error-message';
 import { AiJobsApiService } from './ai-jobs-api.service';
 import { NotesApiService } from './notes-api.service';
+import { RulesApiService } from './rules-api.service';
 import { ReviewsApiService } from './reviews-api.service';
 import { RunsApiService } from './runs-api.service';
 import { SetupsApiService } from './setups-api.service';
@@ -69,6 +70,34 @@ describe('SetupsApiService', () => {
     const req = http.expectOne(`${base}/setups/S/disable`);
     expect(req.request.method).toBe('POST');
     req.flush(env({}));
+  });
+});
+
+describe('checkSetup / checkRule', () => {
+  it('checkSetup: POST /setups/validate, body = spec, trả warmupBars và facts', async () => {
+    const http = setup();
+    const p = firstValueFrom(TestBed.inject(SetupsApiService).checkSetup({ code: 'A' }));
+    const req = http.expectOne(`${base}/setups/validate`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ code: 'A' });
+    req.flush(env({ valid: true, warmupBars: 120, facts: ['atr'] }));
+    expect(await p).toEqual({ warmupBars: 120, facts: ['atr'] });
+  });
+
+  it('checkSetup: 400 đi lên nguyên vẹn để store đọc errors', async () => {
+    const http = setup();
+    const p = firstValueFrom(TestBed.inject(SetupsApiService).checkSetup({})).catch((e: { status: number }) => e.status);
+    http.expectOne(`${base}/setups/validate`).flush({ data: { errors: [{ field: 'rule', message: 'x' }] } }, { status: 400, statusText: 'Bad' });
+    expect(await p).toBe(400);
+  });
+
+  it('checkRule: POST /rules/validate với body {spec}', async () => {
+    const http = setup();
+    const p = firstValueFrom(TestBed.inject(RulesApiService).checkRule({ alias: 'a' }));
+    const req = http.expectOne(`${base}/rules/validate`);
+    expect(req.request.body).toEqual({ spec: { alias: 'a' } });
+    req.flush(env({ valid: true, warmupBars: 0, facts: [] }));
+    expect(await p).toEqual({ warmupBars: 0, facts: [] });
   });
 });
 

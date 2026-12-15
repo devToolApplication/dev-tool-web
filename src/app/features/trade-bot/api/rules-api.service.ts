@@ -10,7 +10,8 @@ import type { PreviewRequest, PreviewResult, Rule, RuleSearchCriteria, RuleVersi
 import { numOr0 } from '../models/dto';
 import { parsePreviewRef, toPreviewBody, toPreviewResult } from '../models/rule/preview.mapper';
 import type { PreviewTarget } from '../models/rule/preview.mapper';
-import type { ValidationIssue } from '../models/setup/setup.model';
+import type { SetupCheck, ValidationIssue } from '../models/setup/setup.model';
+import { toSetupCheck } from '../models/setup/validation.mapper';
 
 const base = () => `${environment.apiUrl.tradeBotUrl}/rules`;
 
@@ -32,6 +33,11 @@ export class RulesApiService {
 
   validateRule(spec: unknown): Observable<ValidationIssue[]> {
     return this.http.post<BaseResponse<{ errors: ValidationIssue[] }>>(`${base()}/validate`, { spec }).pipe(map((r) => unwrapData(r).errors));
+  }
+
+  /** Như `checkSetup` nhưng cho rule; body `{spec}`. */
+  checkRule(spec: unknown): Observable<SetupCheck> {
+    return this.http.post<BaseResponse<unknown>>(`${base()}/validate`, { spec }).pipe(map((r) => toSetupCheck(unwrapData(r))));
   }
 
   createRule(spec: unknown): Observable<RuleVersion> {
