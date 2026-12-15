@@ -74,8 +74,9 @@ describe('setup-draft.mapper', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('toRuleSpec trả đúng nút rule của spec (không id)', () => {
+  it('toRuleSpec trả spec trần {kind…} (BE POST /rules không nhận bọc alias), không id', () => {
     const d = fromSetupSpec(spec);
-    expect(toRuleSpec(d.rule!)).toEqual(spec.rule);
+    expect(toRuleSpec(d.rule!)).toEqual(spec.rule.rule);
+    expect(toRuleSpec(d.rule!)).not.toHaveProperty('alias');
   });
 });

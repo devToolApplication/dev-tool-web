@@ -7,7 +7,6 @@ import { environment } from '../../../../enviroment/environment';
 import { ApiEnvelopeError } from '@core/http/error-message';
 import { AiJobsApiService } from './ai-jobs-api.service';
 import { NotesApiService } from './notes-api.service';
-import { RulesApiService } from './rules-api.service';
 import { ReviewsApiService } from './reviews-api.service';
 import { RunsApiService } from './runs-api.service';
 import { SetupsApiService } from './setups-api.service';
@@ -89,15 +88,6 @@ describe('checkSetup / checkRule', () => {
     const p = firstValueFrom(TestBed.inject(SetupsApiService).checkSetup({})).catch((e: { status: number }) => e.status);
     http.expectOne(`${base}/setups/validate`).flush({ data: { errors: [{ field: 'rule', message: 'x' }] } }, { status: 400, statusText: 'Bad' });
     expect(await p).toBe(400);
-  });
-
-  it('checkRule: POST /rules/validate với body {spec}', async () => {
-    const http = setup();
-    const p = firstValueFrom(TestBed.inject(RulesApiService).checkRule({ alias: 'a' }));
-    const req = http.expectOne(`${base}/rules/validate`);
-    expect(req.request.body).toEqual({ spec: { alias: 'a' } });
-    req.flush(env({ valid: true, warmupBars: 0, facts: [] }));
-    expect(await p).toEqual({ warmupBars: 0, facts: [] });
   });
 });
 

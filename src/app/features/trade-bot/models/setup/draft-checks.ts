@@ -13,6 +13,7 @@ function structure(n: ConditionNode): string | null {
   if (n.kind === 'GROUP' && !n.children?.length) return 'emptyGroup';
   if (n.kind === 'NOT' && !n.child) return 'notMissingChild';
   if (n.kind === 'SEQUENCE' && !n.steps?.length) return 'emptySequence';
+  if (n.kind === 'REF' && !n.ref) return 'refMissing';
   return null;
 }
 

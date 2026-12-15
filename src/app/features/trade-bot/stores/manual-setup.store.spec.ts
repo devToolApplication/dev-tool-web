@@ -192,7 +192,8 @@ describe('ManualSetupStore', () => {
     const body = rules.createRuleWithMeta.mock.calls[0][0];
     expect(body).toMatchObject({ code: 'R1', name: 'Rule 1', concepts: ['TREND'] });
     const spec = body.spec;
-    expect(spec).toMatchObject({ alias: 'root', rule: { kind: 'GROUP' } });
+    expect(spec).toMatchObject({ kind: 'GROUP' });
+    expect(spec).not.toHaveProperty('alias');
     expect(JSON.stringify(spec)).not.toContain('"id"');
     expect(s.savedRule()).toEqual({ code: 'R1', version: 1 });
   });

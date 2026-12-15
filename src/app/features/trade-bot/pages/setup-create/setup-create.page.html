@@ -51,7 +51,7 @@
       <app-tabs [tabs]="tabItems" [value]="tab()" idPrefix="tb-create-tab" (valueChange)="onTab($event)" />
 
       @if (tab() === 'json') {
-        <tb-json-config-editor [value]="draftJson()" [validate]="validateJson" [saving]="store.isSaving()" [tabs]="true" previewTarget="setup" (save)="onApplyJson($event)" />
+        <tb-json-config-editor [value]="draftJson()" [validate]="validateJson" [saving]="store.isSaving()" [tabs]="true" previewTarget="setup" saveLabel="tradeBot.setupCreate.json.apply" (save)="onApplyJson($event)" />
       } @else {
       <app-section-panel title="tradeBot.setupCreate.section.general">
         <tb-general-panel [draft]="store.draft()" [instrumentOptions]="store.instruments()" (draftChange)="store.replaceDraft($event)" />

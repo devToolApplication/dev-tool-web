@@ -89,7 +89,7 @@ export function checkJsonSyntax(text: string | null | undefined): JsonSyntaxErro
       }
       <div class="ed__actions">
         <app-button variant="secondary" label="tradeBot.setupDetail.editor.reset" [disabled]="!dirty()" (buttonClick)="reset()"></app-button>
-        <app-button label="tradeBot.setupDetail.editor.save" [disabled]="!canSave()" [loading]="saving()" (buttonClick)="submit()"></app-button>
+        <app-button [label]="saveLabel()" [disabled]="!canSave()" [loading]="saving()" (buttonClick)="submit()"></app-button>
       </div>
     </div>
   `,
@@ -105,6 +105,7 @@ export class JsonConfigEditorComponent {
   readonly value = input.required<unknown>();
   readonly validate = input<(spec: unknown) => Observable<ValidationIssue[]>>(() => of([]));
   readonly saving = input(false);
+  readonly saveLabel = input('tradeBot.setupDetail.editor.save');
   /** Bật 3 tab JSON / Cây / Xem trên chart (màn Thư viện rule). Mặc định chỉ JSON. */
   readonly tabs = input(false);
   readonly previewTarget = input<'rule' | 'setup'>('rule');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atomicNode, groupNode, notNode, sequenceNode } from './condition-tree';
+import { atomicNode, groupNode, notNode, refNode, sequenceNode } from './condition-tree';
 import { localIssues } from './draft-checks';
 import type { SetupDraft } from './setup-draft.model';
 import { emptyDraft } from './setup-draft.model';
@@ -60,5 +60,11 @@ describe('localIssues', () => {
 
   it('đủ điều kiện → mảng rỗng', () => {
     expect(localIssues(base(groupNode('r', 'AND', [rsi('a'), rsi('b')])))).toEqual([]);
+  });
+
+  it('nút tham chiếu chưa chọn rule → refMissing gắn đúng nút (BE từ chối ref rỗng)', () => {
+    const ref = refNode('r', '', 1);
+    const d = base(groupNode('root', 'AND', [rsi('a'), ref]));
+    expect(localIssues(d)).toEqual([{ nodeId: ref.id, messageKey: 'tradeBot.setupCreate.issue.refMissing' }]);
   });
 });

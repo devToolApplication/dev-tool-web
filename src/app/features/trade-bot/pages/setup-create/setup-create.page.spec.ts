@@ -156,4 +156,13 @@ describe('SetupCreatePage', () => {
     r.f.detectChanges();
     expect(r.el.querySelector('[data-node-issues]')).not.toBeNull();
   });
+
+  it('tab JSON: nút áp dụng ghi rõ là áp vào form, không gợi ý đã lưu bản nháp', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    (r.f.componentInstance as unknown as { setTab: (t: 'json') => void }).setTab('json');
+    r.f.detectChanges();
+    const text = r.el.textContent ?? '';
+    expect(text).toContain('Áp dụng vào form');
+    expect(text).not.toContain('Lưu thành bản nháp mới');
+  });
 });

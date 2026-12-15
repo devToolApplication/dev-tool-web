@@ -73,8 +73,8 @@ function nodeBody(n: ConditionNode): Dto {
 
 const wrap = (n: ConditionNode): Dto => ({ alias: n.alias, rule: nodeBody(n) });
 
-/** Spec của riêng cây điều kiện (`POST /rules` nhận `{spec}`): bỏ `id` của FE. */
-export const toRuleSpec = (root: ConditionNode): Record<string, unknown> => wrap(root);
+/** Spec của riêng cây điều kiện: BE (`RuleSpecParser.parseSpec`) nhận spec trần `{kind…}`, không bọc `{alias, rule}` như trong setup; bỏ `id` của FE. */
+export const toRuleSpec = (root: ConditionNode): Record<string, unknown> => nodeBody(root);
 
 /** Body `POST /setups`: bỏ `id` của FE và mọi trường `null`. */
 export function toSetupCreateRequest(d: SetupDraft): Record<string, unknown> {
