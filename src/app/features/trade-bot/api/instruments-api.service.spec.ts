@@ -109,6 +109,13 @@ describe('InstrumentsApiService', () => {
     expect(await p).toEqual(['BTCUSDT', 'ETHUSDT']);
   });
 
+  it('listChoices: id đầy đủ (BE cần) làm value, symbol làm nhãn', async () => {
+    const http = setupHttp();
+    const p = firstValueFrom(TestBed.inject(InstrumentsApiService).listChoices());
+    http.expectOne((r) => r.url === base).flush(pageOf([beInstrument(), beInstrument({ id: 'OANDA:EUR_USD', symbol: 'EUR_USD' })]));
+    expect(await p).toEqual([{ value: 'BINANCE_UM:BTCUSDT', label: 'BTCUSDT' }, { value: 'OANDA:EUR_USD', label: 'EUR_USD' }]);
+  });
+
   it('addInstrument: POST /admin/instruments với source, symbol, active=false', () => {
     const http = setupHttp();
     TestBed.inject(InstrumentsApiService).addInstrument('ETHUSDT').subscribe();

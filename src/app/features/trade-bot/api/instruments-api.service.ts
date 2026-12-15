@@ -68,6 +68,13 @@ export class InstrumentsApiService {
     );
   }
 
+  /** Lựa chọn coin: `value` là id đầy đủ (`BINANCE_UM:BTCUSDT`) mà BE cần trong spec, `label` là mã ngắn. */
+  listChoices(): Observable<{ value: string; label: string }[]> {
+    return this.http.get<BaseResponse<PageDto<unknown>>>(base(), { params: toHttpParams({ size: STATS_PAGE_SIZE }) }).pipe(
+      map((r) => toPage(unwrapData(r), (d) => toInstrument(d)).items.map((i) => ({ value: i.id, label: i.symbol }))),
+    );
+  }
+
   addInstrument(symbol: string, source: MarketSource = DEFAULT_MARKET_SOURCE): Observable<Instrument> {
     return this.http
       .post<BaseResponse<unknown>>(adminBase(), { source, symbol, active: false })

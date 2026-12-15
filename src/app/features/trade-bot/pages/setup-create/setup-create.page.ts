@@ -10,7 +10,7 @@ import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { toSetupCreateRequest } from '../../models/setup/setup-draft.mapper';
 import { toOneOf } from '../../utils/select-value';
 import type { SaveRuleMeta } from './panels/save-rule-dialog.component';
-import { exitIssueMap, parseCloneSource, topIssues } from './setup-create.vm';
+import { exitIssueMap, isExitField, parseCloneSource, topIssues } from './setup-create.vm';
 
 /** Trang tạo setup thủ công: ghép khối Chung, Điều kiện, Thoát lệnh; nghiệp vụ nằm ở `ManualSetupStore`. */
 @Component({
@@ -33,8 +33,8 @@ export class SetupCreatePage {
   protected readonly ready = computed(() => this.store.exitTypes() !== null && this.store.catalog().length > 0);
   protected readonly exitIssues = computed(() => exitIssueMap(this.store.issues()));
   protected readonly headIssues = computed(() => topIssues(this.store.issues()));
-  /** Số lỗi gắn với nút điều kiện (hiện ở sơ đồ/danh sách), báo ở đầu trang để không bị bỏ sót. */
-  protected readonly nodeIssueCount = computed(() => this.store.issues().filter((i) => i.nodeId !== null).length);
+  /** Số lỗi gắn với nút điều kiện hoặc khối thoát lệnh (hiện ở chỗ đó, nằm dưới màn hình), báo ở đầu trang để không bị bỏ sót. */
+  protected readonly nodeIssueCount = computed(() => this.store.issues().filter((i) => i.nodeId !== null || isExitField(i.field)).length);
   protected readonly localMessages = computed(() => this.store.localIssues().map((i) => i.messageKey));
 
   protected readonly tab = signal<'form' | 'json'>('form');

@@ -56,4 +56,10 @@ describe('ExitsPanelComponent', () => {
     const { el } = make();
     expect(el.querySelector('[data-section="guards"]')!.textContent).toContain('0.5 – 10');
   });
+
+  it('lỗi cấp khối (vd stopLoss bắt buộc) hiện ngay dưới tiêu đề khối', () => {
+    const { el } = render(ExitsPanelComponent, { draft: emptyDraft(), exitTypes: types, issues: { stopLoss: 'Stop-loss specification is required' } });
+    expect(el.querySelector('[data-section="stopLoss"] [role="alert"]')?.textContent).toContain('Stop-loss specification is required');
+    expect(el.querySelector('[data-section="takeProfit"] [role="alert"]')).toBeNull();
+  });
 });

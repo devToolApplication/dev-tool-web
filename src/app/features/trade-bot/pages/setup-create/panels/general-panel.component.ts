@@ -16,7 +16,7 @@ const SIDE_OPTIONS = [
       <app-input-text label="tradeBot.setupCreate.general.code" [value]="draft().code" [required]="true" (valueChange)="setCode($event ?? '')" />
       <app-select label="tradeBot.setupCreate.general.side" [options]="sideOptions" [value]="draft().side" [required]="true" (valueChange)="setSide($event)" />
       <app-select label="tradeBot.setupCreate.general.timeframe" [options]="timeframeOptions" [value]="draft().triggerTimeframe" [required]="true" (valueChange)="setTimeframe($event)" />
-      <app-input-number label="tradeBot.setupCreate.general.expiry" helpText="tradeBot.setupCreate.general.expiryHelp" [min]="1" [step]="1" [value]="draft().signalExpiryBars" (valueChange)="setExpiry($event)" />
+      <app-input-number label="tradeBot.setupCreate.general.expiry" helpText="tradeBot.setupCreate.general.expiryHelp" [required]="true" [min]="1" [step]="1" [value]="draft().signalExpiryBars" (valueChange)="setExpiry($event)" />
       <div class="sm:col-span-2">
         <app-input-multi label="tradeBot.setupCreate.general.instruments" [options]="instrumentChoices()" [value]="selected()" [required]="true" (valueChange)="setInstruments($event ?? [])" />
       </div>
@@ -25,13 +25,13 @@ const SIDE_OPTIONS = [
 })
 export class GeneralPanelComponent {
   readonly draft = input.required<SetupDraft>();
-  readonly instrumentOptions = input<readonly string[]>([]);
+  readonly instrumentOptions = input<readonly { value: string; label: string }[]>([]);
   readonly draftChange = output<SetupDraft>();
 
   protected readonly sideOptions = SIDE_OPTIONS;
   protected readonly timeframeOptions = SETUP_TIMEFRAMES.map((t) => ({ label: t, value: t }));
   protected readonly selected = computed(() => [...this.draft().instruments]);
-  protected readonly instrumentChoices = computed(() => this.instrumentOptions().map((i) => ({ label: i, value: i })));
+  protected readonly instrumentChoices = computed(() => this.instrumentOptions().map((i) => ({ label: i.label, value: i.value })));
 
   setCode(code: string): void {
     this.emit({ code });

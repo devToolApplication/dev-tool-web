@@ -10,13 +10,13 @@ import { atomicNode, groupNode } from '../models/setup/condition-tree';
 import { emptyDraft, type SetupDraft } from '../models/setup/setup-draft.model';
 import { ManualSetupStore } from './manual-setup.store';
 
-const validDraft = (): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], rule: groupNode('root', 'AND', [atomicNode('a', 'RSI_THRESHOLD', { period: 14 }), atomicNode('b', 'PRICE_MA', {})]) });
+const validDraft = (): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], stopLoss: { type: 'ATR' }, takeProfit: { type: 'RR' }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10, rule: groupNode('root', 'AND', [atomicNode('a', 'RSI_THRESHOLD', { period: 14 }), atomicNode('b', 'PRICE_MA', {})]) });
 const http400 = (field: string) => new HttpErrorResponse({ status: 400, error: { errorCode: 'TRADE_BOT_SETUP_VALIDATION_FAILED', data: { errors: [{ field, code: 'X', message: 'sai' }] } } });
 
 describe('ManualSetupStore', () => {
   let setups: { checkSetup: ReturnType<typeof vi.fn>; createSetup: ReturnType<typeof vi.fn>; getVersion?: ReturnType<typeof vi.fn> };
   let catalog: { listRuleTypes: ReturnType<typeof vi.fn>; getExitTypes: ReturnType<typeof vi.fn> };
-  let instruments: { listSymbols: ReturnType<typeof vi.fn> };
+  let instruments: { listChoices: ReturnType<typeof vi.fn> };
   let rules: { searchRules: ReturnType<typeof vi.fn>; createRuleWithMeta: ReturnType<typeof vi.fn> };
   const make = () => {
     TestBed.resetTestingModule();
@@ -24,7 +24,7 @@ describe('ManualSetupStore', () => {
     return TestBed.inject(ManualSetupStore);
   };
   beforeEach(() => {
-    instruments = { listSymbols: vi.fn().mockReturnValue(of(['EURUSD', 'GBPUSD'])) };
+    instruments = { listChoices: vi.fn().mockReturnValue(of([{ value: 'OANDA:EUR_USD', label: 'EUR_USD' }, { value: 'OANDA:GBP_USD', label: 'GBP_USD' }])) };
     rules = { createRuleWithMeta: vi.fn().mockReturnValue(of({ code: 'R1', version: 1 })), searchRules: vi.fn().mockReturnValue(of({ items: [{ code: 'trend_up', version: 2 }, { code: 'trend_dn', version: 1 }], page: 0, size: 100, totalElements: 2, totalPages: 1, counts: null })) };
     setups = { checkSetup: vi.fn().mockReturnValue(of({ warmupBars: 50, facts: [] })), createSetup: vi.fn().mockReturnValue(of({ version: 1 })) };
     catalog = {
@@ -44,7 +44,7 @@ describe('ManualSetupStore', () => {
   it('loadCatalog tải thêm instrument và rule active cho ô chọn', () => {
     const s = make();
     s.loadCatalog();
-    expect(s.instruments()).toEqual(['EURUSD', 'GBPUSD']);
+    expect(s.instruments()).toEqual([{ value: 'OANDA:EUR_USD', label: 'EUR_USD' }, { value: 'OANDA:GBP_USD', label: 'GBP_USD' }]);
     expect(s.refRules()).toEqual([{ code: 'trend_up', version: 2 }, { code: 'trend_dn', version: 1 }]);
     expect(rules.searchRules.mock.calls[0][0]).toMatchObject({ status: 'ACTIVE' });
   });

@@ -7,7 +7,7 @@ import type { ConditionNode } from '../../models/setup/setup-draft.model';
 import type { DraftIssue } from '../../stores/manual-setup.store';
 
 const EXIT_BLOCKS = ['stopLoss', 'takeProfit', 'timeExit', 'guards', 'trailingStop', 'partialTakeProfit'];
-const isExitField = (field: string): boolean => EXIT_BLOCKS.some((b) => field === b || field.startsWith(`${b}.`));
+export const isExitField = (field: string): boolean => EXIT_BLOCKS.some((b) => field === b || field.startsWith(`${b}.`));
 
 function toDiagramNode(n: ConditionNode, invalid: boolean): DiagramNode {
   if (n.kind === 'GROUP') return { id: n.id, kind: n.operator === 'OR' ? 'OR' : 'AND', title: n.operator ?? 'AND', subtitle: n.alias, invalid };

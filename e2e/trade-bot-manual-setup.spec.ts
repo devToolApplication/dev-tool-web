@@ -38,6 +38,26 @@ for (const vp of VIEWPORTS) {
       await page.locator('tb-condition-list app-select').click();
       await page.getByText('rsi_threshold', { exact: true }).click();
       await page.getByRole('button', { name: 'Thêm điều kiện' }).click();
+      // Sơ đồ (≥1024px) phải vẽ nút của điều kiện vừa thêm, không kẹt ở trạng thái rỗng.
+      if (vp.width >= 1024) await expect(page.locator('app-condition-diagram .node')).toHaveCount(2);
+      // BE bắt buộc cắt lỗ, chốt lời, thoát theo thời gian, rào chắn và hạn tín hiệu: thiếu thì Lưu nháp bị khoá.
+      await expect(action(page, 'save')).toBeDisabled();
+      await page.locator('tb-general-panel app-input-number input').first().fill('10');
+      const pick = async (section: string, option: string) => {
+        const select = page.locator(`[data-section="${section}"] app-select`);
+        await expect(async () => {
+          await select.click();
+          await page.getByText(option, { exact: true }).first().click({ timeout: 2000 });
+          await expect(select).toContainText(option, { timeout: 1000 });
+        }).toPass();
+      };
+      await pick('stopLoss', 'ATR');
+      await pick('takeProfit', 'RR');
+      const fill = (section: string, name: string, v: string) => page.locator(`[data-section="${section}"] tb-param-field`).filter({ hasText: name }).locator('input').first().fill(v);
+      await fill('timeExit', 'maxBars', '100');
+      await fill('guards', 'minSlAtr', '0.5');
+      await fill('guards', 'maxSlAtr', '3');
+      await page.keyboard.press('Tab'); // ô số ghi giá trị khi rời ô
       await expect(action(page, 'save')).toBeEnabled();
 
       // BE từ chối một tham số → lỗi hiện kèm thông báo; đổi mã rồi kiểm tra lại thì qua.

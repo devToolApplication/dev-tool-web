@@ -63,4 +63,21 @@ describe('ConditionDiagramComponent', () => {
     const { f } = await make({ nodes, edges });
     expect(() => f.destroy()).not.toThrow();
   });
+
+  it('đổi nodes/edges sau khi adapter đã nạp thì sơ đồ vẽ lại (không kẹt ở bản đầu)', async () => {
+    const { f, el } = await make({ nodes: [], edges: [] });
+    f.componentRef.setInput('nodes', nodes);
+    f.componentRef.setInput('edges', edges);
+    f.detectChanges();
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r, 50));
+    f.detectChanges();
+    expect(el.querySelectorAll('.node')).toHaveLength(3);
+    f.componentRef.setInput('nodes', [nodes[0]]);
+    f.componentRef.setInput('edges', []);
+    f.detectChanges();
+    await new Promise((r) => setTimeout(r, 50));
+    f.detectChanges();
+    expect(el.querySelectorAll('.node')).toHaveLength(1);
+  });
 });

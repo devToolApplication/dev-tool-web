@@ -41,7 +41,7 @@ export class ManualSetupStore {
   readonly catalog = this._catalog.asReadonly();
   private readonly _exitTypes = signal<ExitTypes | null>(null);
   readonly exitTypes = this._exitTypes.asReadonly();
-  private readonly _instruments = signal<readonly string[]>([]);
+  private readonly _instruments = signal<readonly { value: string; label: string }[]>([]);
   readonly instruments = this._instruments.asReadonly();
   private readonly _refRules = signal<readonly RefOption[]>([]);
   /** Rule đang ACTIVE để chọn trong nút tham chiếu (REF). */
@@ -85,7 +85,7 @@ export class ManualSetupStore {
     forkJoin({
       rules: this.catalogApi.listRuleTypes(),
       exits: this.catalogApi.getExitTypes(),
-      symbols: this.instrumentsApi.listSymbols(),
+      symbols: this.instrumentsApi.listChoices(),
       refs: this.rulesApi.searchRules({ status: 'ACTIVE', page: 0, size: 100 }),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))

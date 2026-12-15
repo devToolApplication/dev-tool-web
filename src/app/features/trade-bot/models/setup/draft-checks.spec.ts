@@ -4,7 +4,8 @@ import { localIssues } from './draft-checks';
 import type { SetupDraft } from './setup-draft.model';
 import { emptyDraft } from './setup-draft.model';
 
-const base = (rule: SetupDraft['rule']): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], rule });
+const exits = { stopLoss: { type: 'ATR' }, takeProfit: { type: 'RR' }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10 };
+const base = (rule: SetupDraft['rule']): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], ...exits, rule });
 const keys = (d: SetupDraft) => localIssues(d).map((i) => i.messageKey);
 const rsi = (alias: string) => atomicNode(alias, 'RSI_THRESHOLD', {});
 
@@ -45,6 +46,16 @@ describe('localIssues', () => {
       { nodeId: null, messageKey: 'tradeBot.setupCreate.issue.codeBlank' },
       { nodeId: null, messageKey: 'tradeBot.setupCreate.issue.noInstrument' },
     ]);
+  });
+
+  it('thiếu cắt lỗ → stopLossMissing (BE bắt buộc stopLoss)', () => {
+    const d = { ...base(rsi('a')), stopLoss: null };
+    expect(localIssues(d)).toEqual([{ nodeId: null, messageKey: 'tradeBot.setupCreate.issue.stopLossMissing' }]);
+  });
+
+  it('thiếu chốt lời, thoát theo thời gian, rào chắn, hạn tín hiệu → từng lỗi riêng (BE bắt buộc)', () => {
+    const d = { ...base(rsi('a')), takeProfit: null, timeExit: { other: 1 }, guards: { minSlAtr: 0.5 }, signalExpiryBars: null };
+    expect(keys(d)).toEqual(['takeProfitMissing', 'timeExitMissing', 'guardsMissing', 'expiryMissing'].map((k) => `tradeBot.setupCreate.issue.${k}`));
   });
 
   it('đủ điều kiện → mảng rỗng', () => {

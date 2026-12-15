@@ -24,12 +24,18 @@ function walk(n: ConditionNode, seen: Set<string>, out: LocalIssue[]): void {
   childNodes(n).forEach((c) => walk(c, seen, out));
 }
 
-/** Lỗi bắt được ngay trên máy, trước khi gọi BE: nút suy biến, alias rỗng/trùng, thiếu code hoặc instrument. */
+/** Lỗi bắt được ngay trên máy, trước khi gọi BE: nút suy biến, alias rỗng/trùng, thiếu code, instrument hoặc cắt lỗ (BE bắt buộc `stopLoss`). */
 export function localIssues(d: SetupDraft): readonly LocalIssue[] {
   const out: LocalIssue[] = [];
   if (!d.rule) out.push({ nodeId: null, messageKey: `${K}noRule` });
   else walk(d.rule, new Set(), out);
   if (!d.code.trim()) out.push({ nodeId: null, messageKey: `${K}codeBlank` });
   if (d.instruments.length === 0) out.push({ nodeId: null, messageKey: `${K}noInstrument` });
+  // BE bắt buộc các khối thoát lệnh và hạn tín hiệu (SetupRequestParser); báo hết một lượt thay vì từng lỗi một.
+  if (!d.stopLoss) out.push({ nodeId: null, messageKey: `${K}stopLossMissing` });
+  if (!d.takeProfit) out.push({ nodeId: null, messageKey: `${K}takeProfitMissing` });
+  if (d.timeExit?.['maxBars'] == null) out.push({ nodeId: null, messageKey: `${K}timeExitMissing` });
+  if (d.guards?.['minSlAtr'] == null || d.guards['maxSlAtr'] == null) out.push({ nodeId: null, messageKey: `${K}guardsMissing` });
+  if (d.signalExpiryBars == null) out.push({ nodeId: null, messageKey: `${K}expiryMissing` });
   return out;
 }

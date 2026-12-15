@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ViewContainerRef, afterNextRender, effect, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewContainerRef, afterNextRender, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import type { ComponentRef } from '@angular/core';
 import type { DiagramEdge, DiagramNode } from './condition-diagram.models';
 import type { VflowConditionDiagramAdapter } from './vflow-condition-diagram.adapter';
@@ -14,9 +14,9 @@ import type { VflowConditionDiagramAdapter } from './vflow-condition-diagram.ada
   template: `
     <div class="flex flex-col gap-2">
       <div class="flex gap-1" role="toolbar" [attr.aria-label]="'app.conditionDiagram.toolbar' | translateContent">
-        <app-button variant="secondary" size="sm" icon="pi pi-search-plus" [iconOnly]="true" label="app.conditionDiagram.zoomIn" ariaLabel="app.conditionDiagram.zoomIn" (buttonClick)="adapter?.instance.zoomIn()" />
-        <app-button variant="secondary" size="sm" icon="pi pi-search-minus" [iconOnly]="true" label="app.conditionDiagram.zoomOut" ariaLabel="app.conditionDiagram.zoomOut" (buttonClick)="adapter?.instance.zoomOut()" />
-        <app-button variant="secondary" size="sm" icon="pi pi-expand" [iconOnly]="true" label="app.conditionDiagram.fit" ariaLabel="app.conditionDiagram.fit" (buttonClick)="adapter?.instance.fit()" />
+        <app-button variant="secondary" size="sm" icon="pi pi-search-plus" [iconOnly]="true" label="app.conditionDiagram.zoomIn" ariaLabel="app.conditionDiagram.zoomIn" (buttonClick)="adapter()?.instance.zoomIn()" />
+        <app-button variant="secondary" size="sm" icon="pi pi-search-minus" [iconOnly]="true" label="app.conditionDiagram.zoomOut" ariaLabel="app.conditionDiagram.zoomOut" (buttonClick)="adapter()?.instance.zoomOut()" />
+        <app-button variant="secondary" size="sm" icon="pi pi-expand" [iconOnly]="true" label="app.conditionDiagram.fit" ariaLabel="app.conditionDiagram.fit" (buttonClick)="adapter()?.instance.fit()" />
       </div>
       @if (nodes().length === 0) {
         <p data-empty class="m-0 text-sm text-[var(--app-text-muted)]">{{ 'app.conditionDiagram.empty' | translateContent }}</p>
@@ -35,17 +35,18 @@ export class ConditionDiagramComponent {
 
   private readonly host = viewChild.required('host', { read: ViewContainerRef });
   private readonly destroyRef = inject(DestroyRef);
-  protected adapter: ComponentRef<VflowConditionDiagramAdapter> | null = null;
+  /** Signal để effect bên dưới theo dõi: adapter nạp lười nên xuất hiện sau lần chạy đầu. */
+  protected readonly adapter = signal<ComponentRef<VflowConditionDiagramAdapter> | null>(null);
   private destroyed = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      this.adapter?.destroy();
+      this.adapter()?.destroy();
     });
     afterNextRender(() => void this.load());
     effect(() => {
-      const a = this.adapter;
+      const a = this.adapter();
       if (!a) return;
       a.setInput('nodes', this.nodes());
       a.setInput('edges', this.edges());
@@ -61,7 +62,7 @@ export class ConditionDiagramComponent {
     ref.setInput('edges', this.edges());
     ref.setInput('selectedId', this.selectedId());
     ref.instance.nodeSelect.subscribe((id) => this.nodeSelect.emit(id));
-    this.adapter = ref;
+    this.adapter.set(ref);
     ref.changeDetectorRef.detectChanges();
   }
 }

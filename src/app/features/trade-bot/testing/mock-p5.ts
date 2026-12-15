@@ -72,7 +72,7 @@ const EXIT_TYPES: Rec = {
   stopLoss: [{ type: 'ATR', params: { atrMult: { min: 0.5, max: 10, step: 0.1 }, period: { min: 2, max: 100 } } }, { type: 'PERCENT', params: { pct: { min: 0.1, max: 20 } } }],
   takeProfit: [{ type: 'RR', params: { rr: { min: 0.5, max: 10, step: 0.1 } } }],
   timeExit: { type: 'MAX_BARS', params: { maxBars: { min: 1, max: 500 } } },
-  guards: { maxSpreadPct: { min: 0, max: 5 } },
+  guards: { minSlAtr: { min: 0.1, max: 10 }, maxSlAtr: { min: 0.1, max: 20 }, minRr: { min: 0, max: 10 } },
   entry: 'NEXT_OPEN',
 };
 

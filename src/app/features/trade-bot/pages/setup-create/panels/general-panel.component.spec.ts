@@ -3,7 +3,7 @@ import { emptyDraft } from '../../../models/setup/setup-draft.model';
 import { render } from '../../../testing/render';
 import { GeneralPanelComponent } from './general-panel.component';
 
-const make = () => render(GeneralPanelComponent, { draft: { ...emptyDraft(), code: 'S1' }, instrumentOptions: ['EURUSD', 'GBPUSD'] });
+const make = () => render(GeneralPanelComponent, { draft: { ...emptyDraft(), code: 'S1' }, instrumentOptions: [{ value: 'OANDA:EUR_USD', label: 'EUR_USD' }, { value: 'OANDA:GBP_USD', label: 'GBP_USD' }] });
 
 describe('GeneralPanelComponent', () => {
   it('hiện các ô code, hướng, khung, instrument, hạn tín hiệu', () => {
@@ -33,5 +33,12 @@ describe('GeneralPanelComponent', () => {
     c.draftChange.subscribe((d) => seen.push(d));
     c.setSide('SELL');
     expect(seen[0].code).toBe('S1');
+  });
+
+  it('ô instrument chọn theo id, hiện nhãn symbol', () => {
+    const { el } = make();
+    expect(el.querySelector('app-input-multi')).not.toBeNull();
+    const { c } = make();
+    expect((c as unknown as { instrumentChoices: () => unknown }).instrumentChoices()).toEqual([{ value: 'OANDA:EUR_USD', label: 'EUR_USD' }, { value: 'OANDA:GBP_USD', label: 'GBP_USD' }]);
   });
 });

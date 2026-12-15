@@ -17,13 +17,13 @@ const exits = { stopLoss: [], takeProfit: [], timeExit: { type: '', params: {} }
 function providers(over: { rules?: unknown; check?: unknown; create?: unknown } = {}) {
   return [
     { provide: CatalogApiService, useValue: { listRuleTypes: () => over.rules ?? of([{ evaluator: 'RSI', concept: 'C', description: '', params: [], conditionals: [], facts: [] }]), getExitTypes: () => of(exits) } },
-    { provide: InstrumentsApiService, useValue: { listSymbols: () => of(['EURUSD']), searchInstruments: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
+    { provide: InstrumentsApiService, useValue: { listChoices: () => of([{ value: 'BINANCE_UM:EURUSD', label: 'EURUSD' }]), searchInstruments: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
     { provide: RulesApiService, useValue: { createRuleWithMeta: vi.fn().mockReturnValue(of({ version: 1 })), searchRules: () => of({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0, counts: null }) } },
     { provide: SetupsApiService, useValue: { checkSetup: vi.fn().mockReturnValue(over.check ?? of({ warmupBars: 80, facts: [] })), createSetup: vi.fn().mockReturnValue(over.create ?? of({ version: 1 })), getVersion: vi.fn().mockReturnValue(of({ spec: { code: 'OLD', side: 'SELL', universe: { instruments: ['EURUSD'] } } })) } },
   ];
 }
 const store = (r: ReturnType<typeof render<SetupCreatePage>>) => r.f.debugElement.injector.get(ManualSetupStore);
-const valid = () => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], rule: groupNode('root', 'AND', [atomicNode('a', 'RSI', {})]) });
+const valid = () => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], stopLoss: { type: 'ATR' }, takeProfit: { type: 'RR' }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10, rule: groupNode('root', 'AND', [atomicNode('a', 'RSI', {})]) });
 const btn = (el: HTMLElement, key: string) => el.querySelector(`[data-action="${key}"] button`) as HTMLButtonElement;
 
 describe('SetupCreatePage', () => {
@@ -106,7 +106,7 @@ describe('SetupCreatePage', () => {
 
   it('cảnh báo evaluator lạ nhưng không chặn lưu', () => {
     const r = render(SetupCreatePage, {}, providers());
-    store(r).applyJson({ code: 'J', universe: { instruments: ['EURUSD'] }, rule: { alias: 'a', rule: { kind: 'ATOMIC', evaluator: 'FUTURE', params: {} } } });
+    store(r).applyJson({ code: 'J', stopLoss: { type: 'ATR' }, takeProfit: { type: 'RR' }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10, universe: { instruments: ['EURUSD'] }, rule: { alias: 'a', rule: { kind: 'ATOMIC', evaluator: 'FUTURE', params: {} } } });
     r.f.detectChanges();
     expect(r.el.querySelector('[data-unknown-evaluators]')?.textContent).toContain('FUTURE');
     expect(btn(r.el, 'save').disabled).toBe(false);
@@ -145,5 +145,15 @@ describe('SetupCreatePage', () => {
     btn(r.el, 'check').click();
     r.f.detectChanges();
     expect(r.el.querySelector('[data-node-issues]')?.textContent).toContain('1');
+  });
+
+  it('lỗi BE ở khối thoát lệnh cũng được báo ở đầu trang (khối nằm dưới màn hình)', () => {
+    const err = new HttpErrorResponse({ status: 400, error: { data: { errors: [{ field: 'stopLoss', code: 'PARAM_INVALID', message: 'Stop-loss specification is required' }] } } });
+    const r = render(SetupCreatePage, {}, providers({ check: throwError(() => err) }));
+    store(r).replaceDraft(valid());
+    r.f.detectChanges();
+    btn(r.el, 'check').click();
+    r.f.detectChanges();
+    expect(r.el.querySelector('[data-node-issues]')).not.toBeNull();
   });
 });
