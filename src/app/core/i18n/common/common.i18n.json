@@ -304,7 +304,12 @@
     "shared.commandPalette.groupScreens": "Màn hình",
     "shared.priceChart.label": "Biểu đồ nến",
     "shared.priceChart.empty": "Chưa có dữ liệu nến",
-    "shared.lineChart.label": "Biểu đồ đường"
+    "shared.lineChart.label": "Biểu đồ đường",
+    "app.conditionDiagram.toolbar": "Thu phóng sơ đồ",
+    "app.conditionDiagram.zoomIn": "Phóng to",
+    "app.conditionDiagram.zoomOut": "Thu nhỏ",
+    "app.conditionDiagram.fit": "Vừa khung",
+    "app.conditionDiagram.empty": "Chưa có điều kiện để vẽ sơ đồ"
   },
   "en": {
     "title": "My App",
@@ -611,6 +616,11 @@
     "shared.commandPalette.groupScreens": "Screens",
     "shared.priceChart.label": "Candlestick chart",
     "shared.priceChart.empty": "No candle data",
-    "shared.lineChart.label": "Line chart"
+    "shared.lineChart.label": "Line chart",
+    "app.conditionDiagram.toolbar": "Diagram zoom",
+    "app.conditionDiagram.zoomIn": "Zoom in",
+    "app.conditionDiagram.zoomOut": "Zoom out",
+    "app.conditionDiagram.fit": "Fit to view",
+    "app.conditionDiagram.empty": "No conditions to draw yet"
   }
 }

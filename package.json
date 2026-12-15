@@ -66,6 +66,7 @@
     "keycloak-js": "^26.2.3",
     "lightweight-charts": "^5.4.0",
     "luxon": "^3.7.2",
+    "ngx-vflow": "3.0.1",
     "postcss": "^8.5.6",
     "primeicons": "^7.0.0",
     "rxjs": "~7.8.0",
