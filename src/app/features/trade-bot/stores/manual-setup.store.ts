@@ -14,6 +14,8 @@ import type { SetupCheck } from '../models/setup/setup.model';
 import { toValidationIssues } from '../models/setup/validation.mapper';
 
 export interface DraftIssue {
+  /** Đường dẫn gốc của BE (`stopLoss.atrMult`, `rule.rule.children[0]…`) để panel không gắn nút tìm đúng ô. */
+  readonly field: string;
   readonly nodeId: string | null;
   readonly param: string | null;
   readonly message: string;
@@ -139,7 +141,7 @@ export class ManualSetupStore {
     this._issues.set(
       found.map((i) => {
         const t = resolveIssueTarget(i.field, root);
-        return { nodeId: t?.nodeId ?? null, param: t?.param ?? null, message: i.message };
+        return { field: i.field, nodeId: t?.nodeId ?? null, param: t?.param ?? null, message: i.message };
       }),
     );
   }

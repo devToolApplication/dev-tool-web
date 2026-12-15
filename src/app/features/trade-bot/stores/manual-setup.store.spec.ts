@@ -58,7 +58,7 @@ describe('ManualSetupStore', () => {
     s.replaceDraft(d);
     setups.checkSetup.mockReturnValue(throwError(() => http400('rule.rule.children[1].rule.params.mode')));
     s.check();
-    expect(s.issues()).toEqual([{ nodeId: d.rule!.children![1].id, param: 'mode', message: 'sai' }]);
+    expect(s.issues()).toEqual([{ field: 'rule.rule.children[1].rule.params.mode', nodeId: d.rule!.children![1].id, param: 'mode', message: 'sai' }]);
     expect(s.error()).toBeNull();
   });
 
@@ -67,7 +67,7 @@ describe('ManualSetupStore', () => {
     s.replaceDraft(validDraft());
     setups.checkSetup.mockReturnValue(throwError(() => http400('entry.type')));
     s.check();
-    expect(s.issues()).toEqual([{ nodeId: null, param: null, message: 'sai' }]);
+    expect(s.issues()).toEqual([{ field: 'entry.type', nodeId: null, param: null, message: 'sai' }]);
   });
 
   it('check lỗi mạng ghi error, không ghi issues', () => {

@@ -1,3 +1,5 @@
+export const SETUP_TIMEFRAMES: readonly string[] = ['M15', 'H1', 'H4', 'D1'];
+
 export type ConditionKind = 'ATOMIC' | 'GROUP' | 'NOT' | 'SEQUENCE' | 'REF';
 
 export interface SequenceStep {
