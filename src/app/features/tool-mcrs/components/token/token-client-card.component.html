@@ -1,0 +1,62 @@
+<app-section-panel [title]="vm().title" [subtitle]="vm().purpose">
+  <div class="tm-token-client-card" [attr.data-testid]="'tm-connection-client-' + vm().clientId">
+    <div class="tm-token-client-card__identity">
+      <code>{{ vm().clientId }}</code>
+      <app-badge [label]="vm().statusLabel" [variant]="vm().statusVariant"></app-badge>
+    </div>
+
+    <div class="tm-token-client-card__details">
+      <div>
+        <span>{{ 'toolMcrs.connection.client.lastSuccess' | translateContent }}</span>
+        <strong>{{ vm().lastSuccessAt | translateContent }}</strong>
+      </div>
+      <div>
+        <span>{{ 'toolMcrs.connection.client.expiresIn' | translateContent }}</span>
+        <strong class="tm-token-client-card__countdown">{{ vm().expiresIn | translateContent }}</strong>
+      </div>
+      <div>
+        <span>{{ 'toolMcrs.connection.client.retryCount' | translateContent }}</span>
+        <strong>{{ vm().retryCount ?? ('toolMcrs.connection.common.notReported' | translateContent) }}</strong>
+      </div>
+    </div>
+
+    <div class="tm-token-client-card__claims">
+      <div>
+        <h3>{{ 'toolMcrs.connection.client.roles' | translateContent }}</h3>
+        @if (vm().roles; as roles) {
+          @if (roles.length > 0) {
+            <div class="tm-token-client-card__badges">
+              @for (role of roles; track role) {
+                <app-badge [label]="role" variant="neutral" size="sm"></app-badge>
+              }
+            </div>
+          } @else {
+            <span>{{ 'toolMcrs.connection.common.notReported' | translateContent }}</span>
+          }
+        } @else {
+          <span>{{ 'toolMcrs.connection.common.notReported' | translateContent }}</span>
+        }
+      </div>
+      <div>
+        <h3>{{ 'toolMcrs.connection.client.audiences' | translateContent }}</h3>
+        @if (vm().audiences; as audiences) {
+          @if (audiences.length > 0) {
+            <div class="tm-token-client-card__badges">
+              @for (audience of audiences; track audience) {
+                <app-badge [label]="audience" variant="muted" size="sm"></app-badge>
+              }
+            </div>
+          } @else {
+            <span>{{ 'toolMcrs.connection.common.notReported' | translateContent }}</span>
+          }
+        } @else {
+          <span>{{ 'toolMcrs.connection.common.notReported' | translateContent }}</span>
+        }
+      </div>
+    </div>
+
+    @if (canViewToken()) {
+      <tm-token-box [vm]="vm().token" (action)="tokenAction.emit($event)"></tm-token-box>
+    }
+  </div>
+</app-section-panel>

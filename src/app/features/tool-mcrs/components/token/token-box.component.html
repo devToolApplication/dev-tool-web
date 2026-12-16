@@ -1,0 +1,70 @@
+<section class="tm-token-box" [attr.data-testid]="'tm-connection-token-' + vm().clientId">
+  <div class="tm-token-box__heading">
+    <div>
+      <h3>{{ 'toolMcrs.connection.token.title' | translateContent }}</h3>
+      @if (vm().visible) {
+        <div class="tm-token-box__timers">
+          <p>
+            {{ 'toolMcrs.connection.token.autoHideIn' | translateContent }}
+            <strong class="tm-token-box__countdown">{{ vm().autoHideIn | translateContent }}</strong>
+          </p>
+          <p>
+            {{ 'toolMcrs.connection.token.expiresIn' | translateContent }}
+            <strong class="tm-token-box__countdown">{{ vm().expiresIn | translateContent }}</strong>
+          </p>
+        </div>
+      }
+    </div>
+    <span class="tm-token-box__privacy">{{ 'toolMcrs.connection.token.temporary' | translateContent }}</span>
+  </div>
+
+  <div class="tm-token-box__value" aria-live="polite">
+    @if (vm().visible && vm().value) {
+      <pre>{{ vm().value }}</pre>
+    } @else {
+      <span class="tm-token-box__mask" aria-hidden="true">••••••••••••••••••••••••••••</span>
+      <span class="tm-token-box__sr-only">{{ 'toolMcrs.connection.token.hidden' | translateContent }}</span>
+    }
+  </div>
+
+  @if (vm().error) {
+    <app-alert variant="danger" [message]="vm().error ?? ''"></app-alert>
+  }
+
+  <div class="tm-token-box__actions">
+    @if (vm().visible) {
+      <app-button
+        variant="secondary"
+        icon="pi pi-eye-slash"
+        label="toolMcrs.connection.token.hide"
+        [disabled]="vm().busy !== null"
+        (buttonClick)="onAction('hide')"
+      ></app-button>
+    } @else {
+      <app-button
+        variant="primary"
+        icon="pi pi-eye"
+        label="toolMcrs.connection.token.show"
+        [loading]="vm().busy === 'reveal'"
+        [disabled]="vm().busy !== null"
+        (buttonClick)="onAction('reveal')"
+      ></app-button>
+    }
+    <app-button
+      variant="secondary"
+      icon="pi pi-copy"
+      label="toolMcrs.connection.token.copy"
+      [loading]="vm().busy === 'copy'"
+      [disabled]="vm().busy !== null"
+      (buttonClick)="onAction('copy')"
+    ></app-button>
+    <app-button
+      variant="secondary"
+      icon="pi pi-refresh"
+      label="toolMcrs.connection.token.refresh"
+      [loading]="vm().busy === 'refresh'"
+      [disabled]="vm().busy !== null"
+      (buttonClick)="onAction('refresh')"
+    ></app-button>
+  </div>
+</section>

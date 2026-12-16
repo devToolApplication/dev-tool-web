@@ -30,6 +30,7 @@ export interface AppModule {
 }
 
 const READ: readonly AppPermission[] = ['TRADE_BOT_READ'];
+const TOOL_READ: readonly AppPermission[] = ['TOOL_READ'];
 
 const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
 
@@ -92,6 +93,36 @@ export const APP_MODULES: readonly AppModule[] = [
         collapsible: false,
         items: [
           { id: 'jobScheduler.services', label: 'jobScheduler.nav.services', icon: 'flow', route: '/job-scheduler/services', permissions: JOB_READ },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'toolMcrs',
+    label: 'toolMcrs.nav.module',
+    icon: 'gear',
+    rootRoute: '/tool-mcrs',
+    groups: [
+      {
+        id: 'connection',
+        label: 'toolMcrs.nav.group.connection',
+        collapsible: false,
+        items: [
+          {
+            id: 'toolMcrs.connection',
+            label: 'toolMcrs.nav.connection',
+            icon: 'gear',
+            route: '/tool-mcrs/connection',
+            permissions: TOOL_READ,
+          },
+          {
+            id: 'toolMcrs.tokenAudit',
+            label: 'toolMcrs.nav.tokenAudit',
+            icon: 'clock',
+            route: '/tool-mcrs/token-audit',
+            permissions: TOOL_READ,
+            enabled: false,
+          },
         ],
       },
     ],

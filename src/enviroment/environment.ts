@@ -21,6 +21,7 @@ export const environment = {
     adminFileServiceUrl: 'http://localhost:31005/file-mcrs/v1/admin',
     tradeBotAdminUrl: 'http://localhost:31002/trade-bot-mcrs/v1/admin',
     tradeBotUrl: 'http://localhost:31002/trade-bot-mcrs/v1',
+    toolMcrsAdminUrl: 'https://api.169.58.153.62.nip.io/tool-mcrs/v1/admin',
     jobSchedulerUrl: 'https://api.169.58.153.62.nip.io/job-service/v1',
     jobSchedulerAdminUrl: 'https://api.169.58.153.62.nip.io/job-service/v1/admin',
     bpmEngineAdminUrl: 'https://api.169.58.153.62.nip.io/bpm-engine/v1/admin',

@@ -1,0 +1,25 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.tm-connection__cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-4);
+  min-width: 0;
+}
+
+.tm-connection__lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-4);
+  margin-block-start: var(--app-space-4);
+}
+
+@media (min-width: 1280px) {
+  .tm-connection__cards,
+  .tm-connection__lower {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

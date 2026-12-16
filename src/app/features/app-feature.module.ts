@@ -19,6 +19,10 @@ const FEATURE_ROUTES: Routes = [
     loadChildren: () => import('./job-scheduler/job-scheduler.module').then((m) => m.JobSchedulerModule),
   },
   {
+    path: 'tool-mcrs',
+    loadChildren: () => import('./tool-mcrs/tool-mcrs.module').then((m) => m.ToolMcrsModule),
+  },
+  {
     path: SETTINGS_ROUTE_PATH,
     loadChildren: () => import('./settings/settings.module').then((m) => m.SettingsModule),
   },

@@ -1,0 +1,116 @@
+<app-page-shell
+  title="toolMcrs.connection.title"
+  subtitle="toolMcrs.connection.subtitle"
+  layout="wide"
+>
+  <div page-actions>
+    <app-button
+      variant="secondary"
+      icon="pi pi-refresh"
+      label="toolMcrs.connection.refresh"
+      [loading]="store.clientsLoading() || store.configLoading() || store.errorsLoading()"
+      [disabled]="store.clientsLoading() || store.configLoading() || store.errorsLoading()"
+      (buttonClick)="store.loadAll()"
+      data-testid="tm-connection-refresh"
+    ></app-button>
+  </div>
+
+  @if (store.clientsLoading()) {
+    <div class="tm-connection__cards" aria-busy="true">
+      <app-loading-skeleton type="card" [rows]="4"></app-loading-skeleton>
+      <app-loading-skeleton type="card" [rows]="4"></app-loading-skeleton>
+    </div>
+  } @else if (store.clientsError(); as clientsError) {
+    <app-error-state [message]="clientsError" (retry)="store.loadClients()"></app-error-state>
+  } @else if (store.clients().length === 0) {
+    <app-empty-state
+      title="toolMcrs.connection.clients.emptyTitle"
+      description="toolMcrs.connection.clients.emptyDescription"
+    ></app-empty-state>
+  } @else {
+    <app-alert
+      [variant]="overallStatus().variant"
+      [title]="overallStatus().title"
+      [message]="overallStatus().message"
+      data-testid="tm-connection-overall-status"
+    ></app-alert>
+
+    @if (canViewTokens()) {
+      <app-alert
+        variant="warning"
+        title="toolMcrs.connection.token.noticeTitle"
+        message="toolMcrs.connection.token.noticeMessage"
+      ></app-alert>
+    }
+
+    <app-section-panel title="toolMcrs.connection.clients.title">
+      <div class="tm-connection__cards">
+        @for (card of clientCards(); track card.clientId) {
+          <tm-token-client-card
+            [vm]="card"
+            [canViewToken]="canViewTokens()"
+            (tokenAction)="onTokenAction($event)"
+          ></tm-token-client-card>
+        }
+      </div>
+    </app-section-panel>
+  }
+
+  <div class="tm-connection__lower">
+    <app-section-panel
+      title="toolMcrs.connection.config.title"
+      subtitle="toolMcrs.connection.config.subtitle"
+      [loading]="store.configLoading()"
+      [error]="store.configError()"
+      (retry)="store.loadConfig()"
+    >
+      @if (store.config()) {
+        <app-key-value-list
+          [items]="configItems()"
+          layout="two-column"
+          emptyValue="toolMcrs.connection.common.notReported"
+        ></app-key-value-list>
+      } @else if (!store.configLoading() && !store.configError()) {
+        <app-empty-state
+          title="toolMcrs.connection.config.emptyTitle"
+          description="toolMcrs.connection.config.emptyDescription"
+          size="compact"
+        ></app-empty-state>
+      }
+    </app-section-panel>
+
+    <app-section-panel
+      title="toolMcrs.connection.errors.title"
+      subtitle="toolMcrs.connection.errors.subtitle"
+    >
+      <app-table
+        [config]="errorTableConfig()"
+        [rows]="errorRows()"
+        [loading]="store.errorsLoading()"
+        [error]="store.errorsError()"
+        (retry)="store.loadRecentErrors()"
+      >
+        <ng-template appTableCell="client" let-row>
+          <app-badge [label]="row.clientLabel" variant="neutral"></app-badge>
+        </ng-template>
+        <ng-template appTableCell="message" let-row>
+          @if (row.messageKey; as messageKey) {
+            <span>{{ messageKey | translateContent }}</span>
+          } @else {
+            <span>{{ row.message ?? ('toolMcrs.connection.common.notReported' | translateContent) }}</span>
+          }
+        </ng-template>
+        <ng-template appTableCell="state" let-row>
+          @if (row.stateLabel; as stateLabel) {
+            <app-badge
+              [label]="stateLabel"
+              [variant]="row.stateVariant ?? 'muted'"
+            ></app-badge>
+          } @else {
+            <span>{{ 'toolMcrs.connection.common.notReported' | translateContent }}</span>
+          }
+        </ng-template>
+      </app-table>
+    </app-section-panel>
+  </div>
+</app-page-shell>
