@@ -164,7 +164,7 @@ export function toTokenErrorRows(
   });
 }
 
-export function buildTokenErrorTableConfig(language: AppLanguage): TableConfig<TokenErrorRow> {
+export function buildTokenErrorTableConfig(_language: AppLanguage): TableConfig<TokenErrorRow> {
   return {
     rowKey: (error) => `${error.at?.getTime() ?? 'unknown'}-${error.clientId}-${error.code}`,
     mobileLayout: 'cards',

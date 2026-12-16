@@ -110,6 +110,14 @@ export class KeycloakService {
     return this.keycloak?.hasRealmRole(role) ?? false;
   }
 
+  hasClientRole(role: string, clientId: string): boolean {
+    if (!this.authEnabled) {
+      return true;
+    }
+
+    return this.keycloak?.hasResourceRole(role, clientId) ?? false;
+  }
+
   private get authEnabled(): boolean {
     return environment.keycloak.enabled !== false && !this.hasLocalDevBypass();
   }

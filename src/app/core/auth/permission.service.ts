@@ -37,8 +37,6 @@ export type AppRole =
   | 'TRADE_BOT_VIEWER'
   | 'TRADE_BOT_OPERATOR'
   | 'TRADE_BOT_ADMIN'
-  | 'TOOL_VIEWER'
-  | 'TOOL_ADMIN'
   | 'FILE_STORAGE_VIEWER'
   | 'FILE_STORAGE_ADMIN'
   | 'JOB_VIEWER'
@@ -73,8 +71,6 @@ export const APP_ROLE_PERMISSIONS: Record<AppRole, readonly AppPermission[]> = {
     'TRADE_BOT_RUNTIME_OPERATE',
     'TRADE_BOT_CONFIG_WRITE',
   ],
-  TOOL_VIEWER: ['TOOL_READ'],
-  TOOL_ADMIN: ['TOOL_READ', 'TOOL_TOKEN_READ'],
   FILE_STORAGE_VIEWER: ['ADMIN_OVERVIEW_READ', 'FILE_STORAGE_READ'],
   FILE_STORAGE_ADMIN: [
     'ADMIN_OVERVIEW_READ',
@@ -111,8 +107,6 @@ export const DEVELOPER_GROUP_ROLES: readonly AppRole[] = [
   'TRADE_BOT_VIEWER',
   'TRADE_BOT_OPERATOR',
   'TRADE_BOT_ADMIN',
-  'TOOL_VIEWER',
-  'TOOL_ADMIN',
   'FILE_STORAGE_VIEWER',
   'FILE_STORAGE_ADMIN',
   'JOB_VIEWER',
@@ -126,6 +120,7 @@ export const DEVELOPER_GROUP_ROLES: readonly AppRole[] = [
 @Injectable({ providedIn: 'root' })
 export class PermissionService {
   private readonly fullAccessRoles = ['ADMIN', 'SUPER_ADMIN'];
+  private readonly toolMcrsClientId = 'tool-mcrs';
   private hasWarned = false;
 
   constructor(private readonly keycloakService: KeycloakService) {}
@@ -156,7 +151,18 @@ export class PermissionService {
 
   has(permission: AppPermission | string): boolean {
     if (permission === 'TOOL_TOKEN_READ') {
-      return this.keycloakService.hasRole('TOOL_ADMIN');
+      return this.keycloakService.hasClientRole('TOOL_ADMIN', this.toolMcrsClientId);
+    }
+
+    if (permission === 'TOOL_READ') {
+      if (this.hasBypassFlag() || this.isFullAccess()) {
+        return true;
+      }
+
+      return (
+        this.keycloakService.hasClientRole('TOOL_VIEWER', this.toolMcrsClientId) ||
+        this.keycloakService.hasClientRole('TOOL_ADMIN', this.toolMcrsClientId)
+      );
     }
 
     if (this.hasBypassFlag()) {
