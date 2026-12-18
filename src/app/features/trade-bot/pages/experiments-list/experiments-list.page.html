@@ -1,15 +1,26 @@
-<app-page-shell title="tradeBot.experiments.title" subtitle="tradeBot.experiments.subtitle" layout="wide" [breadcrumb]="breadcrumb">
+<app-list-page
+  title="tradeBot.experiments.title"
+  subtitle="tradeBot.experiments.subtitle"
+  [breadcrumb]="breadcrumb"
+  [config]="config()"
+  [rows]="store.rows()"
+  [loading]="store.isLoading()"
+  [error]="store.error()"
+  [page]="store.page()"
+  [clickableRows]="true"
+  (rowClick)="open($event)"
+  (pageChange)="onPage($event)"
+  (retry)="store.loadList({ page: 0, size: 10 })"
+>
   @if (canWrite()) {
     <div page-actions>
       <app-button icon="pi pi-sparkles" label="tradeBot.exploreIdea.open" (buttonClick)="exploreOpen.set(true)"></app-button>
     </div>
   }
-  <app-table [config]="config()" [rows]="store.rows()" [loading]="store.isLoading()" [error]="store.error()" [page]="store.page()" [clickableRows]="true" (rowClick)="open($event)" (pageChange)="onPage($event)" (retry)="store.loadList({ page: 0, size: 10 })">
-    <ng-template appTableCell="budget" let-row>
-      <app-progress-meter [value]="pct(row.budget)" size="sm" [label]="row.budget.used + ' / ' + row.budget.maxRuns"></app-progress-meter>
-    </ng-template>
-  </app-table>
+  <ng-template appTableCell="budget" let-row>
+    <app-progress-meter [value]="pct(row.budget)" size="sm" [label]="row.budget.used + ' / ' + row.budget.maxRuns"></app-progress-meter>
+  </ng-template>
   @if (canWrite()) {
     <tb-explore-idea [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="exploreOpen.set(false); openId($event)"></tb-explore-idea>
   }
-</app-page-shell>
+</app-list-page>

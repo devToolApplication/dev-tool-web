@@ -82,6 +82,7 @@ import { ProgressMeterComponent } from './ui/feedback/progress-meter/progress-me
 import { KbdComponent } from './ui/primitives/kbd/kbd.component';
 import { SplitLayoutComponent } from './ui/layout/split-layout/split-layout.component';
 
+import { ListPageComponent } from './ui/patterns/list-page/list-page.component';
 import { TableComponent } from './ui/patterns/table/table.component';
 import { TableCellDirective } from './ui/patterns/table/table-cell.directive';
 
@@ -200,6 +201,7 @@ const DATA_VIEW_COMPONENTS = [
   KbdComponent,
   SplitLayoutComponent,
   TableComponent,
+  ListPageComponent,
   TableCellDirective,
   AppIconComponent,
   CommandPaletteComponent,

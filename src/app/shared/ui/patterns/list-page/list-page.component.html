@@ -1,0 +1,38 @@
+<app-page-shell [title]="title()" [subtitle]="subtitle()" [breadcrumb]="breadcrumb()" [layout]="layout()">
+  <div page-actions><ng-content select="[page-actions]"></ng-content></div>
+  <div page-summary><ng-content select="[page-summary]"></ng-content></div>
+  @if (filters().length > 0) {
+    <div page-toolbar>
+      <app-filter-panel
+        layout="inline"
+        mode="auto"
+        [filters]="filters()"
+        [values]="filterValues()"
+        [initialValues]="initialFilterValues()"
+        (valueChange)="filterChange.emit($event)"
+        (reset)="filterReset.emit()"
+      ></app-filter-panel>
+    </div>
+  }
+
+  @if (showTable()) {
+    <app-table
+      [config]="config()"
+      [rows]="rows()"
+      [loading]="loading()"
+      [error]="error()"
+      [page]="page()"
+      [sort]="sort()"
+      [activeRowKey]="activeRowKey()"
+      [clickableRows]="clickableRows()"
+      [extraCells]="cells()"
+      (rowClick)="rowClick.emit($event)"
+      (pageChange)="pageChange.emit($event)"
+      (sortChange)="sortChange.emit($event)"
+      (retry)="retry.emit()"
+    ></app-table>
+  } @else {
+    <ng-content select="[list-empty]"></ng-content>
+  }
+  <ng-content></ng-content>
+</app-page-shell>

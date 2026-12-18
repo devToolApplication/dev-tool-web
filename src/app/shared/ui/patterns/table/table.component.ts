@@ -45,6 +45,8 @@ export class TableComponent<T = Row> {
   readonly activeRowKey = input<string | null>(null);
   readonly selectedKeys = input<readonly string[]>([]);
   readonly clickableRows = input(false);
+  /** Ô tuỳ biến do khung bọc ngoài (`app-list-page`) chuyển vào, dùng thêm cho ô khai báo trực tiếp. */
+  readonly extraCells = input<readonly TableCellDirective[]>([]);
 
   readonly rowClick = output<T>();
   readonly pageChange = output<TablePage>();
@@ -119,7 +121,7 @@ export class TableComponent<T = Row> {
 
   templateFor(column: TableColumn<T>): TemplateRef<{ $implicit: unknown }> | null {
     const key = column.customTemplateKey ?? column.key;
-    return this.cells().find((c) => c.key() === key)?.template ?? null;
+    return [...this.cells(), ...this.extraCells()].find((c) => c.key() === key)?.template ?? null;
   }
 
   ariaSort(column: TableColumn<T>): 'ascending' | 'descending' | 'none' | null {

@@ -1,4 +1,24 @@
-<app-page-shell title="tradeBot.setups.title" subtitle="tradeBot.setups.subtitle" layout="wide">
+<app-list-page
+  title="tradeBot.setups.title"
+  subtitle="tradeBot.setups.subtitle"
+  [filters]="filters"
+  [filterValues]="filterValues()"
+  [initialFilterValues]="initialFilterValues"
+  (filterChange)="onFilters($event)"
+  (filterReset)="onReset()"
+  [showTable]="!showEmptyCta()"
+  [config]="config"
+  [rows]="store.rows()"
+  [loading]="store.isLoading()"
+  [error]="store.error()"
+  [page]="tablePage()"
+  [sort]="sort()"
+  [clickableRows]="true"
+  (rowClick)="openSetup($event)"
+  (pageChange)="onPage($event)"
+  (sortChange)="onSort($event)"
+  (retry)="reload()"
+>
   <ng-container page-actions>
     @if (canWrite()) {
       <span data-action="create-manual"><app-button icon="pi pi-plus" label="tradeBot.setupCreate.open" (buttonClick)="createManual()"></app-button></span>
@@ -17,50 +37,22 @@
     <tb-setups-kpis [counts]="store.counts()" [loading]="store.isLoading() && !store.hasLoaded()"></tb-setups-kpis>
   </div>
 
-  <div page-toolbar>
-    <app-filter-panel
-      layout="inline"
-      mode="auto"
-      [filters]="filters"
-      [values]="filterValues()"
-      [initialValues]="initialFilterValues"
-      (valueChange)="onFilters($event)"
-      (reset)="onReset()"
-    ></app-filter-panel>
-  </div>
+  <ng-template appTableCell="setupCode" let-row><tb-setup-code-cell [row]="row"></tb-setup-code-cell></ng-template>
+  <ng-template appTableCell="status" let-row><tb-setup-status-badge [status]="row.status"></tb-setup-status-badge></ng-template>
+  <ng-template appTableCell="latestRun" let-row><tb-latest-run-cell [row]="row"></tb-latest-run-cell></ng-template>
+  <ng-template appTableCell="delta" let-row><tb-delta-cell [row]="row"></tb-delta-cell></ng-template>
+  <ng-template appTableCell="live30" let-row><tb-live-30d-cell [row]="row"></tb-live-30d-cell></ng-template>
 
-  @if (showEmptyCta()) {
-    <app-empty-state title="tradeBot.setups.empty.title" description="tradeBot.setups.empty.description" [primaryActionLabel]="canWrite() ? 'tradeBot.exploreIdea.open' : undefined" (primaryAction)="exploreOpen.set(true)"></app-empty-state>
-  } @else {
-    <app-table
-      [config]="config"
-      [rows]="store.rows()"
-      [loading]="store.isLoading()"
-      [error]="store.error()"
-      [page]="tablePage()"
-      [sort]="sort()"
-      [clickableRows]="true"
-      (rowClick)="openSetup($event)"
-      (pageChange)="onPage($event)"
-      (sortChange)="onSort($event)"
-      (retry)="reload()"
-    >
-      <ng-template appTableCell="setupCode" let-row><tb-setup-code-cell [row]="row"></tb-setup-code-cell></ng-template>
-      <ng-template appTableCell="status" let-row><tb-setup-status-badge [status]="row.status"></tb-setup-status-badge></ng-template>
-      <ng-template appTableCell="latestRun" let-row><tb-latest-run-cell [row]="row"></tb-latest-run-cell></ng-template>
-      <ng-template appTableCell="delta" let-row><tb-delta-cell [row]="row"></tb-delta-cell></ng-template>
-      <ng-template appTableCell="live30" let-row><tb-live-30d-cell [row]="row"></tb-live-30d-cell></ng-template>
+  <ng-template appTableCell="awaiting" let-row>
+    @if (row.threadsAwaitingAi > 0) {
+      <app-badge [label]="'' + row.threadsAwaitingAi" variant="warning" size="sm"></app-badge>
+    } @else {
+      <span class="muted">—</span>
+    }
+  </ng-template>
 
-      <ng-template appTableCell="awaiting" let-row>
-        @if (row.threadsAwaitingAi > 0) {
-          <app-badge [label]="'' + row.threadsAwaitingAi" variant="warning" size="sm"></app-badge>
-        } @else {
-          <span class="muted">—</span>
-        }
-      </ng-template>
-    </app-table>
-  }
+  <app-empty-state list-empty title="tradeBot.setups.empty.title" description="tradeBot.setups.empty.description" [primaryActionLabel]="canWrite() ? 'tradeBot.exploreIdea.open' : undefined" (primaryAction)="exploreOpen.set(true)"></app-empty-state>
   @if (canWrite()) {
     <tb-explore-idea [visible]="exploreOpen()" (cancel)="exploreOpen.set(false)" (created)="onExplored($event)"></tb-explore-idea>
   }
-</app-page-shell>
+</app-list-page>

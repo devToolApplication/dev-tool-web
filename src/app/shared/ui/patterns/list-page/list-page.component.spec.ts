@@ -1,0 +1,98 @@
+import { Component, NgModule } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { SharedModule } from '@shared/shared.module';
+import { provideSharedTesting } from '@shared/testing/shared-test.providers';
+import type { TableConfig } from '../table/table-config.model';
+
+interface Row {
+  id: string;
+  name: string;
+}
+
+@Component({
+  selector: 'app-list-page-test-host',
+  standalone: false,
+  template: `
+    <app-list-page
+      title="Accounts"
+      [filters]="filters"
+      [config]="config"
+      [rows]="rows"
+      [clickableRows]="true"
+      [showTable]="showTable"
+      (rowClick)="clicked = $event"
+      (filterReset)="resets = resets + 1"
+    >
+      <button page-actions type="button">Add</button>
+      <div page-summary>Summary slot</div>
+      <ng-template appTableCell="name" let-row><b class="custom-cell">{{ row.name }}!</b></ng-template>
+      <div list-empty class="empty-slot">Nothing yet</div>
+      <div class="tail-slot">Dialogs</div>
+    </app-list-page>
+  `,
+})
+class ListPageTestHostComponent {
+  showTable = true;
+  clicked: Row | null = null;
+  resets = 0;
+  filters = [{ key: 'q', label: 'Search', type: 'text' as const }];
+  rows: Row[] = [{ id: '1', name: 'Alpha' }];
+  config: TableConfig<Row> = {
+    rowKey: (r) => r.id,
+    columns: [{ key: 'name', header: 'Name', type: 'custom', customTemplateKey: 'name' }],
+  };
+}
+
+@NgModule({ declarations: [ListPageTestHostComponent], imports: [SharedModule] })
+class ListPageTestHostModule {}
+
+describe('ListPageComponent', () => {
+  let fixture: ComponentFixture<ListPageTestHostComponent>;
+  let host: ListPageTestHostComponent;
+  let el: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [SharedModule, ListPageTestHostModule],
+      providers: provideSharedTesting(),
+    }).compileComponents();
+    fixture = TestBed.createComponent(ListPageTestHostComponent);
+    host = fixture.componentInstance;
+    el = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+  });
+
+  it('xếp các vùng: hành động, thống kê, bộ lọc và bảng', () => {
+    expect(el.textContent).toContain('Add');
+    expect(el.textContent).toContain('Summary slot');
+    expect(el.querySelector('app-filter-panel')).not.toBeNull();
+    expect(el.querySelector('app-table')).not.toBeNull();
+  });
+
+  it('ô tuỳ biến khai báo trong khung vẫn được bảng vẽ ra', () => {
+    expect(el.querySelector('.custom-cell')?.textContent).toBe('Alpha!');
+  });
+
+  it('bấm dòng phát rowClick', () => {
+    (el.querySelector('.tbl__row--clickable') as HTMLElement).click();
+    expect(host.clicked?.id).toBe('1');
+  });
+
+  it('không có bộ lọc thì không dựng thanh lọc', () => {
+    fixture = TestBed.createComponent(ListPageTestHostComponent);
+    fixture.componentInstance.filters = [];
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-filter-panel')).toBeNull();
+  });
+
+  it('showTable=false hiện vùng list-empty thay cho bảng, nội dung còn lại vẫn hiện', () => {
+    fixture = TestBed.createComponent(ListPageTestHostComponent);
+    fixture.componentInstance.showTable = false;
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-table')).toBeNull();
+    expect(root.querySelector('.empty-slot')).not.toBeNull();
+    expect(root.querySelector('.tail-slot')).not.toBeNull();
+  });
+});
