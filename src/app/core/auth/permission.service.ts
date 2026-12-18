@@ -15,6 +15,7 @@ export type AppPermission =
   | 'TRADE_BOT_RUNTIME_OPERATE'
   | 'TOOL_READ'
   | 'TOOL_TOKEN_READ'
+  | 'TOOL_VAULT_READ'
   | 'FILE_STORAGE_READ'
   | 'FILE_STORAGE_CONFIG_WRITE'
   | 'FILE_STORAGE_SECRET_WRITE'
@@ -150,7 +151,7 @@ export class PermissionService {
   }
 
   has(permission: AppPermission | string): boolean {
-    if (permission === 'TOOL_TOKEN_READ') {
+    if (permission === 'TOOL_TOKEN_READ' || permission === 'TOOL_VAULT_READ') {
       return this.keycloakService.hasClientRole('TOOL_ADMIN', this.toolMcrsClientId);
     }
 

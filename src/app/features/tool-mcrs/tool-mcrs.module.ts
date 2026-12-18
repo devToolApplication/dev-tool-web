@@ -1,16 +1,27 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '@shared/shared.module';
 import { TokenBoxComponent } from './components/token/token-box.component';
 import { TokenClientCardComponent } from './components/token/token-client-card.component';
+import { CredentialDetailDrawerComponent } from './components/credential/credential-detail-drawer.component';
+import { CredentialFormDrawerComponent } from './components/credential/credential-form-drawer.component';
 import { ConnectionPage } from './pages/connection/connection.page';
+import { CredentialsPage } from './pages/credentials/credentials.page';
 import { toolMcrsRoutes } from './tool-mcrs.routes';
 
 // Selector prefix of this feature: `tm-`.
 
 @NgModule({
-  declarations: [ConnectionPage, TokenClientCardComponent, TokenBoxComponent],
-  imports: [CommonModule, SharedModule, RouterModule.forChild(toolMcrsRoutes)],
+  declarations: [
+    ConnectionPage,
+    CredentialsPage,
+    TokenClientCardComponent,
+    TokenBoxComponent,
+    CredentialDetailDrawerComponent,
+    CredentialFormDrawerComponent,
+  ],
+  imports: [CommonModule, ReactiveFormsModule, SharedModule, RouterModule.forChild(toolMcrsRoutes)],
 })
 export class ToolMcrsModule {}

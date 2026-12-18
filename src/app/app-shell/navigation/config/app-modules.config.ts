@@ -31,6 +31,7 @@ export interface AppModule {
 
 const READ: readonly AppPermission[] = ['TRADE_BOT_READ'];
 const TOOL_READ: readonly AppPermission[] = ['TOOL_READ'];
+const TOOL_VAULT_READ: readonly AppPermission[] = ['TOOL_VAULT_READ'];
 
 const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
 
@@ -122,6 +123,20 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/tool-mcrs/token-audit',
             permissions: TOOL_READ,
             enabled: false,
+          },
+        ],
+      },
+      {
+        id: 'vault',
+        label: 'toolMcrs.nav.group.vault',
+        collapsible: false,
+        items: [
+          {
+            id: 'toolMcrs.credentials',
+            label: 'toolMcrs.nav.credentials',
+            icon: 'gear',
+            route: '/tool-mcrs/credentials',
+            permissions: TOOL_VAULT_READ,
           },
         ],
       },
