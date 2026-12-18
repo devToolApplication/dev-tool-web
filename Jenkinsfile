@@ -27,6 +27,14 @@ pipeline {
                     branches: scm.branches,
                     userRemoteConfigs: scm.userRemoteConfigs,
                     extensions: [[$class: 'CloneOption', depth: 1, shallow: true, noTags: true]]])
+                script {
+                    def sha = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                    def subject = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
+                    def author = sh(script: 'git log -1 --pretty=%an', returnStdout: true).trim()
+                    // Hiện commit đang build ngay trên trang Jenkins (clone nông nên Jenkins không tự tính được danh sách thay đổi).
+                    currentBuild.displayName = "#${env.BUILD_NUMBER} · ${sha.substring(0, 7)}"
+                    currentBuild.description = "${sha.substring(0, 7)} · ${subject} (${author})"
+                }
             }
         }
 
