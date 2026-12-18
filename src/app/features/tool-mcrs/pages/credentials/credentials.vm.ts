@@ -44,7 +44,6 @@ export function buildCredentialsTableConfig(): TableConfig<CredentialSummary> {
       { key: 'username', header: 'toolMcrs.credentials.col.username', type: 'text', value: (row) => row.username, mono: true, mobilePriority: 2 },
       { key: 'totp', header: 'toolMcrs.credentials.col.totp', type: 'custom', customTemplateKey: 'totp', mobilePriority: 3, width: '110px' },
       { key: 'updatedAt', header: 'toolMcrs.credentials.col.updatedAt', type: 'custom', customTemplateKey: 'updatedAt', hideBelow: 'md', width: '180px' },
-      { key: 'actions', header: 'toolMcrs.credentials.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '110px' },
     ],
   };
 }

@@ -74,7 +74,7 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '375', wid
     });
 
     test('xem chi tiết: hiện/ẩn mật khẩu, mã 2FA, ghi chú; không lưu vào storage', async ({ page }) => {
-      await page.getByRole('button', { name: 'Xem' }).first().click();
+      await page.locator('.tbl__row--clickable').first().click();
       const pw = page.getByTestId('tm-secret-password');
       await expect(pw).toBeVisible();
       await expect(pw).not.toContainText(FAKE_PASSWORD);
@@ -113,7 +113,7 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '375', wid
     });
 
     test('xóa có xác nhận', async ({ page }) => {
-      await page.getByRole('button', { name: 'Xem' }).first().click();
+      await page.locator('.tbl__row--clickable').first().click();
       await page.getByTestId('tm-credential-delete').click();
       await page.getByRole('button', { name: 'Xóa' }).last().click();
       await expect.poll(() => counters.deleted).toBe(1);

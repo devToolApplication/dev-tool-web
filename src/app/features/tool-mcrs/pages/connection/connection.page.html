@@ -35,14 +35,6 @@
       data-testid="tm-connection-overall-status"
     ></app-alert>
 
-    @if (canViewTokens()) {
-      <app-alert
-        variant="warning"
-        title="toolMcrs.connection.token.noticeTitle"
-        message="toolMcrs.connection.token.noticeMessage"
-      ></app-alert>
-    }
-
     <app-section-panel title="toolMcrs.connection.clients.title">
       <div class="tm-connection__cards">
         @for (card of clientCards(); track card.clientId) {
