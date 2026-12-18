@@ -9,7 +9,6 @@ pipeline {
     environment {
         SERVICE_NAME = "develop-tool-portal-web"
         DOCKER_USERNAME = "lamld2510"
-        IMAGE_TAG = "${BUILD_NUMBER}"
         DOCKER_REGISTRY = "docker.io"
         IMAGE_NAME = "${DOCKER_USERNAME}/${SERVICE_NAME}"
         CACHE_REPO = "${DOCKER_USERNAME}/${SERVICE_NAME}-cache"
@@ -23,7 +22,11 @@ pipeline {
         stage('Checkout SCM') {
             steps {
                 deleteDir()
-                checkout scm
+                // Chỉ lấy commit hiện tại, không tải lịch sử và tag: nhanh hơn nhiều so với clone đầy đủ.
+                checkout([$class: 'GitSCM',
+                    branches: scm.branches,
+                    userRemoteConfigs: scm.userRemoteConfigs,
+                    extensions: [[$class: 'CloneOption', depth: 1, shallow: true, noTags: true]]])
             }
         }
 
@@ -40,6 +43,10 @@ pipeline {
 
         stage('Build & Push Docker Image') {
             steps {
+                script {
+                    env.GIT_SHORT = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+                    env.IMAGE_TAG = "${env.GIT_SHORT}-${env.BUILD_NUMBER}"
+                }
                 sh '''
                     echo "Building image with Kaniko..."
                     /opt/jenkins-agent/build-kaniko.sh
