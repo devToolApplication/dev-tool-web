@@ -1,5 +1,5 @@
 pipeline {
-    agent { label 'trade-bot-persistent-build' }
+    agent { label 'jenkins-slave-1' }
 
     options {
         disableConcurrentBuilds()
