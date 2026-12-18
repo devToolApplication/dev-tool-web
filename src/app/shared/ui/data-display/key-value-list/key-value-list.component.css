@@ -32,6 +32,8 @@
   margin: 0;
   color: var(--app-text);
   font-size: 0.875rem;
+  /* Chuỗi dài không có khoảng trắng (URL, id) xuống dòng trong cột thay vì tràn sang cột bên cạnh. */
+  overflow-wrap: anywhere;
 }
 
 .key-value-list__empty {

@@ -132,7 +132,8 @@ export function toTokenClientConfigItems(config: TokenClientConfig): KeyValueIte
     { label: 'toolMcrs.connection.config.tokenUri', value: config.tokenUri },
     { label: 'toolMcrs.connection.config.timeout', value: config.timeoutMs, type: 'number' },
     { label: 'toolMcrs.connection.config.attempts', value: config.retryAttempts, type: 'number' },
-    { label: 'toolMcrs.connection.config.backoff', value: backoff },
+    // Backend chưa trả backoff thì ẩn dòng này, không hiện "Chưa được cung cấp" cho thông tin không tồn tại.
+    ...(backoff ? [{ label: 'toolMcrs.connection.config.backoff', value: backoff }] : []),
     {
       label: 'toolMcrs.connection.config.refreshSkew',
       value: config.refreshSkewSeconds,
