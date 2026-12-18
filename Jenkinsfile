@@ -21,17 +21,20 @@ pipeline {
     stages {
         stage('Checkout SCM') {
             steps {
-                deleteDir()
                 // Chỉ lấy commit hiện tại, không tải lịch sử và tag: nhanh hơn nhiều so với clone đầy đủ.
                 checkout([$class: 'GitSCM',
                     branches: scm.branches,
                     userRemoteConfigs: scm.userRemoteConfigs,
-                    extensions: [[$class: 'CloneOption', depth: 1, shallow: true, noTags: true]]])
+                    extensions: [
+                        [$class: 'CloneOption', depth: 1, shallow: true, noTags: true],
+                        // Giữ bản clone cũ để lần sau chỉ tải commit mới; dọn file sinh ra từ lần build trước (dist, node_modules, k8s-*.yaml).
+                        [$class: 'CleanBeforeCheckout', deleteUntrackedNestedRepositories: true]
+                    ]])
                 script {
                     def sha = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
                     def subject = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
                     def author = sh(script: 'git log -1 --pretty=%an', returnStdout: true).trim()
-                    // Hiện commit đang build ngay trên trang Jenkins (clone nông nên Jenkins không tự tính được danh sách thay đổi).
+                    // Hiện commit đang build ngay trên trang Jenkins (Jenkins không tự tính được danh sách thay đổi khi clone nông).
                     currentBuild.displayName = "#${env.BUILD_NUMBER} · ${sha.substring(0, 7)}"
                     currentBuild.description = "${sha.substring(0, 7)} · ${subject} (${author})"
                 }
