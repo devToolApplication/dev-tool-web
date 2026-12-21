@@ -26,6 +26,7 @@ export const environment = {
     jobSchedulerAdminUrl: 'https://api.169.58.153.62.nip.io/job-service/v1/admin',
     bpmEngineAdminUrl: 'https://api.169.58.153.62.nip.io/bpm-engine/v1/admin',
     bpmEngineUrl: 'https://api.169.58.153.62.nip.io/bpm-engine/v1',
+    novelTranslateUrl: 'http://localhost:31040/novel-translate-service/v1',
   },
   ws: {
     tradeBotWs: 'ws://localhost:31002/trade-bot-mcrs/ws',

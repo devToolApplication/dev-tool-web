@@ -1,0 +1,52 @@
+import type { ChapterInput, ChapterRow, NovelInput, NovelRow } from './novel.model';
+
+type Dto = Record<string, unknown>;
+const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
+const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+
+/** Chuyển `Novel` của BE sang dòng hiển thị; `rights.status` phẳng hoá thành `rightsStatus`. */
+export function toNovelRow(raw: unknown): NovelRow {
+  const d = dto(raw);
+  const rights = dto(d['rights']);
+  return {
+    id: str(d['id']),
+    title: str(d['title']),
+    sourceLanguage: str(d['sourceLanguage']),
+    targetLanguage: str(d['targetLanguage']),
+    genre: str(d['genre']),
+    chapterCount: num(d['chapterCount'], 0),
+    rightsStatus: str(rights['status'], 'UNKNOWN'),
+  };
+}
+
+export function toNovelBody(input: NovelInput): Record<string, unknown> {
+  return {
+    title: input.title,
+    sourceLanguage: input.sourceLanguage,
+    targetLanguage: input.targetLanguage,
+    genre: input.genre,
+  };
+}
+
+export function toChapterRow(raw: unknown, novelId: string): ChapterRow {
+  const d = dto(raw);
+  const segments = Array.isArray(d['segments']) ? d['segments'] : [];
+  return {
+    novelId: str(d['novelId'], novelId),
+    chapterId: str(d['chapterId']),
+    title: str(d['title']),
+    segmentCount: num(d['segmentCount'], segments.length),
+  };
+}
+
+export function toChapterBody(input: ChapterInput): Record<string, unknown> {
+  const body: Record<string, unknown> = { title: input.title };
+  if (input.rawText !== undefined) {
+    body['rawText'] = input.rawText;
+  }
+  if (input.segments !== undefined) {
+    body['segments'] = input.segments;
+  }
+  return body;
+}
