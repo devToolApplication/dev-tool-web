@@ -9,14 +9,28 @@
   [rows]="store.rows()"
   [loading]="store.loading()"
   [error]="store.error()"
+  (retry)="reload()"
 >
+  @if (store.trackError(); as te) {
+    <div page-summary>
+      <app-alert variant="danger" [message]="te" [dismissible]="true"></app-alert>
+    </div>
+  }
+
   <ng-template appTableCell="status" let-row>
     <app-chip [label]="'novelTranslate.sourceSearch.status.' + row.status | translateContent" [variant]="row.status === 'completed' ? 'success' : 'default'"></app-chip>
   </ng-template>
 
   <ng-template appTableCell="actions" let-row>
     @if (canExecute()) {
-      <app-button size="sm" variant="secondary" [label]="trackLabel(row)" [disabled]="isTracked(row)" [loading]="store.tracking() === row.bookPath" (buttonClick)="onTrack(row)"></app-button>
+      <app-button
+        size="sm"
+        variant="secondary"
+        [label]="trackLabel(row)"
+        [disabled]="isTracked(row) || !!store.tracking()"
+        [loading]="store.tracking() === row.bookPath"
+        (buttonClick)="onTrack(row)"
+      ></app-button>
     }
   </ng-template>
 </app-list-page>

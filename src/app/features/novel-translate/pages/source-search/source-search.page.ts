@@ -96,6 +96,7 @@ export class SourceSearchPage {
   };
 
   constructor() {
+    this.store.loadTracked();
     this.reload();
   }
 
@@ -121,7 +122,7 @@ export class SourceSearchPage {
     this.store.track(row);
   }
 
-  private reload(): void {
+  protected reload(): void {
     const keyword = this.keyword();
     if (keyword) {
       this.store.search(this.searchType(), keyword);

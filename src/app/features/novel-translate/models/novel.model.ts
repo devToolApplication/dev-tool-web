@@ -6,6 +6,7 @@ export interface NovelRow {
   readonly genre: string;
   readonly chapterCount: number;
   readonly rightsStatus: string;
+  readonly sourceBookPath?: string;
 }
 
 export interface NovelInput {

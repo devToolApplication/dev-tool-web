@@ -22,6 +22,31 @@ describe('NovelsApiService', () => {
     const rows = (await result) as NovelRow[];
     expect(rows[0].id).toBe('n1');
     expect(rows[0].rightsStatus).toBe('UNKNOWN');
+    expect(rows[0].sourceBookPath).toBeUndefined();
+    http.verify();
+  });
+
+  it('list() maps source.bookPath to sourceBookPath when the novel is tracked', async () => {
+    const http = setupHttp();
+    const api = TestBed.inject(NovelsApiService);
+    const result = firstValueFrom(api.list());
+    const req = http.expectOne((r) => r.url === base);
+    req.flush(
+      envelope([
+        {
+          id: 'n1',
+          title: 'T',
+          sourceLanguage: 'zh-CN',
+          targetLanguage: 'vi',
+          genre: 'scifi',
+          chapterCount: 2,
+          rights: { status: 'UNKNOWN' },
+          source: { provider: 'piaotia', bookPath: '10/1' },
+        },
+      ]),
+    );
+    const rows = (await result) as NovelRow[];
+    expect(rows[0].sourceBookPath).toBe('10/1');
     http.verify();
   });
 

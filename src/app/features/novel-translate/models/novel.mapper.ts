@@ -9,6 +9,8 @@ const num = (v: unknown, fallback: number): number => (typeof v === 'number' && 
 export function toNovelRow(raw: unknown): NovelRow {
   const d = dto(raw);
   const rights = dto(d['rights']);
+  const source = dto(d['source']);
+  const sourceBookPath = typeof source['bookPath'] === 'string' ? (source['bookPath'] as string) : undefined;
   return {
     id: str(d['id']),
     title: str(d['title']),
@@ -17,6 +19,7 @@ export function toNovelRow(raw: unknown): NovelRow {
     genre: str(d['genre']),
     chapterCount: num(d['chapterCount'], 0),
     rightsStatus: str(rights['status'], 'UNKNOWN'),
+    sourceBookPath,
   };
 }
 
