@@ -1,0 +1,42 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../../enviroment/environment';
+import type { BaseResponse } from '@core/http/base-response.model';
+import { unwrapData } from '@core/http/error-message';
+import type { PipelineJob, PipelineStatus } from '../models/pipeline.model';
+
+const novelsBase = () => `${environment.apiUrl.novelTranslateUrl}/novels`;
+const pipelinesBase = () => `${environment.apiUrl.novelTranslateUrl}/translation-pipelines`;
+
+type Dto = Record<string, unknown>;
+const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
+const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+
+function toPipelineJob(raw: unknown): PipelineJob {
+  const d = dto(raw);
+  return { workflow: str(d['workflow']) as PipelineJob['workflow'], status: str(d['status']) as PipelineJob['status'] };
+}
+
+function toPipelineStatus(raw: unknown): PipelineStatus {
+  const d = dto(raw);
+  const jobs = Array.isArray(d['jobs']) ? d['jobs'] : [];
+  return { pipelineId: str(d['pipelineId']), jobs: jobs.map(toPipelineJob) };
+}
+
+@Injectable({ providedIn: 'root' })
+export class TranslationPipelineApiService {
+  private readonly http = inject(HttpClient);
+
+  translate(novelId: string, chapterId: string): Observable<{ pipelineId: string }> {
+    return this.http
+      .post<BaseResponse<unknown>>(`${novelsBase()}/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}/translate`, {})
+      .pipe(map((r) => ({ pipelineId: str(dto(unwrapData(r))['pipelineId']) })));
+  }
+
+  getStatus(pipelineId: string): Observable<PipelineStatus> {
+    return this.http
+      .get<BaseResponse<unknown>>(`${pipelinesBase()}/${encodeURIComponent(pipelineId)}`)
+      .pipe(map((r) => toPipelineStatus(unwrapData(r))));
+  }
+}
