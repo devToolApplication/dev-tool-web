@@ -23,6 +23,10 @@ const FEATURE_ROUTES: Routes = [
     loadChildren: () => import('./tool-mcrs/tool-mcrs.module').then((m) => m.ToolMcrsModule),
   },
   {
+    path: 'novel-translate',
+    loadChildren: () => import('./novel-translate/novel-translate.module').then((m) => m.NovelTranslateModule),
+  },
+  {
     path: SETTINGS_ROUTE_PATH,
     loadChildren: () => import('./settings/settings.module').then((m) => m.SettingsModule),
   },

@@ -145,4 +145,22 @@ describe('PermissionService', () => {
       expect(DEVELOPER_GROUP_ROLES).toEqual(expect.arrayContaining(['JOB_VIEWER', 'JOB_OPERATOR', 'JOB_ADMIN']));
     });
   });
+
+  describe('novel translate roles', () => {
+    it('NOVEL_TRANSLATE_VIEWER grants only NOVEL_TRANSLATE_READ', () => {
+      expect(APP_ROLE_PERMISSIONS.NOVEL_TRANSLATE_VIEWER).toEqual(['ADMIN_OVERVIEW_READ', 'NOVEL_TRANSLATE_READ']);
+    });
+
+    it('NOVEL_TRANSLATE_ADMIN grants read, execute, and config-write', () => {
+      expect(APP_ROLE_PERMISSIONS.NOVEL_TRANSLATE_ADMIN).toEqual(
+        expect.arrayContaining(['NOVEL_TRANSLATE_READ', 'NOVEL_TRANSLATE_EXECUTE', 'NOVEL_TRANSLATE_CONFIG_WRITE']),
+      );
+    });
+
+    it('DEVELOPER_GROUP_ROLES includes the three novel translate roles', () => {
+      expect(DEVELOPER_GROUP_ROLES).toEqual(
+        expect.arrayContaining(['NOVEL_TRANSLATE_VIEWER', 'NOVEL_TRANSLATE_OPERATOR', 'NOVEL_TRANSLATE_ADMIN']),
+      );
+    });
+  });
 });

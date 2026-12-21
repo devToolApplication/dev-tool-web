@@ -1,0 +1,42 @@
+<app-list-page
+  title="novelTranslate.chapters.title"
+  [config]="config"
+  [rows]="rows()"
+  [loading]="loading()"
+  [error]="error()"
+>
+  <div page-actions>
+    <app-button variant="secondary" label="novelTranslate.chapters.viewGlossary" (buttonClick)="openGlossary()"></app-button>
+  </div>
+
+  <ng-template appTableCell="chapter" let-row>
+    <div class="cell-chapter">
+      <strong>{{ row.title }}</strong>
+      <span class="cell-chapter__id">{{ row.chapterId }}</span>
+    </div>
+  </ng-template>
+
+  <ng-template appTableCell="actions" let-row>
+    @if (canExecute()) {
+      <app-button
+        size="sm"
+        variant="secondary"
+        label="novelTranslate.chapters.translate"
+        [loading]="pipelineStore.isTriggering() && translatingChapterId() === row.chapterId"
+        [disabled]="pipelineStore.isTriggering()"
+        (buttonClick)="onTranslate(row)"
+      ></app-button>
+    }
+  </ng-template>
+
+  @if (pipelineStore.pipeline(); as p) {
+    <div page-summary>
+      <app-card>
+        <strong>{{ 'novelTranslate.pipeline.title' | translateContent }}</strong>
+        @for (job of p.jobs; track job.workflow) {
+          <app-chip [label]="job.workflow + ': ' + ('novelTranslate.pipeline.status.' + job.status | translateContent)" variant="default"></app-chip>
+        }
+      </app-card>
+    </div>
+  }
+</app-list-page>
