@@ -5,6 +5,7 @@ import type { AppPermission } from '@core/auth/permission.service';
 import { NovelListPage } from './pages/novel-list/novel-list.page';
 import { NovelDetailPage } from './pages/novel-detail/novel-detail.page';
 import { GlossaryPage } from './pages/glossary/glossary.page';
+import { SourceSearchPage } from './pages/source-search/source-search.page';
 
 export const NOVEL_TRANSLATE_READ: AppPermission[] = ['NOVEL_TRANSLATE_READ'];
 
@@ -28,4 +29,5 @@ export const novelTranslateRoutes: Routes = [
     'any',
   ),
   guarded('novels/:novelId/glossary', NOVEL_TRANSLATE_READ, 'novelTranslate.glossary.title', GlossaryPage),
+  guarded('source-search', NOVEL_TRANSLATE_READ, 'novelTranslate.sourceSearch.title', SourceSearchPage),
 ];

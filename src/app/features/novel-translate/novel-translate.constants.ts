@@ -9,4 +9,5 @@ export const NOVEL_TRANSLATE_ROUTES = {
   novels: `${ROOT}/novels`,
   novelDetail: (novelId: string) => `${ROOT}/novels/${novelId}`,
   glossary: (novelId: string) => `${ROOT}/novels/${novelId}/glossary`,
+  sourceSearch: `${ROOT}/source-search`,
 } as const;

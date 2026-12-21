@@ -8,4 +8,9 @@
   [clickableRows]="true"
   (rowClick)="onRowClick($event)"
 >
+  @if (permissions.has('NOVEL_TRANSLATE_READ')) {
+    <div page-actions>
+      <app-button variant="secondary" label="novelTranslate.sourceSearch.navButton" (buttonClick)="openSourceSearch()"></app-button>
+    </div>
+  }
 </app-list-page>

@@ -51,6 +51,10 @@ export class NovelListPage {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.novelDetail(row.id)]);
   }
 
+  protected openSourceSearch(): void {
+    void this.router.navigate([NOVEL_TRANSLATE_ROUTES.sourceSearch]);
+  }
+
   private load(): void {
     this.loading.set(true);
     this.error.set(null);
