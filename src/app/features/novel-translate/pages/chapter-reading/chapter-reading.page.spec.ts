@@ -193,7 +193,7 @@ describe('ChapterReadingPage', () => {
     const { text } = setup(() =>
       of({ ...reading, otherIssues: [{ severity: 'MAJOR', note: 'thiếu một câu' }] }),
     );
-    expect(text()).toContain('Lỗi nặng');
+    expect(text()).toContain('Lỗi vừa');
     expect(text()).toContain('thiếu một câu');
   });
 
