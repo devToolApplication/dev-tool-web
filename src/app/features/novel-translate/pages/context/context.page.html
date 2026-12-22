@@ -1,0 +1,22 @@
+<app-page-shell title="novelTranslate.context.title">
+  <div page-actions>
+    <app-button variant="secondary" label="novelTranslate.reading.back" (buttonClick)="back()"></app-button>
+  </div>
+
+  <div class="nt-context">
+    <app-tabs idPrefix="nt-context" [tabs]="tabs" [value]="tab()" (valueChange)="tab.set($event)"></app-tabs>
+    <div class="nt-context__panel" role="tabpanel" [id]="'nt-context-panel-' + tab()">
+      @switch (tab()) {
+        @case ('terms') {
+          <nt-glossary-tab [novelId]="novelId"></nt-glossary-tab>
+        }
+        @case ('facts') {
+          <nt-facts-tab [novelId]="novelId"></nt-facts-tab>
+        }
+        @default {
+          <nt-genres-tab [novelId]="novelId"></nt-genres-tab>
+        }
+      }
+    </div>
+  </div>
+</app-page-shell>

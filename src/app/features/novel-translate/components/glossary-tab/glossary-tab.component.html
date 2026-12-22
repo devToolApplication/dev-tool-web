@@ -1,0 +1,83 @@
+<div class="nt-context__toolbar">
+  <app-input-text label="novelTranslate.context.terms.search" [value]="query()" (valueChange)="search($event)"></app-input-text>
+  @if (canWrite()) {
+    <app-button label="novelTranslate.context.terms.add" (buttonClick)="add()"></app-button>
+  }
+</div>
+
+<app-table
+  [config]="config"
+  [rows]="rows()"
+  [loading]="store.loading()"
+  [error]="store.error() | translateContent"
+  [page]="page()"
+  (pageChange)="onPage($event)"
+  (retry)="reload()"
+>
+  <ng-template appTableCell="status" let-row>
+    <app-chip
+      [label]="'novelTranslate.glossary.status.' + row.status | translateContent"
+      [variant]="row.status === 'APPROVED' || row.status === 'LOCKED' ? 'success' : 'default'"
+      [dot]="true"
+    ></app-chip>
+  </ng-template>
+
+  <ng-template appTableCell="actions" let-row>
+    @if (canWrite()) {
+      <div class="nt-context__actions">
+        <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="edit(row)"></app-button>
+        @if (row.status === 'PROPOSED') {
+          <app-button size="sm" variant="secondary" label="novelTranslate.glossary.approve" (buttonClick)="approve(row)"></app-button>
+        }
+        <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(row)"></app-button>
+      </div>
+    }
+  </ng-template>
+</app-table>
+
+<app-dialog
+  [visible]="form() !== null"
+  [header]="form()?.id ? 'novelTranslate.context.terms.editTitle' : 'novelTranslate.context.terms.add'"
+  width="420px"
+  (visibleChange)="!$event && form.set(null)"
+>
+  @if (form(); as f) {
+    <div class="nt-context__form">
+      <app-input-text
+        label="novelTranslate.context.terms.original"
+        [disabled]="f.id !== null"
+        [value]="f.original"
+        (valueChange)="patch('original', $event)"
+      ></app-input-text>
+      <app-input-text label="novelTranslate.context.terms.translated" [value]="f.translated" (valueChange)="patch('translated', $event)"></app-input-text>
+      <app-input-text label="novelTranslate.context.terms.aliasesInput" [value]="f.aliases" (valueChange)="patch('aliases', $event)"></app-input-text>
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <div class="nt-context__actions">
+        <app-button label="novelTranslate.notes.save" [loading]="saving()" [disabled]="!complete(f)" (buttonClick)="save()"></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="form.set(null)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>
+
+<app-dialog
+  [visible]="removing() !== null"
+  header="novelTranslate.context.terms.deleteTitle"
+  width="420px"
+  (visibleChange)="!$event && removing.set(null)"
+>
+  @if (removing(); as row) {
+    <div class="nt-context__form">
+      <p>{{ row.original }} → {{ row.translated }}</p>
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <div class="nt-context__actions">
+        <app-button label="novelTranslate.context.terms.deleteOk" [loading]="saving()" (buttonClick)="remove()"></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="removing.set(null)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>

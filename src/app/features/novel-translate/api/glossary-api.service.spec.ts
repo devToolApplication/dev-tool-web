@@ -14,18 +14,18 @@ describe('GlossaryApiService', () => {
     const result = firstValueFrom(api.list('n1'));
     const req = http.expectOne((r) => r.url === base('n1'));
     req.flush(envelope([{ id: 'g1', original: '张三', translated: 'Zhang San', status: 'PROPOSED' }]));
-    expect(await result).toEqual([{ id: 'g1', original: '张三', translated: 'Zhang San', status: 'PROPOSED' }]);
+    expect(await result).toEqual([{ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], status: 'PROPOSED' }]);
     http.verify();
   });
 
   it('update() PUTs the new translated value', async () => {
     const http = setupHttp();
     const api = TestBed.inject(GlossaryApiService);
-    const result = firstValueFrom(api.update('n1', 'g1', 'Zhang San'));
+    const result = firstValueFrom(api.update('n1', 'g1', { translated: 'Zhang San', aliases: ['x'] }));
     const req = http.expectOne((r) => r.url === `${base('n1')}/g1` && r.method === 'PUT');
-    expect(req.request.body).toEqual({ translated: 'Zhang San' });
+    expect(req.request.body).toEqual({ translated: 'Zhang San', aliases: ['x'] });
     req.flush(envelope({ id: 'g1', original: '张三', translated: 'Zhang San', status: 'PROPOSED' }));
-    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', status: 'PROPOSED' });
+    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], status: 'PROPOSED' });
     http.verify();
   });
 
@@ -35,7 +35,20 @@ describe('GlossaryApiService', () => {
     const result = firstValueFrom(api.approve('n1', 'g1'));
     const req = http.expectOne((r) => r.url === `${base('n1')}/g1/actions/approve` && r.method === 'POST');
     req.flush(envelope({ id: 'g1', original: '张三', translated: 'Zhang San', status: 'APPROVED' }));
-    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', status: 'APPROVED' });
+    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], status: 'APPROVED' });
+    http.verify();
+  });
+
+  it('create() POSTs and remove() DELETEs a term', () => {
+    const http = setupHttp();
+    const api = TestBed.inject(GlossaryApiService);
+    const body = { original: 'a', translated: 'b', aliases: ['c'] };
+    api.create('n1', body).subscribe();
+    const post = http.expectOne((r) => r.url === base('n1') && r.method === 'POST');
+    expect(post.request.body).toEqual(body);
+    post.flush(envelope({}));
+    api.remove('n1', 'g1').subscribe();
+    http.expectOne((r) => r.url === `${base('n1')}/g1` && r.method === 'DELETE').flush(envelope({}));
     http.verify();
   });
 });

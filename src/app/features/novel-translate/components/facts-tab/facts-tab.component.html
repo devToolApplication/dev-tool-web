@@ -1,0 +1,71 @@
+<form class="nt-context__toolbar" (submit)="$event.preventDefault(); search()">
+  <app-input-text label="novelTranslate.context.facts.search" [value]="typed()" (valueChange)="typed.set($event ?? '')"></app-input-text>
+  <app-button variant="secondary" label="novelTranslate.context.facts.find" (buttonClick)="search()"></app-button>
+</form>
+
+@if (loading()) {
+  <app-loading-skeleton></app-loading-skeleton>
+} @else if (loadError(); as message) {
+  <app-error-state [message]="message"></app-error-state>
+} @else {
+  @if (entities().length === 0) {
+    <app-empty-state title="novelTranslate.context.facts.empty"></app-empty-state>
+  }
+  @for (entity of entities(); track entity.entityId) {
+    <app-card>
+      <strong class="nt-fact__entity">{{ entity.entityId }}</strong>
+      @for (fact of entity.facts; track fact.id) {
+        <div class="nt-fact">
+          <span class="nt-fact__field">{{ fact.field }}</span>
+          @if (editing() === fact.id) {
+            <app-input-area label="novelTranslate.context.facts.value" [rows]="2" [value]="draft()" (valueChange)="draft.set($event ?? '')"></app-input-area>
+            @if (error(); as message) {
+              <app-alert variant="danger" [message]="message"></app-alert>
+            }
+            <div class="nt-context__actions">
+              <app-button size="sm" label="novelTranslate.notes.save" [loading]="saving()" [disabled]="!draft().trim()" (buttonClick)="save()"></app-button>
+              <app-button size="sm" variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="editing.set(null)"></app-button>
+            </div>
+          } @else {
+            <span class="nt-fact__value">{{ display(fact.value) }}</span>
+          }
+          <span class="nt-fact__meta">
+            {{ 'novelTranslate.context.facts.chapter' | translateContent }} {{ fact.chapter }} · {{ fact.evidenceRef }}
+          </span>
+          @if (fact.humanEdited) {
+            <app-chip [label]="'novelTranslate.context.facts.edited' | translateContent" variant="success"></app-chip>
+          }
+          @if (canWrite() && editing() !== fact.id) {
+            <div class="nt-context__actions">
+              <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="edit(fact)"></app-button>
+              <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(fact)"></app-button>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  }
+  @if (total() > pageSize) {
+    <app-paginator [first]="page() * pageSize" [rows]="pageSize" [totalRecords]="total()" [rowsPerPageOptions]="[pageSize]" (pageChange)="onPage($event)"></app-paginator>
+  }
+}
+
+<app-dialog
+  [visible]="removing() !== null"
+  header="novelTranslate.context.facts.deleteTitle"
+  width="420px"
+  (visibleChange)="!$event && removing.set(null)"
+>
+  @if (removing(); as fact) {
+    <div class="nt-context__form">
+      <p>{{ fact.field }}: {{ display(fact.value) }}</p>
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <div class="nt-context__actions">
+        <app-button label="novelTranslate.context.facts.deleteOk" [loading]="saving()" (buttonClick)="remove()"></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="removing.set(null)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>

@@ -18,8 +18,13 @@ describe('novelTranslateRoutes', () => {
     expect(route?.data?.['permissions']).toContain('NOVEL_TRANSLATE_EXECUTE');
   });
 
-  it('glossary route requires NOVEL_TRANSLATE_READ', () => {
+  it('the old glossary address leads to the context page', () => {
     const route = novelTranslateRoutes.find((r) => r.path === 'novels/:novelId/glossary');
+    expect(route?.redirectTo).toBe('novels/:novelId/context');
+  });
+
+  it('context route requires NOVEL_TRANSLATE_READ', () => {
+    const route = novelTranslateRoutes.find((r) => r.path === 'novels/:novelId/context');
     expect(route?.canActivate).toEqual([permissionGuard]);
     expect(route?.data).toMatchObject({ permissions: ['NOVEL_TRANSLATE_READ'] });
   });

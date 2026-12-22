@@ -19,8 +19,15 @@ function toGlossaryEntryRow(raw: unknown): GlossaryEntryRow {
     id: str(d['id']),
     original: str(d['original']),
     translated: str(d['translated']),
+    aliases: Array.isArray(d['aliases']) ? d['aliases'].filter((a): a is string => typeof a === 'string') : [],
     status: str(d['status'], 'PROPOSED') as GlossaryEntryStatus,
   };
+}
+
+export interface NewTerm {
+  readonly original: string;
+  readonly translated: string;
+  readonly aliases: readonly string[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -31,9 +38,17 @@ export class GlossaryApiService {
     return this.http.get<BaseResponse<unknown[]>>(base(novelId)).pipe(map((r) => unwrapData(r).map(toGlossaryEntryRow)));
   }
 
-  update(novelId: string, id: string, translated: string): Observable<GlossaryEntryRow> {
+  create(novelId: string, term: NewTerm): Observable<GlossaryEntryRow> {
+    return this.http.post<BaseResponse<unknown>>(base(novelId), term).pipe(map((r) => toGlossaryEntryRow(unwrapData(r))));
+  }
+
+  remove(novelId: string, id: string): Observable<void> {
+    return this.http.delete(one(novelId, id)).pipe(map(() => undefined));
+  }
+
+  update(novelId: string, id: string, changes: Omit<NewTerm, 'original'>): Observable<GlossaryEntryRow> {
     return this.http
-      .put<BaseResponse<unknown>>(one(novelId, id), { translated })
+      .put<BaseResponse<unknown>>(one(novelId, id), changes)
       .pipe(map((r) => toGlossaryEntryRow(unwrapData(r))));
   }
 

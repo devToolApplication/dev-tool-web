@@ -1,0 +1,58 @@
+@if (loading()) {
+  <app-loading-skeleton></app-loading-skeleton>
+} @else if (loadError(); as message) {
+  <app-error-state [message]="message"></app-error-state>
+} @else {
+  @if (error(); as message) {
+    <app-alert variant="danger" [message]="message"></app-alert>
+  }
+
+  <app-card>
+    <strong>{{ 'novelTranslate.context.genres.ofNovel' | translateContent }}</strong>
+    @if (canWrite()) {
+      <app-select-multi placeholder="novelTranslate.context.genres.choose" [options]="options()" [value]="selected()" (valueChange)="onSelect($event)"></app-select-multi>
+      <app-button label="novelTranslate.context.genres.save" [loading]="saving()" [disabled]="!changed()" (buttonClick)="assign()"></app-button>
+    } @else {
+      <div class="nt-context__actions">
+        @for (genre of chosen(); track genre.id) {
+          <app-chip [label]="genre.name"></app-chip>
+        }
+      </div>
+    }
+  </app-card>
+
+  <app-card>
+    <strong>{{ 'novelTranslate.context.genres.catalog' | translateContent }}</strong>
+    @for (genre of catalog(); track genre.id) {
+      <div class="nt-genre">
+        <span>{{ genre.name }}</span>
+        @if (canWrite()) {
+          <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(genre)"></app-button>
+        }
+      </div>
+    }
+    @if (canWrite()) {
+      <form class="nt-context__toolbar" (submit)="$event.preventDefault(); create()">
+        <app-input-text label="novelTranslate.context.genres.newName" [value]="name()" (valueChange)="name.set($event ?? '')"></app-input-text>
+        <app-button variant="secondary" label="novelTranslate.context.genres.add" [disabled]="!name().trim()" (buttonClick)="create()"></app-button>
+      </form>
+    }
+  </app-card>
+}
+
+<app-dialog
+  [visible]="removing() !== null"
+  header="novelTranslate.context.genres.deleteTitle"
+  width="420px"
+  (visibleChange)="!$event && removing.set(null)"
+>
+  @if (removing(); as genre) {
+    <div class="nt-context__form">
+      <p>{{ genre.name }}</p>
+      <div class="nt-context__actions">
+        <app-button label="novelTranslate.context.genres.deleteOk" [loading]="saving()" (buttonClick)="remove()"></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="removing.set(null)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>

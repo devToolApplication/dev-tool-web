@@ -130,8 +130,8 @@ export class NovelDetailPage {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.reading(this.novelId, row.chapterId)]);
   }
 
-  protected openGlossary(): void {
-    void this.router.navigate([NOVEL_TRANSLATE_ROUTES.glossary(this.novelId)]);
+  protected openContext(): void {
+    void this.router.navigate([NOVEL_TRANSLATE_ROUTES.context(this.novelId)]);
   }
 
   /** `silent`: tải lại định kỳ, giữ bảng đang hiện và bỏ qua lỗi thoáng qua. */
