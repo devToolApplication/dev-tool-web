@@ -43,6 +43,11 @@ export class KeycloakService {
     return this.keycloak?.token;
   }
 
+  /** Ép lấy access token mới (WebSocket bị đóng vì token hết hạn). */
+  refreshToken(): Promise<boolean> {
+    return this.keycloak ? this.keycloak.updateToken(-1) : Promise.resolve(false);
+  }
+
   get authenticated(): boolean {
     return !this.authEnabled || !!this.keycloak?.authenticated;
   }

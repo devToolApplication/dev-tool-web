@@ -31,6 +31,7 @@ export const environment = {
   ws: {
     tradeBotWs: 'ws://localhost:31002/trade-bot-mcrs/ws',
     kocWs: 'ws://localhost:31001/ai-agent-mcrs/ws/koc',
+    toolMcrsWs: 'wss://api.169.58.153.62.nip.io/tool-mcrs/v1/ws',
   },
 };
 
