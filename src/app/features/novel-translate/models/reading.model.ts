@@ -12,6 +12,23 @@ export interface ReadingSegment {
   readonly issues: readonly ReadingIssue[];
 }
 
+export interface ReviewNote {
+  readonly id: string;
+  readonly segmentId: string;
+  readonly quote: string | null;
+  readonly text: string;
+  readonly author: string;
+  readonly status: 'UNSENT' | 'SENDING' | 'SENT';
+  readonly followed?: boolean;
+  readonly qaComment?: string;
+}
+
+export interface Approval {
+  readonly approvedBy: string;
+  readonly approvedAt: string;
+  readonly memory: 'DONE' | 'RUNNING' | 'FAILED';
+}
+
 export interface ChapterReading {
   readonly chapterId: string;
   readonly title: string;
@@ -24,4 +41,8 @@ export interface ChapterReading {
   readonly segments: readonly ReadingSegment[];
   /** Lỗi QA trỏ tới câu không có trong chương. */
   readonly otherIssues: readonly ReadingIssue[];
+  /** Còn bước đang chạy cho chương này. */
+  readonly running: boolean;
+  readonly notes: readonly ReviewNote[];
+  readonly approval: Approval | null;
 }

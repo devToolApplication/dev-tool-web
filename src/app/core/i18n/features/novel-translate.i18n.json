@@ -109,7 +109,21 @@
     "novelTranslate.chapters.step.QA": "Đang chấm QA",
     "novelTranslate.chapters.step.EDIT": "Đang sửa lỗi",
     "novelTranslate.reading.emptySegment": "(câu này bị để trống)",
-    "novelTranslate.nav.group.translation": "Dịch truyện"
+    "novelTranslate.nav.group.translation": "Dịch truyện",
+    "novelTranslate.notes.add": "Ghi chú",
+    "novelTranslate.notes.addQuote": "Ghi chú đoạn đã chọn",
+    "novelTranslate.notes.label": "Bạn muốn sửa gì?",
+    "novelTranslate.notes.save": "Lưu",
+    "novelTranslate.notes.cancel": "Huỷ",
+    "novelTranslate.notes.edit": "Sửa",
+    "novelTranslate.notes.delete": "Xoá",
+    "novelTranslate.notes.status.UNSENT": "Chưa gửi",
+    "novelTranslate.notes.status.SENDING": "Đang gửi",
+    "novelTranslate.notes.status.SENT": "Đã gửi",
+    "novelTranslate.notes.followed": "AI đã làm theo",
+    "novelTranslate.notes.notFollowed": "AI chưa làm theo",
+    "novelTranslate.notes.saveFailed": "Không lưu được ghi chú.",
+    "novelTranslate.reading.orphanNotes": "Ghi chú cho câu không còn trong chương"
   },
   "en": {
     "novelTranslate.nav.module": "Novels",
@@ -221,6 +235,20 @@
     "novelTranslate.chapters.step.QA": "QA running",
     "novelTranslate.chapters.step.EDIT": "Fixing issues",
     "novelTranslate.reading.emptySegment": "(this sentence is empty)",
-    "novelTranslate.nav.group.translation": "Translation"
+    "novelTranslate.nav.group.translation": "Translation",
+    "novelTranslate.notes.add": "Add note",
+    "novelTranslate.notes.addQuote": "Note on selection",
+    "novelTranslate.notes.label": "What should change?",
+    "novelTranslate.notes.save": "Save",
+    "novelTranslate.notes.cancel": "Cancel",
+    "novelTranslate.notes.edit": "Edit",
+    "novelTranslate.notes.delete": "Delete",
+    "novelTranslate.notes.status.UNSENT": "Not sent",
+    "novelTranslate.notes.status.SENDING": "Sending",
+    "novelTranslate.notes.status.SENT": "Sent",
+    "novelTranslate.notes.followed": "The AI followed it",
+    "novelTranslate.notes.notFollowed": "The AI did not follow it",
+    "novelTranslate.notes.saveFailed": "Could not save the note.",
+    "novelTranslate.reading.orphanNotes": "Notes on sentences no longer in this chapter"
   }
 }

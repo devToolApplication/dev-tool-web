@@ -1,0 +1,42 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../../enviroment/environment';
+
+const chapterUrl = (novelId: string, chapterId: string) =>
+  `${environment.apiUrl.novelTranslateUrl}/novels/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}`;
+const noteUrl = (novelId: string, chapterId: string, noteId: string) =>
+  `${chapterUrl(novelId, chapterId)}/review-notes/${encodeURIComponent(noteId)}`;
+const done = map(() => undefined);
+
+export interface NewNote {
+  readonly segmentId: string;
+  readonly quote: string | null;
+  readonly text: string;
+}
+
+/** Ghi chú, gửi AI dịch lại và duyệt chương. */
+@Injectable({ providedIn: 'root' })
+export class ReviewApiService {
+  private readonly http = inject(HttpClient);
+
+  addNote(novelId: string, chapterId: string, note: NewNote): Observable<void> {
+    return this.http.post(`${chapterUrl(novelId, chapterId)}/review-notes`, note).pipe(done);
+  }
+
+  updateNote(novelId: string, chapterId: string, noteId: string, text: string): Observable<void> {
+    return this.http.patch(noteUrl(novelId, chapterId, noteId), { text }).pipe(done);
+  }
+
+  deleteNote(novelId: string, chapterId: string, noteId: string): Observable<void> {
+    return this.http.delete(noteUrl(novelId, chapterId, noteId)).pipe(done);
+  }
+
+  sendNotes(novelId: string, chapterId: string): Observable<void> {
+    return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/send-notes`, {}).pipe(done);
+  }
+
+  approve(novelId: string, chapterId: string): Observable<void> {
+    return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/approve`, {}).pipe(done);
+  }
+}

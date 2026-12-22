@@ -35,6 +35,18 @@
         <app-alert variant="warning" title="novelTranslate.reading.otherIssues" [message]="explain(r.otherIssues)"></app-alert>
       }
 
+      @if (orphanNotes(r).length > 0) {
+        <app-alert variant="warning" [message]="'novelTranslate.reading.orphanNotes' | translateContent"></app-alert>
+        <nt-sentence-notes
+          [novelId]="novelId"
+          [chapterId]="chapterId"
+          [notes]="orphanNotes(r)"
+          [editable]="canExecute()"
+          [canAdd]="false"
+          (changed)="changed()"
+        ></nt-sentence-notes>
+      }
+
       @if (!hasTranslation(r)) {
         <app-empty-state title="novelTranslate.reading.noTranslation"></app-empty-state>
       }
@@ -46,13 +58,27 @@
               <p class="nt-source">{{ segment.source }}</p>
             }
             @if (segment.translated !== null) {
-              @if (segment.issues.length > 0) {
-                <app-tooltip [text]="explain(segment.issues)" [multiline]="true">
-                  <span class="nt-flagged" tabindex="0">{{ segment.translated.trim() ? segment.translated : ('novelTranslate.reading.emptySegment' | translateContent) }}</span>
-                </app-tooltip>
-              } @else {
-                <p class="nt-text">{{ segment.translated }}</p>
-              }
+              <div [attr.data-segment]="segment.id">
+                @if (segment.issues.length > 0) {
+                  <app-tooltip [text]="explain(segment.issues)" [multiline]="true">
+                    <span class="nt-flagged" tabindex="0">@for (part of parts(r, segment); track $index) {<span [class.nt-quoted]="part.marked">{{ part.text }}</span>}</span>
+                  </app-tooltip>
+                } @else {
+                  <p class="nt-text">@for (part of parts(r, segment); track $index) {<span [class.nt-quoted]="part.marked">{{ part.text }}</span>}</p>
+                }
+              </div>
+            }
+            @if (segment.translated !== null || notesFor(r, segment.id).length > 0) {
+              <nt-sentence-notes
+                [novelId]="novelId"
+                [chapterId]="chapterId"
+                [segmentId]="segment.id"
+                [notes]="notesFor(r, segment.id)"
+                [quote]="quoteFor(segment.id)"
+                [editable]="canExecute()"
+                [canAdd]="segment.translated !== null"
+                (changed)="changed()"
+              ></nt-sentence-notes>
             }
           </div>
         }

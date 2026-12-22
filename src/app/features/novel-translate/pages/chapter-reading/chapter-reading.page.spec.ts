@@ -4,8 +4,10 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { TooltipComponent } from '@shared/ui/primitives/tooltip/tooltip';
+import { PermissionService } from '@core/auth/permission.service';
 import { ReadingApiService } from '../../api/reading-api.service';
-import type { ChapterReading } from '../../models/reading.model';
+import { ReviewApiService } from '../../api/review-api.service';
+import type { ChapterReading, ReviewNote } from '../../models/reading.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
 import { ChapterReadingPage } from './chapter-reading.page';
 
@@ -22,20 +24,65 @@ const reading: ChapterReading = {
     { id: 's2', source: '乙', translated: 'Câu ổn', issues: [] },
   ],
   otherIssues: [],
+  running: false,
+  notes: [],
+  approval: null,
 };
 
-function setup(get: (novelId: string, chapterId: string) => Observable<ChapterReading> = () => of(reading)) {
+const note: ReviewNote = { id: 'k', segmentId: 's2', quote: 'ổn', text: 'đổi từ', author: 'me', status: 'UNSENT' };
+
+function setup(
+  get: (novelId: string, chapterId: string) => Observable<ChapterReading> = () => of(reading),
+  { granted = ['NOVEL_TRANSLATE_EXECUTE'], review = {} }: { granted?: string[]; review?: Record<string, unknown> } = {},
+) {
+  const reviewApi = {
+    addNote: vi.fn(() => of(undefined)),
+    updateNote: vi.fn(() => of(undefined)),
+    deleteNote: vi.fn(() => of(undefined)),
+    sendNotes: vi.fn(() => of(undefined)),
+    approve: vi.fn(() => of(undefined)),
+    ...review,
+  };
   const params = new BehaviorSubject(convertToParamMap({ novelId: 'n1', chapterId: 'c1' }));
   const api = { get: vi.fn(get) };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [NovelTranslateModule],
-    providers: [provideRouter([]), { provide: ReadingApiService, useValue: api }, { provide: ActivatedRoute, useValue: { paramMap: params } }],
+    providers: [
+      provideRouter([]),
+      { provide: ReadingApiService, useValue: api },
+      { provide: ReviewApiService, useValue: reviewApi },
+      { provide: PermissionService, useValue: { has: (p: string) => granted.includes(p) } },
+      { provide: ActivatedRoute, useValue: { paramMap: params } },
+    ],
   });
   const fixture = TestBed.createComponent(ChapterReadingPage);
   fixture.detectChanges();
   const host = fixture.nativeElement as HTMLElement;
-  return { fixture, api, params, host, text: () => host.textContent ?? '' };
+  const button = (label: string) =>
+    Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim().startsWith(label)) as HTMLButtonElement | undefined;
+  const click = (label: string) => {
+    button(label)!.click();
+    fixture.detectChanges();
+  };
+  const type = (value: string) => {
+    const area = host.querySelector('textarea')!;
+    area.value = value;
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+  /** Bôi `quote` trong câu `segmentId` như người dùng kéo chuột. */
+  const select = (segmentId: string, quote: string, endSegmentId = segmentId) => {
+    const nodeOf = (id: string) => {
+      const walker = document.createTreeWalker(host.querySelector(`[data-segment="${id}"]`)!, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode() as Text | null;
+      while (node && !node.data.trim()) node = walker.nextNode() as Text | null;
+      return node!;
+    };
+    fixture.componentInstance['onSelection']({ anchorNode: nodeOf(segmentId), focusNode: nodeOf(endSegmentId), isCollapsed: false, toString: () => quote } as unknown as Selection);
+    fixture.detectChanges();
+  };
+  return { fixture, api, reviewApi, params, host, button, click, type, select, text: () => host.textContent ?? '' };
 }
 
 describe('ChapterReadingPage', () => {
@@ -89,5 +136,57 @@ describe('ChapterReadingPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/novel-translate/novels/n1/chapters/c2']);
     params.next(convertToParamMap({ novelId: 'n1', chapterId: 'c2' }));
     expect(api.get).toHaveBeenLastCalledWith('n1', 'c2');
+  });
+
+  it('attaches the highlighted words to a new note and reloads', () => {
+    const { click, type, select, reviewApi, api, host } = setup();
+    select('s2', 'ổn');
+    click('Ghi chú đoạn đã chọn');
+    type('đổi từ này');
+    click('Lưu');
+    expect(reviewApi.addNote).toHaveBeenCalledWith('n1', 'c1', { segmentId: 's2', quote: 'ổn', text: 'đổi từ này' });
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(host.querySelector('textarea')).toBeNull();
+  });
+
+  it('ignores a selection that spans two sentences', () => {
+    const { select, button } = setup();
+    select('s1', 'lỗi Câu', 's2');
+    expect(button('Ghi chú đoạn đã chọn')).toBeUndefined();
+  });
+
+  it('marks the quoted words, and keeps the note when the sentence no longer has them', () => {
+    const notes = [note, { ...note, id: 'k2', segmentId: 's1', quote: 'chữ cũ' }];
+    const { host, text } = setup(() => of({ ...reading, notes }));
+    expect(Array.from(host.querySelectorAll('.nt-quoted'), (el) => el.textContent)).toEqual(['ổn']);
+    expect(host.querySelector('[data-segment="s2"]')?.textContent?.trim()).toBe('Câu ổn');
+    expect(text()).toContain('chữ cũ');
+  });
+
+  it('lets only unsent notes be edited or removed, and reports what the translator did', () => {
+    const sent: ReviewNote = { ...note, id: 'k2', status: 'SENT', followed: false, qaComment: 'vẫn còn' };
+    const only = setup(() => of({ ...reading, notes: [sent] }));
+    expect(only.button('Sửa')).toBeUndefined();
+    expect(only.text()).toContain('AI chưa làm theo');
+    expect(only.text()).toContain('vẫn còn');
+    const unsent = setup(() => of({ ...reading, notes: [note] }));
+    unsent.click('Xoá');
+    expect(unsent.reviewApi.deleteNote).toHaveBeenCalledWith('n1', 'c1', 'k');
+  });
+
+  it('keeps what was typed when saving fails', () => {
+    const { click, type, text, host } = setup(undefined, { review: { addNote: () => throwError(() => new Error('down')) } });
+    click('Ghi chú');
+    type('giữ lại');
+    click('Lưu');
+    expect(host.querySelector('textarea')!.value).toBe('giữ lại');
+    expect(text()).toContain('Không lưu được ghi chú.');
+  });
+
+  it('is read only without the execute permission', () => {
+    const { button, text } = setup(() => of({ ...reading, notes: [note] }), { granted: [] });
+    expect(text()).toContain('đổi từ');
+    expect(button('Ghi chú')).toBeUndefined();
+    expect(button('Sửa')).toBeUndefined();
   });
 });

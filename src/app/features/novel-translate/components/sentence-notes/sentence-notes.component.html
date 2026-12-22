@@ -1,0 +1,48 @@
+@for (note of notes(); track note.id) {
+  <div class="nt-note">
+    @if (note.quote) {
+      <q class="nt-note__quote">{{ note.quote }}</q>
+    }
+    <span class="nt-note__text">{{ note.text }}</span>
+    <app-chip
+      [label]="'novelTranslate.notes.status.' + note.status | translateContent"
+      [variant]="note.status === 'SENT' ? 'success' : 'default'"
+    ></app-chip>
+    @if (note.status === 'SENT') {
+      <span class="nt-note__verdict">
+        {{ (note.followed ? 'novelTranslate.notes.followed' : 'novelTranslate.notes.notFollowed') | translateContent }}
+        @if (note.qaComment) {
+          — {{ note.qaComment }}
+        }
+      </span>
+    }
+    @if (editable() && note.status === 'UNSENT') {
+      <app-button size="sm" variant="secondary" label="novelTranslate.notes.edit" (buttonClick)="edit(note)"></app-button>
+      <app-button size="sm" variant="secondary" label="novelTranslate.notes.delete" [disabled]="saving()" (buttonClick)="remove(note)"></app-button>
+    }
+  </div>
+}
+
+@if (editing() !== null) {
+  <div class="nt-note-form">
+    @if (draftQuote(); as quoted) {
+      <q class="nt-note__quote">{{ quoted }}</q>
+    }
+    <app-input-area label="novelTranslate.notes.label" [rows]="3" [value]="draft()" (valueChange)="draft.set($event ?? '')"></app-input-area>
+    <div class="nt-note-form__actions">
+      <app-button size="sm" label="novelTranslate.notes.save" [loading]="saving()" [disabled]="!draft().trim()" (buttonClick)="save()"></app-button>
+      <app-button size="sm" variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="cancel()"></app-button>
+    </div>
+  </div>
+} @else if (editable() && canAdd()) {
+  <app-button
+    size="sm"
+    variant="secondary"
+    [label]="quote() ? 'novelTranslate.notes.addQuote' : 'novelTranslate.notes.add'"
+    (buttonClick)="add()"
+  ></app-button>
+}
+
+@if (error(); as message) {
+  <app-alert variant="danger" [message]="message"></app-alert>
+}

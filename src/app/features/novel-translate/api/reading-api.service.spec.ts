@@ -25,6 +25,9 @@ describe('ReadingApiService', () => {
           prevChapterId: null,
           nextChapterId: 'b.html',
           segments: [{ id: 's1', source: '甲', translated: null, issues: [{ severity: 'MINOR', note: 'x' }] }],
+          running: true,
+          notes: [{ id: 'k', segmentId: 's1', quote: null, text: 't', author: 'me', status: 'SENT', followed: false, qaComment: 'chưa' }],
+          approval: { approvedBy: 'me', approvedAt: '2026-12-22T00:00:00Z', memory: 'FAILED' },
         },
       });
 
@@ -37,6 +40,9 @@ describe('ReadingApiService', () => {
       nextChapterId: 'b.html',
       segments: [{ id: 's1', source: '甲', translated: null, issues: [{ severity: 'MINOR', note: 'x' }] }],
       otherIssues: [],
+      running: true,
+      notes: [{ id: 'k', segmentId: 's1', quote: null, text: 't', author: 'me', status: 'SENT', followed: false, qaComment: 'chưa' }],
+      approval: { approvedBy: 'me', approvedAt: '2026-12-22T00:00:00Z', memory: 'FAILED' },
     });
   });
 });

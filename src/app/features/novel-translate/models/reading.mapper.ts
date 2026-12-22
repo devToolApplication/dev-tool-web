@@ -1,5 +1,5 @@
 import type { ChapterState, ReviewReason } from './novel.model';
-import type { ChapterReading, ReadingIssue, ReadingSegment } from './reading.model';
+import type { Approval, ChapterReading, ReadingIssue, ReadingSegment, ReviewNote } from './reading.model';
 
 type Dto = Record<string, unknown>;
 const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
@@ -17,6 +17,26 @@ function toSegment(raw: unknown): ReadingSegment {
   return { id: str(d['id']), source: str(d['source']), translated: nullable(d['translated']), issues: list(d['issues']).map(toIssue) };
 }
 
+function toNote(raw: unknown): ReviewNote {
+  const d = dto(raw);
+  return {
+    id: str(d['id']),
+    segmentId: str(d['segmentId']),
+    quote: nullable(d['quote']),
+    text: str(d['text']),
+    author: str(d['author']),
+    status: (str(d['status']) || 'UNSENT') as ReviewNote['status'],
+    ...(typeof d['followed'] === 'boolean' ? { followed: d['followed'] } : {}),
+    ...(d['qaComment'] ? { qaComment: str(d['qaComment']) } : {}),
+  };
+}
+
+function toApproval(raw: unknown): Approval | null {
+  if (!raw) return null;
+  const d = dto(raw);
+  return { approvedBy: str(d['approvedBy']), approvedAt: str(d['approvedAt']), memory: (str(d['memory']) || 'DONE') as Approval['memory'] };
+}
+
 export function toChapterReading(raw: unknown): ChapterReading {
   const d = dto(raw);
   return {
@@ -29,5 +49,8 @@ export function toChapterReading(raw: unknown): ChapterReading {
     nextChapterId: nullable(d['nextChapterId']),
     segments: list(d['segments']).map(toSegment),
     otherIssues: list(d['otherIssues']).map(toIssue),
+    running: d['running'] === true,
+    notes: list(d['notes']).map(toNote),
+    approval: toApproval(d['approval']),
   };
 }

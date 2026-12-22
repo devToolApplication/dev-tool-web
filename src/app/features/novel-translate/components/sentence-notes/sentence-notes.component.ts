@@ -1,0 +1,88 @@
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { Observable } from 'rxjs';
+import { extractErrorMessage } from '@core/http/error-message';
+import { I18nService } from '@core/i18n/i18n.service';
+import { ReviewApiService } from '../../api/review-api.service';
+import type { ReviewNote } from '../../models/reading.model';
+
+/** Ghi chú của một câu: xem, thêm, sửa, xoá. */
+@Component({
+  selector: 'nt-sentence-notes',
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './sentence-notes.component.html',
+  styleUrl: './sentence-notes.component.css',
+})
+export class SentenceNotesComponent {
+  private readonly api = inject(ReviewApiService);
+  private readonly i18n = inject(I18nService);
+
+  readonly novelId = input.required<string>();
+  readonly chapterId = input.required<string>();
+  readonly segmentId = input('');
+  readonly notes = input<readonly ReviewNote[]>([]);
+  /** Chữ người dùng đang bôi trong câu này. */
+  readonly quote = input<string | null>(null);
+  readonly editable = input(false);
+  readonly canAdd = input(true);
+  readonly changed = output<void>();
+
+  /** null: đóng; '': đang viết ghi chú mới; khác: đang sửa ghi chú có id đó. */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly draft = signal('');
+  protected readonly draftQuote = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected add(): void {
+    this.open('', '', this.quote());
+  }
+
+  protected edit(note: ReviewNote): void {
+    this.open(note.id, note.text, note.quote);
+  }
+
+  protected cancel(): void {
+    this.editing.set(null);
+    this.error.set(null);
+  }
+
+  protected save(): void {
+    const id = this.editing();
+    const text = this.draft().trim();
+    if (id === null || !text || this.saving()) return;
+    const request = id
+      ? this.api.updateNote(this.novelId(), this.chapterId(), id, text)
+      : this.api.addNote(this.novelId(), this.chapterId(), { segmentId: this.segmentId(), quote: this.draftQuote(), text });
+    this.run(request, () => this.editing.set(null));
+  }
+
+  protected remove(note: ReviewNote): void {
+    if (this.saving()) return;
+    this.run(this.api.deleteNote(this.novelId(), this.chapterId(), note.id));
+  }
+
+  private open(id: string, text: string, quote: string | null): void {
+    this.editing.set(id);
+    this.draft.set(text);
+    this.draftQuote.set(quote);
+    this.error.set(null);
+  }
+
+  /** Lỗi thì giữ nguyên ô đang gõ. */
+  private run(request: Observable<void>, onDone?: () => void): void {
+    this.saving.set(true);
+    this.error.set(null);
+    request.subscribe({
+      next: () => {
+        this.saving.set(false);
+        onDone?.();
+        this.changed.emit();
+      },
+      error: (e: unknown) => {
+        this.saving.set(false);
+        this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.notes.saveFailed'));
+      },
+    });
+  }
+}
