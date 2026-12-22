@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Subject, delay, of, throwError } from 'rxjs';
+import { Subject, defer, delay, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import type { ToolEvent } from '@core/notifications/tool-event.model';
@@ -102,5 +102,18 @@ describe('TranslationPipelineStore', () => {
     t.getStatus.mockReturnValue(of(running));
     t.batches.next([event('translation.pipeline.changed')]);
     expect(t.store.error()).toBeNull();
+  });
+
+  it('lần đọc bù sau khi nối lại mà hỏng thì thử lại, không bỏ lỡ kết thúc', () => {
+    const t = setup();
+    t.store.trigger('n1', '000001');
+    let failing = true;
+    t.getStatus.mockReturnValue(
+      defer(() => (failing ? throwError(() => new Error('down')) : of(terminal))),
+    );
+    t.batches.next([]);
+    failing = false;
+    vi.advanceTimersByTime(5000);
+    expect(t.store.finished()).toBe(1);
   });
 });

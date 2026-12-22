@@ -1,10 +1,11 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, tap } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import { TranslationPipelineApiService } from '../api/translation-pipeline-api.service';
 import { isPipelineTerminal } from '../models/pipeline.model';
 import type { PipelineStatus } from '../models/pipeline.model';
+import { retryReload } from '../novel-translate.retry';
 
 /** Kích hoạt dịch một chương và theo dõi tiến trình pipeline bằng sự kiện từ tool-mcrs (không polling). */
 @Injectable()
@@ -83,14 +84,16 @@ export class TranslationPipelineStore {
   private read(finishIfTerminal: boolean): void {
     if (!this.pipelineId) return;
     this.request?.unsubscribe();
-    this.request = this.api.getStatus(this.pipelineId).subscribe({
+    const failed = (e: unknown) =>
+      this._error.set(extractErrorMessage(e) ?? 'novelTranslate.pipeline.statusFailed');
+    // Lỗi hiện ngay, còn việc thử lại chạy phía sau.
+    this.request = this.api.getStatus(this.pipelineId).pipe(tap({ error: failed }), retryReload()).subscribe({
       next: (status) => {
         this._pipeline.set(status);
         this._error.set(null);
         if (finishIfTerminal && this.watch && isPipelineTerminal(status)) this.finish();
       },
-      error: (e: unknown) =>
-        this._error.set(extractErrorMessage(e) ?? 'novelTranslate.pipeline.statusFailed'),
+      error: () => undefined,
     });
   }
 

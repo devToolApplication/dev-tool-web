@@ -12,7 +12,8 @@ import { signal } from '@angular/core';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import type { SocketStatus } from '@core/integrations/notification-socket/notification-socket';
 import type { ToolEventMessage } from '@core/notifications/tool-event.model';
-import { ChapterReadingPage, REFRESH_INTERVAL_MS } from './chapter-reading.page';
+import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '../../novel-translate.retry';
+import { ChapterReadingPage } from './chapter-reading.page';
 
 const reading: ChapterReading = {
   chapterId: 'c1',
@@ -356,22 +357,31 @@ describe('ChapterReadingPage', () => {
     expect(text()).toContain('Thao tác không thành công.');
   });
 
-  it('keeps refreshing while the chapter is running without closing the note being typed', () => {
+  it('reloads on a pipeline event without closing the note being typed, and never polls on its own', () => {
     vi.useFakeTimers();
     try {
-      let calls = 0;
-      const { api, click, type, host, fixture, pick } = setup(() => {
-        calls += 1;
-        return of({ ...reading, running: calls < 3 });
-      });
+      const { api, click, type, host, fixture, pick, button } = setup(() =>
+        of({ ...reading, running: true }),
+      );
       pick('s2');
       click('Ghi chú');
       type('đang gõ');
-      vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 5);
+      api.get.mockClear();
+      vi.advanceTimersByTime(60_000);
+      expect(api.get).not.toHaveBeenCalled();
+      expect(button('Làm mới')).toBeDefined();
+      click('Làm mới');
+      expect(api.get).toHaveBeenCalledTimes(1);
+      socket.status.set('connected');
       fixture.detectChanges();
-      expect(api.get).toHaveBeenCalledTimes(3);
+      expect(button('Làm mới')).toBeUndefined();
+      socket.reconnected$.next();
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+      expect(api.get).toHaveBeenCalledTimes(2);
       expect(host.querySelector('textarea')!.value).toBe('đang gõ');
     } finally {
+      socket.status.set('disconnected');
       vi.useRealTimers();
     }
   });

@@ -20,7 +20,8 @@ import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/noti
 import type { SocketStatus } from '@core/integrations/notification-socket/notification-socket';
 import type { ToolEventMessage } from '@core/notifications/tool-event.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
-import { NovelDetailPage, REFRESH_INTERVAL_MS } from './novel-detail.page';
+import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '../../novel-translate.retry';
+import { NovelDetailPage } from './novel-detail.page';
 
 const row: ChapterStatusRow = {
   chapterId: '000001',
@@ -206,7 +207,7 @@ describe('NovelDetailPage', () => {
     }
   });
 
-  it('while connected a translating chapter is not polled; a refresh button shows only when offline', () => {
+  it('never polls on its own, connected or not; offline shows a refresh button', () => {
     vi.useFakeTimers();
     try {
       const { fixture, list, socket, text } = setup({
@@ -214,15 +215,43 @@ describe('NovelDetailPage', () => {
       });
       socket.status.set('connected');
       fixture.detectChanges();
-      const before = list.mock.calls.length;
-      vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 6);
-      expect(list.mock.calls.length).toBe(before);
       expect(text()).not.toContain('Làm mới');
+      const before = list.mock.calls.length;
+      vi.advanceTimersByTime(60_000);
       socket.status.set('disconnected');
       fixture.detectChanges();
+      vi.advanceTimersByTime(60_000);
+      expect(list.mock.calls.length).toBe(before);
       expect(text()).toContain('Làm mới');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retries a failed event reload a few times, and a success clears the earlier error', () => {
+    vi.useFakeTimers();
+    try {
+      let failing = true;
+      const { fixture, list, socket } = setup({
+        list: () =>
+          new Observable((subscriber) => {
+            if (failing) subscriber.error(new Error('down'));
+            else {
+              page([row]).subscribe(subscriber);
+            }
+          }),
+      });
+      expect(fixture.componentInstance['error']()).not.toBeNull();
+      socket.status.set('connected');
+      socket.reconnected$.next();
+      vi.advanceTimersByTime(500);
+      failing = false;
       vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
-      expect(list.mock.calls.length).toBe(before + 1);
+      expect(fixture.componentInstance['error']()).toBeNull();
+      expect(fixture.componentInstance['rows']()).toEqual([row]);
+      const settled = list.mock.calls.length;
+      vi.advanceTimersByTime(60_000);
+      expect(list.mock.calls.length).toBe(settled);
     } finally {
       vi.useRealTimers();
     }
@@ -239,29 +268,6 @@ describe('NovelDetailPage', () => {
       list: () => page([{ ...row, state: 'TRANSLATING', reason: undefined, step: 'EDIT' }]),
     });
     expect(text()).toContain('Đang sửa lỗi');
-  });
-
-  it('keeps refreshing while a chapter is translating, without blanking the table', () => {
-    vi.useFakeTimers();
-    try {
-      const busy: ChapterStatusRow = { ...row, state: 'TRANSLATING' };
-      let calls = 0;
-      const { fixture, list } = setup({
-        list: () => {
-          calls += 1;
-          if (calls === 2) return throwError(() => new Error('blip'));
-          return page([calls < 3 ? busy : row]);
-        },
-      });
-      vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
-      expect(fixture.componentInstance['rows']()).toEqual([busy]);
-      expect(fixture.componentInstance['error']()).toBeNull();
-      vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 3);
-      expect(list).toHaveBeenCalledTimes(3);
-      expect(fixture.componentInstance['rows']()).toEqual([row]);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it('opens the reading page, only for a chapter that has a translation', () => {

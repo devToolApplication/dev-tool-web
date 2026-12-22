@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, identity } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -24,6 +24,7 @@ import { NovelsApiService } from '../../api/novels-api.service';
 import { languagePair, progressOf } from '../../models/novel-view';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
+import { retryReload } from '../../novel-translate.retry';
 import type {
   ChapterFilter,
   ChapterStatusRow,
@@ -34,9 +35,6 @@ import { TranslationPipelineStore } from '../../stores/translation-pipeline.stor
 
 /** Một trong các cỡ trang mà bộ phân trang dùng chung cho chọn. */
 const PAGE_SIZE = 20;
-/** Chu kỳ tải lại dự phòng, chỉ dùng khi không nhận được sự kiện, lúc còn chương đang dịch. */
-export const REFRESH_INTERVAL_MS = 5000;
-
 @Component({
   selector: 'nt-novel-detail-page',
   standalone: false,
@@ -58,7 +56,6 @@ export class NovelDetailPage {
   private readonly refreshes = inject(ResourceRefreshService);
   protected readonly offline = computed(() => this.socket.status() !== 'connected');
   private request: Subscription | null = null;
-  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly novelId = this.route.snapshot.paramMap.get('novelId') ?? '';
   protected readonly rows = signal<readonly ChapterStatusRow[]>([]);
@@ -213,7 +210,7 @@ export class NovelDetailPage {
     });
   }
 
-  /** `silent`: tải lại định kỳ, giữ bảng đang hiện và bỏ qua lỗi thoáng qua. */
+  /** `silent`: tải lại theo sự kiện, giữ bảng đang hiện; lỗi thì thử lại rồi bỏ qua. */
   protected load(silent = false): void {
     this.cancel();
     if (!silent) {
@@ -222,19 +219,17 @@ export class NovelDetailPage {
     }
     this.request = this.api
       .list(this.novelId, this.page().page, this.page().size, this.state())
+      .pipe(silent ? retryReload() : identity)
       .subscribe({
         next: (result) => {
           this.rows.set(result.items);
           this.page.update((p) => ({ ...p, totalElements: result.totalElements }));
           this.counts.set(result.counts);
           this.loading.set(false);
-          this.scheduleRefresh();
+          this.error.set(null);
         },
         error: (e: unknown) => {
-          if (silent) {
-            this.scheduleRefresh();
-            return;
-          }
+          if (silent) return;
           this.rows.set([]);
           this.error.set(
             extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed'),
@@ -244,18 +239,7 @@ export class NovelDetailPage {
       });
   }
 
-  private scheduleRefresh(): void {
-    if (this.rows().some((row) => row.state === 'TRANSLATING')) {
-      this.refreshTimer = setTimeout(
-        () => (this.offline() ? this.load(true) : this.scheduleRefresh()),
-        REFRESH_INTERVAL_MS,
-      );
-    }
-  }
-
   private cancel(): void {
     this.request?.unsubscribe();
-    if (this.refreshTimer) clearTimeout(this.refreshTimer);
-    this.refreshTimer = null;
   }
 }

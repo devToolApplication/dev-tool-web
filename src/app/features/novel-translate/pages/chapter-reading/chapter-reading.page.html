@@ -6,6 +6,14 @@
       label="novelTranslate.reading.back"
       (buttonClick)="back()"
     ></app-button>
+    @if (offline()) {
+      <app-button
+        size="sm"
+        variant="ghost"
+        label="novelTranslate.pipeline.refresh"
+        (buttonClick)="load(true)"
+      ></app-button>
+    }
     @if (reading(); as r) {
       <strong class="nt-bar__title">{{ r.title }}</strong>
       <app-chip

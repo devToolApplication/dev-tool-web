@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, Subscription, fromEvent } from 'rxjs';
+import { Observable, Subscription, defer, fromEvent, identity } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -26,9 +26,7 @@ import type {
   ReviewNote,
 } from '../../models/reading.model';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
-
-/** Chu kỳ tải lại dự phòng khi AI còn đang xử lý chương, chỉ dùng lúc không nhận được sự kiện. */
-export const REFRESH_INTERVAL_MS = 5000;
+import { retryReload } from '../../novel-translate.retry';
 
 @Component({
   selector: 'nt-chapter-reading-page',
@@ -45,7 +43,6 @@ export class ChapterReadingPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly socket = inject(NOTIFICATION_SOCKET);
   private request: Subscription | null = null;
-  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   /** Tăng khi đổi chương hoặc rời trang, để kết quả đến muộn của thao tác cũ bị bỏ qua. */
   private visit = 0;
   private readonly reviewApi = inject(ReviewApiService);
@@ -59,6 +56,7 @@ export class ChapterReadingPage {
   private readonly selected = signal<{ segmentId: string; quote: string } | null>(null);
   /** Câu đang được chọn để ghi chú (bấm vào câu hoặc bôi chữ). */
   protected readonly active = signal<string | null>(null);
+  protected readonly offline = computed(() => this.socket.status() !== 'connected');
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
   protected readonly canApprove = computed(() =>
     this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'),
@@ -102,25 +100,22 @@ export class ChapterReadingPage {
       .subscribe(() => this.load(!this.loading()));
   }
 
-  /** `silent`: tải lại sau thao tác hoặc theo chu kỳ, giữ trang đang hiện (và ô đang gõ). */
+  /** `silent`: tải lại sau thao tác hoặc theo sự kiện, giữ trang đang hiện (và ô đang gõ). */
   protected load(silent = false): void {
     this.cancel();
     if (!silent) {
       this.loading.set(true);
       this.error.set(null);
     }
-    this.request = this.api.get(this.novelId, this.chapterId).subscribe({
+    const read = defer(() => this.api.get(this.novelId, this.chapterId));
+    this.request = read.pipe(silent ? retryReload() : identity).subscribe({
       next: (reading) => {
         this.reading.set(reading);
         this.loading.set(false);
-        this.scheduleRefresh();
+        this.error.set(null);
       },
       error: (e: unknown) => {
-        if (silent) {
-          // Trang đang hiện đã cũ, nên thử lại dù lần đọc trước báo không còn gì chạy.
-          this.refreshTimer = setTimeout(() => this.load(true), REFRESH_INTERVAL_MS);
-          return;
-        }
+        if (silent) return;
         this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.reading.loadFailed'));
         this.loading.set(false);
       },
@@ -237,19 +232,8 @@ export class ChapterReadingPage {
     });
   }
 
-  private scheduleRefresh(): void {
-    if (this.reading()?.running) {
-      this.refreshTimer = setTimeout(
-        () => (this.socket.status() === 'connected' ? this.scheduleRefresh() : this.load(true)),
-        REFRESH_INTERVAL_MS,
-      );
-    }
-  }
-
   private cancel(): void {
     this.request?.unsubscribe();
-    if (this.refreshTimer) clearTimeout(this.refreshTimer);
-    this.refreshTimer = null;
   }
 
   protected changed(): void {
