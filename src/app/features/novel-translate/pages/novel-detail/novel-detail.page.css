@@ -111,6 +111,11 @@
   gap: 0.5rem;
 }
 
+::ng-deep .nt-context__grow {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
 ::ng-deep .nt-context__toolbar > app-input-text {
   flex: 1 1 14rem;
   max-width: 24rem;

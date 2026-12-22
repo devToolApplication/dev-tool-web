@@ -85,6 +85,9 @@ export class NovelDetailPage {
           { label: 'novelTranslate.context.tab.terms', value: 'terms' },
           { label: 'novelTranslate.context.tab.facts', value: 'facts' },
           { label: 'novelTranslate.context.tab.genres', value: 'genres' },
+          { label: 'novelTranslate.context.tab.style', value: 'style' },
+          { label: 'novelTranslate.context.tab.address', value: 'address' },
+          { label: 'novelTranslate.context.tab.rules', value: 'rules' },
         ]
       : []),
   ]);

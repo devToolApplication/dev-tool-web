@@ -1,0 +1,83 @@
+@if (canWrite()) {
+  <div class="nt-context__toolbar">
+    <app-button label="novelTranslate.context.address.add" (buttonClick)="add()"></app-button>
+  </div>
+}
+
+@if (loading()) {
+  <app-loading-skeleton></app-loading-skeleton>
+} @else if (loadError(); as message) {
+  <app-error-state [message]="message"></app-error-state>
+} @else {
+  @if (rows().length === 0) {
+    <app-empty-state title="novelTranslate.context.address.empty"></app-empty-state>
+  }
+  @for (row of rows(); track row.id) {
+    <div class="nt-fact">
+      <strong class="nt-fact__entity">
+        {{ row.speakerName }} →
+        {{ row.listener ? row.listenerName : ('novelTranslate.context.address.narration' | translateContent) }}
+      </strong>
+      <span class="nt-fact__value">
+        @if (row.selfTerm) {
+          {{ 'novelTranslate.context.address.self' | translateContent }}: {{ row.selfTerm }}
+        }
+        @if (row.addressTerm) {
+          · {{ 'novelTranslate.context.address.calls' | translateContent }}: {{ row.addressTerm }}
+        }
+      </span>
+      <span class="nt-fact__meta">{{ 'novelTranslate.context.address.from' | translateContent }} {{ row.fromChapter }}</span>
+      <app-chip [label]="'novelTranslate.context.by.' + row.by | translateContent" [variant]="row.by === 'PERSON' ? 'success' : 'default'"></app-chip>
+      @if (canWrite()) {
+        <div class="nt-context__actions">
+          <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="edit(row)"></app-button>
+          <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(row)"></app-button>
+        </div>
+      }
+    </div>
+  }
+}
+
+<app-dialog
+  [visible]="form() !== null"
+  [header]="form()?.id ? 'novelTranslate.context.address.editTitle' : 'novelTranslate.context.address.add'"
+  width="420px"
+  (visibleChange)="!$event && form.set(null)"
+>
+  @if (form(); as f) {
+    <div class="nt-context__form">
+      <app-input-text label="novelTranslate.context.address.speaker" [value]="f.speaker" (valueChange)="patch('speaker', $event)"></app-input-text>
+      <app-input-text label="novelTranslate.context.address.listener" [value]="f.listener" (valueChange)="patch('listener', $event)"></app-input-text>
+      <app-input-text label="novelTranslate.context.address.self" [value]="f.selfTerm" (valueChange)="patch('selfTerm', $event)"></app-input-text>
+      <app-input-text label="novelTranslate.context.address.calls" [value]="f.addressTerm" (valueChange)="patch('addressTerm', $event)"></app-input-text>
+      <app-input-number label="novelTranslate.context.address.from" [min]="1" [value]="f.fromChapter" (valueChange)="patch('fromChapter', $event)"></app-input-number>
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <div class="nt-context__actions">
+        <app-button label="novelTranslate.notes.save" [loading]="saving()" [disabled]="!complete(f)" (buttonClick)="save()"></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="form.set(null)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>
+
+<app-dialog
+  [visible]="removing() !== null"
+  header="novelTranslate.context.address.deleteTitle"
+  width="420px"
+  (visibleChange)="!$event && removing.set(null)"
+>
+  @if (removing(); as row) {
+    <div class="nt-context__form">
+      <p>{{ row.speakerName }}: {{ row.selfTerm }} / {{ row.addressTerm }}</p>
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <div class="nt-context__actions">
+        <app-button label="novelTranslate.context.address.deleteOk" [loading]="saving()" (buttonClick)="remove()"></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="removing.set(null)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>
