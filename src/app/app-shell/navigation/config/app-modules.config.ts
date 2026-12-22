@@ -34,6 +34,7 @@ const TOOL_READ: readonly AppPermission[] = ['TOOL_READ'];
 const TOOL_VAULT_READ: readonly AppPermission[] = ['TOOL_VAULT_READ'];
 
 const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
+const NOVEL_READ: readonly AppPermission[] = ['NOVEL_TRANSLATE_READ'];
 
 export const APP_MODULES: readonly AppModule[] = [
   {
@@ -94,6 +95,23 @@ export const APP_MODULES: readonly AppModule[] = [
         collapsible: false,
         items: [
           { id: 'jobScheduler.services', label: 'jobScheduler.nav.services', icon: 'flow', route: '/job-scheduler/services', permissions: JOB_READ },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'novelTranslate',
+    label: 'novelTranslate.nav.module',
+    icon: 'book',
+    rootRoute: '/novel-translate',
+    groups: [
+      {
+        id: 'translation',
+        label: 'novelTranslate.nav.group.translation',
+        collapsible: false,
+        items: [
+          { id: 'novelTranslate.novels', label: 'novelTranslate.nav.novels', icon: 'book', route: '/novel-translate/novels', permissions: NOVEL_READ },
+          { id: 'novelTranslate.sourceSearch', label: 'novelTranslate.sourceSearch.title', icon: 'search', route: '/novel-translate/source-search', permissions: NOVEL_READ },
         ],
       },
     ],
