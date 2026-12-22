@@ -1,26 +1,72 @@
-<app-page-shell title="novelTranslate.reading.title" [subtitle]="reading()?.title">
-  <div page-actions>
-    <app-button variant="secondary" label="novelTranslate.reading.back" (buttonClick)="back()"></app-button>
+<app-page-shell title="novelTranslate.reading.title">
+  <div class="nt-bar">
+    <app-button
+      size="sm"
+      variant="secondary"
+      label="novelTranslate.reading.back"
+      (buttonClick)="back()"
+    ></app-button>
     @if (reading(); as r) {
-      @if (r.prevChapterId; as prev) {
-        <app-button variant="secondary" label="novelTranslate.reading.prev" (buttonClick)="open(prev)"></app-button>
-      }
-      @if (r.nextChapterId; as next) {
-        <app-button variant="secondary" label="novelTranslate.reading.next" (buttonClick)="open(next)"></app-button>
-      }
-      <app-button
-        variant="secondary"
-        [label]="showSource() ? 'novelTranslate.reading.hideSource' : 'novelTranslate.reading.showSource'"
-        (buttonClick)="toggleSource()"
-      ></app-button>
-      @if (hasTranslation(r)) {
-        @if (canExecute()) {
-          <app-button [label]="sendLabel()" [disabled]="!unsent() || r.running || acting()" (buttonClick)="send()"></app-button>
+      <strong class="nt-bar__title">{{ r.title }}</strong>
+      <app-chip
+        [label]="'novelTranslate.chapters.state.' + r.state | translateContent"
+        [variant]="
+          r.state === 'QA_PASSED' || r.state === 'APPROVED'
+            ? 'success'
+            : r.state === 'NEEDS_REVIEW'
+              ? 'warning'
+              : 'default'
+        "
+        [dot]="true"
+      ></app-chip>
+      <span class="nt-bar__space"></span>
+      <div class="nt-bar__group">
+        @if (r.prevChapterId; as prev) {
+          <app-button
+            size="sm"
+            variant="secondary"
+            label="novelTranslate.reading.prev"
+            (buttonClick)="open(prev)"
+          ></app-button>
         }
-        @if (canApprove() && !r.approval) {
-          <app-button variant="secondary" label="novelTranslate.reading.approve" [disabled]="r.running || acting()" (buttonClick)="approve()"></app-button>
+        @if (r.nextChapterId; as next) {
+          <app-button
+            size="sm"
+            variant="secondary"
+            label="novelTranslate.reading.next"
+            (buttonClick)="open(next)"
+          ></app-button>
         }
-      }
+        <app-button
+          size="sm"
+          variant="secondary"
+          [label]="
+            showSource() ? 'novelTranslate.reading.hideSource' : 'novelTranslate.reading.showSource'
+          "
+          (buttonClick)="toggleSource()"
+        ></app-button>
+      </div>
+      <div class="nt-bar__group nt-bar__actions">
+        @if (hasTranslation(r)) {
+          @if (canExecute()) {
+            <app-button
+              size="sm"
+              variant="secondary"
+              [label]="sendLabel()"
+              [disabled]="!unsent() || r.running || acting()"
+              (buttonClick)="send()"
+            ></app-button>
+          }
+          @if (canApprove() && !r.approval) {
+            <app-button
+              size="sm"
+              label="novelTranslate.reading.approve"
+              [disabled]="r.running || acting()"
+              (buttonClick)="approve()"
+            ></app-button>
+          }
+        }
+      </div>
     }
   </div>
 
@@ -29,84 +75,157 @@
   } @else if (error(); as message) {
     <app-error-state [message]="message"></app-error-state>
   } @else if (reading(); as r) {
-    <div class="nt-reading">
-      <app-chip
-        [label]="'novelTranslate.chapters.state.' + r.state | translateContent"
-        [variant]="r.state === 'QA_PASSED' || r.state === 'APPROVED' ? 'success' : r.state === 'NEEDS_REVIEW' ? 'warning' : 'default'"
-        [dot]="true"
-      ></app-chip>
+    @if (actionError(); as message) {
+      <app-alert variant="danger" [message]="message"></app-alert>
+    }
+    @if (r.running) {
+      <app-alert
+        variant="info"
+        [message]="'novelTranslate.reading.running' | translateContent"
+      ></app-alert>
+    }
+    @if (r.approval; as approval) {
+      <app-alert
+        variant="success"
+        [message]="
+          ('novelTranslate.reading.approved' | translateContent) + ' — ' + approval.approvedBy
+        "
+      ></app-alert>
+      @if (approval.memory === 'FAILED') {
+        <app-alert
+          variant="warning"
+          [message]="'novelTranslate.reading.memoryFailed' | translateContent"
+        ></app-alert>
+        @if (canApprove()) {
+          <app-button
+            size="sm"
+            variant="secondary"
+            label="novelTranslate.reading.retryMemory"
+            [disabled]="r.running || acting()"
+            (buttonClick)="approve()"
+          ></app-button>
+        }
+      }
+    }
+    @if (hasTranslation(r) && !r.reviewed) {
+      <app-alert
+        variant="info"
+        [message]="'novelTranslate.reading.notReviewed' | translateContent"
+      ></app-alert>
+    }
 
-      @if (actionError(); as message) {
-        <app-alert variant="danger" [message]="message"></app-alert>
-      }
-      @if (r.running) {
-        <app-alert variant="info" [message]="'novelTranslate.reading.running' | translateContent"></app-alert>
-      }
-      @if (r.approval; as approval) {
-        <app-alert variant="success" [message]="('novelTranslate.reading.approved' | translateContent) + ' — ' + approval.approvedBy"></app-alert>
-        @if (approval.memory === 'FAILED') {
-          <app-alert variant="warning" [message]="'novelTranslate.reading.memoryFailed' | translateContent"></app-alert>
-          @if (canApprove()) {
-            <app-button size="sm" variant="secondary" label="novelTranslate.reading.retryMemory" [disabled]="r.running || acting()" (buttonClick)="approve()"></app-button>
+    <div class="nt-reading">
+      <article class="nt-text-column">
+        @if (!hasTranslation(r)) {
+          <app-empty-state title="novelTranslate.reading.noTranslation"></app-empty-state>
+        }
+        @if (hasTranslation(r) || showSource()) {
+          @for (segment of r.segments; track segment.id) {
+            <div class="nt-segment">
+              @if (showSource()) {
+                <p class="nt-source">{{ segment.source }}</p>
+              }
+              @if (segment.translated !== null) {
+                @let mark = markOf(r, segment.id);
+                <p class="nt-text">
+                  <span
+                    [attr.data-segment]="segment.id"
+                    [class.nt-flagged]="segment.issues.length > 0"
+                    [class.nt-flagged--serious]="serious(segment.issues)"
+                    [class.nt-noted]="notesFor(r, segment.id).length > 0"
+                    [class.nt-active]="active() === segment.id"
+                    tabindex="0"
+                    (click)="active.set(segment.id)"
+                    (keydown.enter)="active.set(segment.id)"
+                  >
+                    @for (part of parts(r, segment); track $index) {
+                      <span [class.nt-quoted]="part.marked">{{ part.text }}</span>
+                    }
+                  </span>
+                  @if (mark) {
+                    <sup aria-hidden="true">{{ mark }}</sup>
+                  }
+                </p>
+              }
+            </div>
           }
         }
-      }
+      </article>
 
-      @if (hasTranslation(r) && !r.reviewed) {
-        <app-alert variant="info" [message]="'novelTranslate.reading.notReviewed' | translateContent"></app-alert>
-      }
-      @if (r.otherIssues.length > 0) {
-        <app-alert variant="warning" title="novelTranslate.reading.otherIssues" [message]="explain(r.otherIssues)"></app-alert>
-      }
+      <aside class="nt-panel" [class.nt-panel--open]="!!active()">
+        <div class="nt-panel__head">
+          <h2>{{ 'novelTranslate.reading.panel' | translateContent }} ({{ issueCount(r) }})</h2>
+          @if (active()) {
+            <button
+              type="button"
+              class="nt-panel__close"
+              [attr.aria-label]="'novelTranslate.reading.close' | translateContent"
+              (click)="active.set(null)"
+            >
+              ×
+            </button>
+          }
+        </div>
 
-      @if (orphanNotes(r).length > 0) {
-        <app-alert variant="warning" [message]="'novelTranslate.reading.orphanNotes' | translateContent"></app-alert>
-        <nt-sentence-notes
-          [novelId]="novelId"
-          [chapterId]="chapterId"
-          [notes]="orphanNotes(r)"
-          [editable]="canExecute()"
-          [canAdd]="false"
-          (changed)="changed()"
-        ></nt-sentence-notes>
-      }
-
-      @if (!hasTranslation(r)) {
-        <app-empty-state title="novelTranslate.reading.noTranslation"></app-empty-state>
-      }
-
-      @if (hasTranslation(r) || showSource()) {
-        @for (segment of r.segments; track segment.id) {
-          <div class="nt-segment">
-            @if (showSource()) {
-              <p class="nt-source">{{ segment.source }}</p>
-            }
-            @if (segment.translated !== null) {
-              <div [attr.data-segment]="segment.id">
-                @if (segment.issues.length > 0) {
-                  <app-tooltip [text]="explain(segment.issues)" [multiline]="true">
-                    <span class="nt-flagged" tabindex="0">@for (part of parts(r, segment); track $index) {<span [class.nt-quoted]="part.marked">{{ part.text }}</span>}</span>
-                  </app-tooltip>
-                } @else {
-                  <p class="nt-text">@for (part of parts(r, segment); track $index) {<span [class.nt-quoted]="part.marked">{{ part.text }}</span>}</p>
-                }
-              </div>
-            }
-            @if (segment.translated !== null || notesFor(r, segment.id).length > 0) {
-              <nt-sentence-notes
-                [novelId]="novelId"
-                [chapterId]="chapterId"
-                [segmentId]="segment.id"
-                [notes]="notesFor(r, segment.id)"
-                [quote]="quoteFor(segment.id)"
-                [editable]="canExecute()"
-                [canAdd]="segment.translated !== null"
-                (changed)="changed()"
-              ></nt-sentence-notes>
-            }
+        @for (issue of r.otherIssues; track $index) {
+          <div class="nt-item">
+            <app-chip
+              [label]="'novelTranslate.reading.severity.' + issue.severity | translateContent"
+              [variant]="issue.severity === 'MINOR' ? 'warning' : 'danger'"
+            ></app-chip>
+            <span class="nt-muted">{{
+              'novelTranslate.reading.otherIssues' | translateContent
+            }}</span>
+            <p>{{ issue.note }}</p>
           </div>
         }
-      }
+
+        @if (orphanNotes(r).length > 0) {
+          <div class="nt-item">
+            <span class="nt-muted">{{
+              'novelTranslate.reading.orphanNotes' | translateContent
+            }}</span>
+            <nt-sentence-notes
+              [novelId]="novelId"
+              [chapterId]="chapterId"
+              [notes]="orphanNotes(r)"
+              [editable]="canExecute()"
+              [canAdd]="false"
+              (changed)="changed()"
+            ></nt-sentence-notes>
+          </div>
+        }
+
+        @for (entry of marked(r); track entry.segment.id) {
+          <div class="nt-item" [class.nt-item--active]="active() === entry.segment.id">
+            <button type="button" class="nt-item__where" (click)="active.set(entry.segment.id)">
+              {{ entry.mark }} · {{ 'novelTranslate.reading.segment' | translateContent }}
+              {{ entry.position }}
+            </button>
+            @for (issue of entry.segment.issues; track $index) {
+              <app-chip
+                [label]="'novelTranslate.reading.severity.' + issue.severity | translateContent"
+                [variant]="issue.severity === 'MINOR' ? 'warning' : 'danger'"
+              ></app-chip>
+              <p>{{ issue.note }}</p>
+            }
+            <nt-sentence-notes
+              [novelId]="novelId"
+              [chapterId]="chapterId"
+              [segmentId]="entry.segment.id"
+              [notes]="entry.notes"
+              [quote]="quoteFor(entry.segment.id)"
+              [editable]="canExecute()"
+              [canAdd]="entry.segment.translated !== null && active() === entry.segment.id"
+              (changed)="changed()"
+            ></nt-sentence-notes>
+          </div>
+        }
+
+        @if (canExecute() && hasTranslation(r) && !active()) {
+          <p class="nt-muted">{{ 'novelTranslate.reading.pickHint' | translateContent }}</p>
+        }
+      </aside>
     </div>
   }
 </app-page-shell>

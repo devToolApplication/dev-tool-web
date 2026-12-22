@@ -3,7 +3,6 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { TooltipComponent } from '@shared/ui/primitives/tooltip/tooltip';
 import { PermissionService } from '@core/auth/permission.service';
 import { ReadingApiService } from '../../api/reading-api.service';
 import { ReviewApiService } from '../../api/review-api.service';
@@ -20,7 +19,12 @@ const reading: ChapterReading = {
   prevChapterId: null,
   nextChapterId: 'c2',
   segments: [
-    { id: 's1', source: '甲', translated: 'Câu có lỗi', issues: [{ severity: 'MINOR', note: 'lệch giọng' }] },
+    {
+      id: 's1',
+      source: '甲',
+      translated: 'Câu có lỗi',
+      issues: [{ severity: 'MINOR', note: 'lệch giọng' }],
+    },
     { id: 's2', source: '乙', translated: 'Câu ổn', issues: [] },
   ],
   otherIssues: [],
@@ -30,11 +34,21 @@ const reading: ChapterReading = {
   draftJobId: 'd1',
 };
 
-const note: ReviewNote = { id: 'k', segmentId: 's2', quote: 'ổn', text: 'đổi từ', author: 'me', status: 'UNSENT' };
+const note: ReviewNote = {
+  id: 'k',
+  segmentId: 's2',
+  quote: 'ổn',
+  text: 'đổi từ',
+  author: 'me',
+  status: 'UNSENT',
+};
 
 function setup(
   get: (novelId: string, chapterId: string) => Observable<ChapterReading> = () => of(reading),
-  { granted = ['NOVEL_TRANSLATE_EXECUTE'], review = {} }: { granted?: string[]; review?: Record<string, unknown> } = {},
+  {
+    granted = ['NOVEL_TRANSLATE_EXECUTE'],
+    review = {},
+  }: { granted?: string[]; review?: Record<string, unknown> } = {},
 ) {
   const reviewApi = {
     addNote: vi.fn(() => of(undefined)),
@@ -61,7 +75,9 @@ function setup(
   fixture.detectChanges();
   const host = fixture.nativeElement as HTMLElement;
   const button = (label: string) =>
-    Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim().startsWith(label)) as HTMLButtonElement | undefined;
+    Array.from(host.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim().startsWith(label),
+    ) as HTMLButtonElement | undefined;
   const click = (label: string) => {
     button(label)!.click();
     fixture.detectChanges();
@@ -75,25 +91,48 @@ function setup(
   /** Bôi `quote` trong câu `segmentId` như người dùng kéo chuột. */
   const select = (segmentId: string, quote: string, endSegmentId = segmentId) => {
     const nodeOf = (id: string) => {
-      const walker = document.createTreeWalker(host.querySelector(`[data-segment="${id}"]`)!, NodeFilter.SHOW_TEXT);
+      const walker = document.createTreeWalker(
+        host.querySelector(`[data-segment="${id}"]`)!,
+        NodeFilter.SHOW_TEXT,
+      );
       let node = walker.nextNode() as Text | null;
       while (node && !node.data.trim()) node = walker.nextNode() as Text | null;
       return node!;
     };
-    fixture.componentInstance['onSelection']({ anchorNode: nodeOf(segmentId), focusNode: nodeOf(endSegmentId), isCollapsed: false, toString: () => quote } as unknown as Selection);
+    fixture.componentInstance['onSelection']({
+      anchorNode: nodeOf(segmentId),
+      focusNode: nodeOf(endSegmentId),
+      isCollapsed: false,
+      toString: () => quote,
+    } as unknown as Selection);
     fixture.detectChanges();
   };
-  return { fixture, api, reviewApi, params, host, button, click, type, select, text: () => host.textContent ?? '' };
+  const pick = (segmentId: string) => {
+    host.querySelector<HTMLElement>(`[data-segment="${segmentId}"]`)!.click();
+    fixture.detectChanges();
+  };
+  return {
+    fixture,
+    api,
+    reviewApi,
+    params,
+    host,
+    button,
+    click,
+    type,
+    select,
+    pick,
+    text: () => host.textContent ?? '',
+  };
 }
 
 describe('ChapterReadingPage', () => {
-  it('highlights only the segments with issues and explains them on hover or tap', () => {
-    const { fixture, host } = setup();
+  it('highlights only the segments with issues and explains them beside the text', () => {
+    const { host, text } = setup();
     const flagged = host.querySelectorAll<HTMLElement>('.nt-flagged');
     expect(Array.from(flagged, (el) => el.textContent?.trim())).toEqual(['Câu có lỗi']);
-    expect(flagged[0].getAttribute('tabindex')).toBe('0');
-    const tooltip = fixture.debugElement.query(By.directive(TooltipComponent)).componentInstance as TooltipComponent;
-    expect(tooltip.text).toBe('MINOR: lệch giọng');
+    expect(host.querySelector('.nt-panel')!.textContent).toContain('lệch giọng');
+    expect(text()).toContain('Lỗi nhẹ');
   });
 
   it('shows the source text on demand', () => {
@@ -110,7 +149,13 @@ describe('ChapterReadingPage', () => {
   });
 
   it('shows an empty state for a chapter with no translation', () => {
-    const { host } = setup(() => of({ ...reading, reviewed: false, segments: [{ id: 's1', source: '甲', translated: null, issues: [] }] }));
+    const { host } = setup(() =>
+      of({
+        ...reading,
+        reviewed: false,
+        segments: [{ id: 's1', source: '甲', translated: null, issues: [] }],
+      }),
+    );
     expect(host.querySelector('app-empty-state')).not.toBeNull();
   });
 
@@ -121,13 +166,28 @@ describe('ChapterReadingPage', () => {
   });
 
   it('keeps a flagged sentence visible when its translation is empty', () => {
-    const { host } = setup(() => of({ ...reading, segments: [{ id: 's1', source: '甲', translated: '  ', issues: [{ severity: 'BLOCKER', note: 'thiếu' }] }] }));
+    const { host } = setup(() =>
+      of({
+        ...reading,
+        segments: [
+          {
+            id: 's1',
+            source: '甲',
+            translated: '  ',
+            issues: [{ severity: 'BLOCKER', note: 'thiếu' }],
+          },
+        ],
+      }),
+    );
     expect(host.querySelector('.nt-flagged')?.textContent).toContain('(câu này bị để trống)');
   });
 
   it('lists issues that point at no segment', () => {
-    const { text } = setup(() => of({ ...reading, otherIssues: [{ severity: 'MAJOR', note: 'thiếu một câu' }] }));
-    expect(text()).toContain('MAJOR: thiếu một câu');
+    const { text } = setup(() =>
+      of({ ...reading, otherIssues: [{ severity: 'MAJOR', note: 'thiếu một câu' }] }),
+    );
+    expect(text()).toContain('Lỗi nặng');
+    expect(text()).toContain('thiếu một câu');
   });
 
   it('loads again when the chapter in the address changes', () => {
@@ -145,7 +205,11 @@ describe('ChapterReadingPage', () => {
     click('Ghi chú đoạn đã chọn');
     type('đổi từ này');
     click('Lưu');
-    expect(reviewApi.addNote).toHaveBeenCalledWith('n1', 'c1', { segmentId: 's2', quote: 'ổn', text: 'đổi từ này' });
+    expect(reviewApi.addNote).toHaveBeenCalledWith('n1', 'c1', {
+      segmentId: 's2',
+      quote: 'ổn',
+      text: 'đổi từ này',
+    });
     expect(api.get).toHaveBeenCalledTimes(2);
     expect(host.querySelector('textarea')).toBeNull();
   });
@@ -165,7 +229,13 @@ describe('ChapterReadingPage', () => {
   });
 
   it('lets only unsent notes be edited or removed, and reports what the translator did', () => {
-    const sent: ReviewNote = { ...note, id: 'k2', status: 'SENT', followed: false, qaComment: 'vẫn còn' };
+    const sent: ReviewNote = {
+      ...note,
+      id: 'k2',
+      status: 'SENT',
+      followed: false,
+      qaComment: 'vẫn còn',
+    };
     const only = setup(() => of({ ...reading, notes: [sent] }));
     expect(only.button('Sửa')).toBeUndefined();
     expect(only.text()).toContain('AI chưa làm theo');
@@ -176,7 +246,10 @@ describe('ChapterReadingPage', () => {
   });
 
   it('keeps what was typed when saving fails', () => {
-    const { click, type, text, host } = setup(undefined, { review: { addNote: () => throwError(() => new Error('down')) } });
+    const { click, type, text, host, pick } = setup(undefined, {
+      review: { addNote: () => throwError(() => new Error('down')) },
+    });
+    pick('s2');
     click('Ghi chú');
     type('giữ lại');
     click('Lưu');
@@ -192,7 +265,9 @@ describe('ChapterReadingPage', () => {
   });
 
   it('sends the unsent notes to the translator', () => {
-    const { click, button, reviewApi, api } = setup(() => of({ ...reading, notes: [note, { ...note, id: 'k2' }] }));
+    const { click, button, reviewApi, api } = setup(() =>
+      of({ ...reading, notes: [note, { ...note, id: 'k2' }] }),
+    );
     click('Gửi AI dịch lại (2)');
     expect(reviewApi.sendNotes).toHaveBeenCalledWith('n1', 'c1');
     expect(api.get).toHaveBeenCalledTimes(2);
@@ -201,7 +276,10 @@ describe('ChapterReadingPage', () => {
 
   it('cannot send without an unsent note or while the chapter is running', () => {
     expect(setup().button('Gửi AI dịch lại')!.disabled).toBe(true);
-    expect(setup(() => of({ ...reading, running: true, notes: [note] })).button('Gửi AI dịch lại')!.disabled).toBe(true);
+    expect(
+      setup(() => of({ ...reading, running: true, notes: [note] })).button('Gửi AI dịch lại')!
+        .disabled,
+    ).toBe(true);
   });
 
   it('lets an admin approve, except while running or without a translation', () => {
@@ -209,14 +287,23 @@ describe('ChapterReadingPage', () => {
     const idle = setup(undefined, admin);
     idle.click('Duyệt chương');
     expect(idle.reviewApi.approve).toHaveBeenCalledWith('n1', 'c1', 'd1');
-    expect(setup(() => of({ ...reading, running: true }), admin).button('Duyệt chương')!.disabled).toBe(true);
-    const empty = () => of({ ...reading, segments: [{ id: 's1', source: '甲', translated: null, issues: [] }] });
+    expect(
+      setup(() => of({ ...reading, running: true }), admin).button('Duyệt chương')!.disabled,
+    ).toBe(true);
+    const empty = () =>
+      of({ ...reading, segments: [{ id: 's1', source: '甲', translated: null, issues: [] }] });
     expect(setup(empty, admin).button('Duyệt chương')).toBeUndefined();
   });
 
   it('offers to extract context again when it failed for an approved chapter', () => {
-    const approved: ChapterReading = { ...reading, state: 'APPROVED', approval: { approvedBy: 'an', approvedAt: '', memory: 'FAILED' } };
-    const { click, button, text, reviewApi } = setup(() => of(approved), { granted: ['NOVEL_TRANSLATE_CONFIG_WRITE'] });
+    const approved: ChapterReading = {
+      ...reading,
+      state: 'APPROVED',
+      approval: { approvedBy: 'an', approvedAt: '', memory: 'FAILED' },
+    };
+    const { click, button, text, reviewApi } = setup(() => of(approved), {
+      granted: ['NOVEL_TRANSLATE_CONFIG_WRITE'],
+    });
     expect(text()).toContain('Chương đã duyệt');
     expect(button('Duyệt chương')).toBeUndefined();
     click('Chạy lại trích context');
@@ -224,7 +311,9 @@ describe('ChapterReadingPage', () => {
   });
 
   it('says why an action was refused', () => {
-    const { click, text } = setup(() => of({ ...reading, notes: [note] }), { review: { sendNotes: () => throwError(() => new Error('x')) } });
+    const { click, text } = setup(() => of({ ...reading, notes: [note] }), {
+      review: { sendNotes: () => throwError(() => new Error('x')) },
+    });
     click('Gửi AI dịch lại');
     expect(text()).toContain('Thao tác không thành công.');
   });
@@ -233,10 +322,11 @@ describe('ChapterReadingPage', () => {
     vi.useFakeTimers();
     try {
       let calls = 0;
-      const { api, click, type, host, fixture } = setup(() => {
+      const { api, click, type, host, fixture, pick } = setup(() => {
         calls += 1;
         return of({ ...reading, running: calls < 3 });
       });
+      pick('s2');
       click('Ghi chú');
       type('đang gõ');
       vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 5);
@@ -249,14 +339,18 @@ describe('ChapterReadingPage', () => {
   });
 
   it('shows what the translator did with a note that came back unmet', () => {
-    const { text, button } = setup(() => of({ ...reading, notes: [{ ...note, followed: false, qaComment: 'vẫn còn' }] }));
+    const { text, button } = setup(() =>
+      of({ ...reading, notes: [{ ...note, followed: false, qaComment: 'vẫn còn' }] }),
+    );
     expect(text()).toContain('AI chưa làm theo');
     expect(button('Sửa')).toBeDefined();
   });
 
   it('forgets an action that resolves after moving to another chapter', () => {
     const sending = new Subject<void>();
-    const { click, params, api, text, fixture } = setup(() => of({ ...reading, notes: [note] }), { review: { sendNotes: () => sending } });
+    const { click, params, api, text, fixture } = setup(() => of({ ...reading, notes: [note] }), {
+      review: { sendNotes: () => sending },
+    });
     click('Gửi AI dịch lại');
     params.next(convertToParamMap({ novelId: 'n1', chapterId: 'c2' }));
     sending.error(new Error('x'));
@@ -269,7 +363,10 @@ describe('ChapterReadingPage', () => {
     vi.useFakeTimers();
     try {
       const sending = new Subject<void>();
-      const { click, api, fixture } = setup(() => of({ ...reading, running: false, notes: [note] }), { review: { sendNotes: () => sending } });
+      const { click, api, fixture } = setup(
+        () => of({ ...reading, running: false, notes: [note] }),
+        { review: { sendNotes: () => sending } },
+      );
       click('Gửi AI dịch lại');
       fixture.destroy();
       sending.next();
@@ -285,7 +382,9 @@ describe('ChapterReadingPage', () => {
       let calls = 0;
       const { click, api } = setup(() => {
         calls += 1;
-        return calls === 2 ? throwError(() => new Error('blip')) : of({ ...reading, notes: [note] });
+        return calls === 2
+          ? throwError(() => new Error('blip'))
+          : of({ ...reading, notes: [note] });
       });
       click('Gửi AI dịch lại');
       vi.advanceTimersByTime(REFRESH_INTERVAL_MS);

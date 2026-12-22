@@ -8,7 +8,7 @@ export const NOVEL_TRANSLATE_ROUTES = {
   root: ROOT,
   novels: `${ROOT}/novels`,
   novelDetail: (novelId: string) => `${ROOT}/novels/${novelId}`,
-  reading: (novelId: string, chapterId: string) => `${ROOT}/novels/${novelId}/chapters/${encodeURIComponent(chapterId)}`,
-  context: (novelId: string) => `${ROOT}/novels/${novelId}/context`,
+  reading: (novelId: string, chapterId: string) =>
+    `${ROOT}/novels/${novelId}/chapters/${encodeURIComponent(chapterId)}`,
   sourceSearch: `${ROOT}/source-search`,
 } as const;

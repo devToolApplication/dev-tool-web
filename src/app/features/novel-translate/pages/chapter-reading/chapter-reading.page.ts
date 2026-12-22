@@ -1,5 +1,13 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription, fromEvent } from 'rxjs';
@@ -9,7 +17,12 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { ReadingApiService } from '../../api/reading-api.service';
 import { ReviewApiService } from '../../api/review-api.service';
 import { markQuotes } from '../../models/quote';
-import type { ChapterReading, ReadingIssue, ReadingSegment, ReviewNote } from '../../models/reading.model';
+import type {
+  ChapterReading,
+  ReadingIssue,
+  ReadingSegment,
+  ReviewNote,
+} from '../../models/reading.model';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
 
 /** Chu kỳ tải lại khi AI còn đang xử lý chương. */
@@ -41,9 +54,15 @@ export class ChapterReadingPage {
   protected readonly error = signal<string | null>(null);
   protected readonly showSource = signal(false);
   private readonly selected = signal<{ segmentId: string; quote: string } | null>(null);
+  /** Câu đang được chọn để ghi chú (bấm vào câu hoặc bôi chữ). */
+  protected readonly active = signal<string | null>(null);
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
-  protected readonly canApprove = computed(() => this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'));
-  protected readonly unsent = computed(() => this.reading()?.notes.filter((note) => note.status === 'UNSENT').length ?? 0);
+  protected readonly canApprove = computed(() =>
+    this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'),
+  );
+  protected readonly unsent = computed(
+    () => this.reading()?.notes.filter((note) => note.status === 'UNSENT').length ?? 0,
+  );
   protected readonly sendLabel = computed(() => {
     const label = this.i18n.t('novelTranslate.reading.send');
     return this.unsent() ? `${label} (${this.unsent()})` : label;
@@ -64,6 +83,7 @@ export class ChapterReadingPage {
         this.chapterId = params.get('chapterId') ?? '';
         this.reading.set(null);
         this.selected.set(null);
+        this.active.set(null);
         this.actionError.set(null);
         this.acting.set(false);
         this.visit++;
@@ -109,13 +129,16 @@ export class ChapterReadingPage {
     const segmentOf = (node: Node | null) => {
       const element = node instanceof Element ? node : node?.parentElement;
       const sentence = element?.closest('[data-segment]');
-      return sentence && this.host.nativeElement.contains(sentence) ? sentence.getAttribute('data-segment') : null;
+      return sentence && this.host.nativeElement.contains(sentence)
+        ? sentence.getAttribute('data-segment')
+        : null;
     };
     const from = segmentOf(selection.anchorNode);
     const to = segmentOf(selection.focusNode);
     const quote = selection.isCollapsed ? '' : selection.toString().trim().slice(0, 1000);
     if (quote) {
       this.selected.set(from && from === to ? { segmentId: from, quote } : null);
+      if (from && from === to) this.active.set(from);
     } else if (from) {
       this.selected.set(null);
     }
@@ -136,6 +159,37 @@ export class ChapterReadingPage {
     return reading.notes.filter((note) => !ids.has(note.segmentId));
   }
 
+  /** Các câu có lỗi, có ghi chú, hoặc đang chọn: hiện ở cột bên phải, đánh số theo thứ tự. */
+  protected marked(reading: ChapterReading) {
+    return reading.segments
+      .map((segment, index) => ({
+        segment,
+        position: index + 1,
+        notes: this.notesFor(reading, segment.id),
+      }))
+      .filter(
+        (entry) =>
+          entry.segment.issues.length || entry.notes.length || entry.segment.id === this.active(),
+      )
+      .map((entry, index) => ({ ...entry, mark: index + 1 }));
+  }
+
+  protected markOf(reading: ChapterReading, segmentId: string): number | null {
+    return this.marked(reading).find((entry) => entry.segment.id === segmentId)?.mark ?? null;
+  }
+
+  protected serious(issues: readonly ReadingIssue[]): boolean {
+    return issues.some((issue) => issue.severity !== 'MINOR');
+  }
+
+  protected issueCount(reading: ChapterReading): number {
+    return (
+      reading.segments.reduce((total, segment) => total + segment.issues.length, 0) +
+      reading.otherIssues.length +
+      reading.notes.length
+    );
+  }
+
   protected parts(reading: ChapterReading, segment: ReadingSegment) {
     const text = segment.translated ?? '';
     return markQuotes(
@@ -149,7 +203,9 @@ export class ChapterReadingPage {
   }
 
   protected approve(): void {
-    this.act(this.reviewApi.approve(this.novelId, this.chapterId, this.reading()?.draftJobId ?? null));
+    this.act(
+      this.reviewApi.approve(this.novelId, this.chapterId, this.reading()?.draftJobId ?? null),
+    );
   }
 
   private act(request: Observable<void>): void {
@@ -166,7 +222,9 @@ export class ChapterReadingPage {
       error: (e: unknown) => {
         if (visit !== this.visit) return;
         this.acting.set(false);
-        this.actionError.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.reading.actionFailed'));
+        this.actionError.set(
+          extractErrorMessage(e) ?? this.i18n.t('novelTranslate.reading.actionFailed'),
+        );
         this.load(true);
       },
     });

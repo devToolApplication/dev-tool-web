@@ -7,7 +7,8 @@ import { NovelListPage } from './pages/novel-list/novel-list.page';
 import { NovelDetailPage } from './pages/novel-detail/novel-detail.page';
 import { ChapterReadingPage } from './pages/chapter-reading/chapter-reading.page';
 import { SentenceNotesComponent } from './components/sentence-notes/sentence-notes.component';
-import { ContextPage } from './pages/context/context.page';
+import { CoverComponent } from './components/cover/cover.component';
+import { ProgressComponent } from './components/progress/progress.component';
 import { GlossaryTabComponent } from './components/glossary-tab/glossary-tab.component';
 import { FactsTabComponent } from './components/facts-tab/facts-tab.component';
 import { GenresTabComponent } from './components/genres-tab/genres-tab.component';
@@ -17,7 +18,8 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
   declarations: [
     NovelListPage,
     NovelDetailPage,
-    ContextPage,
+    CoverComponent,
+    ProgressComponent,
     GlossaryTabComponent,
     FactsTabComponent,
     GenresTabComponent,

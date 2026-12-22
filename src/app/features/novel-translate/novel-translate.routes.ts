@@ -5,12 +5,17 @@ import type { AppPermission } from '@core/auth/permission.service';
 import { NovelListPage } from './pages/novel-list/novel-list.page';
 import { NovelDetailPage } from './pages/novel-detail/novel-detail.page';
 import { ChapterReadingPage } from './pages/chapter-reading/chapter-reading.page';
-import { ContextPage } from './pages/context/context.page';
 import { SourceSearchPage } from './pages/source-search/source-search.page';
 
 export const NOVEL_TRANSLATE_READ: AppPermission[] = ['NOVEL_TRANSLATE_READ'];
 
-function guarded(path: string, permissions: AppPermission[], title: string, component: Type<unknown>, permissionsMode?: 'all' | 'any'): Routes[number] {
+function guarded(
+  path: string,
+  permissions: AppPermission[],
+  title: string,
+  component: Type<unknown>,
+  permissionsMode?: 'all' | 'any',
+): Routes[number] {
   return {
     path,
     component,
@@ -29,8 +34,18 @@ export const novelTranslateRoutes: Routes = [
     NovelDetailPage,
     'any',
   ),
-  guarded('novels/:novelId/chapters/:chapterId', NOVEL_TRANSLATE_READ, 'novelTranslate.reading.title', ChapterReadingPage),
-  guarded('novels/:novelId/context', NOVEL_TRANSLATE_READ, 'novelTranslate.context.title', ContextPage),
-  { path: 'novels/:novelId/glossary', redirectTo: 'novels/:novelId/context' },
-  guarded('source-search', NOVEL_TRANSLATE_READ, 'novelTranslate.sourceSearch.title', SourceSearchPage),
+  guarded(
+    'novels/:novelId/chapters/:chapterId',
+    NOVEL_TRANSLATE_READ,
+    'novelTranslate.reading.title',
+    ChapterReadingPage,
+  ),
+  { path: 'novels/:novelId/context', redirectTo: 'novels/:novelId' },
+  { path: 'novels/:novelId/glossary', redirectTo: 'novels/:novelId' },
+  guarded(
+    'source-search',
+    NOVEL_TRANSLATE_READ,
+    'novelTranslate.sourceSearch.title',
+    SourceSearchPage,
+  ),
 ];

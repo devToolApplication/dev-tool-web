@@ -1,5 +1,13 @@
-export const CHAPTER_STATES = ['NOT_TRANSLATED', 'TRANSLATING', 'NEEDS_REVIEW', 'QA_PASSED', 'APPROVED'] as const;
+export const CHAPTER_STATES = [
+  'NOT_TRANSLATED',
+  'TRANSLATING',
+  'NEEDS_REVIEW',
+  'QA_PASSED',
+  'APPROVED',
+] as const;
 export type ChapterState = (typeof CHAPTER_STATES)[number];
+/** "Đã xong" gồm cả chương QA đạt lẫn đã duyệt. */
+export type ChapterFilter = ChapterState | 'QA_PASSED,APPROVED';
 export type StateCounts = Readonly<Record<ChapterState, number>>;
 
 export interface NovelRow {
@@ -12,6 +20,10 @@ export interface NovelRow {
   readonly statusCounts: StateCounts;
   readonly rightsStatus: string;
   readonly sourceBookPath?: string;
+  readonly genreIds: readonly string[];
+  readonly coverUrl?: string;
+  readonly author?: string;
+  readonly category?: string;
 }
 
 export interface NovelInput {

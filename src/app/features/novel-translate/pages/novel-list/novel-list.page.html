@@ -1,16 +1,74 @@
-<app-list-page
-  title="novelTranslate.novels.title"
-  subtitle="novelTranslate.novels.subtitle"
-  [config]="config"
-  [rows]="rows()"
-  [loading]="loading()"
-  [error]="error()"
-  [clickableRows]="true"
-  (rowClick)="onRowClick($event)"
->
-  @if (permissions.has('NOVEL_TRANSLATE_READ')) {
-    <div page-actions>
-      <app-button variant="secondary" label="novelTranslate.sourceSearch.navButton" (buttonClick)="openSourceSearch()"></app-button>
+<app-page-shell title="novelTranslate.novels.title" subtitle="novelTranslate.novels.subtitle">
+  <div page-actions>
+    <app-button
+      label="novelTranslate.sourceSearch.navButton"
+      (buttonClick)="openSourceSearch()"
+    ></app-button>
+  </div>
+
+  @if (loading()) {
+    <app-loading-skeleton></app-loading-skeleton>
+  } @else if (error(); as message) {
+    <app-error-state [message]="message" (retry)="load()"></app-error-state>
+  } @else if (!rows().length) {
+    <app-empty-state title="novelTranslate.novels.empty"></app-empty-state>
+  } @else {
+    <div class="nt-stats">
+      @for (stat of stats(); track stat.label) {
+        <div class="nt-stat">
+          <span class="nt-stat__label">{{ stat.label | translateContent }}</span>
+          <strong [class]="stat.tone">{{ stat.value }}</strong>
+        </div>
+      }
     </div>
+
+    <ul class="nt-grid">
+      @for (card of cards(); track card.novel.id) {
+        <li>
+          <button type="button" class="nt-card" (click)="onRowClick(card.novel)">
+            <nt-cover [url]="card.novel.coverUrl" [title]="card.novel.title"></nt-cover>
+            <span class="nt-card__body">
+              <span class="nt-card__title">{{ card.novel.title }}</span>
+              <span class="nt-card__meta">
+                {{ card.languages }}
+                @if (card.novel.author) {
+                  · {{ card.novel.author }}
+                }
+              </span>
+              <span class="nt-chips">
+                @for (genre of card.genres; track genre) {
+                  <app-chip [label]="genre"></app-chip>
+                } @empty {
+                  <span class="nt-card__meta">{{
+                    'novelTranslate.novels.noGenre' | translateContent
+                  }}</span>
+                }
+              </span>
+              <nt-progress [value]="card.progress"></nt-progress>
+              <span class="nt-card__foot">
+                <span
+                  >{{ card.progress.done }}/{{ card.novel.chapterCount }}
+                  {{ 'novelTranslate.novels.chaptersDone' | translateContent }}</span
+                >
+                @if (card.progress.review) {
+                  <app-chip
+                    [label]="
+                      card.progress.review +
+                      ' ' +
+                      ('novelTranslate.novels.toReview' | translateContent)
+                    "
+                    variant="warning"
+                  ></app-chip>
+                } @else {
+                  <span class="nt-card__meta">{{
+                    'novelTranslate.novels.noIssue' | translateContent
+                  }}</span>
+                }
+              </span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
   }
-</app-list-page>
+</app-page-shell>

@@ -1,79 +1,182 @@
-<app-list-page
-  title="novelTranslate.chapters.title"
-  [filters]="filters"
-  [filterValues]="filterValues()"
-  [initialFilterValues]="initialFilterValues"
-  (filterChange)="onFilter($event)"
-  [config]="config"
-  [rows]="rows()"
-  [loading]="loading()"
-  [error]="error()"
-  [page]="page()"
-  (pageChange)="onPage($event)"
-  (retry)="load()"
->
+<app-page-shell title="novelTranslate.chapters.title">
   <div page-actions>
-    <app-button variant="secondary" label="novelTranslate.chapters.viewContext" (buttonClick)="openContext()"></app-button>
+    <app-button
+      variant="secondary"
+      label="novelTranslate.chapters.backToNovels"
+      (buttonClick)="back()"
+    ></app-button>
   </div>
 
-  <ng-template appTableCell="chapter" let-row>
-    <div class="cell-chapter">
-      <strong>{{ row.title }}</strong>
-      <span class="cell-chapter__id">{{ row.chapterId }}</span>
-    </div>
-  </ng-template>
-
-  <ng-template appTableCell="state" let-row>
-    <app-chip
-      [label]="'novelTranslate.chapters.state.' + row.state | translateContent"
-      [variant]="row.state === 'QA_PASSED' || row.state === 'APPROVED' ? 'success' : row.state === 'NEEDS_REVIEW' ? 'warning' : 'default'"
-      [dot]="true"
-    ></app-chip>
-    @if (row.step) {
-      <span class="cell-chapter__id">{{ 'novelTranslate.chapters.step.' + row.step | translateContent }}</span>
-    }
-    @if (row.reason) {
-      <span class="cell-chapter__id">{{ 'novelTranslate.chapters.reason.' + row.reason | translateContent }}</span>
-    }
-  </ng-template>
-
-  <ng-template appTableCell="issues" let-row>
-    {{ row.issueCount }} {{ 'novelTranslate.chapters.issueUnit' | translateContent }}
-  </ng-template>
-
-  <ng-template appTableCell="actions" let-row>
-    @if (row.hasTranslation) {
-      <app-button size="sm" variant="secondary" label="novelTranslate.chapters.read" (buttonClick)="openReading(row)"></app-button>
-    }
-    @if (canExecute()) {
-      <app-button
-        size="sm"
-        variant="secondary"
-        label="novelTranslate.chapters.translate"
-        [loading]="pipelineStore.isTriggering() && translatingChapterId() === row.chapterId"
-        [disabled]="pipelineStore.isTriggering() || row.state === 'TRANSLATING'"
-        (buttonClick)="onTranslate(row)"
-      ></app-button>
-    }
-  </ng-template>
-
-  @if (pipelineStore.error(); as message) {
-    <div page-summary>
-      <app-alert variant="danger" [message]="message | translateContent"></app-alert>
-    </div>
-  }
-
-  @if (pipelineStore.pipeline(); as p) {
-    <div page-summary>
-      <app-card>
-        <strong>{{ 'novelTranslate.pipeline.title' | translateContent }}</strong>
-        @for (job of p.jobs; track $index) {
-          <app-chip [label]="job.workflow + ': ' + ('novelTranslate.pipeline.status.' + job.status | translateContent)" variant="default"></app-chip>
+  @if (novel(); as n) {
+    <section class="nt-head">
+      <nt-cover [url]="n.coverUrl" [title]="n.title"></nt-cover>
+      <div class="nt-head__body">
+        <h2>{{ n.title }}</h2>
+        <div class="nt-row">
+          @for (genre of genres(); track genre) {
+            <app-chip [label]="genre"></app-chip>
+          }
+          <app-chip [label]="languages()"></app-chip>
+          @if (n.author) {
+            <span class="nt-muted">{{ n.author }}</span>
+          }
+        </div>
+        @if (progress(); as p) {
+          <nt-progress [value]="p"></nt-progress>
+          <span class="nt-muted">
+            {{ p.done }} {{ 'novelTranslate.chapters.summary.done' | translateContent }} ·
+            {{ p.review }} {{ 'novelTranslate.chapters.summary.review' | translateContent }} ·
+            {{ p.running }} {{ 'novelTranslate.chapters.summary.running' | translateContent }} ·
+            {{ p.pending }}
+            {{ 'novelTranslate.chapters.summary.pending' | translateContent }}
+          </span>
         }
-      </app-card>
-    </div>
+      </div>
+      @if (canExecute()) {
+        <app-button
+          label="novelTranslate.chapters.translateNext"
+          [disabled]="pipelineStore.isTriggering() || !progress()?.pending"
+          (buttonClick)="translateNext()"
+        ></app-button>
+      }
+    </section>
   }
-</app-list-page>
+
+  <app-tabs
+    idPrefix="nt-novel"
+    [tabs]="tabs()"
+    [value]="tab()"
+    (valueChange)="tab.set($event)"
+  ></app-tabs>
+
+  <div class="nt-context__panel" role="tabpanel" [id]="'nt-novel-panel-' + tab()">
+    @switch (tab()) {
+      @case ('terms') {
+        <nt-glossary-tab [novelId]="novelId"></nt-glossary-tab>
+      }
+      @case ('facts') {
+        <nt-facts-tab [novelId]="novelId"></nt-facts-tab>
+      }
+      @case ('genres') {
+        <nt-genres-tab [novelId]="novelId"></nt-genres-tab>
+      }
+      @default {
+        <div class="nt-row nt-filters">
+          @for (filter of filters(); track filter.value) {
+            <button
+              type="button"
+              [class.is-on]="state() === filter.value"
+              [attr.aria-pressed]="state() === filter.value"
+              (click)="onFilter(filter.value)"
+            >
+              {{ filter.label | translateContent }}
+              @if (filter.count !== undefined) {
+                <span>{{ filter.count }}</span>
+              }
+            </button>
+          }
+        </div>
+
+        @if (pipelineStore.error(); as message) {
+          <app-alert variant="danger" [message]="message | translateContent"></app-alert>
+        }
+        @if (pipelineStore.pipeline(); as p) {
+          <div class="nt-row">
+            <strong>{{ 'novelTranslate.pipeline.title' | translateContent }}</strong>
+            @for (job of p.jobs; track $index) {
+              <app-chip
+                [label]="
+                  job.workflow +
+                  ': ' +
+                  ('novelTranslate.pipeline.status.' + job.status | translateContent)
+                "
+              ></app-chip>
+            }
+          </div>
+        }
+
+        @if (loading()) {
+          <app-loading-skeleton></app-loading-skeleton>
+        } @else if (error(); as message) {
+          <app-error-state [message]="message" (retry)="load()"></app-error-state>
+        } @else if (!rows().length) {
+          <app-empty-state title="novelTranslate.chapters.empty"></app-empty-state>
+        } @else {
+          <ul class="nt-chapters">
+            @for (row of rows(); track row.chapterId) {
+              <li class="nt-chapter">
+                <span class="nt-chapter__no">{{ row.position }}</span>
+                <div class="nt-chapter__body">
+                  <strong>{{ row.title }}</strong>
+                  <span class="nt-muted">
+                    @if (row.step) {
+                      {{ 'novelTranslate.chapters.step.' + row.step | translateContent }}
+                    } @else {
+                      @if (row.reason) {
+                        {{ 'novelTranslate.chapters.reason.' + row.reason | translateContent }} ·
+                      }
+                      @if (row.issueCount) {
+                        {{ row.issueCount }}
+                        {{ 'novelTranslate.chapters.issueUnit' | translateContent }}
+                      } @else {
+                        {{ row.segmentCount }}
+                        {{ 'novelTranslate.chapters.segmentUnit' | translateContent }}
+                      }
+                    }
+                  </span>
+                </div>
+                <app-chip
+                  [label]="'novelTranslate.chapters.state.' + row.state | translateContent"
+                  [variant]="
+                    row.state === 'QA_PASSED' || row.state === 'APPROVED'
+                      ? 'success'
+                      : row.state === 'NEEDS_REVIEW'
+                        ? 'warning'
+                        : 'default'
+                  "
+                  [dot]="true"
+                ></app-chip>
+                <div class="nt-row nt-chapter__actions">
+                  @if (row.hasTranslation) {
+                    <app-button
+                      size="sm"
+                      variant="secondary"
+                      label="novelTranslate.chapters.read"
+                      (buttonClick)="openReading(row)"
+                    ></app-button>
+                  }
+                  @if (canExecute()) {
+                    <app-button
+                      size="sm"
+                      variant="secondary"
+                      [label]="
+                        row.hasTranslation
+                          ? 'novelTranslate.chapters.retranslate'
+                          : 'novelTranslate.chapters.translate'
+                      "
+                      [loading]="
+                        pipelineStore.isTriggering() && translatingChapterId() === row.chapterId
+                      "
+                      [disabled]="pipelineStore.isTriggering() || row.state === 'TRANSLATING'"
+                      (buttonClick)="onTranslate(row)"
+                    ></app-button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+          <app-paginator
+            [first]="page().page * page().size"
+            [rows]="page().size"
+            [totalRecords]="page().totalElements"
+            [rowsPerPageOptions]="[10, 20, 50]"
+            (pageChange)="onPaginate($event)"
+          ></app-paginator>
+        }
+      }
+    }
+  </div>
+</app-page-shell>
 
 <app-dialog
   [visible]="confirming() !== null"
@@ -82,8 +185,15 @@
   (visibleChange)="!$event && confirming.set(null)"
 >
   <p>{{ 'novelTranslate.chapters.confirmRetranslate.body' | translateContent }}</p>
-  <div class="nt-confirm__actions">
-    <app-button label="novelTranslate.chapters.confirmRetranslate.ok" (buttonClick)="confirmTranslate()"></app-button>
-    <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="confirming.set(null)"></app-button>
+  <div class="nt-row">
+    <app-button
+      label="novelTranslate.chapters.confirmRetranslate.ok"
+      (buttonClick)="confirmTranslate()"
+    ></app-button>
+    <app-button
+      variant="secondary"
+      label="novelTranslate.notes.cancel"
+      (buttonClick)="confirming.set(null)"
+    ></app-button>
   </div>
 </app-dialog>

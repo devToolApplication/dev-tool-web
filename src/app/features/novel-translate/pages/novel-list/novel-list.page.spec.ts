@@ -2,14 +2,22 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
+import { GenreApiService } from '../../api/genre-api.service';
 import { PermissionService } from '@core/auth/permission.service';
 import { NovelsApiService } from '../../api/novels-api.service';
 import { toNovelRow } from '../../models/novel.mapper';
-import type { NovelRow } from '../../models/novel.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
 import { NovelListPage } from './novel-list.page';
 
-const novel = toNovelRow({ id: 'n1', title: 'T', chapterCount: 5, statusCounts: { QA_PASSED: 2, APPROVED: 1, NEEDS_REVIEW: 2 } });
+const novel = toNovelRow({
+  id: 'n1',
+  title: 'T',
+  sourceLanguage: 'zh-CN',
+  targetLanguage: 'vi',
+  genreIds: ['g1'],
+  chapterCount: 5,
+  statusCounts: { QA_PASSED: 2, APPROVED: 1, NEEDS_REVIEW: 2 },
+});
 
 function setup() {
   TestBed.resetTestingModule();
@@ -18,6 +26,7 @@ function setup() {
     providers: [
       provideRouter([]),
       { provide: NovelsApiService, useValue: { list: () => of([novel]) } },
+      { provide: GenreApiService, useValue: { list: () => of([{ id: 'g1', name: 'Tiên hiệp' }]) } },
       { provide: PermissionService, useValue: { has: () => true } },
     ],
   });
@@ -27,16 +36,12 @@ function setup() {
 }
 
 describe('NovelListPage', () => {
-  it('shows how far each novel is and how many chapters need review', () => {
-    const fixture = setup();
-    const columns = fixture.componentInstance['config'].columns;
-    const translated = columns.find((c) => c.key === 'translated')!;
-    const review = columns.find((c) => c.key === 'needsReview')!;
-
-    expect(translated.value!(novel)).toBe('3/5');
-    expect(review.value!(novel)).toBe(2);
-    expect(review.tone!(novel)).toBe('warning');
-    expect(review.tone!({ ...novel, statusCounts: { ...novel.statusCounts, NEEDS_REVIEW: 0 } } as NovelRow)).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('3/5');
+  it('shows how far each novel is, its genre and how many chapters need review', () => {
+    const text = (setup().nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('3/5');
+    expect(text).toContain('2 chương cần xem');
+    expect(text).toContain('Trung → Việt');
+    expect(text).toContain('Tiên hiệp');
+    expect(text).not.toContain('UNKNOWN');
   });
 });

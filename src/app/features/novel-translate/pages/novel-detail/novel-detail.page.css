@@ -1,14 +1,208 @@
-.cell-chapter {
+.nt-head,
+.nt-chapters {
+  background: var(--app-card-bg);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+}
+
+.nt-head {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.nt-head__body {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nt-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.nt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nt-muted {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}
+
+.nt-filters button {
+  padding: 0.25rem 0.75rem;
+  color: var(--app-text-muted);
+  background: transparent;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  font-size: var(--app-font-size-sm);
+  cursor: pointer;
+}
+
+.nt-filters button.is-on {
+  color: var(--app-active-text);
+  background: var(--app-active-bg);
+  border-color: var(--app-active-border);
+}
+
+.nt-filters button span {
+  margin-left: 0.25rem;
+  font-weight: 600;
+}
+
+.nt-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nt-chapter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 1rem;
+}
+
+.nt-chapter + .nt-chapter {
+  border-top: 1px solid var(--app-border);
+}
+
+.nt-chapter__no {
+  width: 2.5rem;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nt-chapter__body {
+  display: flex;
+  flex: 1 1 14rem;
   flex-direction: column;
 }
 
-.cell-chapter__id {
-  color: var(--app-text-muted);
-  font-size: 0.75rem;
+.nt-chapter__actions {
+  justify-content: flex-end;
+  min-width: 11rem;
 }
 
-.nt-confirm__actions {
+/* Áp cho cả các tab con: cùng một bố cục thanh công cụ, form và dòng dữ liệu. */
+::ng-deep .nt-context__panel,
+::ng-deep .nt-context__panel > *,
+::ng-deep .nt-context__form {
   display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+::ng-deep .nt-context__toolbar,
+::ng-deep .nt-context__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+}
+
+::ng-deep .nt-context__toolbar > app-input-text {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+::ng-deep .nt-fact,
+::ng-deep .nt-genre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--app-border);
+}
+
+::ng-deep .nt-fact__entity,
+::ng-deep .nt-fact__value {
+  overflow-wrap: anywhere;
+}
+
+::ng-deep .nt-fact__field {
+  font-weight: 600;
+}
+
+::ng-deep .nt-fact__meta {
+  color: var(--app-text-muted);
+  font-size: 0.875rem;
+}
+
+::ng-deep .nt-fact app-input-area {
+  flex: 1 1 100%;
+}
+
+::ng-deep .nt-genre {
+  justify-content: space-between;
+}
+
+@media (max-width: 40rem) {
+  .nt-head {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .nt-head__body {
+    flex-basis: 0;
+    min-width: 0;
+  }
+
+  .nt-head > app-button {
+    width: 100%;
+  }
+
+  .nt-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .nt-filters button {
+    flex: none;
+    min-height: 2.25rem;
+  }
+
+  .nt-chapter {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .nt-chapter__no {
+    width: auto;
+  }
+
+  .nt-chapter__body {
+    flex-basis: 8rem;
+  }
+
+  .nt-chapter__actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+::ng-deep .nt-head > app-button button,
+::ng-deep .nt-chapter__actions app-button button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Bố cục cột của các tab ở trên không áp cho hàng bộ lọc. */
+::ng-deep .nt-context__panel > .nt-row {
+  flex-direction: row;
+  align-items: center;
 }

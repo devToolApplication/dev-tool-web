@@ -7,4 +7,11 @@ export interface SourceBookRow {
   readonly wordCount: string;
   readonly updatedAt: string;
   readonly status: 'ongoing' | 'completed';
+  readonly coverUrl?: string;
+}
+
+/** Thông tin lấy từ trang riêng của truyện. */
+export interface SourceBookDetail {
+  readonly category: string;
+  readonly intro: string;
 }
