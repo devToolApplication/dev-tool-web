@@ -1,9 +1,15 @@
 <app-list-page
   title="novelTranslate.chapters.title"
+  [filters]="filters"
+  [filterValues]="filterValues()"
+  (filterChange)="onFilter($event)"
   [config]="config"
   [rows]="rows()"
   [loading]="loading()"
   [error]="error()"
+  [page]="page()"
+  (pageChange)="onPage($event)"
+  (retry)="load()"
 >
   <div page-actions>
     <app-button variant="secondary" label="novelTranslate.chapters.viewGlossary" (buttonClick)="openGlossary()"></app-button>
@@ -16,24 +22,44 @@
     </div>
   </ng-template>
 
+  <ng-template appTableCell="state" let-row>
+    <app-chip
+      [label]="'novelTranslate.chapters.state.' + row.state | translateContent"
+      [variant]="row.state === 'QA_PASSED' ? 'success' : row.state === 'NEEDS_REVIEW' ? 'warning' : 'default'"
+      [dot]="true"
+    ></app-chip>
+    @if (row.reason) {
+      <span class="cell-chapter__id">{{ 'novelTranslate.chapters.reason.' + row.reason | translateContent }}</span>
+    }
+  </ng-template>
+
   <ng-template appTableCell="actions" let-row>
+    @if (row.hasTranslation) {
+      <app-button size="sm" variant="secondary" label="novelTranslate.chapters.read" (buttonClick)="openReading(row)"></app-button>
+    }
     @if (canExecute()) {
       <app-button
         size="sm"
         variant="secondary"
         label="novelTranslate.chapters.translate"
         [loading]="pipelineStore.isTriggering() && translatingChapterId() === row.chapterId"
-        [disabled]="pipelineStore.isTriggering()"
+        [disabled]="pipelineStore.isTriggering() || row.state === 'TRANSLATING'"
         (buttonClick)="onTranslate(row)"
       ></app-button>
     }
   </ng-template>
 
+  @if (pipelineStore.error(); as message) {
+    <div page-summary>
+      <app-alert variant="danger" [message]="message | translateContent"></app-alert>
+    </div>
+  }
+
   @if (pipelineStore.pipeline(); as p) {
     <div page-summary>
       <app-card>
         <strong>{{ 'novelTranslate.pipeline.title' | translateContent }}</strong>
-        @for (job of p.jobs; track job.workflow) {
+        @for (job of p.jobs; track $index) {
           <app-chip [label]="job.workflow + ': ' + ('novelTranslate.pipeline.status.' + job.status | translateContent)" variant="default"></app-chip>
         }
       </app-card>

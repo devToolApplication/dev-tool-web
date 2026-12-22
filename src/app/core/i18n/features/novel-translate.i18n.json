@@ -82,7 +82,18 @@
     "novelTranslate.sourceSearch.track": "Theo dõi",
     "novelTranslate.sourceSearch.tracked": "Đang theo dõi",
     "novelTranslate.novels.col.translated": "Đã dịch",
-    "novelTranslate.novels.col.needsReview": "Cần xem"
+    "novelTranslate.novels.col.needsReview": "Cần xem",
+    "novelTranslate.chapters.col.state": "Tình trạng",
+    "novelTranslate.chapters.col.issueCount": "Số lỗi",
+    "novelTranslate.chapters.read": "Đọc",
+    "novelTranslate.chapters.state.NOT_TRANSLATED": "Chưa dịch",
+    "novelTranslate.chapters.state.TRANSLATING": "Đang dịch",
+    "novelTranslate.chapters.state.NEEDS_REVIEW": "Cần xem",
+    "novelTranslate.chapters.state.QA_PASSED": "QA đạt",
+    "novelTranslate.chapters.reason.QA_FAIL": "QA chưa đạt",
+    "novelTranslate.chapters.reason.QA_BLOCKED": "QA không chấm được",
+    "novelTranslate.chapters.reason.TECHNICAL": "Lỗi kỹ thuật",
+    "novelTranslate.chapters.reason.TIMEOUT": "Quá thời gian"
   },
   "en": {
     "novelTranslate.nav.module": "Novel Translate",
@@ -167,6 +178,17 @@
     "novelTranslate.sourceSearch.track": "Track",
     "novelTranslate.sourceSearch.tracked": "Tracked",
     "novelTranslate.novels.col.translated": "Translated",
-    "novelTranslate.novels.col.needsReview": "Needs review"
+    "novelTranslate.novels.col.needsReview": "Needs review",
+    "novelTranslate.chapters.col.state": "Status",
+    "novelTranslate.chapters.col.issueCount": "Issues",
+    "novelTranslate.chapters.read": "Read",
+    "novelTranslate.chapters.state.NOT_TRANSLATED": "Not translated",
+    "novelTranslate.chapters.state.TRANSLATING": "Translating",
+    "novelTranslate.chapters.state.NEEDS_REVIEW": "Needs review",
+    "novelTranslate.chapters.state.QA_PASSED": "QA passed",
+    "novelTranslate.chapters.reason.QA_FAIL": "QA failed",
+    "novelTranslate.chapters.reason.QA_BLOCKED": "QA could not judge",
+    "novelTranslate.chapters.reason.TECHNICAL": "Technical error",
+    "novelTranslate.chapters.reason.TIMEOUT": "Timed out"
   }
 }

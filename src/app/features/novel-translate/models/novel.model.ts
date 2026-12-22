@@ -38,3 +38,16 @@ export interface ChapterInput {
   readonly rawText?: string;
   readonly segments?: readonly ChapterSegmentInput[];
 }
+
+export type ReviewReason = 'QA_FAIL' | 'QA_BLOCKED' | 'TECHNICAL' | 'TIMEOUT';
+
+export interface ChapterStatusRow {
+  readonly chapterId: string;
+  readonly title: string;
+  readonly position: number;
+  readonly segmentCount: number;
+  readonly state: ChapterState;
+  readonly reason?: ReviewReason;
+  readonly issueCount: number;
+  readonly hasTranslation: boolean;
+}

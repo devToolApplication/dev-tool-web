@@ -1,44 +1,98 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { describe, expect, it } from 'vitest';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { Observable, of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
 import { Button } from '@shared/ui/primitives/button/button';
-import { NovelsApiService } from '../../api/novels-api.service';
+import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { TranslationPipelineApiService } from '../../api/translation-pipeline-api.service';
+import type { ChapterStatusRow } from '../../models/novel.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
+import { POLL_INTERVAL_MS, TranslationPipelineStore } from '../../stores/translation-pipeline.store';
 import { NovelDetailPage } from './novel-detail.page';
 
-function setup(canExecute: boolean): ComponentFixture<NovelDetailPage> {
+const row: ChapterStatusRow = { chapterId: '000001', title: 'C1', position: 1, segmentCount: 1, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true };
+const page = (items: ChapterStatusRow[]) => of({ items, page: 0, size: 50, totalElements: items.length, totalPages: 1, counts: null });
+
+function setup(options: { canExecute?: boolean; list?: (...args: unknown[]) => Observable<unknown> } = {}) {
+  const list = vi.fn(options.list ?? (() => page([row])));
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [NovelTranslateModule],
     providers: [
       provideRouter([]),
-      { provide: NovelsApiService, useValue: { listChapters: () => of([{ novelId: 'n1', chapterId: '000001', title: 'C1', segmentCount: 1 }]) } },
-      { provide: TranslationPipelineApiService, useValue: { translate: () => of({ pipelineId: 'p1' }), getStatus: () => of({ pipelineId: 'p1', jobs: [] }) } },
-      { provide: PermissionService, useValue: { has: (p: string) => canExecute && p === 'NOVEL_TRANSLATE_EXECUTE' } },
+      { provide: ChapterStatusApiService, useValue: { list } },
+      {
+        provide: TranslationPipelineApiService,
+        useValue: {
+          translate: () => of({ pipelineId: 'p1' }),
+          getStatus: () => of({ pipelineId: 'p1', jobs: [{ workflow: 'QA', status: 'PASSED' }] }),
+        },
+      },
+      { provide: PermissionService, useValue: { has: (p: string) => !!options.canExecute && p === 'NOVEL_TRANSLATE_EXECUTE' } },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ novelId: 'n1' }) } } },
     ],
   });
   const fixture = TestBed.createComponent(NovelDetailPage);
+  // The first pass runs the loading effect, the second renders its rows.
   fixture.detectChanges();
-  return fixture;
+  fixture.detectChanges();
+  return { fixture, list, text: () => (fixture.nativeElement as HTMLElement).textContent ?? '' };
 }
 
-function translateButtons(fixture: ComponentFixture<NovelDetailPage>) {
-  return fixture.debugElement.queryAll(By.directive(Button)).filter((de) => (de.componentInstance as Button).label === 'novelTranslate.chapters.translate');
+function buttons(fixture: ComponentFixture<NovelDetailPage>, label: string) {
+  return fixture.debugElement.queryAll(By.directive(Button)).filter((de) => (de.componentInstance as Button).label === label);
 }
 
 describe('NovelDetailPage', () => {
-  it('does not render the translate button when the user lacks NOVEL_TRANSLATE_EXECUTE', () => {
-    const fixture = setup(false);
-    expect(translateButtons(fixture)).toHaveLength(0);
+  it('shows the translate button only with NOVEL_TRANSLATE_EXECUTE', () => {
+    expect(buttons(setup().fixture, 'novelTranslate.chapters.translate')).toHaveLength(0);
+    expect(buttons(setup({ canExecute: true }).fixture, 'novelTranslate.chapters.translate').length).toBeGreaterThan(0);
   });
 
-  it('renders the translate button when the user has NOVEL_TRANSLATE_EXECUTE', () => {
-    const fixture = setup(true);
-    expect(translateButtons(fixture)).toHaveLength(1);
+  it('shows each chapter state, why it needs review and its issue count', () => {
+    const { text, fixture } = setup();
+    expect(text()).toContain('Cần xem');
+    expect(text()).toContain('QA chưa đạt');
+    const issues = fixture.componentInstance['config'].columns.find((c) => c.key === 'issueCount')!;
+    expect(issues.value!(row)).toBe(2);
+  });
+
+  it('asks for the first page again when the state filter changes', () => {
+    const { fixture, list } = setup();
+    fixture.componentInstance['onPage']({ page: 3, size: 50, totalElements: 200 });
+    fixture.componentInstance['onFilter']({ status: 'NEEDS_REVIEW' });
+    expect(list).toHaveBeenLastCalledWith('n1', 0, 50, 'NEEDS_REVIEW');
+  });
+
+  it('shows the error instead of an empty list when loading fails', () => {
+    const { fixture } = setup({ list: () => throwError(() => new Error('down')) });
+    expect(fixture.componentInstance['error']()).toBe('Không tải được danh sách chương.');
+  });
+
+  it('reloads the chapters when a pipeline finishes', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, list } = setup();
+      fixture.debugElement.injector.get(TranslationPipelineStore).trigger('n1', '000001');
+      fixture.detectChanges();
+      const before = list.mock.calls.length;
+      vi.advanceTimersByTime(POLL_INTERVAL_MS);
+      fixture.detectChanges();
+      expect(list.mock.calls.length).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('opens the reading page, only for a chapter that has a translation', () => {
+    const { fixture } = setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    buttons(fixture, 'novelTranslate.chapters.read')[0].componentInstance.buttonClick.emit();
+    expect(navigate).toHaveBeenCalledWith(['/novel-translate/novels/n1/chapters/000001']);
+
+    const none = setup({ list: () => page([{ ...row, state: 'NOT_TRANSLATED', hasTranslation: false }]) });
+    expect(buttons(none.fixture, 'novelTranslate.chapters.read')).toHaveLength(0);
   });
 });

@@ -13,6 +13,7 @@ export class TranslationPipelineStore {
   private readonly api = inject(TranslationPipelineApiService);
   private readonly destroyRef = inject(DestroyRef);
   private poll: Subscription | null = null;
+  private doneReadings = 0;
 
   private readonly _pipeline = signal<PipelineStatus | null>(null);
   readonly pipeline: Signal<PipelineStatus | null> = this._pipeline.asReadonly();
@@ -20,6 +21,10 @@ export class TranslationPipelineStore {
   readonly isTriggering: Signal<boolean> = this._isTriggering.asReadonly();
   private readonly _error = signal<string | null>(null);
   readonly error: Signal<string | null> = this._error.asReadonly();
+
+  private readonly _finished = signal(0);
+  /** Số pipeline đã chạy xong kể từ khi mở màn; đổi là lúc nên tải lại dữ liệu. */
+  readonly finished: Signal<number> = this._finished.asReadonly();
 
   constructor() {
     this.destroyRef.onDestroy(() => this.stopPolling());
@@ -48,6 +53,7 @@ export class TranslationPipelineStore {
 
   private startPolling(pipelineId: string): void {
     this.stopPolling();
+    this.doneReadings = 0;
     this.refresh(pipelineId);
     this.poll = interval(POLL_INTERVAL_MS).subscribe(() => this.refresh(pipelineId));
   }
@@ -56,7 +62,12 @@ export class TranslationPipelineStore {
     this.api.getStatus(pipelineId).subscribe({
       next: (status) => {
         this._pipeline.set(status);
-        if (isPipelineTerminal(status)) this.stopPolling();
+        // Giữa hai bước có lúc mọi job đều xong mà job kế chưa được tạo, nên cần hai lần liên tiếp.
+        this.doneReadings = isPipelineTerminal(status) ? this.doneReadings + 1 : 0;
+        if (this.doneReadings === 2) {
+          this.stopPolling();
+          this._finished.update((n) => n + 1);
+        }
       },
       error: (e: unknown) => {
         this._error.set(extractErrorMessage(e) ?? 'novelTranslate.pipeline.statusFailed');

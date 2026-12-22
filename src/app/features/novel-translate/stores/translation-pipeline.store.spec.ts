@@ -33,14 +33,19 @@ describe('TranslationPipelineStore', () => {
     vi.advanceTimersByTime(10);
   });
 
-  it('stops polling once every job in the pipeline is terminal', () => {
+  it('stops only after two terminal readings in a row, because the next job may not exist yet', () => {
+    const translateDone = status([{ workflow: 'TRANSLATE', status: 'PASSED' }]);
     const getStatus = vi
       .fn()
-      .mockReturnValueOnce(of(status([{ workflow: 'TRANSLATE', status: 'RUNNING' }])))
-      .mockReturnValueOnce(of(status([{ workflow: 'TRANSLATE', status: 'PASSED' }])));
+      .mockReturnValueOnce(of(translateDone))
+      .mockReturnValueOnce(of(status([{ workflow: 'TRANSLATE', status: 'PASSED' }, { workflow: 'QA', status: 'RUNNING' }])))
+      .mockReturnValue(of(status([{ workflow: 'QA', status: 'PASSED' }])));
     const { store } = setup({ translate: vi.fn().mockReturnValue(of({ pipelineId: 'p1' })), getStatus });
     store.trigger('n1', '000001');
-    vi.advanceTimersByTime(POLL_INTERVAL_MS * 3);
-    expect(getStatus).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(POLL_INTERVAL_MS * 2);
+    expect(store.finished()).toBe(0);
+    vi.advanceTimersByTime(POLL_INTERVAL_MS * 5);
+    expect(getStatus).toHaveBeenCalledTimes(4);
+    expect(store.finished()).toBe(1);
   });
 });

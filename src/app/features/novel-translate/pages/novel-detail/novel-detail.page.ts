@@ -1,14 +1,18 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
-import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
-import { NovelsApiService } from '../../api/novels-api.service';
+import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
+import type { TableConfig, TablePage } from '@shared/ui/patterns/table/table-config.model';
+import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
-import type { ChapterRow } from '../../models/novel.model';
+import { CHAPTER_STATES } from '../../models/novel.model';
+import type { ChapterState, ChapterStatusRow } from '../../models/novel.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
+
+const PAGE_SIZE = 50;
 
 @Component({
   selector: 'nt-novel-detail-page',
@@ -18,61 +22,107 @@ import { TranslationPipelineStore } from '../../stores/translation-pipeline.stor
   templateUrl: './novel-detail.page.html',
 })
 export class NovelDetailPage {
-  private readonly api = inject(NovelsApiService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(ChapterStatusApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
   protected readonly permissions = inject(PermissionService);
   protected readonly pipelineStore = inject(TranslationPipelineStore);
+  private request: Subscription | null = null;
 
   protected readonly novelId = this.route.snapshot.paramMap.get('novelId') ?? '';
-  protected readonly rows = signal<readonly ChapterRow[]>([]);
+  protected readonly rows = signal<readonly ChapterStatusRow[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly translatingChapterId = signal<string | null>(null);
+  protected readonly page = signal<TablePage>({ page: 0, size: PAGE_SIZE, totalElements: 0 });
+  private readonly state = signal<ChapterState | null>(null);
+  protected readonly filterValues = computed(() => ({ status: this.state() }));
 
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
 
-  protected readonly config: TableConfig<ChapterRow> = {
+  protected readonly filters: FilterPanelField[] = [
+    {
+      key: 'status',
+      label: 'novelTranslate.chapters.col.state',
+      type: 'select',
+      options: [
+        { label: 'novelTranslate.common.all', value: null },
+        ...CHAPTER_STATES.map((state) => ({ label: `novelTranslate.chapters.state.${state}`, value: state })),
+      ],
+    },
+  ];
+
+  protected readonly config: TableConfig<ChapterStatusRow> = {
     rowKey: (row) => row.chapterId,
     columns: [
       { key: 'chapterId', header: 'novelTranslate.chapters.col.title', type: 'custom', customTemplateKey: 'chapter', mobilePriority: 1 },
-      { key: 'segmentCount', header: 'novelTranslate.chapters.col.segmentCount', type: 'number', value: (r) => r.segmentCount, align: 'end' },
+      { key: 'state', header: 'novelTranslate.chapters.col.state', type: 'custom', customTemplateKey: 'state', mobilePriority: 2 },
+      {
+        key: 'issueCount',
+        header: 'novelTranslate.chapters.col.issueCount',
+        type: 'number',
+        value: (r) => r.issueCount,
+        tone: (r) => (r.issueCount > 0 ? 'warning' : null),
+        align: 'end',
+        mobilePriority: 2,
+      },
+      { key: 'segmentCount', header: 'novelTranslate.chapters.col.segmentCount', type: 'number', value: (r) => r.segmentCount, align: 'end', hideBelow: 'md' },
       { key: 'actions', header: 'novelTranslate.chapters.col.actions', type: 'custom', customTemplateKey: 'actions' },
     ],
   };
 
   constructor() {
-    this.load();
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    // Reload when a pipeline is started (its chapter is now translating) and when it ends.
+    const pipelineId = computed(() => this.pipelineStore.pipeline()?.pipelineId);
+    effect(() => {
+      pipelineId();
+      this.pipelineStore.finished();
+      untracked(() => this.load());
+    });
   }
 
-  protected onTranslate(row: ChapterRow): void {
+  protected onTranslate(row: ChapterStatusRow): void {
     if (this.pipelineStore.isTriggering()) return;
     this.translatingChapterId.set(row.chapterId);
     this.pipelineStore.trigger(this.novelId, row.chapterId);
+  }
+
+  protected onPage(page: TablePage): void {
+    this.page.set(page);
+    this.load();
+  }
+
+  protected onFilter(values: Record<string, unknown>): void {
+    this.state.set((values['status'] as ChapterState | null) ?? null);
+    this.page.update((p) => ({ ...p, page: 0 }));
+    this.load();
+  }
+
+  protected openReading(row: ChapterStatusRow): void {
+    void this.router.navigate([NOVEL_TRANSLATE_ROUTES.reading(this.novelId, row.chapterId)]);
   }
 
   protected openGlossary(): void {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.glossary(this.novelId)]);
   }
 
-  private load(): void {
+  protected load(): void {
+    this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.api
-      .listChapters(this.novelId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (rows) => {
-          this.rows.set(rows);
-          this.loading.set(false);
-        },
-        error: (e: unknown) => {
-          this.rows.set([]);
-          this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed'));
-          this.loading.set(false);
-        },
-      });
+    this.request = this.api.list(this.novelId, this.page().page, PAGE_SIZE, this.state()).subscribe({
+      next: (result) => {
+        this.rows.set(result.items);
+        this.page.update((p) => ({ ...p, totalElements: result.totalElements }));
+        this.loading.set(false);
+      },
+      error: (e: unknown) => {
+        this.rows.set([]);
+        this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed'));
+        this.loading.set(false);
+      },
+    });
   }
 }
