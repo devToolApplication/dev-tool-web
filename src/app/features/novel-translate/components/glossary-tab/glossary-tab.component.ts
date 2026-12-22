@@ -63,6 +63,7 @@ export class GlossaryTabComponent implements OnInit {
       { key: 'original', header: 'novelTranslate.glossary.col.original', type: 'text', value: (r) => r.original, mobilePriority: 1 },
       { key: 'translated', header: 'novelTranslate.glossary.col.translated', type: 'text', value: (r) => r.translated, mobilePriority: 2 },
       { key: 'aliases', header: 'novelTranslate.context.terms.aliases', type: 'text', value: (r) => r.aliases.join(', '), mobilePriority: 3 },
+      { key: 'type', header: 'novelTranslate.context.terms.type', type: 'text', value: (r) => this.i18n.t('novelTranslate.context.terms.types.' + r.type), mobilePriority: 3 },
       { key: 'status', header: 'novelTranslate.glossary.col.status', type: 'custom', customTemplateKey: 'status', mobilePriority: 3 },
       { key: 'actions', header: 'novelTranslate.glossary.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3 },
     ],

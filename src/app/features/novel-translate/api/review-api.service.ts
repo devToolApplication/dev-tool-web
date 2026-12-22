@@ -13,6 +13,8 @@ export interface NewNote {
   readonly segmentId: string;
   readonly quote: string | null;
   readonly text: string;
+  /** Biến ghi chú thành quy tắc cho cả truyện. */
+  readonly applyToNovel?: boolean;
 }
 
 /** Ghi chú, gửi AI dịch lại và duyệt chương. */

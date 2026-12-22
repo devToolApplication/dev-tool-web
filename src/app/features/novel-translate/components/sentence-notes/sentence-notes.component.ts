@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ReviewApiService } from '../../api/review-api.service';
@@ -16,6 +17,7 @@ import type { ReviewNote } from '../../models/reading.model';
 export class SentenceNotesComponent {
   private readonly api = inject(ReviewApiService);
   private readonly i18n = inject(I18nService);
+  private readonly permissions = inject(PermissionService);
 
   readonly novelId = input.required<string>();
   readonly chapterId = input.required<string>();
@@ -31,6 +33,8 @@ export class SentenceNotesComponent {
   protected readonly editing = signal<string | null>(null);
   protected readonly draft = signal('');
   protected readonly draftQuote = signal<string | null>(null);
+  protected readonly applyToNovel = signal(false);
+  protected readonly canApplyToNovel = computed(() => this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'));
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -53,7 +57,12 @@ export class SentenceNotesComponent {
     if (id === null || !text || this.saving()) return;
     const request = id
       ? this.api.updateNote(this.novelId(), this.chapterId(), id, text)
-      : this.api.addNote(this.novelId(), this.chapterId(), { segmentId: this.segmentId(), quote: this.draftQuote(), text });
+      : this.api.addNote(this.novelId(), this.chapterId(), {
+          segmentId: this.segmentId(),
+          quote: this.draftQuote(),
+          text,
+          ...(this.applyToNovel() ? { applyToNovel: true } : {}),
+        });
     this.run(request, () => this.editing.set(null));
   }
 
@@ -66,6 +75,7 @@ export class SentenceNotesComponent {
     this.editing.set(id);
     this.draft.set(text);
     this.draftQuote.set(quote);
+    this.applyToNovel.set(false);
     this.error.set(null);
   }
 

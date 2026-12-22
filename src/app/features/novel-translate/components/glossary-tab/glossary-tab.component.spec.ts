@@ -14,6 +14,7 @@ const row = (n: number, extra: Partial<GlossaryEntryRow> = {}): GlossaryEntryRow
   original: `词${n}`,
   translated: `Từ ${n}`,
   aliases: [],
+  type: 'term',
   status: 'PROPOSED',
   ...extra,
 });
@@ -48,6 +49,10 @@ describe('GlossaryTabComponent', () => {
     expect(api.list).toHaveBeenCalledWith('n1');
     expect(text()).toContain('Từ 1');
     expect(text()).toContain('别名');
+  });
+
+  it('shows the kind of each term', () => {
+    expect(setup({ list: () => of([row(1, { type: 'person' })]) }).text()).toContain('Nhân vật');
   });
 
   it('pages the list and searches every term', () => {

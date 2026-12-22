@@ -60,6 +60,15 @@
       @case ('genres') {
         <nt-genres-tab [novelId]="novelId"></nt-genres-tab>
       }
+      @case ('style') {
+        <nt-style-tab [novelId]="novelId"></nt-style-tab>
+      }
+      @case ('address') {
+        <nt-address-tab [novelId]="novelId"></nt-address-tab>
+      }
+      @case ('rules') {
+        <nt-rules-tab [novelId]="novelId"></nt-rules-tab>
+      }
       @default {
         <div class="nt-row nt-filters">
           @for (filter of filters(); track filter.value) {
@@ -124,6 +133,11 @@
                       }
                     }
                   </span>
+                  @if (row.reason && !row.step) {
+                    <span class="nt-chapter__todo">{{
+                      'novelTranslate.todo.list.' + row.reason | translateContent
+                    }}</span>
+                  }
                 </div>
                 <app-chip
                   [label]="'novelTranslate.chapters.state.' + row.state | translateContent"

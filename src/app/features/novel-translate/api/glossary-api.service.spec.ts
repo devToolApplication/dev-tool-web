@@ -14,7 +14,7 @@ describe('GlossaryApiService', () => {
     const result = firstValueFrom(api.list('n1'));
     const req = http.expectOne((r) => r.url === base('n1'));
     req.flush(envelope([{ id: 'g1', original: '张三', translated: 'Zhang San', status: 'PROPOSED' }]));
-    expect(await result).toEqual([{ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], status: 'PROPOSED' }]);
+    expect(await result).toEqual([{ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], type: 'term', status: 'PROPOSED' }]);
     http.verify();
   });
 
@@ -25,7 +25,7 @@ describe('GlossaryApiService', () => {
     const req = http.expectOne((r) => r.url === `${base('n1')}/g1` && r.method === 'PUT');
     expect(req.request.body).toEqual({ translated: 'Zhang San', aliases: ['x'] });
     req.flush(envelope({ id: 'g1', original: '张三', translated: 'Zhang San', status: 'PROPOSED' }));
-    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], status: 'PROPOSED' });
+    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], type: 'term', status: 'PROPOSED' });
     http.verify();
   });
 
@@ -35,7 +35,7 @@ describe('GlossaryApiService', () => {
     const result = firstValueFrom(api.approve('n1', 'g1'));
     const req = http.expectOne((r) => r.url === `${base('n1')}/g1/actions/approve` && r.method === 'POST');
     req.flush(envelope({ id: 'g1', original: '张三', translated: 'Zhang San', status: 'APPROVED' }));
-    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], status: 'APPROVED' });
+    expect(await result).toEqual({ id: 'g1', original: '张三', translated: 'Zhang San', aliases: [], type: 'term', status: 'APPROVED' });
     http.verify();
   });
 

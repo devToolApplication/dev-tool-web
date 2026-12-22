@@ -1,0 +1,31 @@
+@if (loading()) {
+  <app-loading-skeleton></app-loading-skeleton>
+} @else if (loadError(); as message) {
+  <app-error-state [message]="message"></app-error-state>
+} @else {
+  <p class="nt-muted">{{ 'novelTranslate.context.style.hint' | translateContent }}</p>
+  @if (error(); as message) {
+    <app-alert variant="danger" [message]="message"></app-alert>
+  }
+  @for (field of fields; track field) {
+    <div class="nt-fact">
+      @if (canWrite()) {
+        <app-input-text
+          class="nt-context__grow"
+          [label]="'novelTranslate.context.style.' + field"
+          [value]="value(field)"
+          (valueChange)="type(field, $event)"
+        ></app-input-text>
+      } @else {
+        <span class="nt-fact__field">{{ 'novelTranslate.context.style.' + field | translateContent }}</span>
+        <span class="nt-fact__value">{{ value(field) || '—' }}</span>
+      }
+      @if (guide()[field]; as entry) {
+        <app-chip [label]="'novelTranslate.context.by.' + entry.by | translateContent" [variant]="entry.by === 'PERSON' ? 'success' : 'default'"></app-chip>
+      }
+      @if (canWrite()) {
+        <app-button size="sm" variant="secondary" label="novelTranslate.notes.save" [disabled]="!changed(field) || saving()" (buttonClick)="save(field)"></app-button>
+      }
+    </div>
+  }
+}

@@ -5,7 +5,7 @@ import { GlossaryApiService } from '../api/glossary-api.service';
 import type { GlossaryEntryRow, GlossaryEntryStatus } from '../models/glossary-entry.model';
 import { GlossaryStore } from './glossary.store';
 
-const row = (id: string, status: GlossaryEntryStatus): GlossaryEntryRow => ({ id, original: id, translated: id, aliases: [], status });
+const row = (id: string, status: GlossaryEntryStatus): GlossaryEntryRow => ({ id, original: id, translated: id, aliases: [], type: 'term', status });
 
 function setup(api: Partial<Record<keyof GlossaryApiService, unknown>>) {
   TestBed.configureTestingModule({ providers: [GlossaryStore, { provide: GlossaryApiService, useValue: api }] });

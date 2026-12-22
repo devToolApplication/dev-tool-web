@@ -12,6 +12,9 @@ import { ProgressComponent } from './components/progress/progress.component';
 import { GlossaryTabComponent } from './components/glossary-tab/glossary-tab.component';
 import { FactsTabComponent } from './components/facts-tab/facts-tab.component';
 import { GenresTabComponent } from './components/genres-tab/genres-tab.component';
+import { StyleTabComponent } from './components/style-tab/style-tab.component';
+import { AddressTabComponent } from './components/address-tab/address-tab.component';
+import { RulesTabComponent } from './components/rules-tab/rules-tab.component';
 import { SourceSearchPage } from './pages/source-search/source-search.page';
 
 @NgModule({
@@ -23,6 +26,9 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     GlossaryTabComponent,
     FactsTabComponent,
     GenresTabComponent,
+    StyleTabComponent,
+    AddressTabComponent,
+    RulesTabComponent,
     SourceSearchPage,
     ChapterReadingPage,
     SentenceNotesComponent,

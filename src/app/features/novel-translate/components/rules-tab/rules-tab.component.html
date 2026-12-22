@@ -1,0 +1,65 @@
+<p class="nt-muted">{{ 'novelTranslate.context.rules.hint' | translateContent }}</p>
+@if (canWrite()) {
+  <form class="nt-context__toolbar" (submit)="$event.preventDefault(); create()">
+    <app-input-text class="nt-context__grow" label="novelTranslate.context.rules.new" [value]="added()" (valueChange)="added.set($event ?? '')"></app-input-text>
+    <app-button label="novelTranslate.context.rules.add" [disabled]="!added().trim() || saving()" (buttonClick)="create()"></app-button>
+  </form>
+}
+
+@if (loading()) {
+  <app-loading-skeleton></app-loading-skeleton>
+} @else if (loadError(); as message) {
+  <app-error-state [message]="message"></app-error-state>
+} @else {
+  @if (error() && !editing() && !removing()) {
+    <app-alert variant="danger" [message]="error()!"></app-alert>
+  }
+  @if (rules().length === 0) {
+    <app-empty-state title="novelTranslate.context.rules.empty"></app-empty-state>
+  }
+  @for (rule of rules(); track rule.id) {
+    <div class="nt-fact">
+      @if (editing()?.id === rule.id) {
+        <app-input-area class="nt-context__grow" label="novelTranslate.context.rules.text" [rows]="2" [value]="editing()!.text" (valueChange)="draft($event)"></app-input-area>
+        @if (error(); as message) {
+          <app-alert variant="danger" [message]="message"></app-alert>
+        }
+        <div class="nt-context__actions">
+          <app-button size="sm" label="novelTranslate.notes.save" [loading]="saving()" [disabled]="!editing()!.text.trim()" (buttonClick)="save()"></app-button>
+          <app-button size="sm" variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="editing.set(null)"></app-button>
+        </div>
+      } @else {
+        <span class="nt-fact__value nt-context__grow">{{ rule.text }}</span>
+        @if (rule.sourceQuote) {
+          <span class="nt-fact__meta">{{ 'novelTranslate.context.rules.quoted' | translateContent }}: “{{ rule.sourceQuote }}”</span>
+        }
+        @if (canWrite()) {
+          <div class="nt-context__actions">
+            <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="editing.set(rule)"></app-button>
+            <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(rule)"></app-button>
+          </div>
+        }
+      }
+    </div>
+  }
+}
+
+<app-dialog
+  [visible]="removing() !== null"
+  header="novelTranslate.context.rules.deleteTitle"
+  width="420px"
+  (visibleChange)="!$event && removing.set(null)"
+>
+  @if (removing(); as rule) {
+    <div class="nt-context__form">
+      <p>{{ rule.text }}</p>
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <div class="nt-context__actions">
+        <app-button label="novelTranslate.context.rules.deleteOk" [loading]="saving()" (buttonClick)="remove()"></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="removing.set(null)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>

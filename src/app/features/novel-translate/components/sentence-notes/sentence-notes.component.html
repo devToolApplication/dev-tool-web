@@ -29,6 +29,13 @@
       <q class="nt-note__quote">{{ quoted }}</q>
     }
     <app-input-area label="novelTranslate.notes.label" [rows]="3" [value]="draft()" (valueChange)="draft.set($event ?? '')"></app-input-area>
+    @if (editing() === '' && canApplyToNovel()) {
+      <app-check-box
+        label="novelTranslate.notes.applyToNovel"
+        [value]="applyToNovel()"
+        (valueChange)="applyToNovel.set(!!$event)"
+      ></app-check-box>
+    }
     <div class="nt-note-form__actions">
       <app-button size="sm" label="novelTranslate.notes.save" [loading]="saving()" [disabled]="!draft().trim()" (buttonClick)="save()"></app-button>
       <app-button size="sm" variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="cancel()"></app-button>
