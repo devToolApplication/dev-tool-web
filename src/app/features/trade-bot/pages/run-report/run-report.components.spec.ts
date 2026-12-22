@@ -267,15 +267,9 @@ describe('RunReportPage', () => {
     TestBed.inject(RunsApiService);
   });
 
-  it('mất kết nối và run còn chạy: có nút làm mới; đang kết nối hoặc đã xong thì không', () => {
-    const running = done({ status: 'RUNNING', pass: null, summary: null, checks: [] });
-    const f = make(running);
-    const socket = TestBed.inject(NOTIFICATION_SOCKET) as unknown as ReturnType<typeof fakeNotificationSocket>;
-    const el = f.nativeElement as HTMLElement;
-    expect(el.textContent).not.toContain('Làm mới');
-    socket.status.set('disconnected');
-    f.detectChanges();
-    expect(el.textContent).toContain('Làm mới');
+  it('run còn chạy thì luôn có nút làm mới, vì sự kiện có thể lỡ; đã xong thì không', () => {
+    const running = make(done({ status: 'RUNNING', pass: null, summary: null, checks: [] }));
+    expect((running.nativeElement as HTMLElement).textContent).toContain('Làm mới');
     TestBed.resetTestingModule();
     expect((make().nativeElement as HTMLElement).textContent).not.toContain('Làm mới');
   });

@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { environment } from '../../../../../enviroment/environment';
-import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import { RunReportStore } from '../../stores/run-report.store';
 import { ThreadsStore } from '../../stores/threads.store';
 import { reviewItemAnchor } from '../../utils/anchor';
@@ -26,8 +25,6 @@ import type { RunTab } from './run-report.vm';
 })
 export class RunReportPage implements OnInit {
   protected readonly store = inject(RunReportStore);
-  private readonly socket = inject(NOTIFICATION_SOCKET);
-  protected readonly offline = computed(() => this.socket.status() !== 'connected');
   protected readonly threads = inject(ThreadsStore);
   private readonly nav = inject(RunReportNavigation);
   private readonly i18n = inject(I18nService);

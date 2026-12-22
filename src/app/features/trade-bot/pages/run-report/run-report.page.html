@@ -13,7 +13,7 @@
       <div split-main class="stack">
         <tb-run-header tbStickySentinel (visibleChange)="headerVisible.set($event)" [run]="r" [reportBusy]="store.isReportBusy()" [hasReview]="store.hasReview()" [compactChips]="!wide()" (report)="report()" (approve)="approve()" (openChart)="openChart()" (compareWith)="openCompare()"></tb-run-header>
 
-        @if (offline() && store.isActive()) {
+        @if (store.isActive()) {
           <app-button variant="secondary" icon="pi pi-refresh" label="tradeBot.operations.refresh" (buttonClick)="store.reloadRun()"></app-button>
         }
         @if (progress(); as p) {
