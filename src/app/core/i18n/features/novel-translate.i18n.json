@@ -123,7 +123,18 @@
     "novelTranslate.notes.followed": "AI đã làm theo",
     "novelTranslate.notes.notFollowed": "AI chưa làm theo",
     "novelTranslate.notes.saveFailed": "Không lưu được ghi chú.",
-    "novelTranslate.reading.orphanNotes": "Ghi chú cho câu không còn trong chương"
+    "novelTranslate.reading.orphanNotes": "Ghi chú cho câu không còn trong chương",
+    "novelTranslate.chapters.state.APPROVED": "Đã duyệt",
+    "novelTranslate.reading.send": "Gửi AI dịch lại",
+    "novelTranslate.reading.approve": "Duyệt chương",
+    "novelTranslate.reading.approved": "Chương đã duyệt",
+    "novelTranslate.reading.running": "AI đang xử lý, trang tự cập nhật.",
+    "novelTranslate.reading.memoryFailed": "Trích context bị lỗi. Chương vẫn được duyệt.",
+    "novelTranslate.reading.retryMemory": "Chạy lại trích context",
+    "novelTranslate.reading.actionFailed": "Thao tác không thành công.",
+    "novelTranslate.chapters.confirmRetranslate.title": "Dịch lại chương đã duyệt?",
+    "novelTranslate.chapters.confirmRetranslate.body": "Bản dịch mới sẽ thay bản bạn đã duyệt và chương sẽ bỏ trạng thái duyệt.",
+    "novelTranslate.chapters.confirmRetranslate.ok": "Dịch lại"
   },
   "en": {
     "novelTranslate.nav.module": "Novels",
@@ -249,6 +260,17 @@
     "novelTranslate.notes.followed": "The AI followed it",
     "novelTranslate.notes.notFollowed": "The AI did not follow it",
     "novelTranslate.notes.saveFailed": "Could not save the note.",
-    "novelTranslate.reading.orphanNotes": "Notes on sentences no longer in this chapter"
+    "novelTranslate.reading.orphanNotes": "Notes on sentences no longer in this chapter",
+    "novelTranslate.chapters.state.APPROVED": "Approved",
+    "novelTranslate.reading.send": "Send back to the AI",
+    "novelTranslate.reading.approve": "Approve chapter",
+    "novelTranslate.reading.approved": "Chapter approved",
+    "novelTranslate.reading.running": "The AI is working; this page refreshes itself.",
+    "novelTranslate.reading.memoryFailed": "Context extraction failed. The chapter stays approved.",
+    "novelTranslate.reading.retryMemory": "Retry context extraction",
+    "novelTranslate.reading.actionFailed": "The action failed.",
+    "novelTranslate.chapters.confirmRetranslate.title": "Translate an approved chapter again?",
+    "novelTranslate.chapters.confirmRetranslate.body": "The new translation replaces the one you approved, and the chapter is no longer approved.",
+    "novelTranslate.chapters.confirmRetranslate.ok": "Translate again"
   }
 }

@@ -9,7 +9,7 @@ import { ReadingApiService } from '../../api/reading-api.service';
 import { ReviewApiService } from '../../api/review-api.service';
 import type { ChapterReading, ReviewNote } from '../../models/reading.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
-import { ChapterReadingPage } from './chapter-reading.page';
+import { ChapterReadingPage, REFRESH_INTERVAL_MS } from './chapter-reading.page';
 
 const reading: ChapterReading = {
   chapterId: 'c1',
@@ -188,5 +188,62 @@ describe('ChapterReadingPage', () => {
     expect(text()).toContain('đổi từ');
     expect(button('Ghi chú')).toBeUndefined();
     expect(button('Sửa')).toBeUndefined();
+  });
+
+  it('sends the unsent notes to the translator', () => {
+    const { click, button, reviewApi, api } = setup(() => of({ ...reading, notes: [note, { ...note, id: 'k2' }] }));
+    click('Gửi AI dịch lại (2)');
+    expect(reviewApi.sendNotes).toHaveBeenCalledWith('n1', 'c1');
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(button('Duyệt chương')).toBeUndefined();
+  });
+
+  it('cannot send without an unsent note or while the chapter is running', () => {
+    expect(setup().button('Gửi AI dịch lại')!.disabled).toBe(true);
+    expect(setup(() => of({ ...reading, running: true, notes: [note] })).button('Gửi AI dịch lại')!.disabled).toBe(true);
+  });
+
+  it('lets an admin approve, except while running or without a translation', () => {
+    const admin = { granted: ['NOVEL_TRANSLATE_CONFIG_WRITE'] };
+    const idle = setup(undefined, admin);
+    idle.click('Duyệt chương');
+    expect(idle.reviewApi.approve).toHaveBeenCalledWith('n1', 'c1');
+    expect(setup(() => of({ ...reading, running: true }), admin).button('Duyệt chương')!.disabled).toBe(true);
+    const empty = () => of({ ...reading, segments: [{ id: 's1', source: '甲', translated: null, issues: [] }] });
+    expect(setup(empty, admin).button('Duyệt chương')).toBeUndefined();
+  });
+
+  it('offers to extract context again when it failed for an approved chapter', () => {
+    const approved: ChapterReading = { ...reading, state: 'APPROVED', approval: { approvedBy: 'an', approvedAt: '', memory: 'FAILED' } };
+    const { click, button, text, reviewApi } = setup(() => of(approved), { granted: ['NOVEL_TRANSLATE_CONFIG_WRITE'] });
+    expect(text()).toContain('Chương đã duyệt');
+    expect(button('Duyệt chương')).toBeUndefined();
+    click('Chạy lại trích context');
+    expect(reviewApi.approve).toHaveBeenCalled();
+  });
+
+  it('says why an action was refused', () => {
+    const { click, text } = setup(() => of({ ...reading, notes: [note] }), { review: { sendNotes: () => throwError(() => new Error('x')) } });
+    click('Gửi AI dịch lại');
+    expect(text()).toContain('Thao tác không thành công.');
+  });
+
+  it('keeps refreshing while the chapter is running without closing the note being typed', () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      const { api, click, type, host, fixture } = setup(() => {
+        calls += 1;
+        return of({ ...reading, running: calls < 3 });
+      });
+      click('Ghi chú');
+      type('đang gõ');
+      vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 5);
+      fixture.detectChanges();
+      expect(api.get).toHaveBeenCalledTimes(3);
+      expect(host.querySelector('textarea')!.value).toBe('đang gõ');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

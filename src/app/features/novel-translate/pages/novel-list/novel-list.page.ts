@@ -43,7 +43,7 @@ export class NovelListPage {
         key: 'translated',
         header: 'novelTranslate.novels.col.translated',
         type: 'text',
-        value: (r) => `${r.statusCounts.QA_PASSED}/${r.chapterCount}`,
+        value: (r) => `${r.statusCounts.QA_PASSED + r.statusCounts.APPROVED}/${r.chapterCount}`,
         align: 'end',
         mobilePriority: 2,
       },

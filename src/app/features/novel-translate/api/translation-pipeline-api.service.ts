@@ -28,9 +28,9 @@ function toPipelineStatus(raw: unknown): PipelineStatus {
 export class TranslationPipelineApiService {
   private readonly http = inject(HttpClient);
 
-  translate(novelId: string, chapterId: string): Observable<{ pipelineId: string }> {
+  translate(novelId: string, chapterId: string, confirm = false): Observable<{ pipelineId: string }> {
     return this.http
-      .post<BaseResponse<unknown>>(`${novelsBase()}/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}/translate`, {})
+      .post<BaseResponse<unknown>>(`${novelsBase()}/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}/translate`, confirm ? { confirm: true } : {})
       .pipe(map((r) => ({ pipelineId: str(dto(unwrapData(r))['pipelineId']) })));
   }
 

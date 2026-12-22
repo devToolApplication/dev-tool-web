@@ -7,3 +7,8 @@
   color: var(--app-text-muted);
   font-size: 0.75rem;
 }
+
+.nt-confirm__actions {
+  display: flex;
+  gap: 0.5rem;
+}

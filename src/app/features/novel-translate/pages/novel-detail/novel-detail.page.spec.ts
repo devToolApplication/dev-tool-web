@@ -17,6 +17,7 @@ const page = (items: ChapterStatusRow[]) => of({ items, page: 0, size: 50, total
 
 function setup(options: { canExecute?: boolean; list?: (...args: unknown[]) => Observable<unknown> } = {}) {
   const list = vi.fn(options.list ?? (() => page([row])));
+  const translate = vi.fn((_novelId: string, _chapterId: string, _confirm?: boolean) => of({ pipelineId: 'p1' }));
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [NovelTranslateModule],
@@ -26,7 +27,7 @@ function setup(options: { canExecute?: boolean; list?: (...args: unknown[]) => O
       {
         provide: TranslationPipelineApiService,
         useValue: {
-          translate: () => of({ pipelineId: 'p1' }),
+          translate,
           getStatus: () => of({ pipelineId: 'p1', jobs: [{ workflow: 'QA', status: 'PASSED' }] }),
         },
       },
@@ -38,7 +39,7 @@ function setup(options: { canExecute?: boolean; list?: (...args: unknown[]) => O
   // The first pass runs the loading effect, the second renders its rows.
   fixture.detectChanges();
   fixture.detectChanges();
-  return { fixture, list, text: () => (fixture.nativeElement as HTMLElement).textContent ?? '' };
+  return { fixture, list, translate, text: () => (fixture.nativeElement as HTMLElement).textContent ?? '' };
 }
 
 function buttons(fixture: ComponentFixture<NovelDetailPage>, label: string) {
@@ -140,5 +141,17 @@ describe('NovelDetailPage', () => {
 
     const none = setup({ list: () => page([{ ...row, state: 'NOT_TRANSLATED', hasTranslation: false }]) });
     expect(buttons(none.fixture, 'novelTranslate.chapters.read')).toHaveLength(0);
+  });
+
+  it('asks before translating an approved chapter again', () => {
+    const approved: ChapterStatusRow = { ...row, state: 'APPROVED', reason: undefined };
+    const { fixture, translate } = setup({ list: () => page([approved]) });
+    const component = fixture.componentInstance;
+    component['onTranslate'](approved);
+    expect(translate).not.toHaveBeenCalled();
+    expect(component['confirming']()).toEqual(approved);
+    component['confirmTranslate']();
+    expect(translate).toHaveBeenCalledWith(expect.any(String), approved.chapterId, true);
+    expect(component['confirming']()).toBeNull();
   });
 });

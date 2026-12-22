@@ -2,14 +2,18 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, fromEvent } from 'rxjs';
+import { Observable, Subscription, fromEvent } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ReadingApiService } from '../../api/reading-api.service';
+import { ReviewApiService } from '../../api/review-api.service';
 import { markQuotes } from '../../models/quote';
 import type { ChapterReading, ReadingIssue, ReadingSegment, ReviewNote } from '../../models/reading.model';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
+
+/** Chu kỳ tải lại khi AI còn đang xử lý chương. */
+export const REFRESH_INTERVAL_MS = 5000;
 
 @Component({
   selector: 'nt-chapter-reading-page',
@@ -25,6 +29,8 @@ export class ChapterReadingPage {
   private readonly permissions = inject(PermissionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private request: Subscription | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly reviewApi = inject(ReviewApiService);
 
   protected novelId = '';
   protected chapterId = '';
@@ -34,10 +40,18 @@ export class ChapterReadingPage {
   protected readonly showSource = signal(false);
   private readonly selected = signal<{ segmentId: string; quote: string } | null>(null);
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
+  protected readonly canApprove = computed(() => this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'));
+  protected readonly unsent = computed(() => this.reading()?.notes.filter((note) => note.status === 'UNSENT').length ?? 0);
+  protected readonly sendLabel = computed(() => {
+    const label = this.i18n.t('novelTranslate.reading.send');
+    return this.unsent() ? `${label} (${this.unsent()})` : label;
+  });
+  protected readonly acting = signal(false);
+  protected readonly actionError = signal<string | null>(null);
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.request?.unsubscribe());
+    destroyRef.onDestroy(() => this.cancel());
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
@@ -45,6 +59,7 @@ export class ChapterReadingPage {
         this.chapterId = params.get('chapterId') ?? '';
         this.reading.set(null);
         this.selected.set(null);
+        this.actionError.set(null);
         this.load();
       });
     const document = inject(DOCUMENT);
@@ -55,7 +70,7 @@ export class ChapterReadingPage {
 
   /** `silent`: tải lại sau thao tác hoặc theo chu kỳ, giữ trang đang hiện (và ô đang gõ). */
   protected load(silent = false): void {
-    this.request?.unsubscribe();
+    this.cancel();
     if (!silent) {
       this.loading.set(true);
       this.error.set(null);
@@ -64,9 +79,13 @@ export class ChapterReadingPage {
       next: (reading) => {
         this.reading.set(reading);
         this.loading.set(false);
+        this.scheduleRefresh();
       },
       error: (e: unknown) => {
-        if (silent) return;
+        if (silent) {
+          this.scheduleRefresh();
+          return;
+        }
         this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.reading.loadFailed'));
         this.loading.set(false);
       },
@@ -115,6 +134,43 @@ export class ChapterReadingPage {
       text.trim() ? text : this.i18n.t('novelTranslate.reading.emptySegment'),
       this.notesFor(reading, segment.id).map((note) => note.quote),
     );
+  }
+
+  protected send(): void {
+    this.act(this.reviewApi.sendNotes(this.novelId, this.chapterId));
+  }
+
+  protected approve(): void {
+    this.act(this.reviewApi.approve(this.novelId, this.chapterId));
+  }
+
+  private act(request: Observable<void>): void {
+    if (this.acting()) return;
+    this.acting.set(true);
+    this.actionError.set(null);
+    request.subscribe({
+      next: () => {
+        this.acting.set(false);
+        this.load(true);
+      },
+      error: (e: unknown) => {
+        this.acting.set(false);
+        this.actionError.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.reading.actionFailed'));
+        this.load(true);
+      },
+    });
+  }
+
+  private scheduleRefresh(): void {
+    if (this.reading()?.running) {
+      this.refreshTimer = setTimeout(() => this.load(true), REFRESH_INTERVAL_MS);
+    }
+  }
+
+  private cancel(): void {
+    this.request?.unsubscribe();
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = null;
   }
 
   protected changed(): void {

@@ -1,4 +1,4 @@
-export const CHAPTER_STATES = ['NOT_TRANSLATED', 'TRANSLATING', 'NEEDS_REVIEW', 'QA_PASSED'] as const;
+export const CHAPTER_STATES = ['NOT_TRANSLATED', 'TRANSLATING', 'NEEDS_REVIEW', 'QA_PASSED', 'APPROVED'] as const;
 export type ChapterState = (typeof CHAPTER_STATES)[number];
 export type StateCounts = Readonly<Record<ChapterState, number>>;
 

@@ -91,10 +91,27 @@ export class NovelDetailPage {
     });
   }
 
+  /** Chương đã duyệt chờ người dùng xác nhận trước khi dịch đè. */
+  protected readonly confirming = signal<ChapterStatusRow | null>(null);
+
   protected onTranslate(row: ChapterStatusRow): void {
+    if (row.state === 'APPROVED') {
+      this.confirming.set(row);
+      return;
+    }
+    this.translate(row, false);
+  }
+
+  protected confirmTranslate(): void {
+    const row = this.confirming();
+    this.confirming.set(null);
+    if (row) this.translate(row, true);
+  }
+
+  private translate(row: ChapterStatusRow, confirm: boolean): void {
     if (this.pipelineStore.isTriggering()) return;
     this.translatingChapterId.set(row.chapterId);
-    this.pipelineStore.trigger(this.novelId, row.chapterId);
+    this.pipelineStore.trigger(this.novelId, row.chapterId, confirm);
   }
 
   protected onPage(page: TablePage): void {

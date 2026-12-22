@@ -29,6 +29,6 @@ describe('ChapterStatusApiService', () => {
 
     expect(page!.items[0]).toEqual({ chapterId: '000001', title: 'C1', position: 1, segmentCount: 3, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true, step: 'EDIT' });
     expect([page!.page, page!.totalElements]).toEqual([2, 101]);
-    expect(page!.counts).toEqual({ NOT_TRANSLATED: 0, TRANSLATING: 0, NEEDS_REVIEW: 101, QA_PASSED: 0 });
+    expect(page!.counts).toEqual({ NOT_TRANSLATED: 0, TRANSLATING: 0, NEEDS_REVIEW: 101, QA_PASSED: 0, APPROVED: 0 });
   });
 });

@@ -13,6 +13,14 @@
         [label]="showSource() ? 'novelTranslate.reading.hideSource' : 'novelTranslate.reading.showSource'"
         (buttonClick)="toggleSource()"
       ></app-button>
+      @if (hasTranslation(r)) {
+        @if (canExecute()) {
+          <app-button [label]="sendLabel()" [disabled]="!unsent() || r.running || acting()" (buttonClick)="send()"></app-button>
+        }
+        @if (canApprove() && !r.approval) {
+          <app-button variant="secondary" label="novelTranslate.reading.approve" [disabled]="r.running || acting()" (buttonClick)="approve()"></app-button>
+        }
+      }
     }
   </div>
 
@@ -24,9 +32,25 @@
     <div class="nt-reading">
       <app-chip
         [label]="'novelTranslate.chapters.state.' + r.state | translateContent"
-        [variant]="r.state === 'QA_PASSED' ? 'success' : r.state === 'NEEDS_REVIEW' ? 'warning' : 'default'"
+        [variant]="r.state === 'QA_PASSED' || r.state === 'APPROVED' ? 'success' : r.state === 'NEEDS_REVIEW' ? 'warning' : 'default'"
         [dot]="true"
       ></app-chip>
+
+      @if (actionError(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      @if (r.running) {
+        <app-alert variant="info" [message]="'novelTranslate.reading.running' | translateContent"></app-alert>
+      }
+      @if (r.approval; as approval) {
+        <app-alert variant="success" [message]="('novelTranslate.reading.approved' | translateContent) + ' — ' + approval.approvedBy"></app-alert>
+        @if (approval.memory === 'FAILED') {
+          <app-alert variant="warning" [message]="'novelTranslate.reading.memoryFailed' | translateContent"></app-alert>
+          @if (canApprove()) {
+            <app-button size="sm" variant="secondary" label="novelTranslate.reading.retryMemory" [disabled]="r.running || acting()" (buttonClick)="approve()"></app-button>
+          }
+        }
+      }
 
       @if (hasTranslation(r) && !r.reviewed) {
         <app-alert variant="info" [message]="'novelTranslate.reading.notReviewed' | translateContent"></app-alert>

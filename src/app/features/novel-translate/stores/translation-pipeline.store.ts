@@ -30,11 +30,12 @@ export class TranslationPipelineStore {
     this.destroyRef.onDestroy(() => this.stopPolling());
   }
 
-  trigger(novelId: string, chapterId: string): void {
+  /** `confirm`: chấp nhận thay bản dịch đã được duyệt. */
+  trigger(novelId: string, chapterId: string, confirm = false): void {
     if (this._isTriggering()) return;
     this._isTriggering.set(true);
     this._error.set(null);
-    this.api.translate(novelId, chapterId).subscribe({
+    this.api.translate(novelId, chapterId, confirm).subscribe({
       next: ({ pipelineId }) => {
         this._isTriggering.set(false);
         this.startPolling(pipelineId);
