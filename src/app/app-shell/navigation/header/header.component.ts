@@ -24,7 +24,6 @@ interface AppShellUserInfo {
   name?: string;
   preferred_username?: string;
   realm_access?: { roles?: string[] };
-  resource_access?: Record<string, { roles?: string[] }>;
 }
 
 @Component({
@@ -110,13 +109,10 @@ export class HeaderComponent implements OnInit {
     const fullName = [info?.given_name, info?.family_name].filter(Boolean).join(' ').trim();
     const name =
       info?.name?.trim() || fullName || info?.preferred_username?.trim() || 'layout.userUnknown';
-    const roles = [
-      ...(info?.realm_access?.roles ?? []),
-      ...Object.values(info?.resource_access ?? {}).flatMap((a) => a.roles ?? []),
-    ];
+    const roles = info?.realm_access?.roles ?? [];
     this.userDisplayName.set(name);
     this.userRoleLabel.set(
-      roles.some((r) => r === 'SUPER_ADMIN' || r === 'ADMIN') ? 'layout.roleAdmin' : 'layout.roleFallback',
+      roles.some((r) => r.endsWith('_ADMIN')) ? 'layout.roleAdmin' : 'layout.roleFallback',
     );
     this.userInitials.set(this.initials(name));
   }

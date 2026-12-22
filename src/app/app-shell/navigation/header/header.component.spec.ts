@@ -13,7 +13,7 @@ function setup(mobile: boolean) {
       ...provideSharedTesting(),
       {
         provide: KeycloakService,
-        useValue: { userInfo: { name: 'An Nguyen', realm_access: { roles: ['ADMIN'] } }, logout: vi.fn() },
+        useValue: { userInfo: { name: 'An Nguyen', realm_access: { roles: ['JOB_ADMIN'] } }, logout: vi.fn() },
       },
     ],
   });

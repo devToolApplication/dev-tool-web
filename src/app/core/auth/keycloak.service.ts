@@ -52,7 +52,7 @@ export class KeycloakService {
       return {
         preferred_username: 'dev-user',
         name: 'Dev User',
-        realm_access: { roles: ['ADMIN'] },
+        realm_access: { roles: ['DEVTOOLS_ADMIN'] },
       };
     }
 
@@ -108,14 +108,6 @@ export class KeycloakService {
     }
 
     return this.keycloak?.hasRealmRole(role) ?? false;
-  }
-
-  hasClientRole(role: string, clientId: string): boolean {
-    if (!this.authEnabled) {
-      return true;
-    }
-
-    return this.keycloak?.hasResourceRole(role, clientId) ?? false;
   }
 
   private get authEnabled(): boolean {

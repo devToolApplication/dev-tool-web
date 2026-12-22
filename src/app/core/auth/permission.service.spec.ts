@@ -30,9 +30,24 @@ describe('PermissionService', () => {
     expect(service.has('AI_AGENT_CONFIG_WRITE')).toBe(false);
   });
 
-  it('allows when user has full access role', () => {
-    keycloakService.hasRole.mockImplementation((role: string) => role === 'ADMIN');
-    expect(service.has('AI_AGENT_CONFIG_WRITE')).toBe(true);
+  it.each(['ADMIN', 'SUPER_ADMIN'])('role %s không có tiền tố không cấp quyền nào', (name) => {
+    keycloakService.hasRole.mockImplementation((role: string) => role === name);
+    expect(service.has('AI_AGENT_CONFIG_WRITE')).toBe(false);
+    expect(service.has('TOOL_READ')).toBe(false);
+  });
+
+  it('quyền tool-mcrs lấy từ realm role TOOL_VIEWER và TOOL_ADMIN', () => {
+    keycloakService.hasRole.mockImplementation((role: string) => role === 'TOOL_VIEWER');
+    expect(service.has('TOOL_READ')).toBe(true);
+    expect(service.has('TOOL_VAULT_READ')).toBe(false);
+
+    keycloakService.hasRole.mockImplementation((role: string) => role === 'TOOL_ADMIN');
+    expect(service.hasAll(['TOOL_READ', 'TOOL_TOKEN_READ', 'TOOL_VAULT_READ'])).toBe(true);
+  });
+
+  it('cờ bỏ qua quyền không mở được bí mật của tool-mcrs', () => {
+    localStorage.setItem('dangerously-skip-permissions', 'true');
+    expect(service.has('TOOL_VAULT_READ')).toBe(false);
   });
 
   it('allows when user has direct role', () => {

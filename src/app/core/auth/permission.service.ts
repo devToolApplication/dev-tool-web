@@ -51,7 +51,9 @@ export type AppRole =
   | 'DEVTOOLS_ADMIN'
   | 'NOVEL_TRANSLATE_VIEWER'
   | 'NOVEL_TRANSLATE_OPERATOR'
-  | 'NOVEL_TRANSLATE_ADMIN';
+  | 'NOVEL_TRANSLATE_ADMIN'
+  | 'TOOL_VIEWER'
+  | 'TOOL_ADMIN';
 
 export const APP_ROLE_PERMISSIONS: Record<AppRole, readonly AppPermission[]> = {
   AI_AGENT_VIEWER: ['ADMIN_OVERVIEW_READ', 'AI_AGENT_READ'],
@@ -113,6 +115,8 @@ export const APP_ROLE_PERMISSIONS: Record<AppRole, readonly AppPermission[]> = {
     'NOVEL_TRANSLATE_EXECUTE',
     'NOVEL_TRANSLATE_CONFIG_WRITE',
   ],
+  TOOL_VIEWER: ['TOOL_READ'],
+  TOOL_ADMIN: ['TOOL_READ', 'TOOL_TOKEN_READ', 'TOOL_VAULT_READ'],
 };
 
 export const DEVELOPER_GROUP_ROLES: readonly AppRole[] = [
@@ -137,8 +141,6 @@ export const DEVELOPER_GROUP_ROLES: readonly AppRole[] = [
 
 @Injectable({ providedIn: 'root' })
 export class PermissionService {
-  private readonly fullAccessRoles = ['ADMIN', 'SUPER_ADMIN'];
-  private readonly toolMcrsClientId = 'tool-mcrs';
   private hasWarned = false;
 
   constructor(private readonly keycloakService: KeycloakService) {}
@@ -168,26 +170,12 @@ export class PermissionService {
   }
 
   has(permission: AppPermission | string): boolean {
+    // Bí mật của tool-mcrs: cờ bỏ qua quyền không mở được, phải có role thật.
     if (permission === 'TOOL_TOKEN_READ' || permission === 'TOOL_VAULT_READ') {
-      return this.keycloakService.hasClientRole('TOOL_ADMIN', this.toolMcrsClientId);
-    }
-
-    if (permission === 'TOOL_READ') {
-      if (this.hasBypassFlag() || this.isFullAccess()) {
-        return true;
-      }
-
-      return (
-        this.keycloakService.hasClientRole('TOOL_VIEWER', this.toolMcrsClientId) ||
-        this.keycloakService.hasClientRole('TOOL_ADMIN', this.toolMcrsClientId)
-      );
+      return this.hasPermissionViaRole(permission);
     }
 
     if (this.hasBypassFlag()) {
-      return true;
-    }
-
-    if (this.isFullAccess()) {
       return true;
     }
 
@@ -204,10 +192,6 @@ export class PermissionService {
 
   hasAll(permissions: readonly string[]): boolean {
     return permissions.every((p) => this.has(p));
-  }
-
-  private isFullAccess(): boolean {
-    return this.fullAccessRoles.some((role) => this.keycloakService.hasRole(role));
   }
 
   private hasPermissionViaRole(permission: string): boolean {
