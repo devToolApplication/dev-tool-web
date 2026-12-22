@@ -1,6 +1,8 @@
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { KeycloakService } from '@core/auth/keycloak.service';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { NotificationStore } from '@core/notifications/notification.store';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
 import { describe, expect, it, vi } from 'vitest';
 import { AppShellModule } from '../../app-shell.module';
@@ -11,6 +13,8 @@ function setup(mobile: boolean) {
     imports: [AppShellModule],
     providers: [
       ...provideSharedTesting(),
+      { provide: NotificationStore, useValue: { unreadCount: () => 0, items: () => [], isLoading: () => false, error: () => null, hasMore: () => false, start: vi.fn() } },
+      { provide: NOTIFICATION_SOCKET, useValue: { status: () => 'connected' } },
       {
         provide: KeycloakService,
         useValue: { userInfo: { name: 'An Nguyen', realm_access: { roles: ['JOB_ADMIN'] } }, logout: vi.fn() },

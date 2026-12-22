@@ -1,0 +1,40 @@
+{
+  "vi": {
+    "notification.open": "Mở thông báo",
+    "notification.title": "Thông báo",
+    "notification.empty": "Chưa có thông báo",
+    "notification.unread": "Mới",
+    "notification.readAll": "Đọc tất cả",
+    "notification.loadMore": "Xem thêm",
+    "notification.offline": "Mất kết nối, đang nối lại",
+    "notification.loadFailed": "Không tải được thông báo",
+    "notification.markReadFailed": "Không đánh dấu đã đọc được",
+    "notification.translation.finished": "Đã dịch xong chương {chapter}",
+    "notification.translation.failed": "Dịch chương {chapter} thất bại",
+    "notification.translation.blocked": "Dịch chương {chapter} bị chặn",
+    "notification.tradebot.run.finished": "Backtest đã chạy xong",
+    "notification.tradebot.run.failed": "Backtest thất bại",
+    "notification.tradebot.aiJob.finished": "AI job đã hoàn thành",
+    "notification.tradebot.aiJob.failed": "AI job thất bại",
+    "notification.tradebot.signal.new": "Có tín hiệu giao dịch mới"
+  },
+  "en": {
+    "notification.open": "Open notifications",
+    "notification.title": "Notifications",
+    "notification.empty": "No notifications yet",
+    "notification.unread": "New",
+    "notification.readAll": "Mark all as read",
+    "notification.loadMore": "Load more",
+    "notification.offline": "Connection lost, reconnecting",
+    "notification.loadFailed": "Could not load notifications",
+    "notification.markReadFailed": "Could not mark as read",
+    "notification.translation.finished": "Chapter {chapter} translated",
+    "notification.translation.failed": "Translating chapter {chapter} failed",
+    "notification.translation.blocked": "Translating chapter {chapter} is blocked",
+    "notification.tradebot.run.finished": "Backtest finished",
+    "notification.tradebot.run.failed": "Backtest failed",
+    "notification.tradebot.aiJob.finished": "AI job completed",
+    "notification.tradebot.aiJob.failed": "AI job failed",
+    "notification.tradebot.signal.new": "New trading signal"
+  }
+}

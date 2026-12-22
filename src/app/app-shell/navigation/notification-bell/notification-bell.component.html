@@ -1,0 +1,73 @@
+@if (!forbidden()) {
+  <div class="bell">
+    <app-button
+      icon="pi pi-bell"
+      variant="ghost"
+      ariaLabel="notification.open"
+      [iconOnly]="true"
+      (buttonClick)="openDrawer()"
+    ></app-button>
+    @if (badge()) {
+      <app-badge class="bell__badge" variant="danger" size="sm" [label]="badge()"></app-badge>
+    }
+  </div>
+
+  <app-drawer
+    title="notification.title"
+    emptyTitle="notification.empty"
+    [open]="open()"
+    [loading]="store.isLoading() && !rows().length"
+    [error]="rows().length ? null : store.error()"
+    [empty]="!rows().length"
+    (openChange)="open.set($event)"
+    (retry)="store.loadFirstPage()"
+  >
+    <div drawer-header>
+      @if (offline()) {
+        <app-badge variant="warning" size="sm" label="notification.offline" role="status"></app-badge>
+      }
+    </div>
+    <div drawer-actions>
+      <app-button
+        label="notification.readAll"
+        variant="ghost"
+        size="sm"
+        [disabled]="!store.unreadCount()"
+        (buttonClick)="store.markAllRead()"
+      ></app-button>
+    </div>
+
+    <div class="bell__list">
+      @for (row of rows(); track row.item.id) {
+        <div
+          class="bell__item"
+          role="button"
+          tabindex="0"
+          [class.bell__item--unread]="!row.item.read"
+          (click)="select(row.item)"
+          (keydown.enter)="select(row.item)"
+          (keydown.space)="$event.preventDefault(); select(row.item)"
+        >
+          <span class="bell__title">{{ row.title }}</span>
+          <span class="bell__meta">
+            @if (!row.item.read) {
+              <app-badge variant="info" size="sm" label="notification.unread"></app-badge>
+            }
+            <time>{{ row.item.createdAt | date: 'dd/MM HH:mm' }}</time>
+          </span>
+        </div>
+      }
+    </div>
+    @if (store.error() && rows().length) {
+      <app-error-state [message]="store.error() ?? ''" [compact]="true"></app-error-state>
+    }
+    @if (store.hasMore()) {
+      <app-button
+        label="notification.loadMore"
+        variant="secondary"
+        [loading]="store.isLoading()"
+        (buttonClick)="store.loadMore()"
+      ></app-button>
+    }
+  </app-drawer>
+}

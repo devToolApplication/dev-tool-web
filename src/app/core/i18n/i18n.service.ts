@@ -6,6 +6,7 @@ import jobSchedulerTranslations from '../i18n/features/job-scheduler.i18n.json';
 import settingsTranslations from '../i18n/features/settings.i18n.json';
 import tradeBotTranslations from '../i18n/features/trade-bot.i18n.json';
 import toolMcrsTranslations from '../i18n/features/tool-mcrs.i18n.json';
+import notificationTranslations from '../i18n/features/notification.i18n.json';
 import novelTranslateTranslations from '../i18n/features/novel-translate.i18n.json';
 
 export type AppLanguage = 'vi' | 'en';
@@ -22,6 +23,7 @@ const TRANSLATIONS: TranslationMap = {
     ...tradeBotTranslations.vi,
     ...toolMcrsTranslations.vi,
     ...novelTranslateTranslations.vi,
+    ...notificationTranslations.vi,
     ...errorsTranslations.vi,
   },
   en: {
@@ -32,6 +34,7 @@ const TRANSLATIONS: TranslationMap = {
     ...tradeBotTranslations.en,
     ...toolMcrsTranslations.en,
     ...novelTranslateTranslations.en,
+    ...notificationTranslations.en,
     ...errorsTranslations.en,
   },
 };

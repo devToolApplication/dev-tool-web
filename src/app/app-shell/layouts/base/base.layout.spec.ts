@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { KeycloakService } from '@core/auth/keycloak.service';
 import { PermissionService } from '@core/auth/permission.service';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { NotificationStore } from '@core/notifications/notification.store';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
 import { describe, expect, it, vi } from 'vitest';
 import { AppShellModule } from '../../app-shell.module';
@@ -12,6 +14,8 @@ function setup() {
     imports: [AppShellModule],
     providers: [
       ...provideSharedTesting(),
+      { provide: NotificationStore, useValue: { unreadCount: () => 0, items: () => [], isLoading: () => false, error: () => null, hasMore: () => false, start: vi.fn() } },
+      { provide: NOTIFICATION_SOCKET, useValue: { status: () => 'connected' } },
       provideRouter([]),
       { provide: PermissionService, useValue: { has: () => true } },
       { provide: KeycloakService, useValue: { userInfo: {}, logout: vi.fn() } },

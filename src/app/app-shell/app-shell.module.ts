@@ -9,6 +9,7 @@ import { ModuleRailComponent } from './navigation/module-rail/module-rail.compon
 import { NavGroupsComponent } from './navigation/nav-groups/nav-groups.component';
 import { MobileNavComponent } from './navigation/mobile-nav/mobile-nav.component';
 import { ThemeSwitchComponent } from './navigation/theme-switch/theme-switch.component';
+import { NotificationBellComponent } from './navigation/notification-bell/notification-bell.component';
 
 const APP_SHELL_COMPONENTS = [
   BaseLayoutComponent,
@@ -18,6 +19,7 @@ const APP_SHELL_COMPONENTS = [
   NavGroupsComponent,
   MobileNavComponent,
   ThemeSwitchComponent,
+  NotificationBellComponent,
 ];
 
 @NgModule({
