@@ -44,7 +44,7 @@ describe('GenresTabComponent', () => {
     fixture.componentInstance['onSelect'](['tien-hiep', 'do-thi']);
     settle();
     click('Lưu thể loại của truyện');
-    expect(api.assign).toHaveBeenCalledWith('n1', ['tien-hiep', 'do-thi']);
+    expect(api.assign).toHaveBeenCalledWith('n1', ['tien-hiep', 'do-thi'], ['tien-hiep']);
   });
 
   it('adds to the shared list and says when the genre already exists', () => {
@@ -74,5 +74,14 @@ describe('GenresTabComponent', () => {
 
   it('shows a failed load as an error', () => {
     expect(setup({ list: () => throwError(() => new Error('x')) }).text()).toContain('Không tải được thể loại.');
+  });
+
+  it('keeps the unsaved choice when the shared list changes', () => {
+    const { type, click, fixture, settle } = setup();
+    fixture.componentInstance['onSelect'](['tien-hiep', 'do-thi']);
+    settle();
+    type('Tên thể loại mới', 'Hệ thống');
+    click('Thêm thể loại');
+    expect(fixture.componentInstance['selected']()).toEqual(['tien-hiep', 'do-thi']);
   });
 });

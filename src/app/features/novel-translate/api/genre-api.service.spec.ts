@@ -28,9 +28,9 @@ describe('GenreApiService', () => {
     post.flush(envelope({}));
     api.remove('a b').subscribe();
     http.expectOne((r) => r.method === 'DELETE' && r.url === `${root}/genres/a%20b`).flush(null);
-    api.assign('n1', ['a']).subscribe();
+    api.assign('n1', ['a'], ['b']).subscribe();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${root}/novels/n1/genres`);
-    expect(put.request.body).toEqual({ genreIds: ['a'] });
+    expect(put.request.body).toEqual({ genreIds: ['a'], baseGenreIds: ['b'] });
     put.flush(envelope({}));
     http.verify();
   });

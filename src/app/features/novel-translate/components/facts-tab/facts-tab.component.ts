@@ -7,6 +7,8 @@ import type { AppPaginatorState } from '@shared/ui/primitives/paginator/paginato
 import { MemoryApiService, type MemoryEntity, type MemoryFactRow } from '../../api/memory-api.service';
 
 export const ENTITIES_PER_PAGE = 20;
+/** Một đối tượng có thể có hàng nghìn dòng, nên chỉ vẽ một phần cho tới khi được yêu cầu. */
+export const FACTS_SHOWN = 50;
 
 /** Thông tin AI đã ghi nhớ: xem theo đối tượng, tìm, sửa, xoá. */
 @Component({
@@ -24,6 +26,8 @@ export class FactsTabComponent implements OnInit {
   readonly novelId = input.required<string>();
 
   protected readonly pageSize = ENTITIES_PER_PAGE;
+  protected readonly factsShown = FACTS_SHOWN;
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
   protected readonly canWrite = computed(() => this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'));
   protected readonly entities = signal<readonly MemoryEntity[]>([]);
   protected readonly total = signal(0);
@@ -47,16 +51,17 @@ export class FactsTabComponent implements OnInit {
     this.load();
   }
 
-  protected load(): void {
+  /** `silent`: tải lại sau khi sửa, giữ danh sách và vị trí đang xem. */
+  protected load(silent = false): void {
     this.request?.unsubscribe();
-    this.loading.set(true);
+    this.loading.set(!silent);
     this.loadError.set(null);
     this.request = this.api.list(this.novelId(), this.page(), this.pageSize, this.query).subscribe({
       next: (result) => {
         // Xoá hết trang cuối thì lùi một trang.
         if (result.entities.length === 0 && this.page() > 0) {
           this.page.update((p) => p - 1);
-          this.load();
+          this.load(silent);
           return;
         }
         this.entities.set(result.entities);
@@ -80,6 +85,14 @@ export class FactsTabComponent implements OnInit {
   protected onPage(state: AppPaginatorState): void {
     this.page.set(state.page);
     this.load();
+  }
+
+  protected visible(entity: MemoryEntity): readonly MemoryFactRow[] {
+    return this.expanded().has(entity.entityId) ? entity.facts : entity.facts.slice(0, FACTS_SHOWN);
+  }
+
+  protected expand(entityId: string): void {
+    this.expanded.update((ids) => new Set([...ids, entityId]));
   }
 
   protected display(value: unknown): string {
@@ -118,7 +131,7 @@ export class FactsTabComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         close();
-        this.load();
+        this.load(true);
       },
       error: (e: unknown) => {
         this.saving.set(false);

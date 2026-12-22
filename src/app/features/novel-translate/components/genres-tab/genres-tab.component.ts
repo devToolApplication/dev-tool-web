@@ -43,9 +43,15 @@ export class GenresTabComponent implements OnInit {
     this.loadError.set(null);
     forkJoin([this.api.list(), this.api.ofNovel(this.novelId())]).subscribe({
       next: ([catalog, ids]) => {
+        // Giữ lựa chọn chưa lưu: áp lại phần người dùng đã đổi lên danh sách vừa tải.
+        const before = this.saved();
+        const picked = this.selected();
+        const added = picked.filter((id) => !before.includes(id));
+        const dropped = before.filter((id) => !picked.includes(id));
+        const known = new Set(catalog.map((g) => g.id));
         this.catalog.set(catalog);
         this.saved.set(ids);
-        this.selected.set([...ids]);
+        this.selected.set([...new Set([...ids, ...added])].filter((id) => !dropped.includes(id) && known.has(id)));
         this.loading.set(false);
       },
       error: (e: unknown) => {
@@ -60,7 +66,7 @@ export class GenresTabComponent implements OnInit {
   }
 
   protected assign(): void {
-    this.run(this.api.assign(this.novelId(), this.selected()));
+    this.run(this.api.assign(this.novelId(), this.selected(), this.saved()));
   }
 
   protected create(): void {

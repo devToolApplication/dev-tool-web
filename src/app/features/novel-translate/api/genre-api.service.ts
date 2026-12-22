@@ -37,7 +37,8 @@ export class GenreApiService {
     return this.http.delete(`${root()}/genres/${encodeURIComponent(id)}`).pipe(done);
   }
 
-  assign(novelId: string, genreIds: readonly string[]): Observable<void> {
-    return this.http.put(`${novelUrl(novelId)}/genres`, { genreIds }).pipe(done);
+  /** `baseGenreIds`: danh sách lúc mở trang, để không gỡ nhầm thể loại được thêm sau đó. */
+  assign(novelId: string, genreIds: readonly string[], baseGenreIds: readonly string[]): Observable<void> {
+    return this.http.put(`${novelUrl(novelId)}/genres`, { genreIds, baseGenreIds }).pipe(done);
   }
 }

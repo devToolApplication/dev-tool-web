@@ -14,7 +14,7 @@
   @for (entity of entities(); track entity.entityId) {
     <app-card>
       <strong class="nt-fact__entity">{{ entity.entityId }}</strong>
-      @for (fact of entity.facts; track fact.id) {
+      @for (fact of visible(entity); track fact.id) {
         <div class="nt-fact">
           <span class="nt-fact__field">{{ fact.field }}</span>
           @if (editing() === fact.id) {
@@ -42,6 +42,9 @@
             </div>
           }
         </div>
+      }
+      @if (visible(entity).length < entity.facts.length) {
+        <app-button size="sm" variant="secondary" label="novelTranslate.context.facts.showAll" (buttonClick)="expand(entity.entityId)"></app-button>
       }
     </app-card>
   }

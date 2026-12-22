@@ -166,7 +166,8 @@
     "novelTranslate.context.genres.add": "Thêm thể loại",
     "novelTranslate.context.genres.deleteTitle": "Xoá thể loại này khỏi danh sách và mọi truyện?",
     "novelTranslate.context.genres.deleteOk": "Xoá khỏi mọi truyện",
-    "novelTranslate.context.genres.loadFailed": "Không tải được thể loại."
+    "novelTranslate.context.genres.loadFailed": "Không tải được thể loại.",
+    "novelTranslate.context.facts.showAll": "Hiện tất cả"
   },
   "en": {
     "novelTranslate.nav.module": "Novels",
@@ -335,6 +336,7 @@
     "novelTranslate.context.genres.add": "Add genre",
     "novelTranslate.context.genres.deleteTitle": "Remove this genre from the list and every novel?",
     "novelTranslate.context.genres.deleteOk": "Remove everywhere",
-    "novelTranslate.context.genres.loadFailed": "Could not load genres."
+    "novelTranslate.context.genres.loadFailed": "Could not load genres.",
+    "novelTranslate.context.facts.showAll": "Show all"
   }
 }

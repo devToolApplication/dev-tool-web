@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
 import { MemoryApiService, type FactPage } from '../../api/memory-api.service';
@@ -87,5 +87,22 @@ describe('FactsTabComponent', () => {
     const failed = setup({ list: () => throwError(() => new Error('x')) });
     expect(failed.text()).toContain('Không tải được thông tin đã ghi nhớ.');
     expect(failed.text()).not.toContain('Chưa có thông tin nào được ghi nhớ.');
+  });
+
+  it('keeps the list on screen while reloading after a change', () => {
+    let calls = 0;
+    const { click, type, text } = setup({ list: () => (++calls === 1 ? of(page) : new Subject<FactPage>()) });
+    click('Sửa');
+    type('Giá trị', 'mới');
+    click('Lưu');
+    expect(text()).toContain('lam-phong');
+  });
+
+  it('shows a long entity a part at a time', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...fact, id: `f${i}`, field: `mục-${i}` }));
+    const { text, click } = setup({ list: () => of({ entities: [{ entityId: 'e', facts: many }], totalElements: 1 }) });
+    expect(text()).not.toContain('mục-55');
+    click('Hiện tất cả');
+    expect(text()).toContain('mục-55');
   });
 });
