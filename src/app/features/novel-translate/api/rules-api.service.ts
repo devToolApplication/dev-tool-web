@@ -8,6 +8,8 @@ import { unwrapData } from '@core/http/error-message';
 export interface NovelRule {
   readonly id: string;
   readonly text: string;
+  /** Đoạn được bôi khi ghi chú, nếu quy tắc sinh ra từ ghi chú. */
+  readonly sourceQuote?: string;
 }
 
 const base = (novelId: string) => `${environment.apiUrl.novelTranslateUrl}/novels/${encodeURIComponent(novelId)}/rules`;

@@ -30,6 +30,9 @@
         </div>
       } @else {
         <span class="nt-fact__value nt-context__grow">{{ rule.text }}</span>
+        @if (rule.sourceQuote) {
+          <span class="nt-fact__meta">{{ 'novelTranslate.context.rules.quoted' | translateContent }}: “{{ rule.sourceQuote }}”</span>
+        }
         @if (canWrite()) {
           <div class="nt-context__actions">
             <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="editing.set(rule)"></app-button>

@@ -9,7 +9,7 @@ import { RulesTabComponent } from './rules-tab.component';
 
 function setup(write = true) {
   const api = {
-    list: vi.fn(() => of([{ id: 'r1', text: 'Không dùng chiết xuất' }])),
+    list: vi.fn(() => of([{ id: 'r1', text: 'Không dùng chiết xuất', sourceQuote: 'đang chiết xuất' }])),
     create: vi.fn(() => of(undefined)),
     update: vi.fn(() => of(undefined)),
     remove: vi.fn(() => of(undefined)),
@@ -30,6 +30,10 @@ function setup(write = true) {
 }
 
 describe('RulesTabComponent', () => {
+  it('shows the words the rule was noted on', () => {
+    expect(setup().text()).toContain('đang chiết xuất');
+  });
+
   it('adds a rule and reloads', () => {
     const { click, type, api, text } = setup();
     expect(text()).toContain('Không dùng chiết xuất');

@@ -243,7 +243,8 @@
     "novelTranslate.context.terms.types.creature": "Sinh vật",
     "novelTranslate.context.terms.types.skill": "Kỹ năng",
     "novelTranslate.context.terms.types.term": "Thuật ngữ",
-    "novelTranslate.context.address.narrationCalls": "Lời kể gọi là"
+    "novelTranslate.context.address.narrationCalls": "Lời kể gọi là",
+    "novelTranslate.context.rules.quoted": "Ghi chú cho đoạn"
   },
   "en": {
     "novelTranslate.nav.module": "Novels",
@@ -489,6 +490,7 @@
     "novelTranslate.context.terms.types.creature": "Creature",
     "novelTranslate.context.terms.types.skill": "Skill",
     "novelTranslate.context.terms.types.term": "Term",
-    "novelTranslate.context.address.narrationCalls": "The narration calls them"
+    "novelTranslate.context.address.narrationCalls": "The narration calls them",
+    "novelTranslate.context.rules.quoted": "Noted on"
   }
 }
