@@ -37,7 +37,7 @@ function setup(write = true) {
 describe('AddressTabComponent', () => {
   it('lists who addresses whom, naming the narration', () => {
     const { text } = setup();
-    for (const part of ['Tô Ma', 'Lời kể', 'hắn', 'AI']) expect(text()).toContain(part);
+    for (const part of ['Tô Ma', 'Lời kể gọi là: hắn', 'AI']) expect(text().replace(/\s+/g, ' ')).toContain(part);
   });
 
   it('adds a row and reloads', () => {

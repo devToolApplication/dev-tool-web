@@ -219,7 +219,6 @@
     "novelTranslate.context.address.editTitle": "Sửa xưng hô",
     "novelTranslate.context.address.speaker": "Người nói (tên gốc)",
     "novelTranslate.context.address.listener": "Người nghe (để trống: lời kể)",
-    "novelTranslate.context.address.narration": "Lời kể",
     "novelTranslate.context.address.self": "Tự xưng",
     "novelTranslate.context.address.calls": "Gọi người nghe là",
     "novelTranslate.context.address.from": "Từ chương",
@@ -243,7 +242,8 @@
     "novelTranslate.context.terms.types.item": "Vật phẩm",
     "novelTranslate.context.terms.types.creature": "Sinh vật",
     "novelTranslate.context.terms.types.skill": "Kỹ năng",
-    "novelTranslate.context.terms.types.term": "Thuật ngữ"
+    "novelTranslate.context.terms.types.term": "Thuật ngữ",
+    "novelTranslate.context.address.narrationCalls": "Lời kể gọi là"
   },
   "en": {
     "novelTranslate.nav.module": "Novels",
@@ -465,7 +465,6 @@
     "novelTranslate.context.address.editTitle": "Edit address",
     "novelTranslate.context.address.speaker": "Speaker (original name)",
     "novelTranslate.context.address.listener": "Listener (empty: narration)",
-    "novelTranslate.context.address.narration": "Narration",
     "novelTranslate.context.address.self": "Calls self",
     "novelTranslate.context.address.calls": "Calls listener",
     "novelTranslate.context.address.from": "From chapter",
@@ -489,6 +488,7 @@
     "novelTranslate.context.terms.types.item": "Item",
     "novelTranslate.context.terms.types.creature": "Creature",
     "novelTranslate.context.terms.types.skill": "Skill",
-    "novelTranslate.context.terms.types.term": "Term"
+    "novelTranslate.context.terms.types.term": "Term",
+    "novelTranslate.context.address.narrationCalls": "The narration calls them"
   }
 }

@@ -14,18 +14,25 @@
   }
   @for (row of rows(); track row.id) {
     <div class="nt-fact">
-      <strong class="nt-fact__entity">
-        {{ row.speakerName }} →
-        {{ row.listener ? row.listenerName : ('novelTranslate.context.address.narration' | translateContent) }}
-      </strong>
-      <span class="nt-fact__value">
-        @if (row.selfTerm) {
-          {{ 'novelTranslate.context.address.self' | translateContent }}: {{ row.selfTerm }}
-        }
-        @if (row.addressTerm) {
-          · {{ 'novelTranslate.context.address.calls' | translateContent }}: {{ row.addressTerm }}
-        }
-      </span>
+      @if (row.listener) {
+        <strong class="nt-fact__entity">{{ row.speakerName }} → {{ row.listenerName }}</strong>
+        <span class="nt-fact__value">
+          @if (row.selfTerm) {
+            {{ 'novelTranslate.context.address.self' | translateContent }}: {{ row.selfTerm }}
+          }
+          @if (row.selfTerm && row.addressTerm) {
+            ·
+          }
+          @if (row.addressTerm) {
+            {{ 'novelTranslate.context.address.calls' | translateContent }}: {{ row.addressTerm }}
+          }
+        </span>
+      } @else {
+        <strong class="nt-fact__entity">{{ row.speakerName }}</strong>
+        <span class="nt-fact__value">
+          {{ 'novelTranslate.context.address.narrationCalls' | translateContent }}: {{ row.addressTerm || row.selfTerm }}
+        </span>
+      }
       <span class="nt-fact__meta">{{ 'novelTranslate.context.address.from' | translateContent }} {{ row.fromChapter }}</span>
       <app-chip [label]="'novelTranslate.context.by.' + row.by | translateContent" [variant]="row.by === 'PERSON' ? 'success' : 'default'"></app-chip>
       @if (canWrite()) {
