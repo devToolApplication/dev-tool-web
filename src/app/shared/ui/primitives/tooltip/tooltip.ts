@@ -13,6 +13,8 @@ export class TooltipComponent {
   @Input() showDelay?: number;
   @Input() hideDelay?: number;
   @Input() styleClass?: string;
+  /** Văn bản dài: xuống dòng thay vì một hàng. */
+  @Input() multiline = false;
 
   visible = false;
   private showTimer: ReturnType<typeof setTimeout> | null = null;

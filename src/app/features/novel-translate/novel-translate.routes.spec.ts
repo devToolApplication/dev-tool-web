@@ -24,3 +24,11 @@ describe('novelTranslateRoutes', () => {
     expect(route?.data).toMatchObject({ permissions: ['NOVEL_TRANSLATE_READ'] });
   });
 });
+
+describe('chapter reading route', () => {
+  it('requires NOVEL_TRANSLATE_READ', () => {
+    const route = novelTranslateRoutes.find((r) => r.path === 'novels/:novelId/chapters/:chapterId');
+    expect(route?.canActivate).toEqual([permissionGuard]);
+    expect(route?.data).toMatchObject({ permissions: ['NOVEL_TRANSLATE_READ'] });
+  });
+});

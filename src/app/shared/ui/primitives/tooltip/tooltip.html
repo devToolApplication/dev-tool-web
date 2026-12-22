@@ -3,13 +3,14 @@
   [class]="styleClass || ''"
   (mouseenter)="show()"
   (mouseleave)="hide()"
-  (focus)="show()"
-  (blur)="hide()"
+  (focusin)="show()"
+  (focusout)="hide()"
 >
   <ng-content></ng-content>
   @if (visible && text) {
     <div
-      class="absolute z-50 rounded-md bg-[var(--app-overlay-bg)] border border-[var(--app-border-soft)] px-2 py-1 text-xs font-medium text-[var(--app-text)] shadow-md backdrop-blur-sm whitespace-nowrap pointer-events-none"
+      class="absolute z-50 rounded-md bg-[var(--app-overlay-bg)] border border-[var(--app-border-soft)] px-2 py-1 text-xs font-medium text-[var(--app-text)] shadow-md backdrop-blur-sm pointer-events-none"
+      [class]="multiline ? 'w-max max-w-[min(20rem,80vw)] whitespace-pre-line text-left' : 'whitespace-nowrap'"
       [ngClass]="{
         'bottom-full left-1/2 -translate-x-1/2 mb-2': position === 'top',
         'top-full left-1/2 -translate-x-1/2 mt-2': position === 'bottom',

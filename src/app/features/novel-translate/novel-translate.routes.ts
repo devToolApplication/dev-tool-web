@@ -4,6 +4,7 @@ import { permissionGuard } from '@core/auth/permission.guard';
 import type { AppPermission } from '@core/auth/permission.service';
 import { NovelListPage } from './pages/novel-list/novel-list.page';
 import { NovelDetailPage } from './pages/novel-detail/novel-detail.page';
+import { ChapterReadingPage } from './pages/chapter-reading/chapter-reading.page';
 import { GlossaryPage } from './pages/glossary/glossary.page';
 import { SourceSearchPage } from './pages/source-search/source-search.page';
 
@@ -28,6 +29,7 @@ export const novelTranslateRoutes: Routes = [
     NovelDetailPage,
     'any',
   ),
+  guarded('novels/:novelId/chapters/:chapterId', NOVEL_TRANSLATE_READ, 'novelTranslate.reading.title', ChapterReadingPage),
   guarded('novels/:novelId/glossary', NOVEL_TRANSLATE_READ, 'novelTranslate.glossary.title', GlossaryPage),
   guarded('source-search', NOVEL_TRANSLATE_READ, 'novelTranslate.sourceSearch.title', SourceSearchPage),
 ];

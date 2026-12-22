@@ -1,0 +1,62 @@
+<app-page-shell title="novelTranslate.reading.title" [subtitle]="reading()?.title">
+  <div page-actions>
+    <app-button variant="secondary" label="novelTranslate.reading.back" (buttonClick)="back()"></app-button>
+    @if (reading(); as r) {
+      @if (r.prevChapterId; as prev) {
+        <app-button variant="secondary" label="novelTranslate.reading.prev" (buttonClick)="open(prev)"></app-button>
+      }
+      @if (r.nextChapterId; as next) {
+        <app-button variant="secondary" label="novelTranslate.reading.next" (buttonClick)="open(next)"></app-button>
+      }
+      <app-button
+        variant="secondary"
+        [label]="showSource() ? 'novelTranslate.reading.hideSource' : 'novelTranslate.reading.showSource'"
+        (buttonClick)="toggleSource()"
+      ></app-button>
+    }
+  </div>
+
+  @if (loading()) {
+    <app-loading-skeleton></app-loading-skeleton>
+  } @else if (error(); as message) {
+    <app-error-state [message]="message"></app-error-state>
+  } @else if (reading(); as r) {
+    <div class="nt-reading">
+      <app-chip
+        [label]="'novelTranslate.chapters.state.' + r.state | translateContent"
+        [variant]="r.state === 'QA_PASSED' ? 'success' : r.state === 'NEEDS_REVIEW' ? 'warning' : 'default'"
+        [dot]="true"
+      ></app-chip>
+
+      @if (hasTranslation(r) && !r.reviewed) {
+        <app-alert variant="info" [message]="'novelTranslate.reading.notReviewed' | translateContent"></app-alert>
+      }
+      @if (r.otherIssues.length > 0) {
+        <app-alert variant="warning" title="novelTranslate.reading.otherIssues" [message]="explain(r.otherIssues)"></app-alert>
+      }
+
+      @if (!hasTranslation(r)) {
+        <app-empty-state title="novelTranslate.reading.noTranslation"></app-empty-state>
+      }
+
+      @if (hasTranslation(r) || showSource()) {
+        @for (segment of r.segments; track segment.id) {
+          <div class="nt-segment">
+            @if (showSource()) {
+              <p class="nt-source">{{ segment.source }}</p>
+            }
+            @if (segment.translated !== null) {
+              @if (segment.issues.length > 0) {
+                <app-tooltip [text]="explain(segment.issues)" [multiline]="true">
+                  <span class="nt-flagged" tabindex="0">{{ segment.translated }}</span>
+                </app-tooltip>
+              } @else {
+                <p class="nt-text">{{ segment.translated }}</p>
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+</app-page-shell>
