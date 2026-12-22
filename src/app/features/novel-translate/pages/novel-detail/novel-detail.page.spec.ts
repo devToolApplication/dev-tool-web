@@ -20,7 +20,7 @@ import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/noti
 import type { SocketStatus } from '@core/integrations/notification-socket/notification-socket';
 import type { ToolEventMessage } from '@core/notifications/tool-event.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
-import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '../../novel-translate.retry';
+import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '@core/notifications/retry-reload';
 import { NovelDetailPage } from './novel-detail.page';
 
 const row: ChapterStatusRow = {

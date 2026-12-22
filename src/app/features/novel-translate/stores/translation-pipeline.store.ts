@@ -5,7 +5,7 @@ import { ResourceRefreshService } from '@core/notifications/resource-refresh.ser
 import { TranslationPipelineApiService } from '../api/translation-pipeline-api.service';
 import { isPipelineTerminal } from '../models/pipeline.model';
 import type { PipelineStatus } from '../models/pipeline.model';
-import { retryReload } from '../novel-translate.retry';
+import { retryReload } from '@core/notifications/retry-reload';
 
 /** Kích hoạt dịch một chương và theo dõi tiến trình pipeline bằng sự kiện từ tool-mcrs (không polling). */
 @Injectable()

@@ -1,4 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { fakeNotificationSocket } from '../../testing/fake-notification-socket';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -45,6 +47,7 @@ function setup(perms: string[], data: OpsOverview, confirmResult = true) {
       provideRouter([]),
       { provide: PermissionService, useValue: { has: (p: string) => perms.includes(p) } },
       { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() },
+      { provide: NOTIFICATION_SOCKET, useValue: fakeNotificationSocket() },
       { provide: OpsApiService, useValue: api },
       { provide: AiJobsApiService, useValue: { searchJobs: () => of({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0, counts: null }) } },
       { provide: ConfirmDialogService, useValue: confirm },

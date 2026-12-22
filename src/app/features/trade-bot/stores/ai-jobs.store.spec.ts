@@ -1,4 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { fakeNotificationSocket } from '../testing/fake-notification-socket';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +33,7 @@ describe('AiJobsStore', () => {
         { provide: AiJobsApiService, useValue: api },
         { provide: TRADE_BOT_REALTIME, useValue: rt },
         { provide: ToastService, useValue: toast },
+        { provide: NOTIFICATION_SOCKET, useValue: null },
       ],
     });
   });
@@ -74,6 +77,20 @@ describe('AiJobsStore', () => {
     expect(done).toEqual(['aij_1']);
     const link = toast.success.mock.calls[0][2];
     expect(link.url).toBe('/trade-bot/runs/r1?tab=review'.split('?')[0]);
+  });
+
+  it('chuông đang kết nối thì không toast lần nữa, nhưng finished$ vẫn phát', () => {
+    const socket = fakeNotificationSocket();
+    TestBed.overrideProvider(NOTIFICATION_SOCKET, { useValue: socket });
+    api.createJob.mockReturnValue(of(toAiJob(raw({ status: 'RUNNING' }))));
+    const store = make();
+    const done: string[] = [];
+    store.finished$.subscribe((j) => done.push(j.id));
+    store.startJob('REVIEW_RUN', { runId: 'r1' });
+    rt.emit('/topic/ai-jobs', raw({ status: 'SUCCEEDED' }));
+    store.startJob('REPLY_THREADS', {});
+    expect(done).toEqual(['aij_1']);
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('FAILED → toast lỗi với errorMessage và link tới nhật ký', () => {

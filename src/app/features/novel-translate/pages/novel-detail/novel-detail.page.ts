@@ -24,7 +24,7 @@ import { NovelsApiService } from '../../api/novels-api.service';
 import { languagePair, progressOf } from '../../models/novel-view';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
-import { retryReload } from '../../novel-translate.retry';
+import { retryReload } from '@core/notifications/retry-reload';
 import type {
   ChapterFilter,
   ChapterStatusRow,

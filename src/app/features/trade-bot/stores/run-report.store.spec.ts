@@ -1,7 +1,6 @@
-import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { Subject, defer, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastService } from '@core/notifications/toast.service';
 import { ReviewsApiService } from '../api/reviews-api.service';
@@ -9,33 +8,33 @@ import { RunsApiService } from '../api/runs-api.service';
 import { toReview } from '../models/review/review.mapper';
 import { toLossAnalysis, toRun } from '../models/run/run.mapper';
 import { AiJobsStore } from './ai-jobs.store';
-import { RUN_POLL_INTERVAL_MS, RunReportStore } from './run-report.store';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { fakeNotificationSocket } from '../testing/fake-notification-socket';
+import { RunReportStore } from './run-report.store';
 
 const run = (status: string, extra: Record<string, unknown> = {}) => toRun({ runId: 'r1', status, mode: 'WALK_FORWARD', ...extra });
 
 describe('RunReportStore', () => {
   let reviewsApi: { listReviews: ReturnType<typeof vi.fn> };
   let api: { getRun: ReturnType<typeof vi.fn>; getLossAnalysis: ReturnType<typeof vi.fn>; searchRuns: ReturnType<typeof vi.fn>; createReport: ReturnType<typeof vi.fn> };
-  let visibility: 'visible' | 'hidden';
+  let socket: ReturnType<typeof fakeNotificationSocket>;
   let finished$: Subject<{ status: string; type: string; target: Record<string, unknown> }>;
   let toast: { error: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     vi.useFakeTimers();
-    visibility = 'visible';
+    socket = fakeNotificationSocket();
     finished$ = new Subject();
     toast = { error: vi.fn() };
     api = { searchRuns: vi.fn().mockReturnValue(of({ items: [run('DONE', { runId: 'r2' })] })), createReport: vi.fn().mockReturnValue(of({ reportId: 'rep1' })), getRun: vi.fn().mockReturnValue(of(run('RUNNING'))), getLossAnalysis: vi.fn().mockReturnValue(of(toLossAnalysis({ dimensions: [], findings: [] }))) };
     const mk = (id: string) => ({ id, text: id, evidence: [], change: 'UNCHANGED', previousText: null });
     reviewsApi = { listReviews: vi.fn().mockReturnValue(of([toReview({ id: 'a', version: 2, summary: '', sections: { strengths: [mk('i1'), mk('i2')], weaknesses: [mk('i3')] } }), toReview({ id: 'b', version: 1, summary: '', sections: { strengths: [mk('i1')] } })])) };
-    const doc = document;
-    Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => visibility });
     TestBed.configureTestingModule({
       providers: [
         RunReportStore,
         { provide: RunsApiService, useValue: api },
         { provide: ReviewsApiService, useValue: reviewsApi },
-        { provide: DOCUMENT, useValue: doc },
+        { provide: NOTIFICATION_SOCKET, useValue: socket },
         { provide: AiJobsStore, useValue: { finished$ } },
         { provide: ToastService, useValue: toast },
       ],
@@ -46,41 +45,79 @@ describe('RunReportStore', () => {
     TestBed.inject(RunReportStore).ngOnDestroy();
   });
 
-  it('run RUNNING → getRun mỗi 5 giây; sang FAILED thì dừng và có failure', () => {
+  it('không tự gọi lại theo đồng hồ, kể cả khi mất kết nối', () => {
+    TestBed.inject(RunReportStore).load('r1');
+    socket.status.set('disconnected');
+    vi.advanceTimersByTime(60_000);
+    expect(api.getRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('một lô sự kiện của run đang xem → tải lại một lần; lô nối lại cũng tải lại; xong rồi thì thôi', () => {
     const s = TestBed.inject(RunReportStore);
     s.load('r1');
-    expect(api.getRun).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(RUN_POLL_INTERVAL_MS);
+    socket.emit('backtest.run', 'r1');
+    socket.emit('backtest.run', 'r1');
+    socket.emit('backtest.run', 'other');
+    vi.advanceTimersByTime(500);
     expect(api.getRun).toHaveBeenCalledTimes(2);
     api.getRun.mockReturnValue(of(run('FAILED', { errorMessage: 'Thiếu dữ liệu' })));
-    vi.advanceTimersByTime(RUN_POLL_INTERVAL_MS);
+    socket.reconnected$.next();
+    vi.advanceTimersByTime(500);
     expect(s.failure()).toBe('Thiếu dữ liệu');
+    socket.emit('backtest.run', 'r1');
+    vi.advanceTimersByTime(500);
+    expect(api.getRun).toHaveBeenCalledTimes(3);
+  });
+
+  it('tải lại hỏng thì thử lại', () => {
+    const s = TestBed.inject(RunReportStore);
+    s.load('r1');
+    let failing = true;
+    api.getRun.mockReturnValue(defer(() => (failing ? throwError(() => new Error('down')) : of(run('DONE')))));
+    socket.emit('backtest.run', 'r1');
+    vi.advanceTimersByTime(500);
+    failing = false;
+    vi.advanceTimersByTime(5000);
+    expect(s.isActive()).toBe(false);
+  });
+
+  it('sự kiện đến khi run còn đang tải → đọc lại sau khi tải xong', () => {
+    const first = new Subject<ReturnType<typeof run>>();
+    api.getRun.mockReturnValueOnce(first);
+    const s = TestBed.inject(RunReportStore);
+    s.load('r1');
+    socket.emit('backtest.run', 'r1');
+    vi.advanceTimersByTime(500);
+    api.getRun.mockReturnValue(of(run('DONE')));
+    first.next(run('RUNNING'));
+    expect(api.getRun).toHaveBeenCalledTimes(2);
+    expect(s.isActive()).toBe(false);
+  });
+
+  it('mở run khác thì bỏ theo dõi run cũ, phản hồi cũ đến sau không ghi đè', () => {
+    const s = TestBed.inject(RunReportStore);
+    s.load('r1');
+    const late = new Subject<ReturnType<typeof run>>();
+    api.getRun.mockReturnValueOnce(late);
+    socket.emit('backtest.run', 'r1');
+    vi.advanceTimersByTime(500);
+    api.getRun.mockReturnValue(of(run('RUNNING', { runId: 'r2' })));
+    s.load('r2');
+    late.next(run('DONE'));
+    expect(s.run()?.runId).toBe('r2');
     const calls = api.getRun.mock.calls.length;
-    vi.advanceTimersByTime(RUN_POLL_INTERVAL_MS * 3);
+    socket.emit('backtest.run', 'r1');
+    vi.advanceTimersByTime(500);
     expect(api.getRun.mock.calls.length).toBe(calls);
   });
 
-  it('visibilitychange: hidden tạm dừng, visible chạy lại', () => {
+  it('huỷ store thì bỏ theo dõi', () => {
     const s = TestBed.inject(RunReportStore);
     s.load('r1');
-    visibility = 'hidden';
-    document.dispatchEvent(new Event('visibilitychange'));
-    vi.advanceTimersByTime(RUN_POLL_INTERVAL_MS * 3);
+    s.ngOnDestroy();
+    socket.emit('backtest.run', 'r1');
+    vi.advanceTimersByTime(500);
     expect(api.getRun).toHaveBeenCalledTimes(1);
-    visibility = 'visible';
-    document.dispatchEvent(new Event('visibilitychange'));
-    vi.advanceTimersByTime(RUN_POLL_INTERVAL_MS);
-    expect(api.getRun).toHaveBeenCalledTimes(2);
-    void s;
-  });
-
-  it('run DONE: không polling', () => {
-    api.getRun.mockReturnValue(of(run('DONE')));
-    const s = TestBed.inject(RunReportStore);
-    s.load('r1');
-    vi.advanceTimersByTime(RUN_POLL_INTERVAL_MS * 3);
-    expect(api.getRun).toHaveBeenCalledTimes(1);
-    expect(s.isActive()).toBe(false);
   });
 
   it('mở tab loss hai lần → getLossAnalysis gọi một lần', () => {

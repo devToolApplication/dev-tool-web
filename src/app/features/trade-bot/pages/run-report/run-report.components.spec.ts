@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { fakeNotificationSocket } from '../../testing/fake-notification-socket';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,6 +35,7 @@ const base = (has: (p: string) => boolean = () => true) => [
   { provide: LINE_CHART_ADAPTER_FACTORY, useValue: () => noopChart },
   { provide: PermissionService, useValue: { has } },
   { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() },
+  { provide: NOTIFICATION_SOCKET, useValue: fakeNotificationSocket() },
 ];
 
 describe('RunHeaderComponent', () => {
@@ -262,6 +265,19 @@ describe('RunReportPage', () => {
     expect(items.find((t) => t.value === 'metrics')?.disabled).toBe(true);
     expect(items.find((t) => t.value === 'review')?.disabled).toBe(false);
     TestBed.inject(RunsApiService);
+  });
+
+  it('mất kết nối và run còn chạy: có nút làm mới; đang kết nối hoặc đã xong thì không', () => {
+    const running = done({ status: 'RUNNING', pass: null, summary: null, checks: [] });
+    const f = make(running);
+    const socket = TestBed.inject(NOTIFICATION_SOCKET) as unknown as ReturnType<typeof fakeNotificationSocket>;
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Làm mới');
+    socket.status.set('disconnected');
+    f.detectChanges();
+    expect(el.textContent).toContain('Làm mới');
+    TestBed.resetTestingModule();
+    expect((make().nativeElement as HTMLElement).textContent).not.toContain('Làm mới');
   });
 
   it('run FAILED: hiện lỗi của lần chạy', () => {

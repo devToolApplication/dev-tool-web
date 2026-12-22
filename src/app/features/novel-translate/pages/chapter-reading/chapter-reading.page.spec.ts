@@ -12,7 +12,7 @@ import { signal } from '@angular/core';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import type { SocketStatus } from '@core/integrations/notification-socket/notification-socket';
 import type { ToolEventMessage } from '@core/notifications/tool-event.model';
-import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '../../novel-translate.retry';
+import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '@core/notifications/retry-reload';
 import { ChapterReadingPage } from './chapter-reading.page';
 
 const reading: ChapterReading = {

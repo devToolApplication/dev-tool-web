@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angul
 import { Observable, Subject, interval } from 'rxjs';
 import { MenuBadgeService } from '../../../app-shell/navigation/menu-badge.service';
 import { I18nService } from '@core/i18n/i18n.service';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import { ToastService } from '@core/notifications/toast.service';
 import { extractErrorCode, extractErrorMessage } from '@core/http/error-message';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -24,6 +25,7 @@ export class AiJobsStore {
   private readonly api = inject(AiJobsApiService);
   private readonly realtime = inject(TRADE_BOT_REALTIME);
   private readonly toast = inject(ToastService);
+  private readonly notifications = inject(NOTIFICATION_SOCKET, { optional: true });
   private readonly i18n = inject(I18nService);
 
   private readonly jobsById = signal<ReadonlyMap<string, AiJob>>(new Map());
@@ -126,6 +128,8 @@ export class AiJobsStore {
 
   private onFinished(job: AiJob): void {
     this.finishedSubject.next(job);
+    // Đang nối được với tool-mcrs thì chuông đã toast, không báo hai lần.
+    if (this.notifications?.status() === 'connected') return;
     if (job.status === 'SUCCEEDED') {
       const link = job.resultLinks[0];
       this.toast.success(

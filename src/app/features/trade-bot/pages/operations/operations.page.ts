@@ -4,7 +4,7 @@ import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-
 import { OperationsStore } from '../../stores/operations.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 
-/** Vận hành: băng tổng + 5 khối, tự làm mới mỗi 10 giây; Huỷ run/Dừng job cần quyền vận hành. */
+/** Vận hành: băng tổng + 5 khối, làm mới theo sự kiện; Huỷ run/Dừng job cần quyền vận hành. */
 @Component({
   selector: 'tb-operations-page',
   standalone: false,

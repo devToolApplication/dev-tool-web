@@ -26,7 +26,7 @@ import type {
   ReviewNote,
 } from '../../models/reading.model';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
-import { retryReload } from '../../novel-translate.retry';
+import { retryReload } from '@core/notifications/retry-reload';
 
 @Component({
   selector: 'nt-chapter-reading-page',

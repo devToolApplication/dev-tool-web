@@ -1,9 +1,9 @@
-import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Subscription, fromEvent, map, startWith, switchMap, timer } from 'rxjs';
-import { exhaustMap } from 'rxjs/operators';
+import { Subscription, defer } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
+import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
+import { retryReload } from '@core/notifications/retry-reload';
 import { ToastService } from '@core/notifications/toast.service';
 import { ReviewsApiService } from '../api/reviews-api.service';
 import { RunsApiService } from '../api/runs-api.service';
@@ -13,14 +13,13 @@ import { AiJobsStore } from './ai-jobs.store';
 import { flattenItems } from '../pages/run-report/tabs/review/review-tab.vm';
 import type { RunTab } from '../pages/run-report/run-report.vm';
 
-export const RUN_POLL_INTERVAL_MS = 5000;
 const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 
 @Injectable()
 export class RunReportStore implements OnDestroy {
   private readonly api = inject(RunsApiService);
   private readonly reviewsApi = inject(ReviewsApiService);
-  private readonly doc = inject(DOCUMENT);
+  private readonly refresh = inject(ResourceRefreshService);
   private readonly toast = inject(ToastService);
   private readonly aiJobs = inject(AiJobsStore);
   private readonly destroyRef = inject(DestroyRef);
@@ -71,7 +70,10 @@ export class RunReportStore implements OnDestroy {
   readonly failure = computed(() => (this.run()?.status === 'FAILED' ? (this.run()?.errorMessage ?? 'tradeBot.common.loadFailed') : null));
 
   private runId = '';
-  private pollSub: Subscription | null = null;
+  private watchSub: Subscription | null = null;
+  private reloadSub: Subscription | null = null;
+  /** Có sự kiện đến lúc run còn đang tải: đọc lại sau khi tải xong. */
+  private missed = false;
   private loadSeq = 0;
   /** Đã gọi loss-analysis cho run này (kể cả khi lỗi): không tự gọi lại, chỉ `reloadLoss` mới gọi lại. */
   private lossRequested = false;
@@ -86,8 +88,9 @@ export class RunReportStore implements OnDestroy {
   }
 
   load(runId: string): void {
-    this.stopPolling();
+    this.stopWatching();
     this.runId = runId;
+    this.missed = false;
     this.lossRequested = false;
     this._run.set(null);
     this._lossAnalysis.set(null);
@@ -99,12 +102,14 @@ export class RunReportStore implements OnDestroy {
     this._isLoading.set(true);
     this._error.set(null);
     const seq = ++this.loadSeq;
+    // Theo dõi trước khi đọc để không lỡ sự kiện đến trong lúc đang đọc.
+    this.watchSub = this.refresh.watch('backtest.run', () => this.runId).subscribe(() => this.reloadRun());
     this.api.getRun(runId).subscribe({
       next: (r) => {
         if (seq !== this.loadSeq) return;
         this._run.set(r);
         this._isLoading.set(false);
-        if (ACTIVE.has(r.status)) this.startPolling();
+        if (this.missed) this.reloadRun();
         this.ensureTabData();
         this.loadSideData();
       },
@@ -198,22 +203,18 @@ export class RunReportStore implements OnDestroy {
     });
   }
 
-  private startPolling(): void {
-    this.stopPolling();
-    this.pollSub = fromEvent(this.doc, 'visibilitychange')
-      .pipe(
-        startWith(null),
-        map(() => this.doc.visibilityState === 'visible'),
-        switchMap((visible) => (visible ? timer(RUN_POLL_INTERVAL_MS, RUN_POLL_INTERVAL_MS) : EMPTY)),
-        exhaustMap(() => this.api.getRun(this.runId)),
-      )
-      .subscribe({
-        next: (r) => {
-          this._run.set(r);
-          if (!ACTIVE.has(r.status)) this.stopPolling();
-        },
-        error: () => this.stopPolling(),
-      });
+  /** Đọc lại run còn đang chạy: theo sự kiện, hoặc người dùng bấm làm mới khi mất kết nối. */
+  reloadRun(): void {
+    if (this.isLoading()) {
+      this.missed = true;
+      return;
+    }
+    this.missed = false;
+    if (!this.isActive()) return;
+    this.reloadSub?.unsubscribe();
+    this.reloadSub = defer(() => this.api.getRun(this.runId))
+      .pipe(retryReload())
+      .subscribe({ next: (r) => this._run.set(r), error: () => undefined });
   }
 
   loadSiblingRuns(): void {
@@ -240,13 +241,15 @@ export class RunReportStore implements OnDestroy {
     });
   }
 
-  private stopPolling(): void {
-    this.pollSub?.unsubscribe();
-    this.pollSub = null;
+  private stopWatching(): void {
+    this.watchSub?.unsubscribe();
+    this.reloadSub?.unsubscribe();
+    this.watchSub = null;
+    this.reloadSub = null;
   }
 
   ngOnDestroy(): void {
     this.loadSeq++;
-    this.stopPolling();
+    this.stopWatching();
   }
 }

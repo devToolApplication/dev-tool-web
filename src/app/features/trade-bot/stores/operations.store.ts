@@ -1,7 +1,8 @@
-import { DOCUMENT } from '@angular/common';
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
-import { EMPTY, Subscription, exhaustMap, fromEvent, map, startWith, switchMap, timer } from 'rxjs';
+import { Subscription, defer, identity, tap } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
+import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
+import { retryReload } from '@core/notifications/retry-reload';
 import { ToastService } from '@core/notifications/toast.service';
 import { AiJobsApiService } from '../api/ai-jobs-api.service';
 import { OpsApiService } from '../api/ops-api.service';
@@ -9,17 +10,16 @@ import type { AiJob } from '../models/ai-job/ai-job.model';
 import type { OpsOverview, OpsSection } from '../models/ops/ops.model';
 import { AiJobsStore } from './ai-jobs.store';
 
-export const OPS_REFRESH_MS = 10_000;
-
-/** Vận hành: tự làm mới mỗi 10 giây khi tab hiển thị; lỗi theo từng khối; huỷ run. */
+/** Vận hành: làm mới theo sự kiện hoặc khi bấm nút; lỗi theo từng khối; huỷ run. */
 @Injectable()
 export class OperationsStore implements OnDestroy {
   private readonly api = inject(OpsApiService);
   private readonly jobsApi = inject(AiJobsApiService);
   private readonly aiJobs = inject(AiJobsStore);
   private readonly toast = inject(ToastService);
-  private readonly doc = inject(DOCUMENT);
+  private readonly events = inject(ResourceRefreshService);
   private sub: Subscription | null = null;
+  private request: Subscription | null = null;
   private seq = 0;
 
   private readonly _overview = signal<OpsOverview | null>(null);
@@ -40,21 +40,11 @@ export class OperationsStore implements OnDestroy {
     return this.sectionErrors()[section] ?? null;
   }
 
-  /** Tải ngay rồi làm mới mỗi 10 giây; tạm dừng khi tab ẩn. */
+  /** Tải ngay, sau đó tải lại mỗi khi có sự kiện ops. */
   start(): void {
     this.stop();
+    this.sub = this.events.watch('ops').subscribe(() => this.refresh(true));
     this.refresh();
-    this.sub = fromEvent(this.doc, 'visibilitychange')
-      .pipe(
-        startWith(null),
-        map(() => this.doc.visibilityState === 'visible'),
-        switchMap((visible) => (visible ? timer(OPS_REFRESH_MS, OPS_REFRESH_MS) : EMPTY)),
-        exhaustMap(() => {
-          this.refresh();
-          return EMPTY;
-        }),
-      )
-      .subscribe();
   }
 
   stop(): void {
@@ -62,23 +52,31 @@ export class OperationsStore implements OnDestroy {
     this.sub = null;
   }
 
-  refresh(): void {
+  /** `auto`: tải lại theo sự kiện, hỏng thì tự thử lại vì không có nhịp nào khác cứu. */
+  refresh(auto = false): void {
     const seq = ++this.seq;
     this._isLoading.set(this.overview() === null);
-    this.api.getOverview().subscribe({
-      next: (o) => {
-        if (seq !== this.seq) return;
-        this._overview.set(o);
-        this._error.set(null);
-        this._isLoading.set(false);
-      },
-      error: (e: unknown) => {
-        if (seq !== this.seq) return;
-        this._error.set(extractErrorMessage(e) ?? 'tradeBot.operations.loadFailed');
-        this._isLoading.set(false);
-      },
-    });
+    this.request?.unsubscribe();
+    this.request = defer(() => this.api.getOverview())
+      .pipe(
+        tap({ error: (e: unknown) => this.fail(e) }),
+        auto ? retryReload() : identity,
+      )
+      .subscribe({
+        next: (o) => {
+          if (seq !== this.seq) return;
+          this._overview.set(o);
+          this._error.set(null);
+          this._isLoading.set(false);
+        },
+        error: () => undefined,
+      });
     this.jobsApi.searchJobs({ status: 'RUNNING', size: 20 }).subscribe({ next: (p) => seq === this.seq && this._activeJobs.set(p.items), error: () => undefined });
+  }
+
+  private fail(e: unknown): void {
+    this._error.set(extractErrorMessage(e) ?? 'tradeBot.operations.loadFailed');
+    this._isLoading.set(false);
   }
 
   cancelRun(runId: string): void {
@@ -110,6 +108,7 @@ export class OperationsStore implements OnDestroy {
 
   ngOnDestroy(): void {
     this.seq++;
+    this.request?.unsubscribe();
     this.stop();
   }
 }

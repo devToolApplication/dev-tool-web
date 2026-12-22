@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { fakeNotificationSocket } from '../../../../testing/fake-notification-socket';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,6 +26,7 @@ const providers = () => [
   provideRouter([]),
   { provide: PermissionService, useValue: { has: () => true } },
   { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() },
+  { provide: NOTIFICATION_SOCKET, useValue: fakeNotificationSocket() },
   { provide: LINE_CHART_ADAPTER_FACTORY, useValue: () => noopChart },
 ];
 
