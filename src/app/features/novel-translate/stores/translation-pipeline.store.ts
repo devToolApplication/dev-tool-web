@@ -1,19 +1,20 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
-import { Subscription, interval } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
+import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import { TranslationPipelineApiService } from '../api/translation-pipeline-api.service';
 import { isPipelineTerminal } from '../models/pipeline.model';
 import type { PipelineStatus } from '../models/pipeline.model';
 
-export const POLL_INTERVAL_MS = 2000;
-
-/** Kích hoạt dịch một chương và theo dõi tiến trình pipeline, dừng poll khi mọi job đã kết thúc. */
+/** Kích hoạt dịch một chương và theo dõi tiến trình pipeline bằng sự kiện từ tool-mcrs (không polling). */
 @Injectable()
 export class TranslationPipelineStore {
   private readonly api = inject(TranslationPipelineApiService);
   private readonly destroyRef = inject(DestroyRef);
-  private poll: Subscription | null = null;
-  private doneReadings = 0;
+  private readonly refreshes = inject(ResourceRefreshService);
+  private watch: Subscription | null = null;
+  private request: Subscription | null = null;
+  private pipelineId: string | null = null;
 
   private readonly _pipeline = signal<PipelineStatus | null>(null);
   readonly pipeline: Signal<PipelineStatus | null> = this._pipeline.asReadonly();
@@ -27,7 +28,10 @@ export class TranslationPipelineStore {
   readonly finished: Signal<number> = this._finished.asReadonly();
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.stopPolling());
+    this.destroyRef.onDestroy(() => {
+      this.stopWatching();
+      this.request?.unsubscribe();
+    });
   }
 
   /** `confirm`: chấp nhận thay bản dịch đã được duyệt. */
@@ -38,7 +42,7 @@ export class TranslationPipelineStore {
     this.api.translate(novelId, chapterId, confirm).subscribe({
       next: ({ pipelineId }) => {
         this._isTriggering.set(false);
-        this.startPolling(pipelineId);
+        this.startWatching(pipelineId);
       },
       error: (e: unknown) => {
         this._isTriggering.set(false);
@@ -47,33 +51,52 @@ export class TranslationPipelineStore {
     });
   }
 
-  stopPolling(): void {
-    this.poll?.unsubscribe();
-    this.poll = null;
+  /** Người dùng tự tải lại khi không nhận được sự kiện. */
+  refreshNow(): void {
+    this.read(true);
   }
 
-  private startPolling(pipelineId: string): void {
-    this.stopPolling();
-    this.doneReadings = 0;
-    this.refresh(pipelineId);
-    this.poll = interval(POLL_INTERVAL_MS).subscribe(() => this.refresh(pipelineId));
+  stopWatching(): void {
+    this.watch?.unsubscribe();
+    this.watch = null;
   }
 
-  private refresh(pipelineId: string): void {
-    this.api.getStatus(pipelineId).subscribe({
+  private startWatching(pipelineId: string): void {
+    this.stopWatching();
+    this.pipelineId = pipelineId;
+    // Đăng ký trước lần đọc đầu để không lỡ sự kiện đến giữa chừng.
+    this.watch = this.refreshes
+      .watch('translation.pipeline', () => pipelineId)
+      .subscribe((events) => {
+        if (events.some((event) => event.type === 'translation.pipeline.finished')) {
+          this.finish();
+          this.read(false);
+          return;
+        }
+        // Lô rỗng = vừa nối lại: có thể đã lỡ sự kiện kết thúc.
+        // Lô `changed` thì không: giữa hai bước có lúc mọi job đều xong mà job kế chưa được tạo.
+        this.read(events.length === 0);
+      });
+    this.read(false);
+  }
+
+  private read(finishIfTerminal: boolean): void {
+    if (!this.pipelineId) return;
+    this.request?.unsubscribe();
+    this.request = this.api.getStatus(this.pipelineId).subscribe({
       next: (status) => {
         this._pipeline.set(status);
-        // Giữa hai bước có lúc mọi job đều xong mà job kế chưa được tạo, nên cần hai lần liên tiếp.
-        this.doneReadings = isPipelineTerminal(status) ? this.doneReadings + 1 : 0;
-        if (this.doneReadings === 2) {
-          this.stopPolling();
-          this._finished.update((n) => n + 1);
-        }
+        this._error.set(null);
+        if (finishIfTerminal && this.watch && isPipelineTerminal(status)) this.finish();
       },
-      error: (e: unknown) => {
-        this._error.set(extractErrorMessage(e) ?? 'novelTranslate.pipeline.statusFailed');
-        this.stopPolling();
-      },
+      error: (e: unknown) =>
+        this._error.set(extractErrorMessage(e) ?? 'novelTranslate.pipeline.statusFailed'),
     });
+  }
+
+  private finish(): void {
+    if (!this.watch) return;
+    this.stopWatching();
+    this._finished.update((n) => n + 1);
   }
 }

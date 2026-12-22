@@ -1,5 +1,12 @@
 <app-page-shell title="novelTranslate.chapters.title">
   <div page-actions>
+    @if (offline()) {
+      <app-button
+        variant="ghost"
+        label="novelTranslate.pipeline.refresh"
+        (buttonClick)="refresh()"
+      ></app-button>
+    }
     <app-button
       variant="secondary"
       label="novelTranslate.chapters.backToNovels"

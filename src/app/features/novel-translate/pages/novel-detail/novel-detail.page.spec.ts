@@ -14,10 +14,12 @@ import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { TranslationPipelineApiService } from '../../api/translation-pipeline-api.service';
 import type { ChapterStatusRow } from '../../models/novel.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
-import {
-  POLL_INTERVAL_MS,
-  TranslationPipelineStore,
-} from '../../stores/translation-pipeline.store';
+import { signal } from '@angular/core';
+import { Subject } from 'rxjs';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import type { SocketStatus } from '@core/integrations/notification-socket/notification-socket';
+import type { ToolEventMessage } from '@core/notifications/tool-event.model';
+import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
 import { NovelDetailPage, REFRESH_INTERVAL_MS } from './novel-detail.page';
 
 const row: ChapterStatusRow = {
@@ -44,11 +46,17 @@ function setup(
   const translate = vi.fn((_novelId: string, _chapterId: string, _confirm?: boolean) =>
     of({ pipelineId: 'p1' }),
   );
+  const socket = {
+    status: signal<SocketStatus>('disconnected'),
+    events$: new Subject<ToolEventMessage>(),
+    reconnected$: new Subject<void>(),
+  };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [NovelTranslateModule],
     providers: [
       provideRouter([]),
+      { provide: NOTIFICATION_SOCKET, useValue: socket },
       {
         provide: NovelsApiService,
         useValue: {
@@ -98,6 +106,7 @@ function setup(
   return {
     fixture,
     list,
+    socket,
     translate,
     text: () => (fixture.nativeElement as HTMLElement).textContent ?? '',
   };
@@ -174,15 +183,45 @@ describe('NovelDetailPage', () => {
     expect(fixture.componentInstance['error']()).toBe('Không tải được danh sách chương.');
   });
 
-  it('reloads the chapters when a pipeline finishes', () => {
+  const pipelineEvent = (type: string): ToolEventMessage => ({
+    source: 'novel-translate-service',
+    event: { eventId: type, type, resource: { kind: 'translation.pipeline', id: 'p1' } },
+  });
+
+  it('reloads the chapters when a pipeline event arrives, and again when it finishes', () => {
     vi.useFakeTimers();
     try {
-      const { fixture, list } = setup();
+      const { fixture, list, socket } = setup();
+      socket.status.set('connected');
       fixture.debugElement.injector.get(TranslationPipelineStore).trigger('n1', '000001');
       fixture.detectChanges();
       const before = list.mock.calls.length;
-      vi.advanceTimersByTime(POLL_INTERVAL_MS);
+      socket.events$.next(pipelineEvent('translation.pipeline.finished'));
+      vi.advanceTimersByTime(500);
       fixture.detectChanges();
+      expect(list.mock.calls.length).toBeGreaterThan(before);
+      expect(fixture.debugElement.injector.get(TranslationPipelineStore).finished()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('while connected a translating chapter is not polled; a refresh button shows only when offline', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, list, socket, text } = setup({
+        list: () => page([{ ...row, state: 'TRANSLATING' }]),
+      });
+      socket.status.set('connected');
+      fixture.detectChanges();
+      const before = list.mock.calls.length;
+      vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 6);
+      expect(list.mock.calls.length).toBe(before);
+      expect(text()).not.toContain('Làm mới');
+      socket.status.set('disconnected');
+      fixture.detectChanges();
+      expect(text()).toContain('Làm mới');
+      vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
       expect(list.mock.calls.length).toBe(before + 1);
     } finally {
       vi.useRealTimers();

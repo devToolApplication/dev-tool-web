@@ -8,11 +8,14 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import type { AppTabItem } from '@shared/ui/primitives/tabs/tabs.component';
 import type { AppPaginatorState } from '@shared/ui/primitives/paginator/paginator';
@@ -31,7 +34,7 @@ import { TranslationPipelineStore } from '../../stores/translation-pipeline.stor
 
 /** Một trong các cỡ trang mà bộ phân trang dùng chung cho chọn. */
 const PAGE_SIZE = 20;
-/** Chu kỳ tải lại khi còn chương đang dịch (kể cả chương do lần mở trước hay người khác bấm). */
+/** Chu kỳ tải lại dự phòng, chỉ dùng khi không nhận được sự kiện, lúc còn chương đang dịch. */
 export const REFRESH_INTERVAL_MS = 5000;
 
 @Component({
@@ -51,6 +54,9 @@ export class NovelDetailPage {
   private readonly i18n = inject(I18nService);
   protected readonly permissions = inject(PermissionService);
   protected readonly pipelineStore = inject(TranslationPipelineStore);
+  private readonly socket = inject(NOTIFICATION_SOCKET);
+  private readonly refreshes = inject(ResourceRefreshService);
+  protected readonly offline = computed(() => this.socket.status() !== 'connected');
   private request: Subscription | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -118,6 +124,11 @@ export class NovelDetailPage {
       this.pipelineStore.finished();
       untracked(() => this.load());
     });
+    // Mọi pipeline, kể cả do người khác bấm: danh sách chương tự cập nhật.
+    this.refreshes
+      .watch('translation.pipeline')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.load(!this.loading()));
   }
 
   /** Chương đã duyệt chờ người dùng xác nhận trước khi dịch đè. */
@@ -160,6 +171,12 @@ export class NovelDetailPage {
 
   protected openReading(row: ChapterStatusRow): void {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.reading(this.novelId, row.chapterId)]);
+  }
+
+  /** Khi mất kênh sự kiện: tự tải lại cả danh sách và trạng thái pipeline. */
+  protected refresh(): void {
+    this.pipelineStore.refreshNow();
+    this.load();
   }
 
   protected back(): void {
@@ -229,7 +246,10 @@ export class NovelDetailPage {
 
   private scheduleRefresh(): void {
     if (this.rows().some((row) => row.state === 'TRANSLATING')) {
-      this.refreshTimer = setTimeout(() => this.load(true), REFRESH_INTERVAL_MS);
+      this.refreshTimer = setTimeout(
+        () => (this.offline() ? this.load(true) : this.scheduleRefresh()),
+        REFRESH_INTERVAL_MS,
+      );
     }
   }
 

@@ -68,6 +68,14 @@ describe('ResourceRefreshService', () => {
     expect(batches.length).toBeLessThanOrEqual(11);
   });
 
+  it('nối lại vẫn phát [] riêng dù cùng cửa sổ có sự kiện', () => {
+    const { batches } = collect('a');
+    events.next(message('a', '1'));
+    reconnected.next();
+    vi.advanceTimersByTime(500);
+    expect(batches.map((batch) => batch.length).sort()).toEqual([0, 1]);
+  });
+
   it('nối lại thì phát [], huỷ đăng ký thì không phát nữa', () => {
     const { batches, subscription } = collect('a');
     reconnected.next();

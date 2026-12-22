@@ -18,26 +18,32 @@ export class ResourceRefreshService {
     return new Observable((subscriber) => {
       let batch: ToolEvent[] = [];
       let timer: ReturnType<typeof setTimeout> | null = null;
-      const schedule = () => {
-        timer ??= setTimeout(() => {
-          const events = batch;
-          batch = [];
-          timer = null;
-          subscriber.next(events);
-        }, REFRESH_WINDOW_MS);
-      };
+      let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
       const events = this.socket.events$.subscribe(({ event }) => {
         if (event.resource.kind === kind && (!id || event.resource.id === id())) {
           batch.push(event);
-          schedule();
+          timer ??= setTimeout(() => {
+            const collected = batch;
+            batch = [];
+            timer = null;
+            subscriber.next(collected);
+          }, REFRESH_WINDOW_MS);
         }
       });
-      const reconnects = this.socket.reconnected$.subscribe(schedule);
+      // Phát riêng, không gộp vào lô sự kiện: nơi nhận cần biết là đã có khoảng lỡ.
+      const reconnects = this.socket.reconnected$.subscribe(() => {
+        reconnectTimer ??= setTimeout(() => {
+          reconnectTimer = null;
+          subscriber.next([]);
+        }, REFRESH_WINDOW_MS);
+      });
       return () => {
         events.unsubscribe();
         reconnects.unsubscribe();
-        if (timer !== null) {
-          clearTimeout(timer);
+        for (const pending of [timer, reconnectTimer]) {
+          if (pending !== null) {
+            clearTimeout(pending);
+          }
         }
       };
     });

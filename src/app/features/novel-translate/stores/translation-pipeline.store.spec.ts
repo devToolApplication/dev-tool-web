@@ -1,51 +1,106 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, delay } from 'rxjs';
+import { Subject, delay, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
+import type { ToolEvent } from '@core/notifications/tool-event.model';
 import { TranslationPipelineApiService } from '../api/translation-pipeline-api.service';
 import type { PipelineStatus } from '../models/pipeline.model';
-import { POLL_INTERVAL_MS, TranslationPipelineStore } from './translation-pipeline.store';
-
-function setup(api: Partial<Record<keyof TranslationPipelineApiService, unknown>>) {
-  TestBed.configureTestingModule({
-    providers: [TranslationPipelineStore, { provide: TranslationPipelineApiService, useValue: api }],
-  });
-  return { store: TestBed.inject(TranslationPipelineStore) };
-}
+import { TranslationPipelineStore } from './translation-pipeline.store';
 
 const status = (jobs: PipelineStatus['jobs']): PipelineStatus => ({ pipelineId: 'p1', jobs });
+const running = status([{ workflow: 'QA', status: 'RUNNING' }]);
+const terminal = status([{ workflow: 'QA', status: 'PASSED' }]);
+const event = (type: string): ToolEvent => ({
+  eventId: type,
+  type,
+  resource: { kind: 'translation.pipeline', id: 'p1' },
+});
+
+function setup(getStatus = vi.fn().mockReturnValue(of(running))) {
+  const batches = new Subject<readonly ToolEvent[]>();
+  let watched: { kind: string; id?: () => string | null } | null = null;
+  let subscribedBeforeFirstRead = false;
+  const watch = vi.fn((kind: string, id?: () => string | null) => {
+    watched = { kind, id };
+    subscribedBeforeFirstRead = getStatus.mock.calls.length === 0;
+    return batches;
+  });
+  const translate = vi.fn().mockReturnValue(of({ pipelineId: 'p1' }));
+  TestBed.configureTestingModule({
+    providers: [
+      TranslationPipelineStore,
+      { provide: TranslationPipelineApiService, useValue: { translate, getStatus } },
+      { provide: ResourceRefreshService, useValue: { watch } },
+    ],
+  });
+  const store = TestBed.inject(TranslationPipelineStore);
+  return { store, batches, getStatus, translate, watched: () => watched, early: () => subscribedBeforeFirstRead };
+}
 
 describe('TranslationPipelineStore', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
 
   it('trigger() called twice before the first resolves only issues one HTTP call', () => {
-    const translate = vi.fn().mockReturnValue(of({ pipelineId: 'p1' }).pipe(delay(10)));
-    const getStatus = vi.fn().mockReturnValue(of(status([])));
-    const { store } = setup({ translate, getStatus });
-    store.trigger('n1', '000001');
-    store.trigger('n1', '000001');
-    expect(translate).toHaveBeenCalledTimes(1);
+    const t = setup();
+    t.translate.mockReturnValue(of({ pipelineId: 'p1' }).pipe(delay(10)));
+    t.store.trigger('n1', '000001');
+    t.store.trigger('n1', '000001');
+    expect(t.translate).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(10);
   });
 
-  it('stops only after two terminal readings in a row, because the next job may not exist yet', () => {
-    const translateDone = status([{ workflow: 'TRANSLATE', status: 'PASSED' }]);
-    const getStatus = vi
-      .fn()
-      .mockReturnValueOnce(of(translateDone))
-      .mockReturnValueOnce(of(status([{ workflow: 'TRANSLATE', status: 'PASSED' }, { workflow: 'QA', status: 'RUNNING' }])))
-      .mockReturnValue(of(status([{ workflow: 'QA', status: 'PASSED' }])));
-    const { store } = setup({ translate: vi.fn().mockReturnValue(of({ pipelineId: 'p1' })), getStatus });
-    store.trigger('n1', '000001');
-    vi.advanceTimersByTime(POLL_INTERVAL_MS * 2);
-    expect(store.finished()).toBe(0);
-    vi.advanceTimersByTime(POLL_INTERVAL_MS * 5);
-    expect(getStatus).toHaveBeenCalledTimes(4);
-    expect(store.finished()).toBe(1);
+  it('đăng ký sự kiện trước lần đọc đầu; không polling', () => {
+    const t = setup();
+    t.store.trigger('n1', '000001');
+    expect(t.early()).toBe(true);
+    expect(t.watched()?.kind).toBe('translation.pipeline');
+    expect(t.watched()?.id?.()).toBe('p1');
+    vi.advanceTimersByTime(60_000);
+    expect(t.getStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('mỗi lô sự kiện đọc trạng thái một lần; lô changed thấy mọi job xong chưa phải là kết thúc', () => {
+    const t = setup(vi.fn().mockReturnValue(of(terminal)));
+    t.store.trigger('n1', '000001');
+    t.batches.next([event('translation.pipeline.changed'), event('translation.pipeline.changed')]);
+    expect(t.getStatus).toHaveBeenCalledTimes(2);
+    expect(t.store.finished()).toBe(0);
+  });
+
+  it('sự kiện finished: tăng finished một lần và ngừng theo dõi', () => {
+    const t = setup();
+    t.store.trigger('n1', '000001');
+    t.getStatus.mockReturnValue(of(terminal));
+    t.batches.next([event('translation.pipeline.finished')]);
+    expect(t.store.finished()).toBe(1);
+    expect(t.store.pipeline()).toEqual(terminal);
+    expect(t.batches.observed).toBe(false);
+  });
+
+  it('nối lại (lô rỗng) hoặc làm mới tay mà pipeline đã xong thì tính là kết thúc', () => {
+    const t = setup();
+    t.store.trigger('n1', '000001');
+    t.batches.next([]);
+    expect(t.store.finished()).toBe(0);
+    t.getStatus.mockReturnValue(of(terminal));
+    t.store.refreshNow();
+    expect(t.store.finished()).toBe(1);
+    t.store.refreshNow();
+    expect(t.store.finished()).toBe(1);
+  });
+
+  it('lỗi đọc trạng thái hiện ra và được xoá khi đọc lại thành công', () => {
+    const t = setup(
+      vi.fn().mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 500, error: { errorMessage: 'hỏng' } })),
+      ),
+    );
+    t.store.trigger('n1', '000001');
+    expect(t.store.error()).toBe('hỏng');
+    t.getStatus.mockReturnValue(of(running));
+    t.batches.next([event('translation.pipeline.changed')]);
+    expect(t.store.error()).toBeNull();
   });
 });
