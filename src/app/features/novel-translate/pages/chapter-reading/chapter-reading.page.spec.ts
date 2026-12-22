@@ -199,6 +199,26 @@ describe('ChapterReadingPage', () => {
     expect(api.get).toHaveBeenLastCalledWith('n1', 'c2');
   });
 
+  it('lets a note apply to the whole novel, only for someone who may change the context', () => {
+    const tick = () => document.body.querySelector<HTMLInputElement>('.nt-note-form input[type="checkbox"]');
+    const without = setup();
+    without.pick('s2');
+    without.click('Ghi chú');
+    expect(tick()).toBeNull();
+    without.fixture.destroy();
+
+    const { pick, click, type, reviewApi, fixture } = setup(undefined, {
+      granted: ['NOVEL_TRANSLATE_EXECUTE', 'NOVEL_TRANSLATE_CONFIG_WRITE'],
+    });
+    pick('s2');
+    click('Ghi chú');
+    type('xưng ta');
+    tick()!.click();
+    fixture.detectChanges();
+    click('Lưu');
+    expect(reviewApi.addNote).toHaveBeenCalledWith('n1', 'c1', expect.objectContaining({ text: 'xưng ta', applyToNovel: true }));
+  });
+
   it('attaches the highlighted words to a new note and reloads', () => {
     const { click, type, select, reviewApi, api, host } = setup();
     select('s2', 'ổn');

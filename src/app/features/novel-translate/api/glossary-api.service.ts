@@ -20,6 +20,7 @@ function toGlossaryEntryRow(raw: unknown): GlossaryEntryRow {
     original: str(d['original']),
     translated: str(d['translated']),
     aliases: Array.isArray(d['aliases']) ? d['aliases'].filter((a): a is string => typeof a === 'string') : [],
+    type: str(d['type']) || 'term',
     status: str(d['status'], 'PROPOSED') as GlossaryEntryStatus,
   };
 }

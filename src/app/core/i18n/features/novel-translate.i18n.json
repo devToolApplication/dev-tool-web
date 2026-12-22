@@ -234,7 +234,16 @@
     "novelTranslate.context.rules.empty": "Chưa có quy tắc nào.",
     "novelTranslate.context.rules.loadFailed": "Không tải được quy tắc.",
     "novelTranslate.context.rules.deleteTitle": "Xoá quy tắc này?",
-    "novelTranslate.context.rules.deleteOk": "Xoá quy tắc"
+    "novelTranslate.context.rules.deleteOk": "Xoá quy tắc",
+    "novelTranslate.notes.applyToNovel": "Áp dụng cho cả truyện",
+    "novelTranslate.context.terms.type": "Loại",
+    "novelTranslate.context.terms.types.person": "Nhân vật",
+    "novelTranslate.context.terms.types.place": "Địa danh",
+    "novelTranslate.context.terms.types.organization": "Tổ chức",
+    "novelTranslate.context.terms.types.item": "Vật phẩm",
+    "novelTranslate.context.terms.types.creature": "Sinh vật",
+    "novelTranslate.context.terms.types.skill": "Kỹ năng",
+    "novelTranslate.context.terms.types.term": "Thuật ngữ"
   },
   "en": {
     "novelTranslate.nav.module": "Novels",
@@ -471,6 +480,15 @@
     "novelTranslate.context.rules.empty": "No rules yet.",
     "novelTranslate.context.rules.loadFailed": "Could not load the rules.",
     "novelTranslate.context.rules.deleteTitle": "Delete this rule?",
-    "novelTranslate.context.rules.deleteOk": "Delete rule"
+    "novelTranslate.context.rules.deleteOk": "Delete rule",
+    "novelTranslate.notes.applyToNovel": "Apply to the whole novel",
+    "novelTranslate.context.terms.type": "Kind",
+    "novelTranslate.context.terms.types.person": "Character",
+    "novelTranslate.context.terms.types.place": "Place",
+    "novelTranslate.context.terms.types.organization": "Organization",
+    "novelTranslate.context.terms.types.item": "Item",
+    "novelTranslate.context.terms.types.creature": "Creature",
+    "novelTranslate.context.terms.types.skill": "Skill",
+    "novelTranslate.context.terms.types.term": "Term"
   }
 }
