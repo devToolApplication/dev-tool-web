@@ -84,6 +84,14 @@
         [message]="'novelTranslate.reading.running' | translateContent"
       ></app-alert>
     }
+    @if (r.state === 'NEEDS_REVIEW' && r.reason) {
+      <div class="nt-todo">
+        <app-alert
+          variant="warning"
+          [message]="'novelTranslate.todo.reading.' + r.reason | translateContent"
+        ></app-alert>
+      </div>
+    }
     @if (r.approval; as approval) {
       <app-alert
         variant="success"

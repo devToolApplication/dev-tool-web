@@ -124,6 +124,11 @@
                       }
                     }
                   </span>
+                  @if (row.reason && !row.step) {
+                    <span class="nt-chapter__todo">{{
+                      'novelTranslate.todo.list.' + row.reason | translateContent
+                    }}</span>
+                  }
                 </div>
                 <app-chip
                   [label]="'novelTranslate.chapters.state.' + row.state | translateContent"

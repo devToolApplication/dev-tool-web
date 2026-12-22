@@ -135,6 +135,13 @@ describe('ChapterReadingPage', () => {
     expect(text()).toContain('Lỗi nhẹ');
   });
 
+  it('says why the chapter needs review and what to do', () => {
+    expect(setup().text()).toContain('QA chưa đạt');
+    const broken = setup(() => of({ ...reading, reason: 'TECHNICAL', reviewed: false }));
+    expect(broken.host.querySelector('.nt-todo')?.textContent).toContain('bấm Dịch lại');
+    expect(setup(() => of({ ...reading, state: 'QA_PASSED', reason: undefined })).host.querySelector('.nt-todo')).toBeNull();
+  });
+
   it('shows the source text on demand', () => {
     const { fixture, text } = setup();
     expect(text()).not.toContain('甲');

@@ -189,6 +189,12 @@ describe('NovelDetailPage', () => {
     }
   });
 
+  it('says what to do about a chapter that needs review', () => {
+    expect(setup().text()).toContain('bấm Đọc để xem chỗ sai');
+    const broken = setup({ list: () => page([{ ...row, reason: 'TECHNICAL', issueCount: 0 }]) });
+    expect(broken.text()).toContain('bấm Dịch lại');
+  });
+
   it('names the step a chapter is in', () => {
     const { text } = setup({
       list: () => page([{ ...row, state: 'TRANSLATING', reason: undefined, step: 'EDIT' }]),
