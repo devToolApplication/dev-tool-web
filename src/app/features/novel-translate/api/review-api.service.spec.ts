@@ -25,7 +25,7 @@ describe('ReviewApiService', () => {
     expect_('DELETE', 'review-notes/k', null);
     api.sendNotes('n1', 'a b').subscribe();
     expect_('POST', 'actions/send-notes', {});
-    api.approve('n1', 'a b').subscribe();
-    expect_('POST', 'actions/approve', {});
+    api.approve('n1', 'a b', 'd1').subscribe();
+    expect_('POST', 'actions/approve', { draftJobId: 'd1' });
   });
 });

@@ -30,6 +30,8 @@ export class ChapterReadingPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private request: Subscription | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Tăng khi đổi chương hoặc rời trang, để kết quả đến muộn của thao tác cũ bị bỏ qua. */
+  private visit = 0;
   private readonly reviewApi = inject(ReviewApiService);
 
   protected novelId = '';
@@ -51,7 +53,10 @@ export class ChapterReadingPage {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.cancel());
+    destroyRef.onDestroy(() => {
+      this.visit++;
+      this.cancel();
+    });
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
@@ -60,6 +65,8 @@ export class ChapterReadingPage {
         this.reading.set(null);
         this.selected.set(null);
         this.actionError.set(null);
+        this.acting.set(false);
+        this.visit++;
         this.load();
       });
     const document = inject(DOCUMENT);
@@ -83,7 +90,8 @@ export class ChapterReadingPage {
       },
       error: (e: unknown) => {
         if (silent) {
-          this.scheduleRefresh();
+          // Trang đang hiện đã cũ, nên thử lại dù lần đọc trước báo không còn gì chạy.
+          this.refreshTimer = setTimeout(() => this.load(true), REFRESH_INTERVAL_MS);
           return;
         }
         this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.reading.loadFailed'));
@@ -141,19 +149,22 @@ export class ChapterReadingPage {
   }
 
   protected approve(): void {
-    this.act(this.reviewApi.approve(this.novelId, this.chapterId));
+    this.act(this.reviewApi.approve(this.novelId, this.chapterId, this.reading()?.draftJobId ?? null));
   }
 
   private act(request: Observable<void>): void {
     if (this.acting()) return;
     this.acting.set(true);
     this.actionError.set(null);
+    const visit = this.visit;
     request.subscribe({
       next: () => {
+        if (visit !== this.visit) return;
         this.acting.set(false);
         this.load(true);
       },
       error: (e: unknown) => {
+        if (visit !== this.visit) return;
         this.acting.set(false);
         this.actionError.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.reading.actionFailed'));
         this.load(true);

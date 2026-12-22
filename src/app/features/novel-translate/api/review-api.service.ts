@@ -36,7 +36,7 @@ export class ReviewApiService {
     return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/send-notes`, {}).pipe(done);
   }
 
-  approve(novelId: string, chapterId: string): Observable<void> {
-    return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/approve`, {}).pipe(done);
+  approve(novelId: string, chapterId: string, draftJobId: string | null): Observable<void> {
+    return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/approve`, { draftJobId }).pipe(done);
   }
 }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { TooltipComponent } from '@shared/ui/primitives/tooltip/tooltip';
 import { PermissionService } from '@core/auth/permission.service';
@@ -27,6 +27,7 @@ const reading: ChapterReading = {
   running: false,
   notes: [],
   approval: null,
+  draftJobId: 'd1',
 };
 
 const note: ReviewNote = { id: 'k', segmentId: 's2', quote: 'ổn', text: 'đổi từ', author: 'me', status: 'UNSENT' };
@@ -207,7 +208,7 @@ describe('ChapterReadingPage', () => {
     const admin = { granted: ['NOVEL_TRANSLATE_CONFIG_WRITE'] };
     const idle = setup(undefined, admin);
     idle.click('Duyệt chương');
-    expect(idle.reviewApi.approve).toHaveBeenCalledWith('n1', 'c1');
+    expect(idle.reviewApi.approve).toHaveBeenCalledWith('n1', 'c1', 'd1');
     expect(setup(() => of({ ...reading, running: true }), admin).button('Duyệt chương')!.disabled).toBe(true);
     const empty = () => of({ ...reading, segments: [{ id: 's1', source: '甲', translated: null, issues: [] }] });
     expect(setup(empty, admin).button('Duyệt chương')).toBeUndefined();
@@ -242,6 +243,53 @@ describe('ChapterReadingPage', () => {
       fixture.detectChanges();
       expect(api.get).toHaveBeenCalledTimes(3);
       expect(host.querySelector('textarea')!.value).toBe('đang gõ');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows what the translator did with a note that came back unmet', () => {
+    const { text, button } = setup(() => of({ ...reading, notes: [{ ...note, followed: false, qaComment: 'vẫn còn' }] }));
+    expect(text()).toContain('AI chưa làm theo');
+    expect(button('Sửa')).toBeDefined();
+  });
+
+  it('forgets an action that resolves after moving to another chapter', () => {
+    const sending = new Subject<void>();
+    const { click, params, api, text, fixture } = setup(() => of({ ...reading, notes: [note] }), { review: { sendNotes: () => sending } });
+    click('Gửi AI dịch lại');
+    params.next(convertToParamMap({ novelId: 'n1', chapterId: 'c2' }));
+    sending.error(new Error('x'));
+    fixture.detectChanges();
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(text()).not.toContain('Thao tác không thành công.');
+  });
+
+  it('stops polling once the page is gone, even if an action resolves later', () => {
+    vi.useFakeTimers();
+    try {
+      const sending = new Subject<void>();
+      const { click, api, fixture } = setup(() => of({ ...reading, running: false, notes: [note] }), { review: { sendNotes: () => sending } });
+      click('Gửi AI dịch lại');
+      fixture.destroy();
+      sending.next();
+      expect(api.get).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retries a reload that failed right after an action', () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      const { click, api } = setup(() => {
+        calls += 1;
+        return calls === 2 ? throwError(() => new Error('blip')) : of({ ...reading, notes: [note] });
+      });
+      click('Gửi AI dịch lại');
+      vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
+      expect(api.get).toHaveBeenCalledTimes(3);
     } finally {
       vi.useRealTimers();
     }

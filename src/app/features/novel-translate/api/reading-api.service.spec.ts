@@ -26,6 +26,7 @@ describe('ReadingApiService', () => {
           nextChapterId: 'b.html',
           segments: [{ id: 's1', source: '甲', translated: null, issues: [{ severity: 'MINOR', note: 'x' }] }],
           running: true,
+          draftJobId: 'd1',
           notes: [{ id: 'k', segmentId: 's1', quote: null, text: 't', author: 'me', status: 'SENT', followed: false, qaComment: 'chưa' }],
           approval: { approvedBy: 'me', approvedAt: '2026-12-22T00:00:00Z', memory: 'FAILED' },
         },
@@ -41,6 +42,7 @@ describe('ReadingApiService', () => {
       segments: [{ id: 's1', source: '甲', translated: null, issues: [{ severity: 'MINOR', note: 'x' }] }],
       otherIssues: [],
       running: true,
+      draftJobId: 'd1',
       notes: [{ id: 'k', segmentId: 's1', quote: null, text: 't', author: 'me', status: 'SENT', followed: false, qaComment: 'chưa' }],
       approval: { approvedBy: 'me', approvedAt: '2026-12-22T00:00:00Z', memory: 'FAILED' },
     });

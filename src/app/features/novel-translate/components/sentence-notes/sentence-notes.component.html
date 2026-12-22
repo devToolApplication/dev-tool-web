@@ -8,7 +8,7 @@
       [label]="'novelTranslate.notes.status.' + note.status | translateContent"
       [variant]="note.status === 'SENT' ? 'success' : 'default'"
     ></app-chip>
-    @if (note.status === 'SENT') {
+    @if (note.followed !== undefined) {
       <span class="nt-note__verdict">
         {{ (note.followed ? 'novelTranslate.notes.followed' : 'novelTranslate.notes.notFollowed') | translateContent }}
         @if (note.qaComment) {
