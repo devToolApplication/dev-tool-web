@@ -10,7 +10,7 @@ import { TranslationPipelineApiService } from '../../api/translation-pipeline-ap
 import type { ChapterStatusRow } from '../../models/novel.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
 import { POLL_INTERVAL_MS, TranslationPipelineStore } from '../../stores/translation-pipeline.store';
-import { NovelDetailPage } from './novel-detail.page';
+import { NovelDetailPage, REFRESH_INTERVAL_MS } from './novel-detail.page';
 
 const row: ChapterStatusRow = { chapterId: '000001', title: 'C1', position: 1, segmentCount: 1, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true };
 const page = (items: ChapterStatusRow[]) => of({ items, page: 0, size: 50, totalElements: items.length, totalPages: 1, counts: null });
@@ -99,6 +99,34 @@ describe('NovelDetailPage', () => {
       vi.advanceTimersByTime(POLL_INTERVAL_MS);
       fixture.detectChanges();
       expect(list.mock.calls.length).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('names the step a chapter is in', () => {
+    const { text } = setup({ list: () => page([{ ...row, state: 'TRANSLATING', reason: undefined, step: 'EDIT' }]) });
+    expect(text()).toContain('Đang sửa lỗi');
+  });
+
+  it('keeps refreshing while a chapter is translating, without blanking the table', () => {
+    vi.useFakeTimers();
+    try {
+      const busy: ChapterStatusRow = { ...row, state: 'TRANSLATING' };
+      let calls = 0;
+      const { fixture, list } = setup({
+        list: () => {
+          calls += 1;
+          if (calls === 2) return throwError(() => new Error('blip'));
+          return page([calls < 3 ? busy : row]);
+        },
+      });
+      vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
+      expect(fixture.componentInstance['rows']()).toEqual([busy]);
+      expect(fixture.componentInstance['error']()).toBeNull();
+      vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 3);
+      expect(list).toHaveBeenCalledTimes(3);
+      expect(fixture.componentInstance['rows']()).toEqual([row]);
     } finally {
       vi.useRealTimers();
     }

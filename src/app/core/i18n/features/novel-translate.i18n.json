@@ -104,7 +104,11 @@
     "novelTranslate.reading.otherIssues": "Lỗi không gắn được vào câu nào",
     "novelTranslate.reading.noTranslation": "Chương này chưa có bản dịch",
     "novelTranslate.reading.loadFailed": "Không tải được bản dịch.",
-    "novelTranslate.chapters.issueUnit": "lỗi"
+    "novelTranslate.chapters.issueUnit": "lỗi",
+    "novelTranslate.chapters.step.TRANSLATE": "Đang dịch lần đầu",
+    "novelTranslate.chapters.step.QA": "Đang chấm QA",
+    "novelTranslate.chapters.step.EDIT": "Đang sửa lỗi",
+    "novelTranslate.reading.emptySegment": "(câu này bị để trống)"
   },
   "en": {
     "novelTranslate.nav.module": "Novel Translate",
@@ -211,6 +215,10 @@
     "novelTranslate.reading.otherIssues": "Issues with no matching sentence",
     "novelTranslate.reading.noTranslation": "This chapter has no translation yet",
     "novelTranslate.reading.loadFailed": "Could not load the translation.",
-    "novelTranslate.chapters.issueUnit": "issues"
+    "novelTranslate.chapters.issueUnit": "issues",
+    "novelTranslate.chapters.step.TRANSLATE": "First translation",
+    "novelTranslate.chapters.step.QA": "QA running",
+    "novelTranslate.chapters.step.EDIT": "Fixing issues",
+    "novelTranslate.reading.emptySegment": "(this sentence is empty)"
   }
 }

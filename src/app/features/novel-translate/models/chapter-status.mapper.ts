@@ -14,6 +14,7 @@ export function toChapterStatusRow(raw: unknown): ChapterStatusRow {
     segmentCount: num(d['segmentCount']),
     state: (str(d['state']) || 'NOT_TRANSLATED') as ChapterState,
     ...(d['reason'] ? { reason: str(d['reason']) as ReviewReason } : {}),
+    ...(d['step'] ? { step: str(d['step']) as ChapterStatusRow['step'] } : {}),
     issueCount: num(d['issueCount']),
     hasTranslation: d['hasTranslation'] === true,
   };

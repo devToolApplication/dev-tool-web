@@ -48,7 +48,7 @@
             @if (segment.translated !== null) {
               @if (segment.issues.length > 0) {
                 <app-tooltip [text]="explain(segment.issues)" [multiline]="true">
-                  <span class="nt-flagged" tabindex="0">{{ segment.translated }}</span>
+                  <span class="nt-flagged" tabindex="0">{{ segment.translated.trim() ? segment.translated : ('novelTranslate.reading.emptySegment' | translateContent) }}</span>
                 </app-tooltip>
               } @else {
                 <p class="nt-text">{{ segment.translated }}</p>

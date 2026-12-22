@@ -21,13 +21,13 @@ describe('ChapterStatusApiService', () => {
     expect(request.request.params.toString()).toBe('page=2&size=50&status=NEEDS_REVIEW');
     request.flush({
       data: {
-        data: [{ chapterId: '000001', title: 'C1', position: 1, segmentCount: 3, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true }],
+        data: [{ chapterId: '000001', title: 'C1', position: 1, segmentCount: 3, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true, step: 'EDIT' }],
         metadata: { pageNumber: 2, pageSize: 50, totalElements: 101, totalPages: 3 },
         counts: { NEEDS_REVIEW: 101 },
       },
     });
 
-    expect(page!.items[0]).toEqual({ chapterId: '000001', title: 'C1', position: 1, segmentCount: 3, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true });
+    expect(page!.items[0]).toEqual({ chapterId: '000001', title: 'C1', position: 1, segmentCount: 3, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true, step: 'EDIT' });
     expect([page!.page, page!.totalElements]).toEqual([2, 101]);
     expect(page!.counts).toEqual({ NOT_TRANSLATED: 0, TRANSLATING: 0, NEEDS_REVIEW: 101, QA_PASSED: 0 });
   });

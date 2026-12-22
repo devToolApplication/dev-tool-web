@@ -14,6 +14,8 @@ import { TranslationPipelineStore } from '../../stores/translation-pipeline.stor
 
 /** Một trong các cỡ trang mà bộ phân trang dùng chung cho chọn. */
 const PAGE_SIZE = 20;
+/** Chu kỳ tải lại khi còn chương đang dịch (kể cả chương do lần mở trước hay người khác bấm). */
+export const REFRESH_INTERVAL_MS = 5000;
 
 @Component({
   selector: 'nt-novel-detail-page',
@@ -31,6 +33,7 @@ export class NovelDetailPage {
   protected readonly permissions = inject(PermissionService);
   protected readonly pipelineStore = inject(TranslationPipelineStore);
   private request: Subscription | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly novelId = this.route.snapshot.paramMap.get('novelId') ?? '';
   protected readonly rows = signal<readonly ChapterStatusRow[]>([]);
@@ -78,7 +81,7 @@ export class NovelDetailPage {
   };
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => this.cancel());
     // Reload when a pipeline is started (its chapter is now translating) and when it ends.
     const pipelineId = computed(() => this.pipelineStore.pipeline()?.pipelineId);
     effect(() => {
@@ -114,21 +117,41 @@ export class NovelDetailPage {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.glossary(this.novelId)]);
   }
 
-  protected load(): void {
-    this.request?.unsubscribe();
-    this.loading.set(true);
-    this.error.set(null);
+  /** `silent`: tải lại định kỳ, giữ bảng đang hiện và bỏ qua lỗi thoáng qua. */
+  protected load(silent = false): void {
+    this.cancel();
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
     this.request = this.api.list(this.novelId, this.page().page, this.page().size, this.state()).subscribe({
       next: (result) => {
         this.rows.set(result.items);
         this.page.update((p) => ({ ...p, totalElements: result.totalElements }));
         this.loading.set(false);
+        this.scheduleRefresh();
       },
       error: (e: unknown) => {
+        if (silent) {
+          this.scheduleRefresh();
+          return;
+        }
         this.rows.set([]);
         this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed'));
         this.loading.set(false);
       },
     });
+  }
+
+  private scheduleRefresh(): void {
+    if (this.rows().some((row) => row.state === 'TRANSLATING')) {
+      this.refreshTimer = setTimeout(() => this.load(true), REFRESH_INTERVAL_MS);
+    }
+  }
+
+  private cancel(): void {
+    this.request?.unsubscribe();
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = null;
   }
 }

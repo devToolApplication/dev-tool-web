@@ -29,6 +29,9 @@
       [variant]="row.state === 'QA_PASSED' ? 'success' : row.state === 'NEEDS_REVIEW' ? 'warning' : 'default'"
       [dot]="true"
     ></app-chip>
+    @if (row.step) {
+      <span class="cell-chapter__id">{{ 'novelTranslate.chapters.step.' + row.step | translateContent }}</span>
+    }
     @if (row.reason) {
       <span class="cell-chapter__id">{{ 'novelTranslate.chapters.reason.' + row.reason | translateContent }}</span>
     }

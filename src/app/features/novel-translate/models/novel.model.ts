@@ -48,6 +48,8 @@ export interface ChapterStatusRow {
   readonly segmentCount: number;
   readonly state: ChapterState;
   readonly reason?: ReviewReason;
+  /** Bước đang chạy khi `state` là TRANSLATING. */
+  readonly step?: 'TRANSLATE' | 'QA' | 'EDIT';
   readonly issueCount: number;
   readonly hasTranslation: boolean;
 }

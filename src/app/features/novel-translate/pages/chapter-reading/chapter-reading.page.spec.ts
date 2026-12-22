@@ -72,6 +72,11 @@ describe('ChapterReadingPage', () => {
     expect(host.querySelector('app-empty-state')).toBeNull();
   });
 
+  it('keeps a flagged sentence visible when its translation is empty', () => {
+    const { host } = setup(() => of({ ...reading, segments: [{ id: 's1', source: '甲', translated: '  ', issues: [{ severity: 'BLOCKER', note: 'thiếu' }] }] }));
+    expect(host.querySelector('.nt-flagged')?.textContent).toContain('(câu này bị để trống)');
+  });
+
   it('lists issues that point at no segment', () => {
     const { text } = setup(() => of({ ...reading, otherIssues: [{ severity: 'MAJOR', note: 'thiếu một câu' }] }));
     expect(text()).toContain('MAJOR: thiếu một câu');
