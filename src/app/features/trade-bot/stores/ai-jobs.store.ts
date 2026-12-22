@@ -5,7 +5,6 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { extractErrorCode, extractErrorMessage } from '@core/http/error-message';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NOTIFICATION_SOCKET } from '../../../core/integrations/notification-socket/notification-socket';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
 import { AiJobsApiService } from '../api/ai-jobs-api.service';
 import { targetKey } from '../models/ai-job/ai-job-target';
@@ -26,7 +25,6 @@ export class AiJobsStore {
   private readonly realtime = inject(TRADE_BOT_REALTIME);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
-  private readonly notifications = inject(NOTIFICATION_SOCKET, { optional: true });
 
   private readonly jobsById = signal<ReadonlyMap<string, AiJob>>(new Map());
   private readonly idByKey = signal<ReadonlyMap<string, string>>(new Map());
@@ -128,8 +126,6 @@ export class AiJobsStore {
 
   private onFinished(job: AiJob): void {
     this.finishedSubject.next(job);
-    // Kênh notification đang nối thì chuông đã toast job này; giữ một toast cho mỗi job.
-    if (this.notifications?.status() === 'connected') return;
     if (job.status === 'SUCCEEDED') {
       const link = job.resultLinks[0];
       this.toast.success(

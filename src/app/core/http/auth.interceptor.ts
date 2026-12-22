@@ -8,6 +8,7 @@ import {
 } from '@angular/common/http';
 import { catchError, Observable, throwError } from 'rxjs';
 import { KeycloakService } from '../auth/keycloak.service';
+import { SKIP_UNAUTHORIZED_LOGOUT } from './auth-context';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -26,7 +27,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
     return next.handle(req).pipe(
       catchError((error: unknown) => {
-        if (error instanceof HttpErrorResponse && error.status === 401) {
+        if (error instanceof HttpErrorResponse && error.status === 401 && !req.context.get(SKIP_UNAUTHORIZED_LOGOUT)) {
           this.keycloak.handleUnauthorized();
         }
 

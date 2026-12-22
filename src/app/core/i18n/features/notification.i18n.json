@@ -16,7 +16,9 @@
     "notification.tradebot.run.failed": "Backtest thất bại",
     "notification.tradebot.aiJob.finished": "AI job đã hoàn thành",
     "notification.tradebot.aiJob.failed": "AI job thất bại",
-    "notification.tradebot.signal.new": "Có tín hiệu giao dịch mới"
+    "notification.tradebot.signal.new": "Có tín hiệu giao dịch mới",
+    "notification.view": "Xem",
+    "notification.openOffline": "Mở thông báo (mất kết nối)"
   },
   "en": {
     "notification.open": "Open notifications",
@@ -35,6 +37,8 @@
     "notification.tradebot.run.failed": "Backtest failed",
     "notification.tradebot.aiJob.finished": "AI job completed",
     "notification.tradebot.aiJob.failed": "AI job failed",
-    "notification.tradebot.signal.new": "New trading signal"
+    "notification.tradebot.signal.new": "New trading signal",
+    "notification.view": "View",
+    "notification.openOffline": "Open notifications (connection lost)"
   }
 }

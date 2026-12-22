@@ -151,4 +151,28 @@ describe('BrowserNotificationSocket', () => {
     t.socket.start();
     expect(t.sockets).toHaveLength(0);
   });
+
+  it('lần nối đầu hỏng rồi mới ready: vẫn báo reconnected$ để tải lại phần lỡ', () => {
+    const t = setup();
+    t.socket.start();
+    t.last().drop();
+    vi.advanceTimersByTime(1000);
+    t.ready();
+    expect(t.reconnected()).toBe(1);
+  });
+
+  it('4401 sau khi đã ready: làm mới ngay; 4401 lặp lại thì giãn cách', async () => {
+    const t = setup();
+    t.socket.start();
+    t.ready();
+    t.last().drop(4401);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.auth.refreshed).toBe(1);
+    expect(t.sockets).toHaveLength(2);
+    t.last().drop(4401);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(t.sockets).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(t.sockets).toHaveLength(3);
+  });
 });

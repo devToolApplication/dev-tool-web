@@ -3,10 +3,13 @@
     <app-button
       icon="pi pi-bell"
       variant="ghost"
-      ariaLabel="notification.open"
+      [ariaLabel]="stale() ? 'notification.openOffline' : 'notification.open'"
       [iconOnly]="true"
       (buttonClick)="openDrawer()"
     ></app-button>
+    @if (stale()) {
+      <span class="bell__offline" aria-hidden="true"></span>
+    }
     @if (badge()) {
       <app-badge class="bell__badge" variant="danger" size="sm" [label]="badge()"></app-badge>
     }

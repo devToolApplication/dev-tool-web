@@ -48,3 +48,14 @@
   font-weight: normal;
   font-variant-numeric: tabular-nums;
 }
+
+.bell__offline {
+  position: absolute;
+  right: var(--app-space-1);
+  bottom: var(--app-space-1);
+  width: var(--app-space-2);
+  height: var(--app-space-2);
+  border-radius: 50%;
+  background: var(--app-warn-text);
+  pointer-events: none;
+}

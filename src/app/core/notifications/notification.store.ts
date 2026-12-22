@@ -116,9 +116,12 @@ export class NotificationStore {
     this.totalState.update((total) => total + 1);
     this.countState.update((count) => count + 1);
     if (notice.severity !== 'info') {
-      this.toast[notice.severity](
-        formatNotificationTitle(this.i18n.t(notice.titleKey), item.params),
-      );
+      const title = formatNotificationTitle(this.i18n.t(notice.titleKey), item.params);
+      if (item.link) {
+        this.toast[notice.severity](title, undefined, { text: 'notification.view', url: item.link });
+      } else {
+        this.toast[notice.severity](title);
+      }
     }
   }
 

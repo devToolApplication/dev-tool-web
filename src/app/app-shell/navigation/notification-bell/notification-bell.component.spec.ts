@@ -138,4 +138,25 @@ describe('NotificationBellComponent', () => {
     t.fixture.detectChanges();
     expect(t.bell()).toBeNull();
   });
+
+  it('mất kết nối quá 5 giây: chuông có dấu báo và đổi aria-label; nối lại thì hết', () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup();
+      t.status.set('disconnected');
+      t.fixture.detectChanges();
+      vi.advanceTimersByTime(4999);
+      t.fixture.detectChanges();
+      expect(t.host.querySelector('.bell__offline')).toBeNull();
+      vi.advanceTimersByTime(1);
+      t.fixture.detectChanges();
+      expect(t.host.querySelector('.bell__offline')).not.toBeNull();
+      expect(t.bell()?.getAttribute('aria-label')).toBe('Mở thông báo (mất kết nối)');
+      t.status.set('connected');
+      t.fixture.detectChanges();
+      expect(t.host.querySelector('.bell__offline')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

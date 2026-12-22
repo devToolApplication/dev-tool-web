@@ -1,6 +1,7 @@
 import {
   HTTP_INTERCEPTORS,
   HttpClient,
+  HttpContext,
   provideHttpClient,
   withInterceptorsFromDi,
 } from '@angular/common/http';
@@ -8,6 +9,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { KeycloakService } from '../auth/keycloak.service';
+import { SKIP_UNAUTHORIZED_LOGOUT } from './auth-context';
 import { AuthInterceptor } from './auth.interceptor';
 
 describe('AuthInterceptor', () => {
@@ -58,5 +60,13 @@ describe('AuthInterceptor', () => {
     request.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(keycloakService.handleUnauthorized).toHaveBeenCalledOnce();
+  });
+
+  it('request nền có SKIP_UNAUTHORIZED_LOGOUT bị 401 thì không đăng xuất', () => {
+    http
+      .get('/api/bg', { context: new HttpContext().set(SKIP_UNAUTHORIZED_LOGOUT, true) })
+      .subscribe({ error: () => undefined });
+    httpMock.expectOne('/api/bg').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(keycloakService.handleUnauthorized).not.toHaveBeenCalled();
   });
 });

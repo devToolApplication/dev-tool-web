@@ -1,8 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { NOTIFICATION_SOCKET } from '../../../core/integrations/notification-socket/notification-socket';
-import type { SocketStatus } from '../../../core/integrations/notification-socket/notification-socket';
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastService } from '@core/notifications/toast.service';
@@ -20,7 +17,6 @@ const raw = (over: Record<string, unknown> = {}) => ({
 describe('AiJobsStore', () => {
   let api: { createJob: ReturnType<typeof vi.fn>; getJob: ReturnType<typeof vi.fn>; stopJob: ReturnType<typeof vi.fn> };
   let rt: FakeRealtime;
-  let socketStatus: ReturnType<typeof signal<SocketStatus>>;
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   const make = () => TestBed.inject(AiJobsStore);
@@ -29,14 +25,12 @@ describe('AiJobsStore', () => {
     vi.useFakeTimers();
     api = { createJob: vi.fn(), getJob: vi.fn(), stopJob: vi.fn() };
     rt = new FakeRealtime();
-    socketStatus = signal<SocketStatus>('disconnected');
     toast = { success: vi.fn(), error: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         { provide: AiJobsApiService, useValue: api },
         { provide: TRADE_BOT_REALTIME, useValue: rt },
         { provide: ToastService, useValue: toast },
-        { provide: NOTIFICATION_SOCKET, useValue: { status: socketStatus } },
       ],
     });
   });
@@ -130,16 +124,4 @@ describe('AiJobsStore', () => {
     expect(store.jobFor('REVIEW_RUN:r1')()?.status).toBe('STOPPED');
   });
 
-  it('kênh notification đang nối thì không toast khi job xong (chuông đã báo), finished$ vẫn phát', () => {
-    socketStatus.set('connected');
-    api.createJob.mockReturnValue(of(toAiJob(raw({ status: 'RUNNING' }))));
-    const store = make();
-    const done: string[] = [];
-    store.finished$.subscribe((job) => done.push(job.status));
-    store.startJob('REVIEW_RUN', { runId: 'r1' });
-    rt.emit('/topic/ai-jobs', raw({ status: 'FAILED' }));
-    expect(done).toEqual(['FAILED']);
-    expect(toast.success).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
-  });
 });

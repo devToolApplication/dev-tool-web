@@ -1,11 +1,16 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { map, of, switchMap, timer } from 'rxjs';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import { formatNotificationTitle } from '@core/notifications/notification.model';
 import type { NotificationItem } from '@core/notifications/notification.model';
 import { NotificationStore } from '@core/notifications/notification.store';
+
+/** Đủ lâu để lần nối lại khi token hết hạn không làm chuông nhấp nháy. */
+const OFFLINE_MARK_DELAY_MS = 5000;
 
 /** Chuông trên header: số chưa đọc và danh sách thông báo. */
 @Component({
@@ -24,6 +29,15 @@ export class NotificationBellComponent implements OnInit {
   readonly open = signal(false);
   readonly forbidden = computed(() => this.socket.status() === 'forbidden');
   readonly offline = computed(() => this.socket.status() !== 'connected');
+  /** Mất kết nối đủ lâu để báo ngay trên chuông. */
+  readonly stale = toSignal(
+    toObservable(this.offline).pipe(
+      switchMap((offline) =>
+        offline ? timer(OFFLINE_MARK_DELAY_MS).pipe(map(() => true)) : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
   readonly badge = computed(() => {
     const count = this.store.unreadCount();
     if (count <= 0) return '';

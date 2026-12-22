@@ -69,9 +69,11 @@ export class BrowserNotificationSocket implements NotificationSocket {
   private handle(data: string): void {
     const message = parse(data);
     if (message?.type === 'ready') {
+      // attempt > 0: lần nối đầu đã hỏng, app có thể đã lỡ dữ liệu.
+      const missedEvents = this.hasBeenReady || this.attempt > 0;
       this.attempt = 0;
       this.statusState.set('connected');
-      if (this.hasBeenReady) {
+      if (missedEvents) {
         this.reconnectedStream.next();
       }
       this.hasBeenReady = true;
@@ -91,7 +93,11 @@ export class BrowserNotificationSocket implements NotificationSocket {
       return;
     }
     this.statusState.set('disconnected');
-    const delay = RECONNECT_DELAYS_MS[Math.min(this.attempt, RECONNECT_DELAYS_MS.length - 1)];
+    // Token vừa hết hạn: làm mới ngay, để request HTTP khác không kịp dùng token cũ.
+    const delay =
+      code === UNAUTHORIZED && this.attempt === 0
+        ? 0
+        : RECONNECT_DELAYS_MS[Math.min(this.attempt, RECONNECT_DELAYS_MS.length - 1)];
     this.attempt += 1;
     this.retryTimer = setTimeout(() => void this.retry(code), delay);
   }

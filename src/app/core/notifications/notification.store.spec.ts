@@ -157,4 +157,11 @@ describe('NotificationStore', () => {
     expect(store.items()[0]?.read).toBe(false);
     expect(toast.error).toHaveBeenCalledWith('notification.markReadFailed');
   });
+
+  it('toast của thông báo có link thì kèm link', () => {
+    make();
+    const message = live('success', 'n9');
+    events.next({ ...message, event: { ...message.event, notify: { severity: 'success', titleKey: 'notification.x', link: '/a/1' } } });
+    expect(toast.success).toHaveBeenCalledWith('Chương {chapter}', undefined, { text: 'notification.view', url: '/a/1' });
+  });
 });
