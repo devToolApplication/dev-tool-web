@@ -132,6 +132,9 @@
                         {{ 'novelTranslate.chapters.segmentUnit' | translateContent }}
                       }
                     }
+                    @if (row.memoryDone !== undefined && row.memoryDone < 4) {
+                      · {{ 'novelTranslate.chapters.memory' | translateContent }} {{ row.memoryDone }}/4
+                    }
                   </span>
                   @if (row.reason && !row.step) {
                     <span class="nt-chapter__todo">{{

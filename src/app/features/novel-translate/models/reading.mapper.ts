@@ -1,5 +1,5 @@
 import type { ChapterState, ReviewReason } from './novel.model';
-import type { Approval, ChapterReading, ReadingIssue, ReadingSegment, ReviewNote } from './reading.model';
+import type { Approval, ChapterReading, ReadingIssue, ReadingSegment, ReviewNote, MemoryStep } from './reading.model';
 
 type Dto = Record<string, unknown>;
 const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
@@ -53,5 +53,8 @@ export function toChapterReading(raw: unknown): ChapterReading {
     draftJobId: nullable(d['draftJobId']),
     notes: list(d['notes']).map(toNote),
     approval: toApproval(d['approval']),
+    memory: Array.isArray(d['memory'])
+      ? d['memory'].map((raw) => ({ step: str(dto(raw)['step']) as MemoryStep['step'], status: str(dto(raw)['status']) as MemoryStep['status'] }))
+      : null,
   };
 }

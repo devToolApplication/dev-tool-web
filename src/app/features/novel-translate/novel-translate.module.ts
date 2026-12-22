@@ -14,6 +14,7 @@ import { FactsTabComponent } from './components/facts-tab/facts-tab.component';
 import { GenresTabComponent } from './components/genres-tab/genres-tab.component';
 import { StyleTabComponent } from './components/style-tab/style-tab.component';
 import { AddressTabComponent } from './components/address-tab/address-tab.component';
+import { RelationListComponent } from './components/relation-list/relation-list.component';
 import { RulesTabComponent } from './components/rules-tab/rules-tab.component';
 import { SourceSearchPage } from './pages/source-search/source-search.page';
 
@@ -28,6 +29,7 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     GenresTabComponent,
     StyleTabComponent,
     AddressTabComponent,
+    RelationListComponent,
     RulesTabComponent,
     SourceSearchPage,
     ChapterReadingPage,

@@ -31,6 +31,7 @@ const reading: ChapterReading = {
   running: false,
   notes: [],
   approval: null,
+  memory: null,
   draftJobId: 'd1',
 };
 
@@ -56,6 +57,7 @@ function setup(
     deleteNote: vi.fn(() => of(undefined)),
     sendNotes: vi.fn(() => of(undefined)),
     approve: vi.fn(() => of(undefined)),
+    resumeMemory: vi.fn(() => of(undefined)),
     ...review,
   };
   const params = new BehaviorSubject(convertToParamMap({ novelId: 'n1', chapterId: 'c1' }));
@@ -322,19 +324,26 @@ describe('ChapterReadingPage', () => {
     expect(setup(empty, admin).button('Duyệt chương')).toBeUndefined();
   });
 
-  it('offers to extract context again when it failed for an approved chapter', () => {
-    const approved: ChapterReading = {
-      ...reading,
-      state: 'APPROVED',
-      approval: { approvedBy: 'an', approvedAt: '', memory: 'FAILED' },
-    };
-    const { click, button, text, reviewApi } = setup(() => of(approved), {
-      granted: ['NOVEL_TRANSLATE_CONFIG_WRITE'],
-    });
-    expect(text()).toContain('Chương đã duyệt');
-    expect(button('Duyệt chương')).toBeUndefined();
-    click('Chạy lại trích context');
-    expect(reviewApi.approve).toHaveBeenCalled();
+  const steps = (...statuses: ('DONE' | 'RUNNING' | 'FAILED' | 'WAITING')[]) =>
+    (['CONTEXT', 'SUMMARY', 'RELATIONS', 'EVENTS'] as const).map((step, i) => ({ step, status: statuses[i]! }));
+
+  it('shows where the memory steps stand and runs the rest', () => {
+    const { click, text, reviewApi } = setup(
+      () => of({ ...reading, memory: steps('DONE', 'DONE', 'FAILED', 'WAITING') }),
+      { granted: ['NOVEL_TRANSLATE_EXECUTE'] },
+    );
+    const shown = text().replace(/\s+/g, ' ');
+    for (const part of ['✔ 1. Ngữ cảnh', '✖ 3. Quan hệ nhân vật', '○ 4. Sự kiện']) expect(shown).toContain(part);
+    click('Chạy tiếp ghi nhớ');
+    expect(reviewApi.resumeMemory).toHaveBeenCalledWith('n1', 'c1');
+  });
+
+  it('offers no run while the chapter is running, and a full rerun when all are done', () => {
+    const granted = { granted: ['NOVEL_TRANSLATE_EXECUTE'] };
+    const busy = () => of({ ...reading, running: true, memory: steps('DONE', 'RUNNING', 'WAITING', 'WAITING') });
+    expect(setup(busy, granted).button('Chạy tiếp ghi nhớ')).toBeUndefined();
+    const finished = () => of({ ...reading, memory: steps('DONE', 'DONE', 'DONE', 'DONE') });
+    expect(setup(finished, granted).button('Chạy lại ghi nhớ')).toBeDefined();
   });
 
   it('says why an action was refused', () => {

@@ -19,6 +19,7 @@ import { ReviewApiService } from '../../api/review-api.service';
 import { markQuotes } from '../../models/quote';
 import type {
   ChapterReading,
+  MemoryStep,
   ReadingIssue,
   ReadingSegment,
   ReviewNote,
@@ -207,6 +208,16 @@ export class ChapterReadingPage {
       this.reviewApi.approve(this.novelId, this.chapterId, this.reading()?.draftJobId ?? null),
     );
   }
+
+  protected resumeMemory(): void {
+    this.act(this.reviewApi.resumeMemory(this.novelId, this.chapterId));
+  }
+
+  protected allDone(steps: readonly MemoryStep[]): boolean {
+    return steps.every((step) => step.status === 'DONE');
+  }
+
+  protected readonly stepMark = { DONE: '✔', RUNNING: '…', FAILED: '✖', WAITING: '○' } as const;
 
   private act(request: Observable<void>): void {
     if (this.acting()) return;

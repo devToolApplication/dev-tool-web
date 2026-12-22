@@ -1,4 +1,4 @@
-export type PipelineWorkflow = 'TRANSLATE' | 'QA' | 'EDIT' | 'MEMORY_EXTRACT' | 'NARRATE';
+export type PipelineWorkflow = 'TRANSLATE' | 'QA' | 'EDIT' | 'MEMORY_EXTRACT' | 'CONTEXT' | 'SUMMARY' | 'RELATIONS' | 'EVENTS' | 'NARRATE';
 export type PipelineJobStatus = 'PENDING' | 'RUNNING' | 'PASSED' | 'FAILED' | 'BLOCKED' | 'TIMEOUT';
 
 export const TERMINAL_JOB_STATUSES: readonly PipelineJobStatus[] = ['PASSED', 'FAILED', 'BLOCKED', 'TIMEOUT'];

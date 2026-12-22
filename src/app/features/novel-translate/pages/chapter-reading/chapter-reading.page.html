@@ -99,21 +99,30 @@
           ('novelTranslate.reading.approved' | translateContent) + ' — ' + approval.approvedBy
         "
       ></app-alert>
-      @if (approval.memory === 'FAILED') {
-        <app-alert
-          variant="warning"
-          [message]="'novelTranslate.reading.memoryFailed' | translateContent"
-        ></app-alert>
-        @if (canApprove()) {
+    }
+    @if (r.memory; as steps) {
+      <div class="nt-memory">
+        <strong>{{ 'novelTranslate.reading.memory' | translateContent }}</strong>
+        @for (step of steps; track step.step) {
+          <span class="nt-step" [class.nt-step--failed]="step.status === 'FAILED'">
+            {{ stepMark[step.status] }} {{ $index + 1 }}.
+            {{ 'novelTranslate.reading.memoryStep.' + step.step | translateContent }}
+          </span>
+        }
+        @if (canExecute() && !r.running) {
           <app-button
             size="sm"
             variant="secondary"
-            label="novelTranslate.reading.retryMemory"
-            [disabled]="r.running || acting()"
-            (buttonClick)="approve()"
+            [label]="
+              allDone(steps)
+                ? 'novelTranslate.reading.rerunMemory'
+                : 'novelTranslate.reading.resumeMemory'
+            "
+            [disabled]="acting()"
+            (buttonClick)="resumeMemory()"
           ></app-button>
         }
-      }
+      </div>
     }
     @if (hasTranslation(r) && !r.reviewed) {
       <app-alert
