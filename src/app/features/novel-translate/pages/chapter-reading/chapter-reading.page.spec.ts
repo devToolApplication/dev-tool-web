@@ -8,6 +8,10 @@ import { ReadingApiService } from '../../api/reading-api.service';
 import { ReviewApiService } from '../../api/review-api.service';
 import type { ChapterReading, ReviewNote } from '../../models/reading.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
+import { signal } from '@angular/core';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import type { SocketStatus } from '@core/integrations/notification-socket/notification-socket';
+import type { ToolEventMessage } from '@core/notifications/tool-event.model';
 import { ChapterReadingPage, REFRESH_INTERVAL_MS } from './chapter-reading.page';
 
 const reading: ChapterReading = {
@@ -43,6 +47,12 @@ const note: ReviewNote = {
   status: 'UNSENT',
 };
 
+const socket = {
+  status: signal<SocketStatus>('disconnected'),
+  events$: new Subject<ToolEventMessage>(),
+  reconnected$: new Subject<void>(),
+};
+
 function setup(
   get: (novelId: string, chapterId: string) => Observable<ChapterReading> = () => of(reading),
   {
@@ -66,6 +76,7 @@ function setup(
     providers: [
       provideRouter([]),
       { provide: ReadingApiService, useValue: api },
+      { provide: NOTIFICATION_SOCKET, useValue: socket },
       { provide: ReviewApiService, useValue: reviewApi },
       { provide: PermissionService, useValue: { has: (p: string) => granted.includes(p) } },
       { provide: ActivatedRoute, useValue: { paramMap: params } },
@@ -417,6 +428,26 @@ describe('ChapterReadingPage', () => {
       vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
       expect(api.get).toHaveBeenCalledTimes(3);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('đang nối kênh sự kiện: không polling khi AI đang chạy; có sự kiện pipeline thì tải lại', () => {
+    vi.useFakeTimers();
+    socket.status.set('connected');
+    try {
+      const get = setup(() => of({ ...reading, running: true })).api.get;
+      get.mockClear();
+      socket.events$.next({
+        source: 'novel-translate-service',
+        event: { eventId: 'e', type: 'translation.pipeline.changed', resource: { kind: 'translation.pipeline', id: 'p1' } },
+      });
+      vi.advanceTimersByTime(500);
+      expect(get).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 5);
+      expect(get).toHaveBeenCalledTimes(1);
+    } finally {
+      socket.status.set('disconnected');
       vi.useRealTimers();
     }
   });

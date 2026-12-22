@@ -14,6 +14,8 @@ import { Observable, Subscription, fromEvent } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
+import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import { ReadingApiService } from '../../api/reading-api.service';
 import { ReviewApiService } from '../../api/review-api.service';
 import { markQuotes } from '../../models/quote';
@@ -25,7 +27,7 @@ import type {
 } from '../../models/reading.model';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
 
-/** Chu kỳ tải lại khi AI còn đang xử lý chương. */
+/** Chu kỳ tải lại dự phòng khi AI còn đang xử lý chương, chỉ dùng lúc không nhận được sự kiện. */
 export const REFRESH_INTERVAL_MS = 5000;
 
 @Component({
@@ -41,6 +43,7 @@ export class ChapterReadingPage {
   private readonly i18n = inject(I18nService);
   private readonly permissions = inject(PermissionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly socket = inject(NOTIFICATION_SOCKET);
   private request: Subscription | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   /** Tăng khi đổi chương hoặc rời trang, để kết quả đến muộn của thao tác cũ bị bỏ qua. */
@@ -93,6 +96,10 @@ export class ChapterReadingPage {
     fromEvent(document, 'selectionchange')
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.onSelection(document.getSelection()));
+    inject(ResourceRefreshService)
+      .watch('translation.pipeline')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.load(!this.loading()));
   }
 
   /** `silent`: tải lại sau thao tác hoặc theo chu kỳ, giữ trang đang hiện (và ô đang gõ). */
@@ -232,7 +239,10 @@ export class ChapterReadingPage {
 
   private scheduleRefresh(): void {
     if (this.reading()?.running) {
-      this.refreshTimer = setTimeout(() => this.load(true), REFRESH_INTERVAL_MS);
+      this.refreshTimer = setTimeout(
+        () => (this.socket.status() === 'connected' ? this.scheduleRefresh() : this.load(true)),
+        REFRESH_INTERVAL_MS,
+      );
     }
   }
 
