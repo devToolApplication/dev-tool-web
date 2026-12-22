@@ -39,6 +39,23 @@ export class NovelListPage {
       },
       { key: 'genre', header: 'novelTranslate.novels.col.genre', type: 'text', value: (r) => r.genre, hideBelow: 'md' },
       { key: 'chapterCount', header: 'novelTranslate.novels.col.chapterCount', type: 'number', value: (r) => r.chapterCount, align: 'end' },
+      {
+        key: 'translated',
+        header: 'novelTranslate.novels.col.translated',
+        type: 'text',
+        value: (r) => `${r.statusCounts.QA_PASSED}/${r.chapterCount}`,
+        align: 'end',
+        mobilePriority: 2,
+      },
+      {
+        key: 'needsReview',
+        header: 'novelTranslate.novels.col.needsReview',
+        type: 'number',
+        value: (r) => r.statusCounts.NEEDS_REVIEW,
+        tone: (r) => (r.statusCounts.NEEDS_REVIEW > 0 ? 'warning' : null),
+        align: 'end',
+        mobilePriority: 2,
+      },
       { key: 'rightsStatus', header: 'novelTranslate.novels.col.rightsStatus', type: 'text', value: (r) => r.rightsStatus, hideBelow: 'md' },
     ],
   };

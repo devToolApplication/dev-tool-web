@@ -83,6 +83,7 @@ describe('SourceSearchStore', () => {
       genre: '',
       chapterCount: 0,
       rightsStatus: 'UNKNOWN',
+      statusCounts: { NOT_TRANSLATED: 0, TRANSLATING: 0, NEEDS_REVIEW: 0, QA_PASSED: 0 },
       sourceBookPath,
     });
     const { store } = setup(

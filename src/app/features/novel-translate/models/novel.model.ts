@@ -1,3 +1,7 @@
+export const CHAPTER_STATES = ['NOT_TRANSLATED', 'TRANSLATING', 'NEEDS_REVIEW', 'QA_PASSED'] as const;
+export type ChapterState = (typeof CHAPTER_STATES)[number];
+export type StateCounts = Readonly<Record<ChapterState, number>>;
+
 export interface NovelRow {
   readonly id: string;
   readonly title: string;
@@ -5,6 +9,7 @@ export interface NovelRow {
   readonly targetLanguage: string;
   readonly genre: string;
   readonly chapterCount: number;
+  readonly statusCounts: StateCounts;
   readonly rightsStatus: string;
   readonly sourceBookPath?: string;
 }

@@ -80,7 +80,9 @@
     "novelTranslate.sourceSearch.col.status": "Trạng thái",
     "novelTranslate.sourceSearch.col.actions": "Thao tác",
     "novelTranslate.sourceSearch.track": "Theo dõi",
-    "novelTranslate.sourceSearch.tracked": "Đang theo dõi"
+    "novelTranslate.sourceSearch.tracked": "Đang theo dõi",
+    "novelTranslate.novels.col.translated": "Đã dịch",
+    "novelTranslate.novels.col.needsReview": "Cần xem"
   },
   "en": {
     "novelTranslate.nav.module": "Novel Translate",
@@ -163,6 +165,8 @@
     "novelTranslate.sourceSearch.col.status": "Status",
     "novelTranslate.sourceSearch.col.actions": "Actions",
     "novelTranslate.sourceSearch.track": "Track",
-    "novelTranslate.sourceSearch.tracked": "Tracked"
+    "novelTranslate.sourceSearch.tracked": "Tracked",
+    "novelTranslate.novels.col.translated": "Translated",
+    "novelTranslate.novels.col.needsReview": "Needs review"
   }
 }

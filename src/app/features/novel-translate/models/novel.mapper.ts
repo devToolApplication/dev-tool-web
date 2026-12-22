@@ -1,9 +1,15 @@
-import type { ChapterInput, ChapterRow, NovelInput, NovelRow } from './novel.model';
+import { CHAPTER_STATES } from './novel.model';
+import type { ChapterInput, ChapterRow, NovelInput, NovelRow, StateCounts } from './novel.model';
 
 type Dto = Record<string, unknown>;
 const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+
+export function toStateCounts(raw: unknown): StateCounts {
+  const d = dto(raw);
+  return Object.fromEntries(CHAPTER_STATES.map((state) => [state, num(d[state], 0)])) as StateCounts;
+}
 
 /** Chuyển `Novel` của BE sang dòng hiển thị; `rights.status` phẳng hoá thành `rightsStatus`. */
 export function toNovelRow(raw: unknown): NovelRow {
@@ -18,6 +24,7 @@ export function toNovelRow(raw: unknown): NovelRow {
     targetLanguage: str(d['targetLanguage']),
     genre: str(d['genre']),
     chapterCount: num(d['chapterCount'], 0),
+    statusCounts: toStateCounts(d['statusCounts']),
     rightsStatus: str(rights['status'], 'UNKNOWN'),
     sourceBookPath,
   };
