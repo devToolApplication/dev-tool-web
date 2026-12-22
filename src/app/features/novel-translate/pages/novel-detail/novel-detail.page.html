@@ -2,6 +2,7 @@
   title="novelTranslate.chapters.title"
   [filters]="filters"
   [filterValues]="filterValues()"
+  [initialFilterValues]="initialFilterValues"
   (filterChange)="onFilter($event)"
   [config]="config"
   [rows]="rows()"
@@ -31,6 +32,10 @@
     @if (row.reason) {
       <span class="cell-chapter__id">{{ 'novelTranslate.chapters.reason.' + row.reason | translateContent }}</span>
     }
+  </ng-template>
+
+  <ng-template appTableCell="issues" let-row>
+    {{ row.issueCount }} {{ 'novelTranslate.chapters.issueUnit' | translateContent }}
   </ng-template>
 
   <ng-template appTableCell="actions" let-row>

@@ -12,7 +12,8 @@ import { CHAPTER_STATES } from '../../models/novel.model';
 import type { ChapterState, ChapterStatusRow } from '../../models/novel.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
 
-const PAGE_SIZE = 50;
+/** Một trong các cỡ trang mà bộ phân trang dùng chung cho chọn. */
+const PAGE_SIZE = 20;
 
 @Component({
   selector: 'nt-novel-detail-page',
@@ -20,6 +21,7 @@ const PAGE_SIZE = 50;
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TranslationPipelineStore],
   templateUrl: './novel-detail.page.html',
+  styleUrl: './novel-detail.page.css',
 })
 export class NovelDetailPage {
   private readonly api = inject(ChapterStatusApiService);
@@ -37,7 +39,8 @@ export class NovelDetailPage {
   protected readonly translatingChapterId = signal<string | null>(null);
   protected readonly page = signal<TablePage>({ page: 0, size: PAGE_SIZE, totalElements: 0 });
   private readonly state = signal<ChapterState | null>(null);
-  protected readonly filterValues = computed(() => ({ status: this.state() }));
+  protected readonly filterValues = computed(() => ({ status: this.state() ?? 'ALL' }));
+  protected readonly initialFilterValues = { status: 'ALL' };
 
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
 
@@ -47,7 +50,7 @@ export class NovelDetailPage {
       label: 'novelTranslate.chapters.col.state',
       type: 'select',
       options: [
-        { label: 'novelTranslate.common.all', value: null },
+        { label: 'novelTranslate.common.all', value: 'ALL' },
         ...CHAPTER_STATES.map((state) => ({ label: `novelTranslate.chapters.state.${state}`, value: state })),
       ],
     },
@@ -55,20 +58,22 @@ export class NovelDetailPage {
 
   protected readonly config: TableConfig<ChapterStatusRow> = {
     rowKey: (row) => row.chapterId,
+    mobileLayout: 'cards',
     columns: [
       { key: 'chapterId', header: 'novelTranslate.chapters.col.title', type: 'custom', customTemplateKey: 'chapter', mobilePriority: 1 },
       { key: 'state', header: 'novelTranslate.chapters.col.state', type: 'custom', customTemplateKey: 'state', mobilePriority: 2 },
       {
         key: 'issueCount',
         header: 'novelTranslate.chapters.col.issueCount',
-        type: 'number',
+        type: 'custom',
+        customTemplateKey: 'issues',
         value: (r) => r.issueCount,
         tone: (r) => (r.issueCount > 0 ? 'warning' : null),
         align: 'end',
         mobilePriority: 2,
       },
       { key: 'segmentCount', header: 'novelTranslate.chapters.col.segmentCount', type: 'number', value: (r) => r.segmentCount, align: 'end', hideBelow: 'md' },
-      { key: 'actions', header: 'novelTranslate.chapters.col.actions', type: 'custom', customTemplateKey: 'actions' },
+      { key: 'actions', header: 'novelTranslate.chapters.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3 },
     ],
   };
 
@@ -95,7 +100,8 @@ export class NovelDetailPage {
   }
 
   protected onFilter(values: Record<string, unknown>): void {
-    this.state.set((values['status'] as ChapterState | null) ?? null);
+    const status = values['status'] as ChapterState | 'ALL' | null | undefined;
+    this.state.set(status && status !== 'ALL' ? status : null);
     this.page.update((p) => ({ ...p, page: 0 }));
     this.load();
   }
@@ -112,7 +118,7 @@ export class NovelDetailPage {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.request = this.api.list(this.novelId, this.page().page, PAGE_SIZE, this.state()).subscribe({
+    this.request = this.api.list(this.novelId, this.page().page, this.page().size, this.state()).subscribe({
       next: (result) => {
         this.rows.set(result.items);
         this.page.update((p) => ({ ...p, totalElements: result.totalElements }));

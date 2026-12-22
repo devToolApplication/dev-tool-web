@@ -103,7 +103,8 @@
     "novelTranslate.reading.notReviewed": "Bản này chưa được QA chấm.",
     "novelTranslate.reading.otherIssues": "Lỗi không gắn được vào câu nào",
     "novelTranslate.reading.noTranslation": "Chương này chưa có bản dịch",
-    "novelTranslate.reading.loadFailed": "Không tải được bản dịch."
+    "novelTranslate.reading.loadFailed": "Không tải được bản dịch.",
+    "novelTranslate.chapters.issueUnit": "lỗi"
   },
   "en": {
     "novelTranslate.nav.module": "Novel Translate",
@@ -209,6 +210,7 @@
     "novelTranslate.reading.notReviewed": "QA has not judged this draft.",
     "novelTranslate.reading.otherIssues": "Issues with no matching sentence",
     "novelTranslate.reading.noTranslation": "This chapter has no translation yet",
-    "novelTranslate.reading.loadFailed": "Could not load the translation."
+    "novelTranslate.reading.loadFailed": "Could not load the translation.",
+    "novelTranslate.chapters.issueUnit": "issues"
   }
 }

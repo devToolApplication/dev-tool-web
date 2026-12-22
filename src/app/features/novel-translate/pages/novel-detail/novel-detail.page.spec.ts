@@ -57,13 +57,31 @@ describe('NovelDetailPage', () => {
     expect(text()).toContain('QA chưa đạt');
     const issues = fixture.componentInstance['config'].columns.find((c) => c.key === 'issueCount')!;
     expect(issues.value!(row)).toBe(2);
+    // Cards on a phone have no column header, so the cell names its unit.
+    expect(text()).toContain('2 lỗi');
   });
 
   it('asks for the first page again when the state filter changes', () => {
     const { fixture, list } = setup();
-    fixture.componentInstance['onPage']({ page: 3, size: 50, totalElements: 200 });
+    fixture.componentInstance['onPage']({ page: 3, size: 20, totalElements: 200 });
     fixture.componentInstance['onFilter']({ status: 'NEEDS_REVIEW' });
-    expect(list).toHaveBeenLastCalledWith('n1', 0, 50, 'NEEDS_REVIEW');
+    expect(list).toHaveBeenLastCalledWith('n1', 0, 20, 'NEEDS_REVIEW');
+    fixture.componentInstance['onFilter']({ status: 'ALL' });
+    expect(list).toHaveBeenLastCalledWith('n1', 0, 20, null);
+  });
+
+  it('asks for the page size picked in the paginator', () => {
+    const { fixture, list } = setup();
+    expect(list).toHaveBeenLastCalledWith('n1', 0, 20, null);
+    fixture.componentInstance['onPage']({ page: 1, size: 5, totalElements: 200 });
+    expect(list).toHaveBeenLastCalledWith('n1', 1, 5, null);
+  });
+
+  it('starts on "all" without looking changed, and uses cards on a phone so states stay readable', () => {
+    const page = setup().fixture.componentInstance;
+    expect(page['filterValues']()).toEqual(page['initialFilterValues']);
+    expect(page['filterValues']()).toEqual({ status: 'ALL' });
+    expect(page['config'].mobileLayout).toBe('cards');
   });
 
   it('shows the error instead of an empty list when loading fails', () => {

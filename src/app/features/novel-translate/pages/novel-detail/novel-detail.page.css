@@ -1,0 +1,9 @@
+.cell-chapter {
+  display: flex;
+  flex-direction: column;
+}
+
+.cell-chapter__id {
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+}
