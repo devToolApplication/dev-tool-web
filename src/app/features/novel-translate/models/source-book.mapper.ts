@@ -1,7 +1,8 @@
-import type { SourceBookRow } from './source-book.model';
+import type { SourceBookDetail, SourceBookRow } from './source-book.model';
 
 type Dto = Record<string, unknown>;
-const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
+const dto = (v: unknown): Dto =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {};
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
 
 export function toSourceBookRow(raw: unknown): SourceBookRow {
@@ -16,5 +17,11 @@ export function toSourceBookRow(raw: unknown): SourceBookRow {
     wordCount: str(d['wordCount']),
     updatedAt: str(d['updatedAt']),
     status,
+    coverUrl: str(d['coverUrl']) || undefined,
   };
+}
+
+export function toSourceBookDetail(raw: unknown): SourceBookDetail {
+  const d = dto(raw);
+  return { category: str(d['category']), intro: str(d['intro']) };
 }

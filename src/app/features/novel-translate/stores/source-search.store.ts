@@ -1,10 +1,11 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subscription, catchError, from, map, mergeMap } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { NovelsApiService } from '../api/novels-api.service';
 import { SourceDiscoveryApiService } from '../api/source-discovery-api.service';
 import type { SourceBrowseParams } from '../api/source-discovery-api.service';
-import type { SourceBookRow } from '../models/source-book.model';
+import type { SourceBookDetail, SourceBookRow } from '../models/source-book.model';
 
 /** Tìm/duyệt truyện nguồn trên piaotia.com và theo dõi (tạo/gắn novel có nguồn). */
 @Injectable()
@@ -25,6 +26,11 @@ export class SourceSearchStore {
   readonly tracking: Signal<string | null> = this._tracking.asReadonly();
   private readonly _tracked = signal<ReadonlySet<string>>(new Set());
   readonly tracked: Signal<ReadonlySet<string>> = this._tracked.asReadonly();
+
+  private readonly _details = signal<ReadonlyMap<string, SourceBookDetail>>(new Map());
+  readonly details: Signal<ReadonlyMap<string, SourceBookDetail>> = this._details.asReadonly();
+  private listRequest: Subscription | null = null;
+  private detailRequest: Subscription | null = null;
 
   search(type: 'title' | 'author', keyword: string): void {
     this.run(this.api.search(type, keyword));
@@ -54,7 +60,13 @@ export class SourceSearchStore {
     this._tracking.set(row.bookPath);
     this._trackError.set(null);
     this.api
-      .attach(null, { bookPath: row.bookPath, originalTitle: row.originalTitle, translatedTitle: row.translatedTitle })
+      .attach(null, {
+        bookPath: row.bookPath,
+        originalTitle: row.originalTitle,
+        translatedTitle: row.translatedTitle,
+        author: row.author,
+        ...this._details().get(row.bookPath),
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -71,10 +83,13 @@ export class SourceSearchStore {
   private run(source: ReturnType<SourceDiscoveryApiService['search']>): void {
     this._loading.set(true);
     this._error.set(null);
-    source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.listRequest?.unsubscribe();
+    this.detailRequest?.unsubscribe();
+    this.listRequest = source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (rows) => {
         this._rows.set(rows);
         this._loading.set(false);
+        this.loadDetails(rows);
       },
       error: (e: unknown) => {
         this._rows.set([]);
@@ -82,5 +97,25 @@ export class SourceSearchStore {
         this._loading.set(false);
       },
     });
+  }
+
+  /** Thẻ hiện ngay; mô tả và thể loại về sau, vài cuốn một lúc. Cuốn lỗi thì bỏ qua. */
+  private loadDetails(rows: readonly SourceBookRow[]): void {
+    const missing = rows.filter((row) => !this._details().has(row.bookPath));
+    this.detailRequest = from(missing)
+      .pipe(
+        mergeMap(
+          (row) =>
+            this.api.detail(row.bookPath).pipe(
+              map((detail) => [row.bookPath, detail] as const),
+              catchError(() => EMPTY),
+            ),
+          3,
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(([bookPath, detail]) =>
+        this._details.update((all) => new Map(all).set(bookPath, detail)),
+      );
   }
 }

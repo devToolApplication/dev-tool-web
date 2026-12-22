@@ -1,15 +1,32 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
-import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
-import type { TableConfig, TablePage } from '@shared/ui/patterns/table/table-config.model';
+import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
+import type { AppTabItem } from '@shared/ui/primitives/tabs/tabs.component';
+import type { AppPaginatorState } from '@shared/ui/primitives/paginator/paginator';
+import { GenreApiService } from '../../api/genre-api.service';
+import { NovelsApiService } from '../../api/novels-api.service';
+import { languagePair, progressOf } from '../../models/novel-view';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
-import { CHAPTER_STATES } from '../../models/novel.model';
-import type { ChapterState, ChapterStatusRow } from '../../models/novel.model';
+import type {
+  ChapterFilter,
+  ChapterStatusRow,
+  NovelRow,
+  StateCounts,
+} from '../../models/novel.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
 
 /** Một trong các cỡ trang mà bộ phân trang dùng chung cho chọn. */
@@ -27,6 +44,8 @@ export const REFRESH_INTERVAL_MS = 5000;
 })
 export class NovelDetailPage {
   private readonly api = inject(ChapterStatusApiService);
+  private readonly novelsApi = inject(NovelsApiService);
+  private readonly genreApi = inject(GenreApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
@@ -41,48 +60,55 @@ export class NovelDetailPage {
   protected readonly error = signal<string | null>(null);
   protected readonly translatingChapterId = signal<string | null>(null);
   protected readonly page = signal<TablePage>({ page: 0, size: PAGE_SIZE, totalElements: 0 });
-  private readonly state = signal<ChapterState | null>(null);
-  protected readonly filterValues = computed(() => ({ status: this.state() ?? 'ALL' }));
-  protected readonly initialFilterValues = { status: 'ALL' };
+  protected readonly state = signal<ChapterFilter | null>(null);
 
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
 
-  protected readonly filters: FilterPanelField[] = [
-    {
-      key: 'status',
-      label: 'novelTranslate.chapters.col.state',
-      type: 'select',
-      options: [
-        { label: 'novelTranslate.common.all', value: 'ALL' },
-        ...CHAPTER_STATES.map((state) => ({ label: `novelTranslate.chapters.state.${state}`, value: state })),
-      ],
-    },
-  ];
+  protected readonly novel = signal<NovelRow | null>(null);
+  protected readonly genres = signal<readonly string[]>([]);
+  private readonly counts = signal<StateCounts | null>(null);
+  protected readonly progress = computed(() => {
+    const counts = this.counts() ?? this.novel()?.statusCounts;
+    return counts ? progressOf(counts) : null;
+  });
+  protected readonly languages = computed(() => {
+    const novel = this.novel();
+    return novel ? languagePair(novel.sourceLanguage, novel.targetLanguage) : '';
+  });
 
-  protected readonly config: TableConfig<ChapterStatusRow> = {
-    rowKey: (row) => row.chapterId,
-    mobileLayout: 'cards',
-    columns: [
-      { key: 'chapterId', header: 'novelTranslate.chapters.col.title', type: 'custom', customTemplateKey: 'chapter', mobilePriority: 1 },
-      { key: 'state', header: 'novelTranslate.chapters.col.state', type: 'custom', customTemplateKey: 'state', mobilePriority: 2 },
-      {
-        key: 'issueCount',
-        header: 'novelTranslate.chapters.col.issueCount',
-        type: 'custom',
-        customTemplateKey: 'issues',
-        value: (r) => r.issueCount,
-        tone: (r) => (r.issueCount > 0 ? 'warning' : null),
-        align: 'end',
-        mobilePriority: 2,
-      },
-      { key: 'segmentCount', header: 'novelTranslate.chapters.col.segmentCount', type: 'number', value: (r) => r.segmentCount, align: 'end', hideBelow: 'md' },
-      { key: 'actions', header: 'novelTranslate.chapters.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3 },
-    ],
-  };
+  protected readonly canRead = computed(() => this.permissions.has('NOVEL_TRANSLATE_READ'));
+  protected readonly tab = signal('chapters');
+  protected readonly tabs = computed<AppTabItem[]>(() => [
+    { label: 'novelTranslate.chapters.title', value: 'chapters' },
+    ...(this.canRead()
+      ? [
+          { label: 'novelTranslate.context.tab.terms', value: 'terms' },
+          { label: 'novelTranslate.context.tab.facts', value: 'facts' },
+          { label: 'novelTranslate.context.tab.genres', value: 'genres' },
+        ]
+      : []),
+  ]);
+
+  protected readonly filters = computed(() => {
+    const p = this.progress();
+    const option = (value: ChapterFilter | null, label: string, count: number | undefined) => ({
+      value,
+      label,
+      count,
+    });
+    return [
+      option(null, 'novelTranslate.common.all', p?.total),
+      option('NEEDS_REVIEW', 'novelTranslate.chapters.state.NEEDS_REVIEW', p?.review),
+      option('TRANSLATING', 'novelTranslate.chapters.state.TRANSLATING', p?.running),
+      option('QA_PASSED,APPROVED', 'novelTranslate.chapters.done', p?.done),
+      option('NOT_TRANSLATED', 'novelTranslate.chapters.state.NOT_TRANSLATED', p?.pending),
+    ];
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cancel());
     // Reload when a pipeline is started (its chapter is now translating) and when it ends.
+    this.loadHeader();
     const pipelineId = computed(() => this.pipelineStore.pipeline()?.pipelineId);
     effect(() => {
       pipelineId();
@@ -114,14 +140,17 @@ export class NovelDetailPage {
     this.pipelineStore.trigger(this.novelId, row.chapterId, confirm);
   }
 
+  protected onPaginate(state: AppPaginatorState): void {
+    this.onPage({ ...this.page(), page: state.page, size: state.rows });
+  }
+
   protected onPage(page: TablePage): void {
     this.page.set(page);
     this.load();
   }
 
-  protected onFilter(values: Record<string, unknown>): void {
-    const status = values['status'] as ChapterState | 'ALL' | null | undefined;
-    this.state.set(status && status !== 'ALL' ? status : null);
+  protected onFilter(status: ChapterFilter | null): void {
+    this.state.set(status);
     this.page.update((p) => ({ ...p, page: 0 }));
     this.load();
   }
@@ -130,8 +159,38 @@ export class NovelDetailPage {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.reading(this.novelId, row.chapterId)]);
   }
 
-  protected openContext(): void {
-    void this.router.navigate([NOVEL_TRANSLATE_ROUTES.context(this.novelId)]);
+  protected back(): void {
+    void this.router.navigate([NOVEL_TRANSLATE_ROUTES.novels]);
+  }
+
+  /** Dịch chương chưa dịch đầu tiên, dù nó nằm ở trang nào. */
+  protected translateNext(): void {
+    this.api.list(this.novelId, 0, 1, 'NOT_TRANSLATED').subscribe({
+      next: (result) => {
+        if (result.items[0]) this.translate(result.items[0], false);
+      },
+      error: (e: unknown) =>
+        this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed')),
+    });
+  }
+
+  /** Tên, bìa và thể loại: lỗi thì trang vẫn dùng được, chỉ thiếu phần đầu. */
+  private loadHeader(): void {
+    this.novelsApi.get(this.novelId).subscribe({
+      next: (novel) => {
+        this.novel.set(novel);
+        this.genreApi.list().subscribe({
+          next: (all) => {
+            const names = novel.genreIds
+              .map((id) => all.find((g) => g.id === id)?.name)
+              .filter((n): n is string => !!n);
+            this.genres.set(names.length ? names : [novel.category ?? novel.genre].filter(Boolean));
+          },
+          error: () => undefined,
+        });
+      },
+      error: () => undefined,
+    });
   }
 
   /** `silent`: tải lại định kỳ, giữ bảng đang hiện và bỏ qua lỗi thoáng qua. */
@@ -141,23 +200,28 @@ export class NovelDetailPage {
       this.loading.set(true);
       this.error.set(null);
     }
-    this.request = this.api.list(this.novelId, this.page().page, this.page().size, this.state()).subscribe({
-      next: (result) => {
-        this.rows.set(result.items);
-        this.page.update((p) => ({ ...p, totalElements: result.totalElements }));
-        this.loading.set(false);
-        this.scheduleRefresh();
-      },
-      error: (e: unknown) => {
-        if (silent) {
+    this.request = this.api
+      .list(this.novelId, this.page().page, this.page().size, this.state())
+      .subscribe({
+        next: (result) => {
+          this.rows.set(result.items);
+          this.page.update((p) => ({ ...p, totalElements: result.totalElements }));
+          this.counts.set(result.counts);
+          this.loading.set(false);
           this.scheduleRefresh();
-          return;
-        }
-        this.rows.set([]);
-        this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed'));
-        this.loading.set(false);
-      },
-    });
+        },
+        error: (e: unknown) => {
+          if (silent) {
+            this.scheduleRefresh();
+            return;
+          }
+          this.rows.set([]);
+          this.error.set(
+            extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed'),
+          );
+          this.loading.set(false);
+        },
+      });
   }
 
   private scheduleRefresh(): void {

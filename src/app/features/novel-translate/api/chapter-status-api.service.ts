@@ -7,15 +7,21 @@ import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model
 import { unwrapData } from '@core/http/error-message';
 import { toChapterStatusRow } from '../models/chapter-status.mapper';
 import { toStateCounts } from '../models/novel.mapper';
-import type { ChapterState, ChapterStatusRow, StateCounts } from '../models/novel.model';
+import type { ChapterFilter, ChapterStatusRow, StateCounts } from '../models/novel.model';
 
-const url = (novelId: string) => `${environment.apiUrl.novelTranslateUrl}/novels/${encodeURIComponent(novelId)}/chapter-status`;
+const url = (novelId: string) =>
+  `${environment.apiUrl.novelTranslateUrl}/novels/${encodeURIComponent(novelId)}/chapter-status`;
 
 @Injectable({ providedIn: 'root' })
 export class ChapterStatusApiService {
   private readonly http = inject(HttpClient);
 
-  list(novelId: string, page: number, size: number, status: ChapterState | null): Observable<Page<ChapterStatusRow, StateCounts>> {
+  list(
+    novelId: string,
+    page: number,
+    size: number,
+    status: ChapterFilter | null,
+  ): Observable<Page<ChapterStatusRow, StateCounts>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (status) params = params.set('status', status);
     return this.http.get<BaseResponse<PageDto<unknown, unknown>>>(url(novelId), { params }).pipe(

@@ -4,25 +4,71 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { Observable, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
+import { GenreApiService } from '../../api/genre-api.service';
+import { GlossaryApiService } from '../../api/glossary-api.service';
+import { MemoryApiService } from '../../api/memory-api.service';
+import { NovelsApiService } from '../../api/novels-api.service';
+import { toNovelRow } from '../../models/novel.mapper';
 import { Button } from '@shared/ui/primitives/button/button';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { TranslationPipelineApiService } from '../../api/translation-pipeline-api.service';
 import type { ChapterStatusRow } from '../../models/novel.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
-import { POLL_INTERVAL_MS, TranslationPipelineStore } from '../../stores/translation-pipeline.store';
+import {
+  POLL_INTERVAL_MS,
+  TranslationPipelineStore,
+} from '../../stores/translation-pipeline.store';
 import { NovelDetailPage, REFRESH_INTERVAL_MS } from './novel-detail.page';
 
-const row: ChapterStatusRow = { chapterId: '000001', title: 'C1', position: 1, segmentCount: 1, state: 'NEEDS_REVIEW', reason: 'QA_FAIL', issueCount: 2, hasTranslation: true };
-const page = (items: ChapterStatusRow[]) => of({ items, page: 0, size: 50, totalElements: items.length, totalPages: 1, counts: null });
+const row: ChapterStatusRow = {
+  chapterId: '000001',
+  title: 'C1',
+  position: 1,
+  segmentCount: 1,
+  state: 'NEEDS_REVIEW',
+  reason: 'QA_FAIL',
+  issueCount: 2,
+  hasTranslation: true,
+};
+const page = (items: ChapterStatusRow[]) =>
+  of({ items, page: 0, size: 50, totalElements: items.length, totalPages: 1, counts: null });
 
-function setup(options: { canExecute?: boolean; list?: (...args: unknown[]) => Observable<unknown> } = {}) {
+function setup(
+  options: {
+    canRead?: boolean;
+    canExecute?: boolean;
+    list?: (...args: unknown[]) => Observable<unknown>;
+  } = {},
+) {
   const list = vi.fn(options.list ?? (() => page([row])));
-  const translate = vi.fn((_novelId: string, _chapterId: string, _confirm?: boolean) => of({ pipelineId: 'p1' }));
+  const translate = vi.fn((_novelId: string, _chapterId: string, _confirm?: boolean) =>
+    of({ pipelineId: 'p1' }),
+  );
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [NovelTranslateModule],
     providers: [
       provideRouter([]),
+      {
+        provide: NovelsApiService,
+        useValue: {
+          get: () =>
+            of(
+              toNovelRow({
+                id: 'n1',
+                title: 'Truyện A',
+                sourceLanguage: 'zh-CN',
+                targetLanguage: 'vi',
+              }),
+            ),
+        },
+      },
+      { provide: GenreApiService, useValue: { list: () => of([]), ofNovel: () => of([]) } },
+      { provide: GlossaryApiService, useValue: { list: () => of([]) } },
+      {
+        provide: MemoryApiService,
+        useValue: { list: () => of({ entities: [], totalElements: 0 }) },
+      },
       { provide: ChapterStatusApiService, useValue: { list } },
       {
         provide: TranslationPipelineApiService,
@@ -31,43 +77,88 @@ function setup(options: { canExecute?: boolean; list?: (...args: unknown[]) => O
           getStatus: () => of({ pipelineId: 'p1', jobs: [{ workflow: 'QA', status: 'PASSED' }] }),
         },
       },
-      { provide: PermissionService, useValue: { has: (p: string) => !!options.canExecute && p === 'NOVEL_TRANSLATE_EXECUTE' } },
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ novelId: 'n1' }) } } },
+      {
+        provide: PermissionService,
+        useValue: {
+          has: (p: string) =>
+            (!!options.canExecute && p === 'NOVEL_TRANSLATE_EXECUTE') ||
+            (!!options.canRead && p === 'NOVEL_TRANSLATE_READ'),
+        },
+      },
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { paramMap: convertToParamMap({ novelId: 'n1' }) } },
+      },
     ],
   });
   const fixture = TestBed.createComponent(NovelDetailPage);
   // The first pass runs the loading effect, the second renders its rows.
   fixture.detectChanges();
   fixture.detectChanges();
-  return { fixture, list, translate, text: () => (fixture.nativeElement as HTMLElement).textContent ?? '' };
+  return {
+    fixture,
+    list,
+    translate,
+    text: () => (fixture.nativeElement as HTMLElement).textContent ?? '',
+  };
 }
 
 function buttons(fixture: ComponentFixture<NovelDetailPage>, label: string) {
-  return fixture.debugElement.queryAll(By.directive(Button)).filter((de) => (de.componentInstance as Button).label === label);
+  return fixture.debugElement
+    .queryAll(By.directive(Button))
+    .filter((de) => (de.componentInstance as Button).label === label);
 }
 
 describe('NovelDetailPage', () => {
   it('shows the translate button only with NOVEL_TRANSLATE_EXECUTE', () => {
-    expect(buttons(setup().fixture, 'novelTranslate.chapters.translate')).toHaveLength(0);
-    expect(buttons(setup({ canExecute: true }).fixture, 'novelTranslate.chapters.translate').length).toBeGreaterThan(0);
+    expect(buttons(setup().fixture, 'novelTranslate.chapters.retranslate')).toHaveLength(0);
+    expect(
+      buttons(setup({ canExecute: true }).fixture, 'novelTranslate.chapters.retranslate').length,
+    ).toBeGreaterThan(0);
   });
 
   it('shows each chapter state, why it needs review and its issue count', () => {
-    const { text, fixture } = setup();
+    const { text } = setup();
+    expect(text()).toContain('Truyện A');
     expect(text()).toContain('Cần xem');
     expect(text()).toContain('QA chưa đạt');
-    const issues = fixture.componentInstance['config'].columns.find((c) => c.key === 'issueCount')!;
-    expect(issues.value!(row)).toBe(2);
-    // Cards on a phone have no column header, so the cell names its unit.
     expect(text()).toContain('2 lỗi');
+  });
+
+  it('translates the first chapter that has no translation yet', () => {
+    const next: ChapterStatusRow = {
+      ...row,
+      chapterId: '000002',
+      state: 'NOT_TRANSLATED',
+      hasTranslation: false,
+    };
+    const { fixture, list, translate } = setup({ canExecute: true, list: () => page([next]) });
+    fixture.componentInstance['translateNext']();
+    expect(list).toHaveBeenLastCalledWith('n1', 0, 1, 'NOT_TRANSLATED');
+    expect(translate).toHaveBeenCalledWith('n1', '000002', false);
+  });
+
+  it('has a tab each for terms, memory and genres, only for readers', () => {
+    expect(setup().text()).not.toContain('Thuật ngữ');
+    const { fixture, text } = setup({ canRead: true });
+    for (const [tab, shown] of [
+      ['terms', 'nt-glossary-tab'],
+      ['facts', 'nt-facts-tab'],
+      ['genres', 'nt-genres-tab'],
+    ]) {
+      fixture.componentInstance['tab'].set(tab);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector(shown)).not.toBeNull();
+    }
+    expect(text()).toContain('Thể loại');
   });
 
   it('asks for the first page again when the state filter changes', () => {
     const { fixture, list } = setup();
     fixture.componentInstance['onPage']({ page: 3, size: 20, totalElements: 200 });
-    fixture.componentInstance['onFilter']({ status: 'NEEDS_REVIEW' });
+    fixture.componentInstance['onFilter']('NEEDS_REVIEW');
     expect(list).toHaveBeenLastCalledWith('n1', 0, 20, 'NEEDS_REVIEW');
-    fixture.componentInstance['onFilter']({ status: 'ALL' });
+    fixture.componentInstance['onFilter'](null);
     expect(list).toHaveBeenLastCalledWith('n1', 0, 20, null);
   });
 
@@ -76,13 +167,6 @@ describe('NovelDetailPage', () => {
     expect(list).toHaveBeenLastCalledWith('n1', 0, 20, null);
     fixture.componentInstance['onPage']({ page: 1, size: 5, totalElements: 200 });
     expect(list).toHaveBeenLastCalledWith('n1', 1, 5, null);
-  });
-
-  it('starts on "all" without looking changed, and uses cards on a phone so states stay readable', () => {
-    const page = setup().fixture.componentInstance;
-    expect(page['filterValues']()).toEqual(page['initialFilterValues']);
-    expect(page['filterValues']()).toEqual({ status: 'ALL' });
-    expect(page['config'].mobileLayout).toBe('cards');
   });
 
   it('shows the error instead of an empty list when loading fails', () => {
@@ -106,7 +190,9 @@ describe('NovelDetailPage', () => {
   });
 
   it('names the step a chapter is in', () => {
-    const { text } = setup({ list: () => page([{ ...row, state: 'TRANSLATING', reason: undefined, step: 'EDIT' }]) });
+    const { text } = setup({
+      list: () => page([{ ...row, state: 'TRANSLATING', reason: undefined, step: 'EDIT' }]),
+    });
     expect(text()).toContain('Đang sửa lỗi');
   });
 
@@ -139,7 +225,9 @@ describe('NovelDetailPage', () => {
     buttons(fixture, 'novelTranslate.chapters.read')[0].componentInstance.buttonClick.emit();
     expect(navigate).toHaveBeenCalledWith(['/novel-translate/novels/n1/chapters/000001']);
 
-    const none = setup({ list: () => page([{ ...row, state: 'NOT_TRANSLATED', hasTranslation: false }]) });
+    const none = setup({
+      list: () => page([{ ...row, state: 'NOT_TRANSLATED', hasTranslation: false }]),
+    });
     expect(buttons(none.fixture, 'novelTranslate.chapters.read')).toHaveLength(0);
   });
 

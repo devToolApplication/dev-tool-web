@@ -20,12 +20,17 @@ const row = (bookPath: string): SourceBookRow => ({
 
 function setup(
   api: Partial<Record<keyof SourceDiscoveryApiService, unknown>>,
-  novelsApi: Partial<Record<keyof NovelsApiService, unknown>> = { list: vi.fn().mockReturnValue(of([])) },
+  novelsApi: Partial<Record<keyof NovelsApiService, unknown>> = {
+    list: vi.fn().mockReturnValue(of([])),
+  },
 ) {
   TestBed.configureTestingModule({
     providers: [
       SourceSearchStore,
-      { provide: SourceDiscoveryApiService, useValue: api },
+      {
+        provide: SourceDiscoveryApiService,
+        useValue: { detail: () => of({ category: '', intro: '' }), ...api },
+      },
       { provide: NovelsApiService, useValue: novelsApi },
     ],
   });
@@ -42,7 +47,9 @@ describe('SourceSearchStore', () => {
   });
 
   it('browse() sets error and clears rows on failure', () => {
-    const { store } = setup({ browse: vi.fn().mockReturnValue(throwError(() => new Error('boom'))) });
+    const { store } = setup({
+      browse: vi.fn().mockReturnValue(throwError(() => new Error('boom'))),
+    });
     store.browse({});
     expect(store.rows()).toEqual([]);
     expect(store.error()).toBeTruthy();
@@ -81,14 +88,25 @@ describe('SourceSearchStore', () => {
       sourceLanguage: 'zh-CN',
       targetLanguage: 'vi',
       genre: '',
+      genreIds: [],
       chapterCount: 0,
       rightsStatus: 'UNKNOWN',
-      statusCounts: { NOT_TRANSLATED: 0, TRANSLATING: 0, NEEDS_REVIEW: 0, QA_PASSED: 0, APPROVED: 0 },
+      statusCounts: {
+        NOT_TRANSLATED: 0,
+        TRANSLATING: 0,
+        NEEDS_REVIEW: 0,
+        QA_PASSED: 0,
+        APPROVED: 0,
+      },
       sourceBookPath,
     });
     const { store } = setup(
       {},
-      { list: vi.fn().mockReturnValue(of([novel('n1', '10/1'), novel('n2', undefined), novel('n3', '20/2')])) },
+      {
+        list: vi
+          .fn()
+          .mockReturnValue(of([novel('n1', '10/1'), novel('n2', undefined), novel('n3', '20/2')])),
+      },
     );
     store.loadTracked();
     expect(store.tracked().has('10/1')).toBe(true);

@@ -18,21 +18,18 @@ describe('novelTranslateRoutes', () => {
     expect(route?.data?.['permissions']).toContain('NOVEL_TRANSLATE_EXECUTE');
   });
 
-  it('the old glossary address leads to the context page', () => {
-    const route = novelTranslateRoutes.find((r) => r.path === 'novels/:novelId/glossary');
-    expect(route?.redirectTo).toBe('novels/:novelId/context');
-  });
-
-  it('context route requires NOVEL_TRANSLATE_READ', () => {
-    const route = novelTranslateRoutes.find((r) => r.path === 'novels/:novelId/context');
-    expect(route?.canActivate).toEqual([permissionGuard]);
-    expect(route?.data).toMatchObject({ permissions: ['NOVEL_TRANSLATE_READ'] });
+  it('the old context and glossary addresses lead to the novel page, which now has those tabs', () => {
+    for (const path of ['novels/:novelId/context', 'novels/:novelId/glossary']) {
+      expect(novelTranslateRoutes.find((r) => r.path === path)?.redirectTo).toBe('novels/:novelId');
+    }
   });
 });
 
 describe('chapter reading route', () => {
   it('requires NOVEL_TRANSLATE_READ', () => {
-    const route = novelTranslateRoutes.find((r) => r.path === 'novels/:novelId/chapters/:chapterId');
+    const route = novelTranslateRoutes.find(
+      (r) => r.path === 'novels/:novelId/chapters/:chapterId',
+    );
     expect(route?.canActivate).toEqual([permissionGuard]);
     expect(route?.data).toMatchObject({ permissions: ['NOVEL_TRANSLATE_READ'] });
   });
