@@ -21,6 +21,11 @@
   gap: 0.75rem;
 }
 
+/* Chừa chỗ cho nhãn nổi của ô nhập đầu tiên, không dính vào thanh tab. */
+.nt-context__panel {
+  margin-top: 0.75rem;
+}
+
 ::ng-deep .nt-context__toolbar,
 ::ng-deep .nt-context__actions {
   display: flex;
