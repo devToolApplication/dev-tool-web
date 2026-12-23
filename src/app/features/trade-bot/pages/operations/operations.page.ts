@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@a
 import { PermissionService } from '@core/auth/permission.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { OperationsStore } from '../../stores/operations.store';
-import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
+import { I18nService } from '@core/i18n/i18n.service';
+import { clockText } from './operations.vm';
 
 /** Vận hành: băng tổng + 5 khối, làm mới theo sự kiện; Huỷ run/Dừng job cần quyền vận hành. */
 @Component({
@@ -18,7 +19,12 @@ export class OperationsPage implements OnInit {
   private readonly permissions = inject(PermissionService);
   private readonly confirm = inject(ConfirmDialogService);
   protected readonly canOperate = computed(() => this.permissions.has('TRADE_BOT_RUNTIME_OPERATE'));
-  protected readonly breadcrumb = [{ label: 'tradeBot.nav.setups', routerLink: TRADE_BOT_ROUTES.setups }, { label: 'tradeBot.nav.operations' }];
+  private readonly i18n = inject(I18nService);
+  protected readonly updated = computed(() => {
+    this.i18n.language();
+    const at = this.store.overview()?.updatedAt ?? null;
+    return at === null ? 'tradeBot.operations.subtitle' : `${this.i18n.t('tradeBot.operations.updatedAt')} ${clockText(at)}`;
+  });
 
   ngOnInit(): void {
     this.store.start();

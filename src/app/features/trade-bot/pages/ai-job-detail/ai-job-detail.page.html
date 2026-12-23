@@ -2,15 +2,17 @@
   title="tradeBot.aiJobs.detail.title"
   [breadcrumb]="breadcrumb()"
   layout="wide"
+  [header]="false"
   [loading]="store.jobLoading() && !store.job()"
   [error]="store.jobError()"
   (retry)="reload()"
 >
   @if (store.job(); as job) {
-    <app-split-layout asideWidth="md" breakpoint="xl">
-      <div split-main class="stack">
-        <tb-ai-job-header [job]="job" [canStop]="canStop()" [stopping]="store.stopping()" [now]="now()" (stop)="store.stop()"></tb-ai-job-header>
-        <h3 class="sec">{{ 'tradeBot.aiJobs.log.title' | translateContent }}</h3>
+    <tb-ai-job-header [job]="job" [canStop]="canStop()" [stopping]="store.stopping()" [now]="now()" (stop)="store.stop()"></tb-ai-job-header>
+    <div class="detail">
+      <tb-job-usage class="detail__usage" [job]="job"></tb-job-usage>
+      <div class="detail__log stack">
+        <h2 class="sec">{{ 'tradeBot.aiJobs.log.title' | translateContent }}</h2>
         <tb-call-log
           [calls]="store.calls()"
           [loading]="store.callsLoading()"
@@ -21,9 +23,7 @@
           (retry)="store.reloadCalls()"
         ></tb-call-log>
       </div>
-      <div split-aside>
-        <tb-job-result [job]="job" [calls]="store.calls()" [recent]="store.recent()"></tb-job-result>
-      </div>
-    </app-split-layout>
+      <tb-job-result class="detail__result" [job]="job" [calls]="store.calls()" [recent]="store.recent()"></tb-job-result>
+    </div>
   }
 </app-page-shell>

@@ -59,8 +59,9 @@ for (const vp of VIEWPORTS) {
       });
 
       test('Sửa phí: thêm thẻ bằng Enter thành chip', async ({ page }) => {
+        await page.locator('tb-instruments-page app-table').getByRole('button', { name: /^Mở / }).first().click();
         await page.getByRole('button', { name: 'Sửa phí' }).first().click();
-        const dlg = page.getByRole('dialog');
+        const dlg = page.getByRole('dialog').filter({ has: page.getByLabel('Thẻ') });
         const tags = dlg.getByLabel('Thẻ').first();
         await tags.fill('moi-the');
         await tags.press('Enter');

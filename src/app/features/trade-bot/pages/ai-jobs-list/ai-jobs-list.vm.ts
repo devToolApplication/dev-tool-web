@@ -92,11 +92,8 @@ export function buildJobsTableConfig(): TableConfig<AiJob> {
       { key: 'type', header: 'tradeBot.aiJobs.col.type', type: 'custom', customTemplateKey: 'type', mobilePriority: 1 },
       { key: 'target', header: 'tradeBot.aiJobs.col.target', type: 'custom', customTemplateKey: 'target', mobilePriority: 2 },
       { key: 'status', header: 'tradeBot.aiJobs.col.status', type: 'custom', customTemplateKey: 'status', mobilePriority: 3 },
-      { key: 'createdBy', header: 'tradeBot.aiJobs.col.createdBy', type: 'text', value: (j) => j.createdBy ?? '—', hideBelow: 'lg' },
-      { key: 'startedAt', header: 'tradeBot.aiJobs.col.startedAt', type: 'custom', customTemplateKey: 'startedAt', hideBelow: 'md' },
-      { key: 'duration', header: 'tradeBot.aiJobs.col.duration', type: 'custom', customTemplateKey: 'duration', align: 'end', mono: true, hideBelow: 'md' },
-      { key: 'calls', header: 'tradeBot.aiJobs.col.calls', type: 'number', value: (j) => `${j.usage.apiCalls}/${j.limits.apiCalls}`, align: 'end', mono: true, hideBelow: 'lg' },
-      { key: 'backtests', header: 'tradeBot.aiJobs.col.backtests', type: 'number', value: (j) => (j.limits.backtests > 0 ? `${j.usage.backtests}/${j.limits.backtests}` : '—'), align: 'end', mono: true, hideBelow: 'xl' },
+      { key: 'duration', header: 'tradeBot.aiJobs.col.duration', type: 'custom', customTemplateKey: 'duration', align: 'end', mono: true, mobilePriority: 3 },
+      { key: 'startedAt', header: 'tradeBot.aiJobs.col.startedAt', type: 'custom', customTemplateKey: 'startedAt', align: 'end', hideBelow: 'md' },
     ],
   };
 }

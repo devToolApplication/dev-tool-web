@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { BaseInput, provideValueAccessor } from '../base-input';
 
 @Component({
@@ -9,6 +9,9 @@ import { BaseInput, provideValueAccessor } from '../base-input';
   providers: [provideValueAccessor(() => ToggleSwitch)],
 })
 export class ToggleSwitch extends BaseInput<boolean> {
+  /** Chỉ ẩn chữ nhìn thấy (bảng đã có cột tên); `label` vẫn là tên cho trình đọc màn hình. */
+  @Input() hideLabel = false;
+
   constructor() {
     super();
     this.value = false;

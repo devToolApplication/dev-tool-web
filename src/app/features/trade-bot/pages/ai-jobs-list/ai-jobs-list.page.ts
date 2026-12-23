@@ -15,6 +15,8 @@ import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { buildJobsTableConfig, criteriaFromQuery, jobDurationMs, toTargetVm } from './ai-jobs-list.vm';
 import type { JobTargetVm } from './ai-jobs-list.vm';
 
+const QUICK_STATUS = ['all', 'RUNNING', 'SUCCEEDED', 'FAILED'] as const;
+
 @Component({
   selector: 'tb-ai-jobs-list-page',
   standalone: false,
@@ -42,6 +44,8 @@ export class AiJobsListPage {
     { key: 'status', label: 'tradeBot.aiJobs.filter.status', type: 'select', placeholder: 'tradeBot.common.all', options: [{ label: 'tradeBot.common.all', value: null }, ...AI_JOB_STATUS.map((s) => ({ label: `tradeBot.aiJobStatus.${s}`, value: s }))] },
     { key: 'days', label: 'tradeBot.aiJobs.filter.days', type: 'select', placeholder: 'tradeBot.common.all', options: [{ label: 'tradeBot.common.all', value: null }, ...['1', '7', '30'].map((d) => ({ label: `tradeBot.aiJobs.days.${d}`, value: d }))] },
   ];
+  protected readonly quickFilters = QUICK_STATUS.map((s) => ({ id: s, label: `tradeBot.aiJobs.quick.${s}` }));
+  protected readonly quickValue = computed(() => this.criteria().status ?? 'all');
   protected readonly initialFilterValues = { type: null, status: null, days: null };
   protected readonly filterValues = computed(() => {
     const c = this.criteria();
@@ -52,6 +56,10 @@ export class AiJobsListPage {
     const destroyRef = inject(DestroyRef);
     this.route.queryParamMap.pipe(takeUntilDestroyed(destroyRef)).subscribe((q) => this.store.loadPage(criteriaFromQuery(q)));
     interval(1000).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.store.rows().some((j) => !j.finishedAt && j.startedAt) && this.now.set(Date.now()));
+  }
+
+  protected onQuick(id: string): void {
+    this.navigate({ status: id === 'all' ? null : id, page: null });
   }
 
   protected targetText(t: JobTargetVm): string {

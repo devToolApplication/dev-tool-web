@@ -57,27 +57,40 @@ const OPERATOR = ['TRADE_BOT_READ', 'TRADE_BOT_RUNTIME_OPERATE'];
 const VIEWER = ['TRADE_BOT_READ'];
 
 describe('InstrumentsPage', () => {
-  it('hiện 4 thẻ thống kê với lỗi đồng bộ = 1', () => {
+  const detailText = (el: HTMLElement, f: ReturnType<typeof setup>['f']) => {
+    (f.componentInstance as unknown as { select(i: Instrument): void }).select(inst('BTCUSDT'));
+    f.detectChanges();
+    return el.querySelector('tb-instrument-detail')?.textContent ?? '';
+  };
+
+  it('đầu trang: số coin đang bật và khối Cần xử lý', () => {
     const { el } = setup(ADMIN);
-    const cards = el.querySelectorAll('tb-instrument-stats [role=listitem]');
-    expect(cards).toHaveLength(4);
-    expect(cards[3].textContent).toContain('1');
-    expect(cards[0].textContent).toContain('1 / 2');
+    expect(el.textContent).toContain('1 / 2 coin đang bật');
+    const box = el.querySelector('tb-instrument-attention');
+    expect(box?.textContent).toContain('Cần xử lý (1)');
+    expect(box?.textContent).toContain('ETHUSDT');
   });
 
-  it('ADMIN: công tắc bật được, có nút Thêm coin và Sửa phí', () => {
+  it('công tắc không lặp nhãn nhìn thấy, nút ⋯ có tên đọc được', () => {
     const { el } = setup(ADMIN);
+    expect(el.textContent).not.toContain('Bật BTCUSDT');
+    expect(el.querySelector('button[aria-label="Mở BTCUSDT"]')).not.toBeNull();
+  });
+
+  it('ADMIN: công tắc bật được, có nút Thêm coin; chi tiết có Sửa phí', () => {
+    const { el, f } = setup(ADMIN);
     const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;
     expect(sw.disabled).toBe(false);
     expect(sw.getAttribute('aria-label')).toBe('Bật BTCUSDT');
     expect(el.querySelector('tb-add-instrument-dialog')).not.toBeNull();
-    expect(el.textContent).toContain('Sửa phí');
+    expect(detailText(el, f)).toContain('Sửa phí');
   });
 
-  it('OPERATOR: thấy Tải lại từ… nhưng công tắc bị khoá kèm lý do; không có Thêm coin / Sửa phí', () => {
-    const { el } = setup(OPERATOR);
-    expect(el.textContent).toContain('Tải lại từ…');
-    expect(el.textContent).not.toContain('Sửa phí');
+  it('OPERATOR: chi tiết có Tải lại từ… nhưng công tắc bị khoá kèm lý do; không có Thêm coin / Sửa phí', () => {
+    const { el, f } = setup(OPERATOR);
+    const text = detailText(el, f);
+    expect(text).toContain('Tải lại từ…');
+    expect(text).not.toContain('Sửa phí');
     const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;
     expect(sw.disabled).toBe(true);
     expect(sw.closest('span[title]')?.getAttribute('title')).toContain('quản trị viên');
@@ -85,9 +98,10 @@ describe('InstrumentsPage', () => {
   });
 
   it('VIEWER: chỉ xem — không có hành động nào, công tắc bị khoá', () => {
-    const { el } = setup(VIEWER);
-    expect(el.textContent).not.toContain('Tải lại từ…');
-    expect(el.textContent).not.toContain('Sửa phí');
+    const { el, f } = setup(VIEWER);
+    const text = detailText(el, f);
+    expect(text).not.toContain('Tải lại từ…');
+    expect(text).not.toContain('Sửa phí');
     expect((el.querySelector('button[role=switch]') as HTMLButtonElement).disabled).toBe(true);
   });
 

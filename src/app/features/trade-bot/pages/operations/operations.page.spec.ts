@@ -63,15 +63,12 @@ const OPERATOR = ['TRADE_BOT_READ', 'TRADE_BOT_RUNTIME_OPERATE'];
 const VIEWER = ['TRADE_BOT_READ'];
 
 describe('OperationsPage', () => {
-  it('băng tổng: Cần xử lý 2 việc · 1 lỗi, 1 cảnh báo; giờ cập nhật; bấm mở danh sách', () => {
-    const { f, el } = setup(OPERATOR, overview());
+  it('băng tổng: Cần xử lý 2 việc, danh sách hiện sẵn; đầu trang có giờ cập nhật', () => {
+    const { el } = setup(OPERATOR, overview());
     const sum = el.querySelector('tb-ops-summary') as HTMLElement;
-    expect(sum.textContent).toContain('Cần xử lý 2 · 1 lỗi, 1 cảnh báo');
-    expect(sum.textContent).toContain('18:40:12');
-    expect(sum.textContent).not.toContain('ADAUSDT chậm');
-    (sum.querySelector('button') as HTMLButtonElement).click();
-    f.detectChanges();
+    expect(sum.textContent).toContain('Cần xử lý 2 việc');
     expect(sum.textContent).toContain('ADAUSDT chậm');
+    expect(el.textContent).toContain('Cập nhật lúc 18:40:12');
   });
 
   it('khối Đồng bộ lỗi riêng: hiện error-state, khối Websocket và Backfill vẫn có dữ liệu', () => {

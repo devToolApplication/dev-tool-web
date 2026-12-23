@@ -12,8 +12,7 @@ import { DEFAULT_MARKET_SOURCE, INSTRUMENT_SYNC } from '../../models/instrument/
 import type { Instrument, InstrumentFees, InstrumentSync, MarketSource } from '../../models/instrument/instrument.model';
 import { InstrumentsStore } from '../../stores/instruments.store';
 import { interpolate } from '../../utils/interpolate';
-import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
-import { backfillPct, buildInstrumentsTableConfig, syncVariant } from './instruments.vm';
+import { needsAttention, buildInstrumentsTableConfig, syncVariant } from './instruments.vm';
 
 @Component({
   selector: 'tb-instruments-page',
@@ -44,7 +43,6 @@ export class InstrumentsPage {
   protected readonly q = signal('');
   protected readonly sync = signal<InstrumentSync | null>(null);
   protected readonly variant = syncVariant;
-  protected readonly pct = backfillPct;
   protected readonly config = computed(() => {
     this.i18n.language();
     return buildInstrumentsTableConfig((k) => this.i18n.t(k));
@@ -55,11 +53,20 @@ export class InstrumentsPage {
   ];
   protected readonly initialFilterValues = { q: '', syncState: null };
   protected readonly filterValues = computed(() => ({ q: this.q(), syncState: this.sync() }));
-  protected readonly breadcrumb = [{ label: 'tradeBot.nav.setups', routerLink: TRADE_BOT_ROUTES.setups }, { label: 'tradeBot.nav.instruments' }];
+  protected readonly attention = computed(() => needsAttention(this.store.rows()));
+  protected readonly summary = computed(() => {
+    this.i18n.language();
+    const s = this.store.stats();
+    return s ? interpolate(this.i18n.t('tradeBot.instruments.summary'), { active: s.active, total: s.total }) : 'tradeBot.instruments.subtitle';
+  });
   protected readonly adminOnlyReason = computed(() => (this.canAdmin() ? undefined : this.i18n.t('tradeBot.instruments.adminOnly')));
 
   constructor() {
     this.reload(0);
+  }
+
+  protected openLabel(i: Instrument): string {
+    return interpolate(this.i18n.t('tradeBot.instruments.open'), { symbol: i.symbol });
   }
 
   protected toggleLabel(i: Instrument): string {

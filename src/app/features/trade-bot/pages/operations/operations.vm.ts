@@ -1,6 +1,5 @@
-import type { LineSeriesInput } from '@shared/ui/patterns/line-chart/line-chart.models';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
-import type { OpsIssue, OpsOverview, OpsQueueItem, OpsWsState } from '../../models/ops/ops.model';
+import type { OpsIssue, OpsQueueItem, OpsWsState } from '../../models/ops/ops.model';
 import { RUN_STATUS_META } from '../../models/status';
 
 export type QueueFilter = 'all' | 'ai' | 'mine';
@@ -44,10 +43,6 @@ export function canCancel(q: OpsQueueItem): boolean {
   return q.status === 'QUEUED' || q.status === 'RUNNING';
 }
 
-export function toLineSeries(id: string, label: string, tone: LineSeriesInput['tone'], points: OpsOverview['wsLatencySeries']): LineSeriesInput[] {
-  return points.length ? [{ id, label, tone, points: [...points] }] : [];
-}
-
 /** "18:40:12" theo giờ UTC (cùng quy ước các màn khác). */
 export function clockText(ms: number | null): string {
   if (ms == null) return '—';
@@ -60,7 +55,6 @@ export function buildQueueTableConfig(t: (k: string) => string = (k) => k): Tabl
     mobileLayout: 'cards',
     emptyTitle: 'tradeBot.operations.queue.empty',
     columns: [
-      { key: 'pos', header: 'tradeBot.operations.queue.col.pos', type: 'text', value: (q) => String(q.position), mono: true, width: '50px', mobilePriority: 3 },
       { key: 'run', header: 'tradeBot.operations.queue.col.run', type: 'text', value: (q) => q.runId, mono: true, mobilePriority: 1, width: '110px' },
       { key: 'setup', header: 'tradeBot.operations.queue.col.setup', type: 'text', value: (q) => q.setupCode, mobilePriority: 1 },
       { key: 'status', header: 'tradeBot.operations.queue.col.status', type: 'text', value: (q) => t(RUN_STATUS_META[q.status].labelKey), mobilePriority: 2, width: '110px' },

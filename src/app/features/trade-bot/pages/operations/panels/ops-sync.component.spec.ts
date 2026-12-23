@@ -6,16 +6,16 @@ const data = { lastSyncAt: Date.now() - 60_000, failing: [{ symbol: 'BTCUSDT', e
 
 describe('OpsSyncComponent', () => {
   it('hiện giới hạn, mức dùng weight và coin đang lỗi kèm lý do', () => {
-    const { el } = render(OpsSyncComponent, { data, points: [] });
-    expect(el.textContent).toContain('900 / 1200');
-    expect(el.textContent).toContain('429: 2');
+    const { el } = render(OpsSyncComponent, { data });
+    expect(el.textContent).toContain('900/1200');
+    expect(el.textContent).toContain('429 × 2');
     expect(el.textContent).toContain('BTCUSDT');
     expect(el.textContent).toContain('Timeout');
   });
   it('không có coin lỗi → không có danh sách lỗi', () => {
-    expect(render(OpsSyncComponent, { data: { ...data, failing: [] }, points: [] }).el.querySelectorAll('li').length).toBe(0);
+    expect(render(OpsSyncComponent, { data: { ...data, failing: [] } }).el.querySelector('.bad')).toBeNull();
   });
   it('chưa có dữ liệu → không dựng nội dung chi tiết', () => {
-    expect(render(OpsSyncComponent, { data: null }).el.querySelector('dl')).toBeNull();
+    expect(render(OpsSyncComponent, { data: null }).el.querySelector('p')).toBeNull();
   });
 });

@@ -1,27 +1,26 @@
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
-import type { Instrument, InstrumentStats, InstrumentSync } from '../../models/instrument/instrument.model';
+import type { Instrument, InstrumentSync } from '../../models/instrument/instrument.model';
 import { interpolate } from '../../utils/interpolate';
 
 export const INSTRUMENTS_PAGE_SIZE = 20;
 export const FEE_MAX_PCT = 5;
 
-export type StatTone = 'ok' | 'warning' | 'danger';
-
-/** Màu thẻ thống kê theo số: số 0 là bình thường, lỗi đồng bộ > 0 là nguy hiểm. */
-export function statTones(s: InstrumentStats): { active: StatTone; backfilling: StatTone; stale: StatTone; errors: StatTone } {
-  return { active: 'ok', backfilling: s.backfilling > 0 ? 'warning' : 'ok', stale: s.stale > 0 ? 'warning' : 'ok', errors: s.errors > 0 ? 'danger' : 'ok' };
-}
-
 export function syncVariant(s: InstrumentSync): 'success' | 'link' | 'warning' | 'danger' {
   return s === 'OK' ? 'success' : s === 'BACKFILLING' ? 'link' : s === 'STALE' ? 'warning' : 'danger';
 }
 
-/** "15:00 · trễ 0 phút"; chưa có nến thì "—". `t` dịch khoá có tham số `{n}`. */
-export function lastCandleText(i: Pick<Instrument, 'lastClosedCandleAt' | 'lagMinutes'>, t: (key: string) => string): string {
-  if (i.lastClosedCandleAt === null) return '—';
-  const d = new Date(i.lastClosedCandleAt);
-  const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-  return i.lagMinutes === null ? hhmm : `${hhmm} · ${interpolate(t('tradeBot.instruments.lag'), { n: i.lagMinutes })}`;
+/** Tuổi của nến đóng gần nhất: phút, giờ hoặc ngày; chưa có nến thì "—". */
+export function candleAge(i: Pick<Instrument, 'lastClosedCandleAt' | 'lagMinutes'>, t: (key: string) => string): string {
+  const m = i.lagMinutes;
+  if (i.lastClosedCandleAt === null || m === null) return '—';
+  const [key, n] = m < 60 ? ['minutes', m] : m < 1440 ? ['hours', Math.floor(m / 60)] : ['days', Math.floor(m / 1440)];
+  return interpolate(t(`tradeBot.instruments.age.${key}`), { n });
+}
+
+/** Coin cần người xử lý: đồng bộ lỗi trước, rồi dữ liệu chậm. */
+export function needsAttention(rows: readonly Instrument[]): Instrument[] {
+  const rank = (i: Instrument): number => (i.syncState === 'ERROR' ? 0 : i.stale || i.syncState === 'STALE' ? 1 : 2);
+  return rows.filter((i) => rank(i) < 2).sort((a, b) => rank(a) - rank(b));
 }
 
 export function backfillPct(i: Pick<Instrument, 'monthsDone' | 'monthsTotal'>): number {
@@ -66,15 +65,12 @@ export function buildInstrumentsTableConfig(t: (key: string) => string = (k) => 
     emptyDescription: 'tradeBot.instruments.emptyHint',
     rowClass: (i) => (i.syncState === 'ERROR' ? 'is-danger' : i.stale || i.syncState === 'STALE' ? 'is-warning' : null),
     columns: [
-      { key: 'symbol', header: 'tradeBot.instruments.col.symbol', type: 'text', value: (i) => i.symbol, mono: true, mobilePriority: 1, width: '110px' },
-      { key: 'exchange', header: 'tradeBot.instruments.col.exchange', type: 'text', value: (i) => i.exchange, hideBelow: 'xl', width: '130px' },
-      { key: 'active', header: 'tradeBot.instruments.col.active', type: 'custom', customTemplateKey: 'active', mobilePriority: 1, width: '180px' },
-      { key: 'sync', header: 'tradeBot.instruments.col.sync', type: 'custom', customTemplateKey: 'sync', mobilePriority: 2, width: '140px' },
-      { key: 'backfill', header: 'tradeBot.instruments.col.backfill', type: 'custom', customTemplateKey: 'backfill', mobilePriority: 3, hideBelow: 'md', width: '130px' },
-      { key: 'last', header: 'tradeBot.instruments.col.lastCandle', type: 'text', value: (i) => lastCandleText(i, t), mono: true, hideBelow: 'lg', width: '180px' },
-      { key: 'fee', header: 'tradeBot.instruments.col.fee', type: 'text', value: (i) => `${i.feePct}%`, align: 'end', mono: true, hideBelow: 'xl', width: '70px' },
-      { key: 'slip', header: 'tradeBot.instruments.col.slippage', type: 'text', value: (i) => `${i.slippagePct}%`, align: 'end', mono: true, hideBelow: 'xl', width: '80px' },
-      { key: 'actions', header: 'tradeBot.instruments.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '150px' },
+      { key: 'active', header: 'tradeBot.instruments.col.active', type: 'custom', customTemplateKey: 'active', width: '80px', mobilePriority: 2, cardAside: true },
+      { key: 'symbol', header: 'tradeBot.instruments.col.symbol', type: 'text', value: (i) => i.symbol, mono: true, mobilePriority: 1, width: '1.2fr' },
+      { key: 'sync', header: 'tradeBot.instruments.col.sync', type: 'custom', customTemplateKey: 'sync', mobilePriority: 2, width: '1.2fr' },
+      { key: 'backfill', header: 'tradeBot.instruments.col.backfill', type: 'text', value: (i) => `${i.monthsDone}/${i.monthsTotal}`, align: 'end', mono: true, hideBelow: 'md', width: '1fr' },
+      { key: 'last', header: 'tradeBot.instruments.col.lastCandle', type: 'text', value: (i) => candleAge(i, t), align: 'end', mono: true, hideBelow: 'md', width: '1.2fr' },
+      { key: 'actions', header: 'tradeBot.instruments.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '80px', align: 'end' },
     ],
   };
 }

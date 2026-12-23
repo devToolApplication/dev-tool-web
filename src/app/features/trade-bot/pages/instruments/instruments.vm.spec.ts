@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { backfillPct, buildInstrumentsTableConfig, lastCandleText, statTones, syncVariant, presetDate, toResyncDate, validateFee, validateResyncDate } from './instruments.vm';
+import { backfillPct, buildInstrumentsTableConfig, needsAttention, candleAge, syncVariant, presetDate, toResyncDate, validateFee, validateResyncDate } from './instruments.vm';
 
-const t = (k: string): string => (k === 'tradeBot.instruments.lag' ? 'trễ {n} phút' : k);
+const t = (k: string): string => k;
 
 describe('instruments.vm', () => {
-  it('statTones: số 0 → ok; đang tải/chậm → warning; lỗi → danger', () => {
-    expect(statTones({ active: 9, total: 10, backfilling: 0, stale: 0, errors: 0 })).toEqual({ active: 'ok', backfilling: 'ok', stale: 'ok', errors: 'ok' });
-    expect(statTones({ active: 9, total: 10, backfilling: 1, stale: 2, errors: 3 })).toEqual({ active: 'ok', backfilling: 'warning', stale: 'warning', errors: 'danger' });
-  });
   it('syncVariant', () => {
     expect([syncVariant('OK'), syncVariant('BACKFILLING'), syncVariant('STALE'), syncVariant('ERROR')]).toEqual(['success', 'link', 'warning', 'danger']);
   });
-  it('lastCandleText: "15:00 · trễ 0 phút"; thiếu nến → —; thiếu độ trễ → chỉ giờ', () => {
+  it('candleAge: phút, giờ, ngày; thiếu nến hoặc độ trễ → —', () => {
     const at = Date.UTC(2026, 0, 1, 15, 0);
-    expect(lastCandleText({ lastClosedCandleAt: at, lagMinutes: 0 }, t)).toBe('15:00 · trễ 0 phút');
-    expect(lastCandleText({ lastClosedCandleAt: null, lagMinutes: null }, t)).toBe('—');
-    expect(lastCandleText({ lastClosedCandleAt: at, lagMinutes: null }, t)).toBe('15:00');
+    const age = (lagMinutes: number | null, last: number | null = at) => candleAge({ lastClosedCandleAt: last, lagMinutes }, (k) => `{n} ${k.split('.').at(-1)}`);
+    expect([age(12), age(180), age(2900)]).toEqual(['12 minutes', '3 hours', '2 days']);
+    expect(age(null)).toBe('—');
+    expect(age(5, null)).toBe('—');
+  });
+  it('needsAttention: lỗi đứng trước chậm, coin bình thường bị bỏ', () => {
+    const row = (id: string, syncState: 'OK' | 'STALE' | 'ERROR') => ({ id, syncState, stale: false }) as never;
+    expect(needsAttention([row('a', 'OK'), row('b', 'STALE'), row('c', 'ERROR')]).map((i) => i.id)).toEqual(['c', 'b']);
   });
   it('backfillPct kẹp biên và xử lý tổng 0', () => {
     expect(backfillPct({ monthsDone: 14, monthsTotal: 30 })).toBe(47);

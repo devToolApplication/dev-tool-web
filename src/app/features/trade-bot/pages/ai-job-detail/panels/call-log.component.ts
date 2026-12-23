@@ -9,12 +9,10 @@ export function buildCallLogConfig(): TableConfig<AiJobCall> {
     rowClass: (c) => (c.rejectedCode ? 'is-danger' : null),
     emptyTitle: 'tradeBot.aiJobs.log.empty',
     columns: [
-      { key: 'seq', header: 'tradeBot.aiJobs.log.seq', type: 'number', value: (c) => c.seq, align: 'end', mono: true, width: '0.4fr', hideBelow: 'md' },
-      { key: 'at', header: 'tradeBot.aiJobs.log.at', type: 'custom', customTemplateKey: 'at', mono: true, hideBelow: 'md' },
-      { key: 'request', header: 'tradeBot.aiJobs.log.request', type: 'custom', customTemplateKey: 'request', width: '2.2fr', mobilePriority: 1 },
-      { key: 'summary', header: 'tradeBot.aiJobs.log.summary', type: 'custom', customTemplateKey: 'summary', width: '1.8fr', mobilePriority: 2 },
-      { key: 'status', header: 'tradeBot.aiJobs.log.code', type: 'number', value: (c) => c.status, align: 'end', mono: true, mobilePriority: 3, tone: (c) => (c.status >= 400 ? 'danger' : null) },
-      { key: 'elapsedMs', header: 'tradeBot.aiJobs.log.ms', type: 'number', value: (c) => `${c.elapsedMs} ms`, align: 'end', mono: true, hideBelow: 'lg' },
+      { key: 'request', header: 'tradeBot.aiJobs.log.request', type: 'custom', customTemplateKey: 'request', width: '3fr', mobilePriority: 1 },
+      { key: 'status', header: 'tradeBot.aiJobs.log.code', type: 'number', value: (c) => c.status, align: 'end', mono: true, width: '0.6fr', mobilePriority: 3, tone: (c) => (c.status >= 400 ? 'danger' : null) },
+      { key: 'elapsedMs', header: 'tradeBot.aiJobs.log.ms', type: 'number', value: (c) => `${c.elapsedMs} ms`, align: 'end', mono: true, width: '0.7fr', mobilePriority: 3 },
+      { key: 'at', header: 'tradeBot.aiJobs.log.at', type: 'custom', customTemplateKey: 'at', mono: true, width: '0.8fr', hideBelow: 'md' },
     ],
   };
 }
@@ -27,8 +25,8 @@ export function buildCallLogConfig(): TableConfig<AiJobCall> {
   styles: `
     :host { display: block; }
     .scroller { max-height: 28rem; overflow: auto; border-radius: var(--app-radius-lg, 12px); }
-    .req { font-family: var(--app-font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; }
-    .m { font-weight: 700; margin-inline-end: 0.375rem; }
+    .sum { display: block; font-weight: 600; }
+    .req { display: block; font-family: var(--app-font-mono); font-size: 0.75rem; color: var(--app-text-muted); overflow-wrap: anywhere; }
     .why { display: block; margin-top: 0.125rem; font-size: 0.75rem; color: var(--app-bad-text); }
     .more { display: flex; justify-content: center; padding: 0.75rem; }
   `,
@@ -36,9 +34,9 @@ export function buildCallLogConfig(): TableConfig<AiJobCall> {
     <div #scroller class="scroller" (scroll)="onScroll()">
       <app-table [config]="config" [rows]="calls()" [loading]="loading() && calls().length === 0" [error]="error()" (retry)="retry.emit()">
         <ng-template appTableCell="at" let-row>{{ time(row) }}</ng-template>
-        <ng-template appTableCell="request" let-row><span class="req"><span class="m">{{ row.method }}</span>{{ row.path }}</span></ng-template>
-        <ng-template appTableCell="summary" let-row>
-          {{ row.summary }}
+        <ng-template appTableCell="request" let-row>
+          <span class="sum">{{ row.summary }}</span>
+          <span class="req">{{ row.method }} {{ row.path }}</span>
           @if (row.rejectedCode) {
             <span class="why" data-testid="tb-aijob-rejected">{{ row.rejectedCode }}@if (row.rejectedReason) { · {{ row.rejectedReason }} }</span>
           }

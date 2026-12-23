@@ -33,6 +33,17 @@ import type { Instrument } from '../../../models/instrument/instrument.model';
           <app-button size="sm" variant="secondary" label="tradeBot.instruments.close" (buttonClick)="closed.emit()"></app-button>
         </span>
       </div>
+      <p class="none">{{ instrument().exchange }} · {{ 'tradeBot.instruments.col.fee' | translateContent }} {{ instrument().feePct }}% · {{ 'tradeBot.instruments.col.slippage' | translateContent }} {{ instrument().slippagePct }}%</p>
+      @if (canResync() || canAdmin()) {
+        <div class="flags">
+          @if (canResync()) {
+            <app-button size="sm" variant="secondary" label="tradeBot.instruments.resyncAction" (buttonClick)="resync.emit()"></app-button>
+          }
+          @if (canAdmin()) {
+            <app-button size="sm" variant="secondary" label="tradeBot.instruments.editFees" (buttonClick)="fees.emit()"></app-button>
+          }
+        </div>
+      }
       <div class="chart">
         @if (store.error()) {
           <app-error-state [message]="store.error()!" retryLabel="retry" (retry)="store.loadInitial()"></app-error-state>
@@ -65,6 +76,10 @@ import type { Instrument } from '../../../models/instrument/instrument.model';
 export class InstrumentDetailComponent {
   protected readonly store = inject(ChartStore);
   readonly instrument = input.required<Instrument>();
+  readonly canResync = input(false);
+  readonly canAdmin = input(false);
+  readonly resync = output<void>();
+  readonly fees = output<void>();
   readonly closed = output<void>();
 
   constructor() {
