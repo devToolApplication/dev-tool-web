@@ -1,3 +1,5 @@
+import { throwError } from 'rxjs';
+import { ToastService } from '@core/notifications/toast.service';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -150,5 +152,16 @@ describe('ChartStore', () => {
     s.setVisible({ from: 0, to: 100 * (H / 1000) });
     expect(s.suggestHigherTf()).toBeNull();
     expect(getCandles).not.toHaveBeenCalled();
+  });
+
+  it('tải thêm nến cũ lỗi → toast, không thay biểu đồ bằng ô lỗi', () => {
+    const s = make();
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'error').mockImplementation(() => undefined);
+    s.setInstrument('BTCUSDT', 'H1');
+    s.loadInitial();
+    getCandles.mockReturnValue(throwError(() => new Error('x')));
+    s.loadMoreBefore();
+    expect(toast).toHaveBeenCalledWith('tradeBot.chart.loadFailed');
+    expect(s.error()).toBeNull();
   });
 });

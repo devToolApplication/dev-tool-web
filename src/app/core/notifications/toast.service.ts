@@ -49,7 +49,7 @@ export class ToastService {
     }
 
     this.recentMessages.set(dedupeKey, Date.now());
-    const life = 3000;
+    const life = severity === 'error' ? 8000 : 3000;
     const id = this.nextId++;
     const msg: ToastMessage = {
       id,

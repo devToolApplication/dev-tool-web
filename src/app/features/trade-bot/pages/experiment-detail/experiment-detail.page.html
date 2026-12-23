@@ -22,7 +22,7 @@
       <tb-experiment-budget [experiment]="d" [job]="job()" (stop)="jobs.stopJob($event)"></tb-experiment-budget>
     </div>
     <div class="stack">
-      <tb-experiment-leaderboard [rows]="store.leaderboard()" [error]="store.leaderboardError()"></tb-experiment-leaderboard>
+      <tb-experiment-leaderboard [rows]="store.leaderboard()" [error]="store.leaderboardError()" (retry)="store.loadDetail(id())"></tb-experiment-leaderboard>
       @if (d.notes) {
         <tb-experiment-notes [notes]="d.notes"></tb-experiment-notes>
       }

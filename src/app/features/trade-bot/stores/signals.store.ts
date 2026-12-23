@@ -41,6 +41,12 @@ export class SignalsStore {
   readonly error = this._error.asReadonly();
   private readonly _hasLoaded = signal(false);
   readonly hasLoaded = this._hasLoaded.asReadonly();
+  private readonly _openError = signal<string | null>(null);
+  readonly openError = this._openError.asReadonly();
+  private openLoaded = false;
+  private readonly failed = signal<ReadonlySet<string>>(new Set());
+  /** Có khối làm mới ngầm không được: đang hiện dữ liệu cũ. */
+  readonly stale = computed(() => this.failed().size > 0);
   private readonly fresh = signal<ReadonlySet<string>>(new Set());
 
   readonly pendingCount = computed(() => this.open().filter((s) => s.status === 'PENDING_ENTRY').length);
@@ -77,11 +83,14 @@ export class SignalsStore {
     return this.fresh().has(id);
   }
 
-  loadHistory(c: SignalSearchCriteria): void {
+  /** `silent`: làm mới ngầm, giữ bảng đang hiện. */
+  loadHistory(c: SignalSearchCriteria, silent = false): void {
     this.criteria = c;
     const seq = ++this.seq;
-    this._isLoading.set(true);
-    this._error.set(null);
+    if (!silent) {
+      this._isLoading.set(true);
+      this._error.set(null);
+    }
     if (!c.page) this._newCount.set(0);
     this.api.searchSignals(c).subscribe({
       next: (p) => {
@@ -90,9 +99,16 @@ export class SignalsStore {
         this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
         this._isLoading.set(false);
         this._hasLoaded.set(true);
+        this._error.set(null);
+        this.mark('history', false);
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
+        if (silent) {
+          this._isLoading.set(false);
+          this.mark('history', true);
+          return;
+        }
         this._rows.set([]);
         this._error.set(extractErrorMessage(e) ?? 'tradeBot.signals.loadFailed');
         this._isLoading.set(false);
@@ -102,19 +118,48 @@ export class SignalsStore {
   }
 
   loadOpen(): void {
-    this.api.searchSignals({ status: SIGNAL_OPEN.join(','), size: 50 }).subscribe({ next: (p) => this._open.set(p.items), error: () => this._open.set([]) });
+    this.api.searchSignals({ status: SIGNAL_OPEN.join(','), size: 50 }).subscribe({
+      next: (p) => {
+        this._open.set(p.items);
+        this.openLoaded = true;
+        this._openError.set(null);
+        this.mark('open', false);
+      },
+      error: (e: unknown) => {
+        if (this.openLoaded) this.mark('open', true);
+        else this._openError.set(extractErrorMessage(e) ?? 'tradeBot.signals.loadFailed');
+      },
+    });
   }
 
   loadSummary(days = 30): void {
     this._summaryError.set(null);
-    this.api.getLiveSummary(days).subscribe({ next: (r) => this._liveSummary.set(r), error: (e: unknown) => this._summaryError.set(extractErrorMessage(e) ?? 'tradeBot.signals.summaryFailed') });
+    this.api.getLiveSummary(days).subscribe({
+      next: (r) => {
+        this._liveSummary.set(r);
+        this.mark('summary', false);
+      },
+      error: (e: unknown) => {
+        if (this.liveSummary().length) this.mark('summary', true);
+        else this._summaryError.set(extractErrorMessage(e) ?? 'tradeBot.signals.summaryFailed');
+      },
+    });
   }
 
   /** Làm mới cả ba khối (polling dự phòng và nút "Có N tín hiệu mới"). */
   refresh(): void {
-    this.loadHistory(this.criteria);
+    this.loadHistory(this.criteria, this.hasLoaded() && !this.error());
     this.loadOpen();
     this.loadSummary();
+  }
+
+  private mark(block: string, failed: boolean): void {
+    this.failed.update((f) => {
+      const next = new Set(f);
+      if (failed) next.add(block);
+      else next.delete(block);
+      return next;
+    });
   }
 
   /** Tín hiệu từ realtime: khớp bộ lọc + trang 0 thì chèn đầu bảng (nổi bật 5 giây), còn lại chỉ tăng bộ đếm. */

@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
+import { ToastService } from '@core/notifications/toast.service';
 import { extractErrorCode, extractErrorMessage } from '@core/http/error-message';
 import type { PriceBar } from '@shared/ui/patterns/price-chart/price-chart.models';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
@@ -24,6 +25,7 @@ const toBar = (c: CandleDto, live = false): PriceBar => ({ time: sec(c.t), open:
 @Injectable()
 export class ChartStore implements OnDestroy {
   private readonly api = inject(TradeChartsApiService);
+  private readonly toast = inject(ToastService);
   private readonly realtime = inject(TRADE_BOT_REALTIME);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cache = new Map<string, Entry>();
@@ -178,7 +180,7 @@ export class ChartStore implements OnDestroy {
       error: (err: unknown) => {
         this._isLoadingMore.set(false);
         e.requested.delete(earliest);
-        this._error.set(extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed');
+        this.toast.error(extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed');
       },
     });
   }

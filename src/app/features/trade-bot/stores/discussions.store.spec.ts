@@ -1,3 +1,4 @@
+import { ToastService } from '@core/notifications/toast.service';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,8 +70,8 @@ describe('DiscussionsStore', () => {
     expect(api.resolveThread).toHaveBeenCalledWith('b', 'kết luận');
     expect(ok).toBe(true);
     expect(api.searchThreads).toHaveBeenCalledTimes(2);
-    api.replyThread.mockReturnValue(throwError(() => new Error('x')));
-    s.reply('a', 'hi').subscribe((v) => (ok = v));
+    api.resolveThread.mockReturnValue(throwError(() => new Error('x')));
+    s.resolve('a', 'hi').subscribe((v) => (ok = v));
     expect(ok).toBe(false);
     expect(s.actionError()).toBeTruthy();
   });
@@ -92,5 +93,24 @@ describe('DiscussionsStore', () => {
     s.ensureThread('z');
     expect(s.threadById('z')?.setupCode).toBe('S9');
     expect(s.threadById(null)).toBeNull();
+  });
+
+  it('AI trả lời xong mà tải lại lỗi → giữ danh sách, đánh dấu dữ liệu cũ', () => {
+    const s = TestBed.inject(DiscussionsStore);
+    s.loadPage(criteriaFromQuery(new URLSearchParams()));
+    api.searchThreads.mockReturnValue(throwError(() => new Error('x')));
+    finished$.next({ type: 'REPLY_THREADS' });
+    expect(s.threads().length).toBe(2);
+    expect(s.error()).toBeNull();
+    expect(s.stale()).toBe(true);
+  });
+
+  it('gửi trả lời lỗi → toast, không ghi actionError', () => {
+    const s = TestBed.inject(DiscussionsStore);
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'error').mockImplementation(() => undefined);
+    api.replyThread.mockReturnValue(throwError(() => new Error('x')));
+    s.reply('a', 'nội dung').subscribe();
+    expect(toast).toHaveBeenCalledWith('tradeBot.common.saveFailed');
+    expect(s.actionError()).toBeNull();
   });
 });

@@ -45,4 +45,10 @@ describe('ToastService', () => {
 
     expect(service.messages().length).toBe(2);
   });
+
+  it('keeps errors on screen longer than other toasts', () => {
+    service.error('a');
+    service.success('b');
+    expect(service.messages().map((m) => m.life)).toEqual([8000, 3000]);
+  });
 });

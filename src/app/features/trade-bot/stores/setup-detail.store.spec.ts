@@ -1,3 +1,4 @@
+import { ToastService } from '@core/notifications/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -74,5 +75,17 @@ describe('SetupDetailStore', () => {
     s.approve(2, 'r', 'x').subscribe();
     expect(setups['getSetup']).toHaveBeenCalledTimes(2);
     expect(s.violations()).toEqual([]);
+  });
+
+  it('sửa hoặc xoá ghi chú lỗi → toast', () => {
+    const s = TestBed.inject(SetupDetailStore);
+    const notes = TestBed.inject(NotesApiService) as unknown as Record<string, ReturnType<typeof vi.fn>>;
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'error').mockImplementation(() => undefined);
+    notes['updateNote'].mockReturnValue(throwError(() => new Error('x')));
+    notes['deleteNote'].mockReturnValue(throwError(() => new Error('x')));
+    s.load('S');
+    s.updateNote('n1', 'mới');
+    s.deleteNote('n1');
+    expect(toast).toHaveBeenCalledTimes(2);
   });
 });

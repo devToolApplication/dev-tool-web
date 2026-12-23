@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { formatPercent } from '@shared/utils/number-format';
 import { TRADE_BOT_ROUTES } from '../../../trade-bot.constants';
@@ -36,7 +36,7 @@ export const LEADERBOARD_CONFIG: TableConfig<LeaderboardRow> = {
   template: `
     <section class="card">
       <h3>{{ 'tradeBot.experiments.leaderboard' | translateContent }}</h3>
-      <app-table [config]="config" [rows]="rows()" [error]="error()" [clickableRows]="false">
+      <app-table [config]="config" [rows]="rows()" [error]="error()" [clickableRows]="false" (retry)="retry.emit()">
         <ng-template appTableCell="rank" let-row>
           <a [routerLink]="runLink(row.runId)">#{{ rankOf(row) }}</a>
         </ng-template>
@@ -58,6 +58,7 @@ export const LEADERBOARD_CONFIG: TableConfig<LeaderboardRow> = {
 export class ExperimentLeaderboardComponent {
   readonly rows = input.required<readonly LeaderboardRow[]>();
   readonly error = input<string | null>(null);
+  readonly retry = output<void>();
   protected readonly config = LEADERBOARD_CONFIG;
   protected rankOf(r: LeaderboardRow): number {
     return this.rows().indexOf(r) + 1;
