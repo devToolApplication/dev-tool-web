@@ -1,0 +1,63 @@
+@if (loading()) {
+  <app-loading-skeleton></app-loading-skeleton>
+} @else if (loadError(); as message) {
+  <app-error-state [message]="message"></app-error-state>
+} @else if (view(); as current) {
+  @if (error(); as message) {
+    <app-alert variant="danger" [message]="message"></app-alert>
+  }
+
+  <nt-publication-status
+    [view]="current"
+    [notice]="notice()"
+    [canWrite]="canWrite()"
+    [busy]="saving()"
+    (publish)="publish()"
+    (unpublish)="confirming.set(true)"
+  ></nt-publication-status>
+
+  <app-card>
+    <div class="nt-context__form">
+      <strong>{{ 'novelTranslate.publish.info.title' | translateContent }}</strong>
+      <nt-publication-form
+        [form]="form()"
+        [errors]="errors()"
+        [disabled]="!canWrite() || saving()"
+        (patch)="patch($event)"
+      ></nt-publication-form>
+      @if (canWrite()) {
+        <div class="nt-context__actions">
+          <app-button
+            variant="secondary"
+            label="novelTranslate.publish.save"
+            [disabled]="!dirty() || saving()"
+            (buttonClick)="save()"
+          ></app-button>
+        </div>
+      }
+    </div>
+  </app-card>
+}
+
+<app-dialog
+  [visible]="confirming()"
+  header="novelTranslate.publish.confirm.title"
+  width="420px"
+  (visibleChange)="!$event && confirming.set(false)"
+>
+  <div class="nt-context__form">
+    <p>{{ 'novelTranslate.publish.confirm.body' | translateContent }}</p>
+    <div class="nt-context__actions">
+      <app-button
+        variant="destructive"
+        label="novelTranslate.publish.confirm.ok"
+        (buttonClick)="unpublish()"
+      ></app-button>
+      <app-button
+        variant="secondary"
+        label="novelTranslate.notes.cancel"
+        (buttonClick)="confirming.set(false)"
+      ></app-button>
+    </div>
+  </div>
+</app-dialog>

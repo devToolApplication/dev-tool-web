@@ -1,0 +1,85 @@
+<app-card>
+  <div class="nt-publish">
+    <strong>{{ 'novelTranslate.publish.web.title' | translateContent }}</strong>
+
+    @if (!view().readerAvailable) {
+      <app-alert variant="warning" message="novelTranslate.publish.readerDown"></app-alert>
+    } @else if (view().published; as published) {
+      @if (published.chapterCount) {
+        <p>
+          <b>{{ published.chapterCount }}</b>
+          {{ 'novelTranslate.publish.web.chapters' | translateContent }}
+        </p>
+      } @else {
+        <p>{{ 'novelTranslate.publish.web.empty' | translateContent }}</p>
+      }
+      <p class="nt-publish__muted">
+        /{{ published.slug }}
+        @if (updatedAt(); as time) {
+          · {{ 'novelTranslate.publish.web.updatedAt' | translateContent }} {{ time }}
+        }
+      </p>
+    } @else {
+      <p>{{ 'novelTranslate.publish.web.none' | translateContent }}</p>
+    }
+    <p class="nt-publish__muted">{{ 'novelTranslate.publish.web.hint' | translateContent }}</p>
+
+    @switch (notice()?.kind) {
+      @case ('saved') {
+        <app-alert variant="success" message="novelTranslate.publish.saved"></app-alert>
+      }
+      @case ('unpublished') {
+        <app-alert variant="success" message="novelTranslate.publish.unpublished"></app-alert>
+      }
+      @case ('invalid') {
+        <app-alert variant="warning" message="novelTranslate.publish.invalid"></app-alert>
+      }
+    }
+    @if (result(); as r) {
+      <div class="nt-publish__result" role="status">
+        @if (r.sent) {
+          <p>
+            <b>{{ r.sent }}</b> {{ 'novelTranslate.publish.result.sent' | translateContent }}
+          </p>
+        } @else {
+          <p>{{ 'novelTranslate.publish.result.nothingNew' | translateContent }}</p>
+        }
+        @if (r.remaining) {
+          <p>
+            <b>{{ r.remaining }}</b>
+            {{ 'novelTranslate.publish.result.remaining' | translateContent }}
+          </p>
+        }
+        @if (stop(); as s) {
+          <p>
+            {{ 'novelTranslate.publish.result.stoppedAt' | translateContent }} {{ s.number }}:
+            {{ s.label | translateContent }}
+          </p>
+        }
+      </div>
+    }
+
+    @if (canWrite()) {
+      <div class="nt-publish__actions">
+        <app-button
+          [label]="
+            view().published
+              ? 'novelTranslate.publish.publishMore'
+              : 'novelTranslate.publish.publish'
+          "
+          [loading]="busy()"
+          [disabled]="!view().readerAvailable"
+          (buttonClick)="publish.emit()"
+        ></app-button>
+        @if (view().published) {
+          <app-button
+            variant="destructive-outline"
+            label="novelTranslate.publish.unpublish"
+            [disabled]="busy()"
+            (buttonClick)="unpublish.emit()"
+          ></app-button>
+        }
+      </div>
+    }
+  </div>
+</app-card>
