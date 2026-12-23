@@ -37,6 +37,7 @@
                 [reviews]="store.reviews()"
                 [review]="store.currentReview()"
                 [runId]="r.runId"
+                [canReview]="r.status === 'DONE'"
                 [selectedItemId]="store.selectedItemId()"
                 [threadCounts]="threads.itemThreadCounts()"
                 [loading]="store.reviewsLoading()"

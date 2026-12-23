@@ -99,8 +99,8 @@
             <aside class="wizard__missing">
               <h3>{{ 'tradeBot.setupCreate.missing' | translateContent }}</h3>
               <ul data-local-issues>
-                @for (k of localMessages(); track k) {
-                  <li>{{ k | translateContent }}</li>
+                @for (i of store.localIssues(); track $index) {
+                  <li>{{ i.messageKey | translateContent }}@if (i.param) {<span>: {{ i.param }}</span>}</li>
                 }
               </ul>
             </aside>

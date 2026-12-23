@@ -10,6 +10,7 @@ import type { CatalogEntry } from '../models/rule/rule.model';
 import type { RefOption } from '../components/rule/condition-editor/condition-detail.component';
 import { childNodes, resolveIssueTarget } from '../models/setup/condition-tree';
 import { localIssues } from '../models/setup/draft-checks';
+import { toDraftIssueText } from '../models/setup/exit-issues';
 import type { ExitTypes } from '../models/setup/exit-types.model';
 import { fromSetupSpec, toRuleSpec, toSetupCreateRequest } from '../models/setup/setup-draft.mapper';
 import { emptyDraft, type ConditionNode, type SetupDraft } from '../models/setup/setup-draft.model';
@@ -225,7 +226,7 @@ export class ManualSetupStore {
     this._issues.set(
       found.map((i) => {
         const t = resolveIssueTarget(i.field, root);
-        return { field: i.field, nodeId: t?.nodeId ?? null, param: t?.param ?? null, message: i.message };
+        return { ...toDraftIssueText(i), nodeId: t?.nodeId ?? null, param: t?.param ?? null };
       }),
     );
   }

@@ -31,6 +31,16 @@ describe('chart.vm', () => {
     ]);
   });
 
+  it('hai ranh giới cùng thời điểm gộp một vạch, một nhãn (không in đè)', () => {
+    const win = (index: number, trainFrom: number, testFrom: number) => ({ index, trainFrom, trainTo: testFrom, testFrom, testTo: testFrom + 500_000 });
+    const v = toWindowVerticals([win(3, 1000_000, 2000_000), win(4, 2000_000, 3000_000)], { train: 'Huấn luyện', test: 'Kiểm tra' });
+    expect(v.map((x) => [x.time, x.label, x.tone])).toEqual([
+      [1000, 'Huấn luyện · CS3', 'muted'],
+      [2000, 'Kiểm tra · CS3 / Huấn luyện · CS4', 'active'],
+      [3000, 'Kiểm tra · CS4', 'active'],
+    ]);
+  });
+
   it('parseMarkerId đọc lại được id marker lệnh; id lạ là null', () => {
     expect(parseMarkerId('trade:BTCUSDT:12')).toEqual({ instrumentId: 'BTCUSDT', tradeNo: 12 });
     expect(parseMarkerId('signal:1')).toBeNull();

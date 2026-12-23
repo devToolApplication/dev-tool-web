@@ -1,4 +1,4 @@
-export const INSTRUMENT_SYNC = ['OK', 'BACKFILLING', 'STALE', 'ERROR'] as const;
+export const INSTRUMENT_SYNC = ['OK', 'BACKFILLING', 'STALE', 'ERROR', 'PENDING'] as const;
 export type InstrumentSync = (typeof INSTRUMENT_SYNC)[number];
 
 /** Nguồn dữ liệu thị trường mà BE hỗ trợ khi thêm instrument. */
@@ -22,6 +22,8 @@ export interface Instrument {
   readonly syncState: InstrumentSync;
   readonly monthsDone: number;
   readonly monthsTotal: number;
+  /** Số tháng dữ liệu đang có (từ lúc bắt đầu lịch sử tới nến mới nhất); null nếu chưa tải. */
+  readonly historyMonths: number | null;
   /** Mili-giây của nến đóng gần nhất; null nếu chưa có. */
   readonly lastClosedCandleAt: number | null;
   readonly lagMinutes: number | null;

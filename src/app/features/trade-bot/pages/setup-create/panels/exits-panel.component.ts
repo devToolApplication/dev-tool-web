@@ -17,7 +17,7 @@ type Block = TypedBlock | 'timeExit' | 'guards';
         <section [attr.data-section]="s.block" class="flex flex-col gap-3">
           <h3 class="text-sm font-semibold text-[var(--app-text)]">{{ s.title | translateContent }}</h3>
           @if (issues()[s.block]; as blockError) {
-            <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ blockError }}</p>
+            <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ blockError | translateContent }}</p>
           }
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <app-select [label]="s.title" [options]="s.options" [value]="s.type" [showClear]="true" (valueChange)="setType(s.block, $event)" />
@@ -35,7 +35,7 @@ type Block = TypedBlock | 'timeExit' | 'guards';
         <section [attr.data-section]="s.block" class="flex flex-col gap-3">
           <h3 class="text-sm font-semibold text-[var(--app-text)]">{{ s.title | translateContent }}</h3>
           @if (issues()[s.block]; as blockError) {
-            <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ blockError }}</p>
+            <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ blockError | translateContent }}</p>
           }
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             @for (f of s.fields; track f.name) {

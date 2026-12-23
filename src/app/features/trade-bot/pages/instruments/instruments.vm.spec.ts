@@ -1,3 +1,4 @@
+import type { Instrument } from '../../models/instrument/instrument.model';
 import { describe, expect, it } from 'vitest';
 import { backfillPct, buildInstrumentsTableConfig, needsAttention, candleAge, syncVariant, presetDate, toResyncDate, validateFee, validateResyncDate } from './instruments.vm';
 
@@ -49,9 +50,18 @@ describe('instruments.vm', () => {
   });
   it('bảng: dòng lỗi là is-danger, dòng chậm là is-warning', () => {
     const cfg = buildInstrumentsTableConfig(t);
-    const base = { id: 'x', symbol: 'X', exchange: 'B', active: true, monthsDone: 1, monthsTotal: 1, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] } as const;
+    const base = { id: 'x', symbol: 'X', exchange: 'B', active: true, monthsDone: 1, monthsTotal: 1, historyMonths: null, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] } as const;
     expect(cfg.rowClass?.({ ...base, syncState: 'ERROR' })).toBe('is-danger');
     expect(cfg.rowClass?.({ ...base, syncState: 'OK', stale: true })).toBe('is-warning');
     expect(cfg.rowClass?.({ ...base, syncState: 'OK' })).toBeNull();
+  });
+});
+
+describe('cột Lịch sử (tháng)', () => {
+  const value = (over: Partial<Instrument>) => buildInstrumentsTableConfig().columns.find((c) => c.key === 'backfill')!.value!({ syncState: 'OK', monthsDone: 1, monthsTotal: 1, historyMonths: 24, ...over } as Instrument);
+  it('đã tải xong → số tháng lịch sử; đang tải → tiến độ; chưa có dữ liệu → —', () => {
+    expect(value({})).toBe('24');
+    expect(value({ syncState: 'BACKFILLING', monthsDone: 3, monthsTotal: 12 })).toBe('3/12');
+    expect(value({ syncState: 'PENDING', monthsDone: 0, monthsTotal: 0, historyMonths: null })).toBe('—');
   });
 });

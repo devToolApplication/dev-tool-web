@@ -9,7 +9,7 @@
     @if (!inline && label) {
       <label
         [attr.for]="inputId"
-        class="absolute left-3 top-0 -translate-y-1/2 text-xs text-[var(--app-text-muted)] bg-[var(--app-custom-input-bg)] px-1 pointer-events-none z-1"
+        class="absolute left-3 top-0 -translate-y-1/2 whitespace-nowrap text-xs text-[var(--app-text-muted)] bg-[var(--app-custom-input-bg)] px-1 pointer-events-none z-1"
         [class.left-9]="iconClass"
         >{{ label | translateContent }}</label
       >
@@ -32,13 +32,14 @@
       [attr.aria-expanded]="dropdownOpen"
       class="peer w-full min-h-[2.5rem] rounded-lg border bg-[var(--app-custom-input-bg)] px-3 py-2 pr-9 text-left text-sm text-[var(--app-custom-input-text)] outline-none transition-all duration-150 border-[var(--app-input-border)] hover:border-[var(--app-primary)] focus:border-[var(--app-primary)] focus:ring-2 focus:ring-[var(--app-primary)]/25 disabled:cursor-not-allowed disabled:opacity-60"
       [class.pl-9]="iconClass"
+      [class.pr-14]="showClear && selectedLabel"
       [ngClass]="styleClass || ''"
       (click)="dropdownOpen = !dropdownOpen"
       (blur)="onBlurDelay()"
       (focus)="onFocus()"
     >
       @if (selectedLabel) {
-        <span>{{ selectedLabel | translateContent }}</span>
+        <span class="block truncate" [title]="selectedLabel | translateContent">{{ selectedLabel | translateContent }}</span>
       } @else if (placeholder) {
         <span class="text-[var(--app-text-muted)]">{{ placeholder | translateContent }}</span>
       }

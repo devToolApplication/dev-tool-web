@@ -18,7 +18,7 @@ const STATS_PAGE_SIZE = 100;
 const SYMBOLS_DEFAULT_LIMIT = 50;
 
 /** Trạng thái hiển thị của web sang `status` BE; STALE do web tự tính nên BE không lọc được. */
-const SYNC_TO_STATUS: Partial<Record<InstrumentSync, string>> = { OK: 'READY', BACKFILLING: 'BACKFILLING', ERROR: 'ERROR' };
+const SYNC_TO_STATUS: Partial<Record<InstrumentSync, string>> = { OK: 'READY', BACKFILLING: 'BACKFILLING', PENDING: 'NEW', ERROR: 'ERROR' };
 
 @Injectable({ providedIn: 'root' })
 export class InstrumentsApiService {
@@ -35,7 +35,7 @@ export class InstrumentsApiService {
     return this.http.get<BaseResponse<PageDto<unknown>>>(base(), { params }).pipe(
       map((r) => toPage(unwrapData(r), (d) => toInstrument(d))),
       map((page) => {
-        const items = page.items.filter((i) => (term ? i.symbol.includes(term) : true) && (syncState === 'STALE' ? i.stale : true));
+        const items = page.items.filter((i) => (term ? i.symbol.includes(term) : true) && (syncState === 'STALE' ? i.stale : true) && (syncState === 'PENDING' ? i.syncState === 'PENDING' : true));
         return { ...page, items };
       }),
     );

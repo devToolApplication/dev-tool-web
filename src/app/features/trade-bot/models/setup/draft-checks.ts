@@ -4,9 +4,25 @@ import type { ConditionNode, SetupDraft } from './setup-draft.model';
 export interface LocalIssue {
   readonly nodeId: string | null;
   readonly messageKey: string;
+  /** Tên tham số còn thiếu, hiện sau câu thông báo. */
+  readonly param?: string;
 }
 
 const K = 'tradeBot.setupCreate.issue.';
+
+/** Tham số BE bắt buộc theo từng loại thoát (SetupCompiler); thiếu thì không lưu được. */
+const REQUIRED_EXIT_PARAMS: Readonly<Record<'stopLoss' | 'takeProfit', Readonly<Record<string, readonly string[]>>>> = {
+  stopLoss: { SWING: ['lookbackBars'], FACT: ['fact', 'bufferAtr'], ATR: ['atrMult'] },
+  takeProfit: { RR: ['ratio'], SWING: ['lookbackBars'], ATR: ['atrMult'], FACT: ['fact'] },
+};
+
+function missingExitParams(d: SetupDraft, block: 'stopLoss' | 'takeProfit'): LocalIssue[] {
+  const value = d[block];
+  const required = REQUIRED_EXIT_PARAMS[block][String(value?.['type'])] ?? [];
+  return required
+    .filter((param) => value?.[param] == null || value[param] === '')
+    .map((param) => ({ nodeId: null, messageKey: `${K}${block}ParamMissing`, param }));
+}
 
 function structure(n: ConditionNode): string | null {
   if (!n.alias.trim()) return 'aliasBlank';
@@ -35,6 +51,7 @@ export function localIssues(d: SetupDraft): readonly LocalIssue[] {
   // BE bắt buộc các khối thoát lệnh và hạn tín hiệu (SetupRequestParser); báo hết một lượt thay vì từng lỗi một.
   if (!d.stopLoss) out.push({ nodeId: null, messageKey: `${K}stopLossMissing` });
   if (!d.takeProfit) out.push({ nodeId: null, messageKey: `${K}takeProfitMissing` });
+  out.push(...missingExitParams(d, 'stopLoss'), ...missingExitParams(d, 'takeProfit'));
   if (d.timeExit?.['maxBars'] == null) out.push({ nodeId: null, messageKey: `${K}timeExitMissing` });
   if (d.guards?.['minSlAtr'] == null || d.guards['maxSlAtr'] == null) out.push({ nodeId: null, messageKey: `${K}guardsMissing` });
   if (d.signalExpiryBars == null) out.push({ nodeId: null, messageKey: `${K}expiryMissing` });

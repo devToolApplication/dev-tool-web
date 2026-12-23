@@ -11,6 +11,8 @@ import type { VflowConditionDiagramAdapter } from './vflow-condition-diagram.ada
   selector: 'app-condition-diagram',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Chừa khoảng dưới để nhãn nổi của ô nhập ngay sau không đè lên câu "chưa có điều kiện".
+  styles: ':host { display: block; margin-bottom: 0.75rem; }',
   template: `
     <div class="flex flex-col gap-2">
       <div class="flex gap-1" role="toolbar" [attr.aria-label]="'app.conditionDiagram.toolbar' | translateContent">

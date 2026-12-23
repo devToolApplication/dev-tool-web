@@ -177,3 +177,17 @@ describe('RunReportPage ?item= sync', () => {
     expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: expect.objectContaining({ tab: 'trades', trade: 'ETHUSDT:217' }) }));
   });
 });
+
+describe('ReviewTabComponent: run chưa xong', () => {
+  it('run lỗi → không mời Review AI', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [TradeBotModule], providers: [...providers()] });
+    const f = TestBed.createComponent(ReviewTabComponent);
+    f.componentRef.setInput('runId', 'r1');
+    f.componentRef.setInput('canReview', false);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('tb-ai-job-button')).toBeNull();
+    expect(el.textContent).toContain('chỉ review được run đã chạy xong');
+  });
+});

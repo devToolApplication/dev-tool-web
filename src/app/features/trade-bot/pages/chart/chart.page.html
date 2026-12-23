@@ -32,7 +32,7 @@
         @if (store.reachedStart()) {
           <span class="status__note">{{ 'tradeBot.chart.startOfData' | translateContent }}</span>
         }
-        <tb-live-candle-flag [on]="store.liveOn()" [stale]="store.isLiveStale()"></tb-live-candle-flag>
+        <tb-live-candle-flag [on]="store.liveOn() && !store.error()" [stale]="store.isLiveStale()"></tb-live-candle-flag>
       </div>
 
       @if (suggestText()) {

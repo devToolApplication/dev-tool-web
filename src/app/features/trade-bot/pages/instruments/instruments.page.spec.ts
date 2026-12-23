@@ -16,7 +16,7 @@ import { FakeRealtime } from '../../testing/fake-realtime';
 import { TradeBotModule } from '../../trade-bot.module';
 import { InstrumentsPage } from './instruments.page';
 
-const inst = (id: string, over: Partial<Instrument> = {}): Instrument => ({ id, symbol: id, exchange: 'Binance Futures', active: true, syncState: 'OK', monthsDone: 30, monthsTotal: 30, lastClosedCandleAt: Date.UTC(2026, 0, 1, 15, 0), lagMinutes: 0, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [], ...over });
+const inst = (id: string, over: Partial<Instrument> = {}): Instrument => ({ id, symbol: id, exchange: 'Binance Futures', active: true, syncState: 'OK', monthsDone: 30, monthsTotal: 30, historyMonths: 30, lastClosedCandleAt: Date.UTC(2026, 0, 1, 15, 0), lagMinutes: 0, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [], ...over });
 
 /** jsdom không có matchMedia; biểu đồ trong khung chi tiết cần nó. */
 function ensureMatchMedia(): void {

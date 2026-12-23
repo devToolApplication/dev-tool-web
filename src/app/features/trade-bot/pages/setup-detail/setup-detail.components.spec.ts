@@ -120,7 +120,7 @@ describe('ApproveSetupDialog', () => {
 });
 
 describe('SetupDetailPage', () => {
-  function setup(has: (p: string) => boolean) {
+  function setup(has: (p: string) => boolean, detail: Record<string, unknown> = { status: 'APPROVED', approvedVersion: 1 }) {
     const params = new BehaviorSubject(convertToParamMap({ code: 'S' }));
     const query = new BehaviorSubject(convertToParamMap({}));
     TestBed.configureTestingModule({
@@ -131,7 +131,7 @@ describe('SetupDetailPage', () => {
         {
           provide: SetupsApiService,
           useValue: {
-            getSetup: () => of(toSetupDetail({ code: 'S', status: 'APPROVED', latestVersion: 2, approvedVersion: 1 })),
+            getSetup: () => of(toSetupDetail({ code: 'S', latestVersion: 2, ...detail })),
             listVersions: () => of([toSetupVersion({ version: 2 }), toSetupVersion({ version: 1, status: 'APPROVED' })]),
             getLiveVsBacktest: () => of({ signals: 3, rows: [] }),
             getVersion: () => of({ spec: {} }),
@@ -160,6 +160,13 @@ describe('SetupDetailPage', () => {
     const text = (f.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Duyệt phiên bản');
     expect(text).toContain('Tắt setup');
+  });
+
+  it('chưa có bản nào được duyệt → không có nút Tắt setup', () => {
+    const f = setup(() => true, { status: 'DRAFT', approvedVersion: null });
+    const text = (f.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Duyệt phiên bản');
+    expect(text).not.toContain('Tắt setup');
   });
 
   it('rời trang khi còn thay đổi chưa lưu → hỏi xác nhận', async () => {

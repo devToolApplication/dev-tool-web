@@ -28,3 +28,23 @@ describe('markdown-lite', () => {
     expect(parseMarkdownLite(null as unknown as string)).toEqual([]);
   });
 });
+
+describe('markdown-lite: tiêu đề và bảng', () => {
+  it('## và ### thành tiêu đề có cấp', () => {
+    expect(parseMarkdownLite('## So sánh\n\n### Khác nhau')).toEqual([
+      { type: 'heading', level: 2, children: [{ type: 'text', value: 'So sánh' }] },
+      { type: 'heading', level: 3, children: [{ type: 'text', value: 'Khác nhau' }] },
+    ]);
+  });
+  it('bảng có hàng phân cách thành header + rows', () => {
+    const [table] = parseMarkdownLite('| Chỉ số | A |\n|---|---:|\n| cagrPct | **12** |');
+    expect(table).toEqual({
+      type: 'table',
+      header: [[{ type: 'text', value: 'Chỉ số' }], [{ type: 'text', value: 'A' }]],
+      rows: [[[{ type: 'text', value: 'cagrPct' }], [{ type: 'strong', value: '12' }]]],
+    });
+  });
+  it('dòng có dấu | nhưng không có hàng phân cách vẫn là đoạn văn', () => {
+    expect(parseMarkdownLite('a | b')[0].type).toBe('paragraph');
+  });
+});

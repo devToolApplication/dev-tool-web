@@ -1,7 +1,9 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, NEVER, of } from 'rxjs';
+import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChartStore } from '../../stores/chart.store';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
 import { PRICE_CHART_ADAPTER_FACTORY } from '@shared/ui/patterns/price-chart/price-chart.component';
@@ -101,5 +103,18 @@ describe('ChartPage', () => {
 
   it('hiện giá đóng cửa của nến cuối', () => {
     expect(setup().el.querySelector('.bar__price')?.textContent?.trim()).toBe('1.50');
+  });
+});
+
+describe('ChartPage: coin không tồn tại', () => {
+  it('hiện lời hướng dẫn thay vì "Instrument not found"', () => {
+    const { f, charts, el } = setup({});
+    charts.getCandles.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { errorCode: 'INSTRUMENT_NOT_FOUND', errorMessage: 'Instrument not found: X' } })));
+    f.debugElement.injector.get(ChartStore).setInstrument('NONE', 'M15');
+    f.debugElement.injector.get(ChartStore).loadInitial();
+    f.detectChanges();
+    expect(el.textContent).not.toContain('Instrument not found');
+    expect(el.textContent).toContain('Chưa có dữ liệu cho coin này');
+    expect(el.querySelector('tb-live-candle-flag .flag')).toBeNull();
   });
 });
