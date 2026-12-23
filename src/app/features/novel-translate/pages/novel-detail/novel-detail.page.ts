@@ -239,9 +239,10 @@ export class NovelDetailPage {
 
   /** Dịch chương chưa dịch đầu tiên, dù nó nằm ở trang nào. */
   protected translateNext(): void {
-    this.api.list(this.novelId, 0, 1, 'NOT_TRANSLATED').subscribe({
+    this.api.list(this.novelId, 0, 1, 'NOT_TRANSLATED', true).subscribe({
       next: (result) => {
         if (result.items[0]) this.translate(result.items[0], false);
+        else this.error.set(this.i18n.t('novelTranslate.chapters.nothingNext'));
       },
       error: (e: unknown) =>
         this.error.set(extractErrorMessage(e) ?? this.i18n.t('novelTranslate.chapters.loadFailed')),

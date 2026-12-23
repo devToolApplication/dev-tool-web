@@ -68,6 +68,7 @@ function setup(
     sendNotes: vi.fn(() => of(undefined)),
     approve: vi.fn(() => of(undefined)),
     resumeMemory: vi.fn(() => of(undefined)),
+    unqueue: vi.fn(() => of(undefined)),
     ...review,
   };
   const params = new BehaviorSubject(convertToParamMap({ novelId: 'n1', chapterId: 'c1' }));
@@ -208,6 +209,16 @@ describe('ChapterReadingPage', () => {
     );
     expect(text()).toContain('Lỗi vừa');
     expect(text()).toContain('thiếu một câu');
+  });
+
+  it('lets a waiting chapter be approved or taken off the queue', () => {
+    const { click, button, text, reviewApi } = setup(() => of({ ...reading, queued: true }), {
+      granted: ['NOVEL_TRANSLATE_EXECUTE', 'NOVEL_TRANSLATE_CONFIG_WRITE'],
+    });
+    expect(text()).toContain('Chương đang chờ tới lượt');
+    expect(button('Duyệt chương')!.disabled).toBe(false);
+    click('Huỷ xếp hàng');
+    expect(reviewApi.unqueue).toHaveBeenCalledWith('n1', 'c1');
   });
 
   it('loads again when the chapter in the address changes', () => {

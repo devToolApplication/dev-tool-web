@@ -81,6 +81,7 @@
               [batch]="batch"
               [canExecute]="canExecute()"
               (stopped)="batchStore.cancel($event)"
+              (hidden)="batchStore.hide($event)"
               (again)="reviewAgain($event)"
               (view)="tab.set('proposals')"
             />
@@ -89,6 +90,7 @@
               [batch]="batch"
               [canExecute]="canExecute()"
               (stopped)="batchStore.cancel($event)"
+              (hidden)="batchStore.hide($event)"
               (view)="jump($event)"
             />
           }

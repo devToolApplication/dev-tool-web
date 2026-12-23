@@ -48,6 +48,8 @@ export interface ChapterReading {
   readonly otherIssues: readonly ReadingIssue[];
   /** Còn bước đang chạy cho chương này. */
   readonly running: boolean;
+  /** Đang chờ tới lượt: vẫn duyệt hoặc gửi ghi chú được. */
+  readonly queued?: boolean;
   /** Bản đang xem; duyệt là duyệt đúng bản này. */
   readonly draftJobId: string | null;
   readonly notes: readonly ReviewNote[];

@@ -63,8 +63,11 @@ export class ChapterSelectionStore {
 
   selectNextUntranslated(novelId: string): void {
     this.error.set(null);
-    this.api.list(novelId, 0, NEXT_COUNT, 'NOT_TRANSLATED').subscribe({
-      next: (result) => this.set(result.items, true),
+    this.api.list(novelId, 0, NEXT_COUNT, 'NOT_TRANSLATED', true).subscribe({
+      next: (result) => {
+        if (!result.items.length) this.error.set('novelTranslate.chapters.nothingNext');
+        this.set(result.items, true);
+      },
       error: (e: unknown) => this.failed(e),
     });
   }

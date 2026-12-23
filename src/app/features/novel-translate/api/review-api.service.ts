@@ -38,6 +38,11 @@ export class ReviewApiService {
     return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/send-notes`, {}).pipe(done);
   }
 
+  /** Bỏ việc đang chờ của chương ra khỏi hàng đợi. */
+  unqueue(novelId: string, chapterId: string): Observable<void> {
+    return this.http.delete(`${chapterUrl(novelId, chapterId)}/queue`).pipe(done);
+  }
+
   /** Chạy tiếp các bước ghi nhớ còn lại, hoặc cả bốn khi đã xong. */
   resumeMemory(novelId: string, chapterId: string): Observable<void> {
     return this.http.post(`${chapterUrl(novelId, chapterId)}/memory`, {}).pipe(done);

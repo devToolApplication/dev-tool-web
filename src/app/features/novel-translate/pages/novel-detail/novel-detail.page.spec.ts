@@ -157,7 +157,7 @@ describe('NovelDetailPage', () => {
     };
     const { fixture, list, translate } = setup({ canExecute: true, list: () => page([next]) });
     fixture.componentInstance['translateNext']();
-    expect(list).toHaveBeenLastCalledWith('n1', 0, 1, 'NOT_TRANSLATED');
+    expect(list).toHaveBeenLastCalledWith('n1', 0, 1, 'NOT_TRANSLATED', true);
     expect(translate).toHaveBeenCalledWith('n1', '000002', false);
   });
 

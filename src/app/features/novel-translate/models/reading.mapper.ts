@@ -50,6 +50,7 @@ export function toChapterReading(raw: unknown): ChapterReading {
     segments: list(d['segments']).map(toSegment),
     otherIssues: list(d['otherIssues']).map(toIssue),
     running: d['running'] === true,
+    ...(d['queued'] === true ? { queued: true } : {}),
     draftJobId: nullable(d['draftJobId']),
     notes: list(d['notes']).map(toNote),
     approval: toApproval(d['approval']),

@@ -21,6 +21,14 @@
         (buttonClick)="stopped.emit(batch().batchId)"
       ></app-button>
     }
+    @if (!active()) {
+      <app-button
+        size="sm"
+        variant="ghost"
+        label="novelTranslate.batch.hide"
+        (buttonClick)="hidden.emit(batch().batchId)"
+      ></app-button>
+    }
   </header>
 
   <div class="nt-batch__bar" aria-hidden="true">

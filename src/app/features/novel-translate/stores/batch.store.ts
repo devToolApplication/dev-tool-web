@@ -5,6 +5,18 @@ import { BatchApiService, type QueuedResult } from '../api/batch-api.service';
 import { isBatchActive, type BatchRow } from '../models/batch.model';
 
 const POLL_MS = 5000;
+const HIDDEN_KEY = 'nt-hidden-batches';
+/** Chỉ cần nhớ các loạt gần đây. */
+const HIDDEN_KEPT = 100;
+
+const readHidden = (): readonly string[] => {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+};
 
 /** Các loạt dịch của một truyện; hỏi lại mỗi 5 giây khi còn việc. */
 @Injectable()
@@ -18,9 +30,18 @@ export class BatchStore {
   private readonly _batches = signal<readonly BatchRow[]>([]);
   /** Loạt đã thấy đang chạy trong lần mở màn này: xong rồi vẫn hiện để xem lỗi. */
   private readonly watched = signal<ReadonlySet<string>>(new Set());
-  readonly shown = computed(() =>
-    this._batches().filter((b) => isBatchActive(b) || this.watched().has(b.batchId)),
-  );
+  private readonly hidden = signal(readHidden());
+  /** Đang chạy, vừa xem chạy, hoặc loạt mới nhất còn chương cần xem (đóng màn rồi mở lại vẫn thấy). */
+  readonly shown = computed(() => {
+    const newest = new Map<string, string>();
+    for (const b of this._batches()) if (!newest.has(b.kind)) newest.set(b.kind, b.batchId);
+    return this._batches().filter(
+      (b) =>
+        isBatchActive(b) ||
+        (!this.hidden().includes(b.batchId) &&
+          (this.watched().has(b.batchId) || (b.counts.NEEDS_LOOK > 0 && newest.get(b.kind) === b.batchId))),
+    );
+  });
 
   private readonly _changes = signal(0);
   /** Đổi mỗi khi tiến độ đổi, để màn tải lại danh sách chương. */
@@ -70,6 +91,16 @@ export class BatchStore {
       },
       error: (e: unknown) => this.failed(e),
     });
+  }
+
+  hide(batchId: string): void {
+    const next = [...this.hidden(), batchId].slice(-HIDDEN_KEPT);
+    this.hidden.set(next);
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    } catch {
+      // Không lưu được thì chỉ ẩn trong lần mở này.
+    }
   }
 
   cancel(batchId: string): void {

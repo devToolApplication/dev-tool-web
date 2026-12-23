@@ -93,3 +93,10 @@
     grid-template-columns: minmax(0, 1fr) 21rem;
   }
 }
+
+.nt-queued {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

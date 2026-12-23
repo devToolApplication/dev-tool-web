@@ -36,6 +36,14 @@
         }
       }
     }
+    @if (state() !== 'ACTIVE') {
+      <app-button
+        size="sm"
+        variant="ghost"
+        label="novelTranslate.batch.hide"
+        (buttonClick)="hidden.emit(batch().batchId)"
+      ></app-button>
+    }
   </header>
   @if (state() === 'ACTIVE') {
     <div class="nt-review__bar" aria-hidden="true">

@@ -171,6 +171,10 @@ export class ChapterReadingPage {
     this.act(this.reviewApi.sendNotes(this.novelId, this.chapterId));
   }
 
+  protected unqueue(): void {
+    this.act(this.reviewApi.unqueue(this.novelId, this.chapterId));
+  }
+
   protected approve(): void {
     this.act(
       this.reviewApi.approve(this.novelId, this.chapterId, this.reading()?.draftJobId ?? null),

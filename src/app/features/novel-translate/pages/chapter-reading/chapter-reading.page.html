@@ -30,6 +30,23 @@
         [message]="'novelTranslate.reading.running' | translateContent"
       ></app-alert>
     }
+    @if (r.queued) {
+      <div class="nt-queued">
+        <app-alert
+          variant="info"
+          [message]="'novelTranslate.reading.queued' | translateContent"
+        ></app-alert>
+        @if (canExecute()) {
+          <app-button
+            size="sm"
+            variant="secondary"
+            label="novelTranslate.reading.unqueue"
+            [disabled]="acting()"
+            (buttonClick)="unqueue()"
+          ></app-button>
+        }
+      </div>
+    }
     @if (r.state === 'NEEDS_REVIEW' && r.reason) {
       <div class="nt-todo">
         <app-alert

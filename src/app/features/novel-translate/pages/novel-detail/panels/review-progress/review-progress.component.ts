@@ -17,6 +17,7 @@ export class ReviewProgressComponent {
   readonly canExecute = input(false);
 
   readonly stopped = output<string>();
+  readonly hidden = output<string>();
   readonly again = output<readonly string[]>();
   readonly view = output<void>();
 

@@ -51,7 +51,7 @@
                 {{ 'novelTranslate.reading.memoryStep.' + step.step | translateContent }}
               </span>
             }
-            @if (canExecute() && !r.running) {
+            @if (canExecute() && !r.running && !r.queued) {
               <app-button
                 size="sm"
                 variant="secondary"

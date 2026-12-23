@@ -21,9 +21,12 @@ export class ChapterStatusApiService {
     page: number,
     size: number,
     status: ChapterFilter | null,
+    /** Bỏ các chương đã nằm trong hàng đợi. */
+    excludeQueued = false,
   ): Observable<Page<ChapterStatusRow, StateCounts>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (status) params = params.set('status', status);
+    if (excludeQueued) params = params.set('queued', false);
     return this.http.get<BaseResponse<PageDto<unknown, unknown>>>(url(novelId), { params }).pipe(
       map((r) => {
         const data = unwrapData(r);

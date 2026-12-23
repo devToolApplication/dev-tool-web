@@ -16,6 +16,7 @@ export class BatchProgressComponent {
   readonly canExecute = input(false);
 
   readonly stopped = output<string>();
+  readonly hidden = output<string>();
   readonly view = output<number>();
 
   protected readonly active = computed(() => isBatchActive(this.batch()));

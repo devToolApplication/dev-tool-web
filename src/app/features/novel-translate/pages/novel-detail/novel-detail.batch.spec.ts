@@ -96,6 +96,7 @@ describe('NovelDetailPage: batch translation', () => {
   afterEach(() => {
     vi.useRealTimers();
     document.body.innerHTML = '';
+    localStorage.clear();
   });
 
   it('keeps the selection across pages and sends only what may be translated', async () => {
@@ -132,7 +133,8 @@ describe('NovelDetailPage: batch translation', () => {
   it('selects the next untranslated chapters', () => {
     const { view, list } = setup();
     view.click('Chọn chương chưa dịch tiếp theo');
-    expect(list).toHaveBeenCalledWith('n1', 0, 50, 'NOT_TRANSLATED');
+    // Chương đã xếp hàng không được lấy lại.
+    expect(list).toHaveBeenCalledWith('n1', 0, 50, 'NOT_TRANSLATED', true);
     expect(view.text()).toContain('Đã chọn');
   });
 
@@ -228,5 +230,28 @@ describe('NovelDetailPage: batch translation', () => {
     view.settle();
     view.click('Xem 4 đề xuất');
     expect(document.body.querySelector('nt-proposals-tab')).not.toBeNull();
+  });
+
+  it('still shows a batch that finished with chapters to look at, until hidden', () => {
+    const { view } = setup({ batches: [finished] });
+    expect(view.text()).toContain('Đã dịch xong loạt 4 chương');
+    expect(view.text()).toContain('QA chưa đạt sau các vòng sửa');
+    view.click('Ẩn');
+    expect(view.text()).not.toContain('Đã dịch xong loạt');
+    expect(setup({ batches: [finished] }).view.text()).not.toContain('Đã dịch xong loạt');
+  });
+
+  it('does not bring back a clean finished batch, or one a newer batch replaced', () => {
+    const clean: BatchRow = { ...finished, counts: { WAITING: 0, RUNNING: 0, DONE: 4, NEEDS_LOOK: 0, CANCELLED: 0 }, needsLook: [] };
+    expect(setup({ batches: [clean] }).view.text()).not.toContain('loạt 4 chương');
+    const newer = { ...clean, batchId: 'b2' };
+    expect(setup({ batches: [newer, finished] }).view.text()).not.toContain('loạt 4 chương');
+  });
+
+  it('says so when there is nothing left to pick', () => {
+    const { view, list } = setup();
+    list.mockImplementation(() => of({ items: [], page: 0, size: 50, totalElements: 0, totalPages: 0, counts: null }));
+    view.click('Chọn chương chưa dịch tiếp theo');
+    expect(view.text()).toContain('Không còn chương chưa dịch nào để chọn');
   });
 });

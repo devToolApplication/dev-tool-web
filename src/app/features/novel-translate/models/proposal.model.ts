@@ -46,7 +46,8 @@ export function describeProposal(
   }[p.type]();
   return {
     title,
-    before: p.action === 'ADD' || p.type === 'GENRE' ? (p.action === 'DELETE' ? text(p.value) : '') : text(p.before),
+    // Thêm mới mà đè lên dòng đang có thì cũng hiện cái đang có.
+    before: p.type === 'GENRE' ? (p.action === 'DELETE' ? text(p.value) : '') : text(p.before),
     after: p.action === 'DELETE' ? '' : p.type === 'GENRE' ? '' : text(p.value),
   };
 }
