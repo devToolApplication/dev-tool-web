@@ -36,7 +36,10 @@ export class LightweightLineChartAdapter implements LineChartAdapter {
     private readonly lib: LineChartLib = defaultLineChartLib,
   ) {
     this.palette = palette;
-    this.chart = this.lib.createChart(element, this.options(palette));
+    const options = this.options(palette);
+    // Mặc định 0.5px/điểm khiến fitContent cắt mất phần đầu của đường hàng chục nghìn điểm.
+    // Chỉ đặt lúc tạo: gửi lại qua applyOptions thì thư viện huỷ fitContent đang chờ vẽ.
+    this.chart = this.lib.createChart(element, { ...options, timeScale: { ...options.timeScale, minBarSpacing: MIN_BAR_SPACING_PX } });
   }
 
   setSeries(inputs: readonly LineSeriesInput[]): void {
@@ -85,8 +88,7 @@ export class LightweightLineChartAdapter implements LineChartAdapter {
       },
       leftPriceScale: { visible: false },
       rightPriceScale: { visible: !this.compact, borderColor: p.grid },
-      // Mặc định 0.5px/điểm khiến fitContent cắt mất phần đầu của đường hàng chục nghìn điểm.
-      timeScale: { visible: !this.compact, borderColor: p.grid, minBarSpacing: MIN_BAR_SPACING_PX },
+      timeScale: { visible: !this.compact, borderColor: p.grid },
       crosshair: { vertLine: { visible: !this.compact }, horzLine: { visible: !this.compact } },
       handleScroll: !this.compact,
       handleScale: !this.compact,
