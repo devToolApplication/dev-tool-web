@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { formatR } from '@shared/utils/number-format';
@@ -35,7 +35,7 @@ const r = (v: number | null): string => (v === null ? '—' : formatR(v));
     <section class="card">
       <h3>{{ 'tradeBot.signals.liveVsTitle' | translateContent }}</h3>
       @if (error()) {
-        <app-error-state [message]="error()!"></app-error-state>
+        <app-error-state [message]="error()!" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
       } @else if (rows().length === 0) {
         <p class="empty">{{ 'tradeBot.signals.liveVsEmpty' | translateContent }}</p>
       } @else {
@@ -49,6 +49,7 @@ export class LiveVsBacktestComponent {
 
   readonly data = input.required<readonly LiveSummaryRow[]>();
   readonly error = input<string | null>(null);
+  readonly retry = output<void>();
   protected readonly rows = computed<Vm[]>(() =>
     this.data().map((d) => {
       const tone = liveTone(d);

@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
+import { ToastService } from '@core/notifications/toast.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { NotesApiService } from '../api/notes-api.service';
 import { RunsApiService } from '../api/runs-api.service';
@@ -18,6 +19,7 @@ export class SetupDetailStore {
   private readonly destroyRef = inject(DestroyRef);
   private readonly runsApi = inject(RunsApiService);
   private readonly notesApi = inject(NotesApiService);
+  private readonly toast = inject(ToastService);
 
   private readonly _setup = signal<SetupDetail | null>(null);
   readonly setup = this._setup.asReadonly();
@@ -128,14 +130,14 @@ export class SetupDetailStore {
   updateNote(id: string, conclusion: string): void {
     this.notesApi.updateNote(this.code, id, conclusion).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (n) => this._notes.update((list) => list.map((x) => (x.id === id ? n : x))),
-      error: (err: unknown) => this._actionError.set(extractErrorMessage(err) ?? 'tradeBot.common.saveFailed'),
+      error: (err: unknown) => this.toast.error(extractErrorMessage(err) ?? 'tradeBot.common.saveFailed'),
     });
   }
 
   deleteNote(id: string): void {
     this.notesApi.deleteNote(this.code, id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this._notes.update((list) => list.filter((x) => x.id !== id)),
-      error: (err: unknown) => this._actionError.set(extractErrorMessage(err) ?? 'tradeBot.common.saveFailed'),
+      error: (err: unknown) => this.toast.error(extractErrorMessage(err) ?? 'tradeBot.common.saveFailed'),
     });
   }
 

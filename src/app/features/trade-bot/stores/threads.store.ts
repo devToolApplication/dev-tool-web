@@ -2,6 +2,7 @@ import { Injectable, InjectionToken, Signal, WritableSignal, computed, inject, l
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
+import { ToastService } from '@core/notifications/toast.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ThreadsApiService } from '../api/threads-api.service';
 import type { ThreadStatus } from '../models/status';
@@ -102,6 +103,10 @@ export class ThreadsStore {
   });
   readonly awaitingCount = computed(() => this.counts().AWAITING_AI);
 
+  private readonly _stale = signal(false);
+  /** Tải lại ngầm không được: đang hiện dữ liệu cũ. */
+  readonly stale = this._stale.asReadonly();
+  private readonly toast = inject(ToastService);
   private runId = '';
   private loadSeq = 0;
 
@@ -112,20 +117,27 @@ export class ThreadsStore {
   }
 
   loadForRun(runId: string): void {
+    // Cùng run đã có luồng thì tải lại ngầm, giữ danh sách đang hiện.
+    const silent = runId === this.runId && this.threads().length > 0 && !this.error();
     this.runId = runId;
     const seq = ++this.loadSeq;
-    this._isLoading.set(true);
-    this._error.set(null);
+    if (!silent) {
+      this._isLoading.set(true);
+      this._error.set(null);
+      this._stale.set(false);
+    }
     this.api.searchThreads({ runId, size: THREADS_PAGE_SIZE }).subscribe({
       next: (p) => {
         if (seq !== this.loadSeq) return;
         this._threads.set(p.items);
         this._isLoading.set(false);
+        this._stale.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.loadSeq) return;
-        this._error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
         this._isLoading.set(false);
+        if (silent) this._stale.set(true);
+        else this._error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
       },
     });
   }
@@ -184,7 +196,7 @@ export class ThreadsStore {
 
   reply(id: string, body: string): Observable<boolean> {
     const text = body.trim();
-    return text ? this.run(this.api.replyThread(id, text), (t) => this.replace(t)) : of(false);
+    return text ? this.run(this.api.replyThread(id, text), (t) => this.replace(t), (m) => this.toast.error(m)) : of(false);
   }
 
   resolve(id: string, conclusion: string): Observable<boolean> {
@@ -193,7 +205,7 @@ export class ThreadsStore {
   }
 
   reopen(id: string): Observable<boolean> {
-    return this.run(this.api.reopenThread(id), (t) => this.replace(t));
+    return this.run(this.api.reopenThread(id), (t) => this.replace(t), (m) => this.toast.error(m));
   }
 
   private replace(t: Thread): void {
@@ -204,7 +216,11 @@ export class ThreadsStore {
     return this.storage && this.runId ? loadDraft(this.storage, this.runId, anchorKey(anchor)) : null;
   }
 
-  private run(call: Observable<Thread>, apply: (t: Thread) => void): Observable<boolean> {
+  private run(
+    call: Observable<Thread>,
+    apply: (t: Thread) => void,
+    fail: (message: string) => void = (m) => this._actionError.set(m),
+  ): Observable<boolean> {
     this._isSaving.set(true);
     this._actionError.set(null);
     return call.pipe(
@@ -215,7 +231,7 @@ export class ThreadsStore {
       map(() => true),
       catchError((e: unknown) => {
         this._isSaving.set(false);
-        this._actionError.set(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
+        fail(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
         return of(false);
       }),
     );

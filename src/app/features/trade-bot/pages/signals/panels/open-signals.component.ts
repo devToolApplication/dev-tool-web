@@ -32,7 +32,9 @@ import { priceText } from '../../../utils/price-text';
   template: `
     <section [attr.aria-label]="'tradeBot.signals.openAria' | translateContent">
       <h3>{{ 'tradeBot.signals.openLabel' | translateContent }} {{ items().length }} · {{ 'tradeBot.signals.pendingLabel' | translateContent }} {{ pending() }}</h3>
-      @if (items().length === 0) {
+      @if (error()) {
+        <app-error-state [message]="error()!" [compact]="true" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
+      } @else if (items().length === 0) {
         <p class="empty">{{ 'tradeBot.signals.openEmpty' | translateContent }}</p>
       } @else {
         <div class="grid">
@@ -59,7 +61,9 @@ import { priceText } from '../../../utils/price-text';
 })
 export class OpenSignalsComponent {
   readonly signals = input.required<readonly Signal[]>();
+  readonly error = input<string | null>(null);
   readonly pick = output<Signal>();
+  readonly retry = output<void>();
   protected readonly items = computed(() => this.signals().map((s) => ({
     s,
     prices: [

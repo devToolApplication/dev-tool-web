@@ -30,7 +30,7 @@ export function isDangerGroup(g: LossGroup): boolean {
     @if (loading()) {
       <app-skeleton-table [rows]="4"></app-skeleton-table>
     } @else if (error()) {
-      <app-error-state [message]="error()!" (retry)="retry.emit()"></app-error-state>
+      <app-error-state [message]="error()!" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
     } @else if (analysis(); as a) {
       @if (a.findings.length) {
         <section class="card card--find" aria-labelledby="tb-loss-find">

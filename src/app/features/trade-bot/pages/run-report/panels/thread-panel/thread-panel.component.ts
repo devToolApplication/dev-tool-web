@@ -41,6 +41,10 @@ const MAX_ANCHOR_OPTIONS = 30;
         }
       }
 
+      @if (store.stale()) {
+        <app-alert variant="warning" message="tradeBot.common.stale" actionLabel="retry" (action)="reload.emit()"></app-alert>
+      }
+
       <div class="filters" role="group" [attr.aria-label]="'tradeBot.thread.filter' | translateContent">
         <app-chip label="tradeBot.common.all" [count]="store.threads().length" [interactive]="true" [selected]="store.statusFilter() === null" (chipClick)="store.setStatusFilter(null)"></app-chip>
         @for (s of statuses; track s) {
@@ -51,7 +55,7 @@ const MAX_ANCHOR_OPTIONS = 30;
       @if (store.isLoading() && !store.threads().length) {
         <app-skeleton-card></app-skeleton-card>
       } @else if (store.error()) {
-        <app-error-state [message]="store.error()!" [compact]="true" (retry)="reload.emit()"></app-error-state>
+        <app-error-state [message]="store.error()!" [compact]="true" retryLabel="retry" (retry)="reload.emit()"></app-error-state>
       } @else if (!store.visibleThreads().length) {
         <app-empty-state size="compact" title="tradeBot.thread.empty.title" description="tradeBot.thread.empty.description"></app-empty-state>
       } @else {

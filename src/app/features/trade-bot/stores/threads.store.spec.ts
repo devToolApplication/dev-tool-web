@@ -1,3 +1,4 @@
+import { ToastService } from '@core/notifications/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
@@ -175,5 +176,25 @@ describe('ThreadsStore', () => {
     api['searchThreads'].mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500, error: { errorCode: 'X', errorMessage: 'Lỗi máy chủ' } })));
     const s = load();
     expect(s.error()).toBe('Lỗi máy chủ');
+  });
+
+  it('AI trả lời xong mà tải lại lỗi → giữ luồng, đánh dấu dữ liệu cũ', () => {
+    const s = load();
+    api['searchThreads']!.mockReturnValue(throwError(() => new Error('x')));
+    finished$.next({ type: 'REPLY_THREADS' });
+    expect(s.threads().length).toBe(3);
+    expect(s.error()).toBeNull();
+    expect(s.stale()).toBe(true);
+  });
+
+  it('trả lời và mở lại lỗi → toast, không ghi actionError', () => {
+    const s = load();
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'error').mockImplementation(() => undefined);
+    api['replyThread']!.mockReturnValue(throwError(() => new Error('x')));
+    api['reopenThread']!.mockReturnValue(throwError(() => new Error('x')));
+    s.reply('t1', 'ok').subscribe();
+    s.reopen('t3').subscribe();
+    expect(toast).toHaveBeenCalledTimes(2);
+    expect(s.actionError()).toBeNull();
   });
 });
