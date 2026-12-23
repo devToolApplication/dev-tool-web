@@ -18,6 +18,7 @@ import { GlossaryTabComponent } from './components/glossary-tab/glossary-tab.com
 import { FactsTabComponent } from './components/facts-tab/facts-tab.component';
 import { GenresTabComponent } from './components/genres-tab/genres-tab.component';
 import { StyleTabComponent } from './components/style-tab/style-tab.component';
+import { StyleSuggestionComponent } from './components/style-suggestion/style-suggestion.component';
 import { AddressTabComponent } from './components/address-tab/address-tab.component';
 import { RelationListComponent } from './components/relation-list/relation-list.component';
 import { RulesTabComponent } from './components/rules-tab/rules-tab.component';
@@ -40,6 +41,7 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     FactsTabComponent,
     GenresTabComponent,
     StyleTabComponent,
+    StyleSuggestionComponent,
     AddressTabComponent,
     RelationListComponent,
     RulesTabComponent,

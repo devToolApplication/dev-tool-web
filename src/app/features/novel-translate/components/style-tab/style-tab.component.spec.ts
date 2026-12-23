@@ -11,6 +11,8 @@ function setup(options: { write?: boolean; fail?: boolean } = {}) {
   const api = {
     get: vi.fn(() => (options.fail ? throwError(() => new Error('x')) : of({ tone: { value: 'hài', by: 'AI' } }))),
     set: vi.fn(() => of(undefined)),
+    suggestion: vi.fn(() => of({ translatedChapters: 0 })),
+    voice: vi.fn(() => of({})),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({

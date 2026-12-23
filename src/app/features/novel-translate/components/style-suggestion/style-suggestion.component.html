@@ -1,0 +1,49 @@
+@if (loading()) {
+  <app-loading-skeleton></app-loading-skeleton>
+} @else if (loadError(); as message) {
+  <app-error-state [message]="message"></app-error-state>
+} @else if (data(); as data) {
+  @if (data.voice.guide) {
+    <p class="nt-muted">{{ 'novelTranslate.context.suggestion.current' | translateContent }}</p>
+    <p>{{ data.voice.guide }}</p>
+  }
+  @if (error(); as message) {
+    <app-alert variant="danger" [message]="message"></app-alert>
+  }
+  @if (canWrite()) {
+    @if (data.suggestion.status === 'RUNNING') {
+      <p class="nt-muted">{{ 'novelTranslate.context.suggestion.running' | translateContent }}</p>
+    }
+    @if (data.suggestion.status === 'FAILED') {
+      <app-alert variant="danger" [message]="data.suggestion.error ?? ''"></app-alert>
+    }
+    <div class="nt-context__actions">
+      <app-button
+        size="sm"
+        [label]="form() ? 'novelTranslate.context.suggestion.again' : 'novelTranslate.context.suggestion.ask'"
+        [disabled]="data.suggestion.status === 'RUNNING' || saving()"
+        (buttonClick)="suggest()"
+      ></app-button>
+      <span class="nt-muted">{{ 'novelTranslate.context.suggestion.translated' | translateContent }}: {{ data.suggestion.translatedChapters }}</span>
+    </div>
+    @if (form(); as form) {
+      <app-input-area label="novelTranslate.context.suggestion.guide" [rows]="6" [maxRows]="16" [value]="form.guide" (valueChange)="setGuide($event)"></app-input-area>
+      @for (field of fields; track field) {
+        <app-input-text [label]="'novelTranslate.context.style.' + field" [value]="form.styleGuide[field] ?? ''" (valueChange)="setField(field, $event)"></app-input-text>
+      }
+      @for (sample of form.samples; track $index) {
+        <div>
+          <p>{{ sample.source }}</p>
+          @if (sample.current) {
+            <p class="nt-muted">{{ 'novelTranslate.context.suggestion.currentText' | translateContent }}: {{ sample.current }}</p>
+          }
+          <app-input-text label="novelTranslate.context.suggestion.proposed" [value]="sample.translation" (valueChange)="setSample($index, $event)"></app-input-text>
+        </div>
+      }
+      <app-input-text label="novelTranslate.context.suggestion.feedback" [value]="feedback()" (valueChange)="feedback.set($event ?? '')"></app-input-text>
+      <div class="nt-context__actions">
+        <app-button size="sm" label="novelTranslate.context.suggestion.apply" [disabled]="saving()" (buttonClick)="apply()"></app-button>
+      </div>
+    }
+  }
+}

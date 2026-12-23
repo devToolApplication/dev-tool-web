@@ -3,6 +3,7 @@
 } @else if (loadError(); as message) {
   <app-error-state [message]="message"></app-error-state>
 } @else {
+  <nt-style-suggestion [novelId]="novelId()" (applied)="load()"></nt-style-suggestion>
   <p class="nt-muted">{{ 'novelTranslate.context.style.hint' | translateContent }}</p>
   @if (error(); as message) {
     <app-alert variant="danger" [message]="message"></app-alert>
