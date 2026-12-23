@@ -15,18 +15,17 @@ const base = () => `${environment.apiUrl.tradeBotUrl}/threads`;
 export class ThreadsApiService {
   private readonly http = inject(HttpClient);
 
-  searchThreads(c: ThreadSearchCriteria): Observable<Page<Thread, ThreadCounts>> {
-    // BE chưa lọc theo số ngày nên lọc trên trang nhận được.
-    const { days, ...query } = c;
-    const since = days ? Date.now() - days * 86_400_000 : null;
-    return this.http.get<BaseResponse<PageDto<Record<string, unknown>, Record<string, unknown>>>>(base(), { params: toHttpParams(query) }).pipe(
-      map((r) => {
-        const dto = unwrapData(r);
-        const page = toPage(dto, (d) => toThread(d as never));
-        const items = since === null ? page.items : page.items.filter((t) => Date.parse(t.updatedAt) >= since);
-        return { ...page, items, counts: toThreadCounts(dto.counts as never) } as Page<Thread, ThreadCounts>;
-      }),
-    );
+  searchThreads(c: ThreadSearchCriteria): Observable<Page<Thread>> {
+    return this.http
+      .get<BaseResponse<PageDto<Record<string, unknown>>>>(base(), { params: toHttpParams(c) })
+      .pipe(map((r) => toPage(unwrapData(r), (d) => toThread(d as never))));
+  }
+
+  /** Số luồng theo từng trạng thái, cùng bộ lọc với danh sách (trừ trạng thái). */
+  getThreadCounts(c: Pick<ThreadSearchCriteria, 'setupCode' | 'runId' | 'days'>): Observable<ThreadCounts | null> {
+    return this.http
+      .get<BaseResponse<Record<string, unknown>>>(`${base()}/counts`, { params: toHttpParams(c) })
+      .pipe(map((r) => toThreadCounts(unwrapData(r))));
   }
 
   getThread(id: string): Observable<Thread> {

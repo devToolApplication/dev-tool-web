@@ -43,8 +43,8 @@ const toQueue = (raw: unknown): OpsQueueItem[] =>
     position: i + 1,
     setupCode: str(q['setupCode']),
     status: (str(q['status']) || 'QUEUED') as RunStatus,
-    createdBy: '',
-    byAi: false,
+    createdBy: str(q['createdBy']),
+    byAi: q['byAi'] === true,
     etaSec: null,
   }));
 

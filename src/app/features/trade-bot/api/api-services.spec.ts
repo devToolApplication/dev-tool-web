@@ -21,19 +21,25 @@ function setup() {
 const env = (data: unknown) => ({ traceId: 't', path: '/', status: 200, data });
 
 describe('SetupsApiService', () => {
-  it('searchSetups: GET /setups/summary với query và counts', async () => {
+  it('searchSetups: GET /setups/summary với query', async () => {
     const http = setup();
     const p = firstValueFrom(TestBed.inject(SetupsApiService).searchSetups({ status: 'APPROVED', page: 1, size: 10 }));
     const req = http.expectOne((r) => r.url === `${base}/setups/summary`);
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('status')).toBe('APPROVED');
     expect(req.request.params.get('page')).toBe('1');
-    req.flush(env({ data: [{ code: 'A', side: 'BUY', status: 'APPROVED', latestVersion: 2 }], metadata: { totalElements: 1, totalPages: 1, size: 10, currentPage: 1 }, counts: { approved: 1, total: 1 } }));
+    req.flush(env({ data: [{ code: 'A', side: 'BUY', status: 'APPROVED', latestVersion: 2 }], metadata: { totalElements: 1, totalPages: 1, size: 10, currentPage: 1 } }));
     const page = await p;
     expect(page.items[0].code).toBe('A');
     expect(page.items[0].latestRun).toBeNull();
-    expect(page.counts?.approved).toBe(1);
     expect(page.page).toBe(1);
+  });
+
+  it('getSetupCounts: GET /setups/summary/counts', async () => {
+    const http = setup();
+    const p = firstValueFrom(TestBed.inject(SetupsApiService).getSetupCounts());
+    http.expectOne(`${base}/setups/summary/counts`).flush(env({ total: 9, approved: 4, latestPass: 2, live30Signals: 16, live30R: 2.5, awaitingAiThreads: 3 }));
+    expect(await p).toEqual({ total: 9, approved: 4, latestPass: 2, live30Signals: 16, live30R: 2.5, awaitingAiThreads: 3 });
   });
 
   it('approveVersion: POST /setups/{code}/versions/{v}/approve, body không có approvedBy', () => {

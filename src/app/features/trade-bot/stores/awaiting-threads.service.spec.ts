@@ -20,13 +20,12 @@ describe('AwaitingThreadsService', () => {
     expect(svc.count()).toBe(4);
   });
 
-  it('refresh lấy số đếm AWAITING_AI từ counts, không có counts thì dùng totalElements', () => {
-    const { svc } = setup(vi.fn().mockReturnValue(of({ counts: { AWAITING_AI: 7 }, totalElements: 9 })));
+  it('refresh lấy số luồng chờ AI từ totalElements của danh sách đã lọc theo trạng thái', () => {
+    const search = vi.fn().mockReturnValue(of({ totalElements: 9 }));
+    const { svc } = setup(search);
     svc.refresh();
-    expect(svc.count()).toBe(7);
-    const b = setup(vi.fn().mockReturnValue(of({ totalElements: 9 })));
-    b.svc.refresh();
-    expect(b.svc.count()).toBe(9);
+    expect(search).toHaveBeenCalledWith({ status: 'AWAITING_AI', size: 1 });
+    expect(svc.count()).toBe(9);
   });
 
   it('refresh lỗi → giữ số cũ', () => {

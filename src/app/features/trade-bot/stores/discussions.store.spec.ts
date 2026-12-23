@@ -10,10 +10,10 @@ import { DiscussionsStore } from './discussions.store';
 
 const th = (id: string, setupCode: string, status: string) =>
   toThread({ id, runId: 'r1', setupCode, anchor: { type: 'RUN', ref: {} }, status, messages: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' });
-const page = (items: ReturnType<typeof th>[]) => ({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1, counts: { AWAITING_AI: 2, AI_REPLIED: 1, RESOLVED: 4 } });
+const page = (items: ReturnType<typeof th>[]) => ({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1 });
 
 describe('DiscussionsStore', () => {
-  let api: Record<'searchThreads' | 'getThread' | 'replyThread' | 'resolveThread', ReturnType<typeof vi.fn>>;
+  let api: Record<'searchThreads' | 'getThreadCounts' | 'getThread' | 'replyThread' | 'resolveThread', ReturnType<typeof vi.fn>>;
   let finished$: Subject<{ type: string }>;
   let badge: { set: ReturnType<typeof vi.fn> };
 
@@ -22,6 +22,7 @@ describe('DiscussionsStore', () => {
     badge = { set: vi.fn() };
     api = {
       searchThreads: vi.fn().mockReturnValue(of(page([th('a', 'S1', 'AWAITING_AI'), th('b', 'S2', 'AI_REPLIED')]))),
+      getThreadCounts: vi.fn().mockReturnValue(of({ AWAITING_AI: 2, AI_REPLIED: 1, RESOLVED: 4 })),
       getThread: vi.fn().mockReturnValue(of(th('z', 'S9', 'AWAITING_AI'))),
       replyThread: vi.fn().mockReturnValue(of(th('a', 'S1', 'AWAITING_AI'))),
       resolveThread: vi.fn().mockReturnValue(of(th('b', 'S2', 'RESOLVED'))),
@@ -38,6 +39,14 @@ describe('DiscussionsStore', () => {
     expect(s.awaitingCount()).toBe(2);
     expect(badge.set).toHaveBeenCalledWith(2);
     expect(s.groups().map((g) => g.setupCode)).toEqual(['S1', 'S2']);
+  });
+
+  it('đang lọc thì số đếm theo bộ lọc nhưng không ghi vào badge toàn hệ thống', () => {
+    const s = TestBed.inject(DiscussionsStore);
+    s.loadPage(criteriaFromQuery(new URLSearchParams('setupCode=S1&days=7')));
+    expect(api.getThreadCounts).toHaveBeenCalledWith({ setupCode: 'S1', runId: null, days: 7 });
+    expect(s.counts()?.AWAITING_AI).toBe(2);
+    expect(badge.set).not.toHaveBeenCalled();
   });
 
   it('rỗng → isEmpty; lỗi → error và không còn loading', () => {

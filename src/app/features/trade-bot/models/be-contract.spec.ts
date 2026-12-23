@@ -18,7 +18,7 @@ describe('hợp đồng BE: vận hành', () => {
       websocket: { connections: 1, streams: 10, reconnects24h: 0, lagMs: 161, staleInstruments: ['BINANCE_UM:ADAUSDT'] },
       sync: { lastRunAt: '2026-12-18T20:48:04Z', failing: [{ instrumentId: 'BINANCE_UM:DOGEUSDT', errorCode: 'RATE_LIMITED', at: '2026-12-18T20:48:04Z' }], weightUsed: 0, weightLimit: 1200, http429Last24h: 0, http418Last24h: 0 },
       backfill: [{ instrumentId: 'BINANCE_UM:XRPUSDT', monthsDone: 3, monthsTotal: 6 }],
-      queue: { active: [{ runId: 'run_1', setupCode: 'A', version: 1, status: 'RUNNING', progress: { phase: 'SIM', pct: 10 }, startedAt: null }], failedRecent: [] },
+      queue: { active: [{ runId: 'run_1', setupCode: 'A', version: 1, status: 'RUNNING', progress: { phase: 'SIM', pct: 10 }, startedAt: null, createdBy: 'lamld', byAi: true }], failedRecent: [] },
     },
     0,
   );
@@ -60,6 +60,7 @@ describe('hợp đồng BE: tín hiệu', () => {
       .toEqual({ setup: 'V20', instrument: 'BINANCE_UM:BTCUSDT', status: 'PENDING_ENTRY,ENTERED', page: 1, size: 20 });
     expect(toSignalParams({ status: 'TP' })).toEqual({ outcome: 'WIN' });
     expect(toSignalParams({ status: 'SL' })).toEqual({ outcome: 'LOSS' });
+    expect(toSignalParams({ side: 'SELL' })).toEqual({ side: 'SELL' });
   });
 });
 
@@ -86,7 +87,7 @@ describe('hợp đồng BE: lần chạy', () => {
     const run = toRun({
       id: 'run_1', setup: { code: 'A', version: 1 }, status: 'DONE',
       result: {
-        checks: [{ code: 'worstYearPct', label: 'worstYearPct', op: 'LTE', threshold: -10, actual: 14.6, pass: true }],
+        checks: [{ code: 'worstYearPct', label: 'worstYearPct', op: 'GTE', threshold: -10, actual: 14.6, pass: true }],
         metrics: METRICS,
         stability: [{ param: 'sl.atrMult', values: [2.6, 2.2], cv: 0.08 }],
         yearly: [{ year: 2023, returnPct: 70.1, maxDdPct: 6.1, trades: 92 }],

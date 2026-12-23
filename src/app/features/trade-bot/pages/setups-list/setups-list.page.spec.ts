@@ -11,13 +11,14 @@ import { FakeRealtime } from '../../testing/fake-realtime';
 import { TradeBotModule } from '../../trade-bot.module';
 import { SetupsListPage, criteriaFromQuery } from './setups-list.page';
 
-const page = (rows: Record<string, unknown>[], counts: Record<string, number> | null = { approved: 1, total: 1, latestPass: 0, live30Signals: 0, live30R: 0, awaitingAiThreads: 0 }) => ({
-  items: rows.map(toSetupRow), page: 0, size: 10, totalElements: rows.length, totalPages: 1, counts,
+const COUNTS = { approved: 1, total: 1, latestPass: 0, live30Signals: 0, live30R: 0, awaitingAiThreads: 0 };
+const page = (rows: Record<string, unknown>[]) => ({
+  items: rows.map(toSetupRow), page: 0, size: 10, totalElements: rows.length, totalPages: 1,
 });
 const rowA = { code: 'SELL_A', side: 'SELL', status: 'APPROVED', approvedVersion: 5, latestVersion: 6, latestRun: { runId: 'run_1', status: 'DONE', pass: false, failedChecks: [{ name: 'maxDrawdownPct', threshold: 20, actual: 24.3 }] } };
 
 describe('SetupsListPage', () => {
-  let api: { searchSetups: ReturnType<typeof vi.fn> };
+  let api: { searchSetups: ReturnType<typeof vi.fn>; getSetupCounts: ReturnType<typeof vi.fn> };
   let query$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let fixture: ComponentFixture<SetupsListPage>;
 
@@ -28,7 +29,7 @@ describe('SetupsListPage', () => {
   }
 
   beforeEach(() => {
-    api = { searchSetups: vi.fn().mockReturnValue(of(page([rowA]))) };
+    api = { searchSetups: vi.fn().mockReturnValue(of(page([rowA]))), getSetupCounts: vi.fn().mockReturnValue(of(COUNTS)) };
     query$ = new BehaviorSubject(convertToParamMap({}));
     TestBed.configureTestingModule({
       imports: [TradeBotModule],
@@ -93,14 +94,15 @@ describe('SetupsListPage', () => {
   });
 
   it('awaitingAiThreads>0 → nút AI trả lời kèm số', () => {
-    api.searchSetups.mockReturnValue(of(page([rowA], { approved: 1, total: 1, latestPass: 0, live30Signals: 0, live30R: 0, awaitingAiThreads: 3 })));
+    api.getSetupCounts.mockReturnValue(of({ ...COUNTS, awaitingAiThreads: 3 }));
     const el = create();
     expect(el.querySelector('tb-ai-job-button')).not.toBeNull();
     expect(el.textContent).toContain('(3)');
   });
 
   it('trạng thái rỗng không lọc → empty-state; lỗi → hiện errorMessage backend', () => {
-    api.searchSetups.mockReturnValue(of(page([], null)));
+    api.searchSetups.mockReturnValue(of(page([])));
+    api.getSetupCounts.mockReturnValue(of(null));
     expect(create().querySelector('app-empty-state')).not.toBeNull();
   });
 

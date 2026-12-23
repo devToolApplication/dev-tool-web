@@ -20,8 +20,8 @@ export class SignalsApiService {
     return this.http.get<BaseResponse<PageDto<Record<string, unknown>>>>(base(), { params: toHttpParams(toSignalParams(c)) }).pipe(
       map((r) => {
         const page = toPage(unwrapData(r), (d) => toSignal(d));
-        // BE chưa lọc theo chiều, và `status=ENTERED` của BE gồm cả lệnh đã đóng.
-        return { ...page, items: page.items.filter((s) => (!c.side || s.side === c.side) && (!statuses || statuses.includes(s.status))) };
+        // `status=ENTERED` của BE gồm cả lệnh đã đóng nên lọc thêm theo trạng thái suy ra ở web.
+        return { ...page, items: page.items.filter((s) => !statuses || statuses.includes(s.status)) };
       }),
     );
   }

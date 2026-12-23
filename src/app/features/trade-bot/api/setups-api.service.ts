@@ -26,15 +26,15 @@ export class SetupsApiService {
   private readonly http = inject(HttpClient);
 
   /** API-001. */
-  searchSetups(c: SetupSearchCriteria): Observable<Page<SetupRow, SetupCounts>> {
+  searchSetups(c: SetupSearchCriteria): Observable<Page<SetupRow>> {
     return this.http
-      .get<BaseResponse<PageDto<Record<string, unknown>, Record<string, unknown>>>>(`${base()}/setups/summary`, { params: toHttpParams(c) })
-      .pipe(
-        map((r) => {
-          const page = toPage(unwrapData(r), (d) => toSetupRow(d as never));
-          return { ...page, counts: toSetupCounts(unwrapData(r).counts as never) } as Page<SetupRow, SetupCounts>;
-        }),
-      );
+      .get<BaseResponse<PageDto<Record<string, unknown>>>>(`${base()}/setups/summary`, { params: toHttpParams(c) })
+      .pipe(map((r) => toPage(unwrapData(r), (d) => toSetupRow(d as never))));
+  }
+
+  /** Số liệu của mọi setup, không theo bộ lọc hay trang. */
+  getSetupCounts(): Observable<SetupCounts | null> {
+    return this.http.get<BaseResponse<Record<string, unknown>>>(`${base()}/setups/summary/counts`).pipe(map((r) => toSetupCounts(unwrapData(r))));
   }
 
   getSetup(code: string): Observable<SetupDetail> {

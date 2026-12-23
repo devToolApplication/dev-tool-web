@@ -22,7 +22,7 @@ export class AwaitingThreadsService {
   /** Tải lại số đếm (size 1 để nhẹ). Lỗi thì giữ số cũ: badge không quan trọng bằng màn hình. */
   refresh(): void {
     this.injector.get(ThreadsApiService).searchThreads({ status: 'AWAITING_AI', size: 1 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (p) => this.state.set(p.counts?.AWAITING_AI ?? p.totalElements),
+      next: (p) => this.state.set(p.totalElements),
       error: () => undefined,
     });
   }

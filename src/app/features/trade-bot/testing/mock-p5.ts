@@ -235,6 +235,7 @@ export class MockDbP5 {
           const f = (k: string): string | null | undefined => r.query.get(k);
           if (f('setup')) list = list.filter((s) => s['setupCode'] === f('setup'));
           if (f('instrument')) list = list.filter((s) => s['instrumentId'] === f('instrument'));
+          if (f('side')) list = list.filter((s) => s['side'] === f('side'));
           let wire = list.map(beSignal);
           const st = f('status')?.split(',');
           if (st) wire = wire.filter((s) => st.includes(String(s['status'])));

@@ -68,7 +68,7 @@ export function toThread(d: Rec): Thread {
 
 export function toThreadCounts(d: Rec | null | undefined): ThreadCounts | null {
   if (!d) return null;
-  return { AWAITING_AI: numOr0(d['AWAITING_AI']), AI_REPLIED: numOr0(d['AI_REPLIED']), RESOLVED: numOr0(d['RESOLVED']) };
+  return { AWAITING_AI: numOr0(d['awaitingAi']), AI_REPLIED: numOr0(d['aiReplied']), RESOLVED: numOr0(d['resolved']) };
 }
 
 export function toNote(d: Rec): Note {

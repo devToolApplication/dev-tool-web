@@ -38,7 +38,6 @@ export function toRun(d: Rec): Run {
   };
 }
 
-/** BE ghi `worstYearPct` là "LTE" nhưng thực tế đạt khi năm tệ nhất không thấp hơn ngưỡng. */
 function toChecks(raw: Rec[] | undefined): RunCheck[] {
   return (raw ?? []).map((c): RunCheck => {
     const key = String(c['code'] ?? c['key'] ?? c['name']);
@@ -46,7 +45,7 @@ function toChecks(raw: Rec[] | undefined): RunCheck[] {
       key,
       value: num(c['actual']) ?? num(c['value']),
       threshold: num(c['threshold']),
-      op: key === 'worstYearPct' || (key !== 'maxDrawdownPct' && c['op'] !== 'LTE') ? 'GTE' : 'LTE',
+      op: key !== 'maxDrawdownPct' && c['op'] !== 'LTE' ? 'GTE' : 'LTE',
       pass: typeof c['pass'] === 'boolean' ? c['pass'] : null,
     };
   });

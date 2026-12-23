@@ -99,6 +99,15 @@ export class MockDb {
     return job;
   }
 
+  /** Bộ lọc dùng chung cho danh sách và số đếm thảo luận. */
+  private filterThreads(q: ReadonlyMap<string, string>): Rec[] {
+    const days = Number(q.get('days'));
+    return this.threadList.filter((t) =>
+      (!q.get('runId') || t['runId'] === q.get('runId')) &&
+      (!q.get('setupCode') || t['setupCode'] === q.get('setupCode')) &&
+      (!(days > 0) || Date.parse(t['updatedAt']) >= Date.now() - days * 86_400_000));
+  }
+
   handlers(): MockHandler[] {
     const ok = (data: unknown): MockResult => ({ status: 200, data });
     const err = (status: number, errorCode: string, errorMessage: string, data?: unknown): MockResult => ({ status, errorCode, errorMessage, data });
@@ -121,9 +130,10 @@ export class MockDb {
           const sort = q.get('sort');
           if (sort === 'cagrPct,asc') list.sort((a, b) => (a['latestRun']?.['cagrPct'] ?? -1) - (b['latestRun']?.['cagrPct'] ?? -1));
           else list.sort((a, b) => (b['latestRun']?.['cagrPct'] ?? -1) - (a['latestRun']?.['cagrPct'] ?? -1));
-          return ok(page(list, q, { counts: fx.setupCounts(this.rows) }));
+          return ok(page(list, q));
         },
       },
+      { method: 'GET', pattern: '/setups/summary/counts', handle: () => ok(fx.setupCounts(this.rows)) },
       {
         method: 'POST',
         pattern: '/setups/validate',
@@ -306,22 +316,25 @@ export class MockDb {
       },
       {
         method: 'GET',
+        pattern: '/threads/counts',
+        handle: (r) => {
+          const list = this.filterThreads(r.query);
+          const of = (status: string) => list.filter((t) => t['status'] === status).length;
+          return ok({ awaitingAi: of('AWAITING_AI'), aiReplied: of('AI_REPLIED'), resolved: of('RESOLVED') });
+        },
+      },
+      {
+        method: 'GET',
         pattern: '/threads',
         handle: (r) => {
           const q = r.query;
-          let list = [...this.threadList];
-          if (q.get('runId')) list = list.filter((t) => t['runId'] === q.get('runId'));
-          if (q.get('setupCode')) list = list.filter((t) => t['setupCode'] === q.get('setupCode'));
-          const counts = { AWAITING_AI: 0, AI_REPLIED: 0, RESOLVED: 0 } as Rec;
-          list.forEach((t) => counts[t['status']]++);
-          const days = Number(q.get('days'));
-          if (days > 0) list = list.filter((t) => Date.parse(t['updatedAt']) >= Date.now() - days * 86_400_000);
+          let list = this.filterThreads(q);
           if (q.get('status')) {
             const allowed = String(q.get('status')).split(',');
             list = list.filter((t) => allowed.includes(t['status']));
           }
           list.sort((a, b) => Date.parse(b['updatedAt']) - Date.parse(a['updatedAt']));
-          return ok(page(list.map(beThread), q, { counts }));
+          return ok(page(list.map(beThread), q));
         },
       },
       {

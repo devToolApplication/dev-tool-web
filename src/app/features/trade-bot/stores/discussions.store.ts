@@ -55,13 +55,12 @@ export class DiscussionsStore {
     const seq = ++this.seq;
     this._isLoading.set(true);
     this._error.set(null);
+    this.loadCounts(c, seq);
     this.api.searchThreads({ status: c.status, setupCode: c.setupCode, runId: c.runId, days: c.days, page: c.page, size: c.size }).subscribe({
       next: (p) => {
         if (seq !== this.seq) return;
         this._threads.set(p.items);
-        this._counts.set(p.counts);
         this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
-        this.badge.set(p.counts?.AWAITING_AI ?? null);
         this._isLoading.set(false);
         this._hasLoaded.set(true);
       },
@@ -72,6 +71,18 @@ export class DiscussionsStore {
         this._isLoading.set(false);
         this._hasLoaded.set(true);
       },
+    });
+  }
+
+  /** Số đếm cho chip lọc; lỗi thì giữ số cũ. Badge menu chỉ nhận số toàn hệ thống (không lọc). */
+  private loadCounts(c: DiscussionCriteria, seq: number): void {
+    this.api.getThreadCounts({ setupCode: c.setupCode, runId: c.runId, days: c.days }).subscribe({
+      next: (counts) => {
+        if (seq !== this.seq) return;
+        this._counts.set(counts);
+        if (counts && !c.setupCode && !c.runId && !c.days) this.badge.set(counts.AWAITING_AI);
+      },
+      error: () => undefined,
     });
   }
 

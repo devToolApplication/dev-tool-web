@@ -20,7 +20,8 @@ function setup(opts: { mobile?: boolean; query?: Record<string, string>; items?:
   const items = opts.items ?? [th('1', 'S1', 'AI_REPLIED', { assessment: 'PARTIAL', summary: 'Đúng một phần.' }), th('2', 'S1', 'AWAITING_AI'), th('3', 'S2', 'AI_REPLIED')];
   const q$ = new BehaviorSubject(convertToParamMap(opts.query ?? {}));
   const api = {
-    searchThreads: vi.fn().mockReturnValue(of({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1, counts: { AWAITING_AI: 1, AI_REPLIED: 2, RESOLVED: 0 } })),
+    searchThreads: vi.fn().mockReturnValue(of({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1 })),
+    getThreadCounts: vi.fn().mockReturnValue(of({ AWAITING_AI: 1, AI_REPLIED: 2, RESOLVED: 0 })),
     getThread: vi.fn().mockReturnValue(of(items[0])),
     replyThread: vi.fn().mockReturnValue(of(items[0])),
     resolveThread: vi.fn().mockReturnValue(of(items[0])),

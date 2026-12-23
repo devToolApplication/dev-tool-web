@@ -70,6 +70,7 @@ describe('MockDb qua interceptor', () => {
     expect(Array.isArray(res.data.data)).toBe(true);
     expect(res.data.data.length).toBe(3);
     expect(res.data.metadata.totalElements).toBe(12);
-    expect(res.data.counts.total).toBe(12);
+    const counts: any = await firstValueFrom(TestBed.inject(HttpClient).get(`${base}/setups/summary/counts`));
+    expect(counts.data.total).toBe(12);
   });
 });

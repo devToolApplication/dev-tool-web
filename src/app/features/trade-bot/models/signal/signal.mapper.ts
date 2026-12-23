@@ -34,12 +34,13 @@ export function toSignal(d: Dto): Signal {
   };
 }
 
-/** Bộ lọc của web → `SignalListQuery` của BE. BE chưa lọc theo chiều nên `side` lọc ở web. */
+/** Bộ lọc của web → `SignalListQuery` của BE. */
 export function toSignalParams(c: SignalSearchCriteria): Record<string, string | number> {
   const closed = c.status === 'TP' ? 'WIN' : c.status === 'SL' ? 'LOSS' : c.status === 'TIME_EXIT' ? 'TIME_EXIT' : null;
   const out: Record<string, string | number | null | undefined> = {
     setup: c.setupCode,
     instrument: c.instrumentId,
+    side: c.side,
     status: closed ? null : c.status,
     outcome: closed,
     page: c.page,
