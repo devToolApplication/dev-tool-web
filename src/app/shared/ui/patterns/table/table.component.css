@@ -161,3 +161,29 @@
 .tbl--cards .tbl__cell--end {
   text-align: start;
 }
+
+.tbl--cards .tbl__row--aside {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.tbl--cards .tbl__row--aside .tbl__cell {
+  grid-column: 1;
+}
+
+.tbl--cards .tbl__row--aside .tbl__cell--aside {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  text-align: end;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.tbl--cards .tbl__cell--aside::after {
+  content: attr(data-label);
+  display: block;
+  color: var(--app-text-muted);
+  font-family: var(--app-font-family, inherit);
+  font-size: var(--app-font-size-xs);
+  font-weight: 400;
+}

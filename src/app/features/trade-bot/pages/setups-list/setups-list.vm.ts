@@ -43,7 +43,7 @@ export function buildSetupsTableConfig(): TableConfig<SetupRow> {
     columns: [
       { key: 'code', header: 'tradeBot.setups.col.code', type: 'custom', customTemplateKey: 'setupCode', width: '2fr', mobilePriority: 1 },
       { key: 'latestRun', header: 'tradeBot.setups.col.result', type: 'custom', customTemplateKey: 'latestRun', width: '2fr', mobilePriority: 2 },
-      { key: 'cagrPct', header: 'tradeBot.setups.col.cagr', type: 'number', align: 'end', sortable: true, width: '0.9fr', mobilePriority: 3, value: (r) => (r.latestRun?.cagrPct == null ? null : formatPercent(r.latestRun.cagrPct)) },
+      { key: 'cagrPct', header: 'tradeBot.setups.col.cagr', type: 'number', align: 'end', sortable: true, width: '0.9fr', mobilePriority: 3, cardAside: true, value: (r) => (r.latestRun?.cagrPct == null ? null : formatPercent(r.latestRun.cagrPct)) },
       {
         key: 'maxDrawdownPct', header: 'tradeBot.setups.col.drawdown', type: 'number', align: 'end', width: '0.9fr', hideBelow: 'lg',
         value: (r) => (r.latestRun?.maxDrawdownPct == null ? null : (formatPercent(r.latestRun.maxDrawdownPct))),

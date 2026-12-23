@@ -148,6 +148,15 @@ describe('TableComponent', () => {
     expect(cells.length).toBe(2);
   });
 
+  it('mobile + cards: cột cardAside nằm bên phải kèm nhãn tiêu đề', () => {
+    narrow();
+    const columns = config.columns.map((c, i) => (i === 0 ? { ...c, mobilePriority: 1 as const } : { ...c, mobilePriority: 2 as const, cardAside: true }));
+    const el = create({ config: { ...config, columns, mobileLayout: 'cards' } }).nativeElement as HTMLElement;
+    expect(el.querySelector('.tbl__row--aside')).not.toBeNull();
+    const aside = el.querySelector('.tbl__cell--aside');
+    expect(aside?.getAttribute('data-label')).toBeTruthy();
+  });
+
   it('hideBelow ẩn cột ở màn hẹp', () => {
     bp$.next({ matches: true, breakpoints: { '(min-width: 768px)': true } });
     const f = create({

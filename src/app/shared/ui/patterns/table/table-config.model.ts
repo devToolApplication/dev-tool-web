@@ -17,6 +17,8 @@ export interface TableColumn<T> {
   readonly hideBelow?: TableBreakpoint;
   /** hiện trong thẻ mobile (1 = trên cùng) */
   readonly mobilePriority?: 1 | 2 | 3;
+  /** thẻ mobile: đặt cột này bên phải, có nhãn là tiêu đề cột */
+  readonly cardAside?: boolean;
   readonly tone?: (row: T) => TableTone | null;
   /** key i18n */
   readonly headerTooltip?: string;

@@ -95,6 +95,7 @@ export class TableComponent<T = Row> {
     });
   });
 
+  protected readonly hasAside = computed(() => this.visibleColumns().some((c) => c.cardAside));
   readonly gridTemplate = computed(() => {
     const parts = this.visibleColumns().map((c) => c.width ?? 'minmax(0, 1fr)');
     return (this.hasSelection() && !this.cardMode() ? ['2.5rem', ...parts] : parts).join(' ');
