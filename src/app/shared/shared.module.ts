@@ -65,6 +65,8 @@ import { PageHeaderComponent } from './ui/layout/page-header/page-header.compone
 import { PageShellComponent } from './ui/layout/page-shell/page-shell.component';
 import { SectionPanelComponent } from './ui/layout/section-panel/section-panel.component';
 import { FilterPanelComponent } from './ui/layout/filter-panel/filter-panel.component';
+import { StatStripComponent } from './ui/data-display/stat-strip/stat-strip.component';
+import { QuickFiltersComponent } from './ui/layout/quick-filters/quick-filters.component';
 import { ActionToolbarComponent } from './ui/layout/action-toolbar/action-toolbar.component';
 import { BadgeComponent } from './ui/data-display/badge/badge.component';
 import { CopyableTextComponent } from './ui/data-display/copyable-text/copyable-text.component';
@@ -195,6 +197,8 @@ const DATA_VIEW_COMPONENTS = [
   ValueDisplayComponent,
   StatusListComponent,
   SummaryMetricCardComponent,
+  StatStripComponent,
+  QuickFiltersComponent,
   RealtimeProgressBarComponent,
   ChipComponent,
   ProgressMeterComponent,

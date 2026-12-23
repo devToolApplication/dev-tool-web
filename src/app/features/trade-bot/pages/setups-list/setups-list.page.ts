@@ -11,7 +11,7 @@ import type { SetupStatus } from '../../models/status';
 import { SetupsCommandSearchService } from '../../stores/setups-command-search.service';
 import { SetupsStore } from '../../stores/setups.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
-import { buildSetupsTableConfig } from './setups-list.vm';
+import { buildSetupsTableConfig, quickFilterId, quickFilterParams, toQuickFilters } from './setups-list.vm';
 
 const DEFAULT_SIZE = 10;
 
@@ -61,6 +61,9 @@ export class SetupsListPage {
     { key: 'awaitingAi', label: 'tradeBot.setups.filter.awaitingAi', type: 'boolean', placeholder: 'tradeBot.common.all' },
   ];
 
+  protected readonly quickFilters = computed(() => toQuickFilters(this.store.counts()));
+  protected readonly quickValue = computed(() => quickFilterId(this.criteria()));
+
   protected readonly initialFilterValues = { q: '', status: null, verdict: null, side: null, awaitingAi: null };
   protected readonly filterValues = computed(() => {
     const c = this.criteria();
@@ -97,6 +100,10 @@ export class SetupsListPage {
       awaitingAi: values['awaitingAi'] === true ? 'true' : null,
       page: null,
     });
+  }
+
+  protected onQuick(id: string): void {
+    this.navigate(quickFilterParams(id));
   }
 
   protected createManual(): void {

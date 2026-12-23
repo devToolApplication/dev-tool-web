@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildSetupsTableConfig, toDeltaVm } from './setups-list.vm';
+import { buildSetupsTableConfig, quickFilterId, quickFilterParams, toQuickFilters } from './setups-list.vm';
 import type { SetupRow } from '../../models/setup/setup.model';
 
 describe('buildSetupsTableConfig', () => {
   const cfg = buildSetupsTableConfig();
-  it('10 cột đúng thứ tự mockup', () => {
-    expect(cfg.columns.map((c) => c.key)).toEqual(['code', 'version', 'status', 'latestRun', 'cagrPct', 'maxDrawdownPct', 'profitable', 'delta', 'live30', 'awaiting']);
+  it('6 cột đúng thứ tự mockup', () => {
+    expect(cfg.columns.map((c) => c.key)).toEqual(['code', 'latestRun', 'cagrPct', 'maxDrawdownPct', 'live30', 'awaiting']);
   });
   it('rowKey là mã setup; mobile dạng thẻ; CAGR sắp xếp được', () => {
     expect(cfg.rowKey({ code: 'X' } as SetupRow)).toBe('X');
@@ -23,19 +23,21 @@ describe('buildSetupsTableConfig', () => {
   });
 });
 
-describe('toDeltaVm', () => {
-  it('CAGR +0.8 tốt, thụt vốn +7.4 xấu', () => {
-    const vm = toDeltaVm({ cagrPct: 0.8, maxDrawdownPct: 7.4 });
-    expect(vm.first).toBe(false);
-    expect(vm.cagr?.tone).toBe('good');
-    expect(vm.drawdown?.tone).toBe('bad');
+describe('lọc nhanh', () => {
+  it('suy ra chip đang chọn từ tiêu chí', () => {
+    expect(quickFilterId({})).toBe('all');
+    expect(quickFilterId({ status: 'APPROVED' })).toBe('approved');
+    expect(quickFilterId({ verdict: 'FAIL' })).toBe('fail');
+    expect(quickFilterId({ status: 'DRAFT' })).toBe('draft');
+    expect(quickFilterId({ awaitingAi: true })).toBe('ai');
+    expect(quickFilterId({ status: 'DISABLED' })).toBeNull();
   });
-  it('thụt vốn giảm là tốt, CAGR giảm là xấu', () => {
-    const vm = toDeltaVm({ cagrPct: -1, maxDrawdownPct: -2 });
-    expect(vm.cagr?.tone).toBe('bad');
-    expect(vm.drawdown?.tone).toBe('good');
+  it('mỗi chip đặt đúng query và xoá các query lọc nhanh khác', () => {
+    expect(quickFilterParams('fail')).toEqual({ status: null, verdict: 'FAIL', awaitingAi: null, page: null });
+    expect(quickFilterParams('all')).toEqual({ status: null, verdict: null, awaitingAi: null, page: null });
   });
-  it('null → lần đầu', () => {
-    expect(toDeltaVm(null)).toEqual({ first: true, cagr: null, drawdown: null });
+  it('chỉ chip Tất cả và Đang chạy có số (API không trả số cho chip khác)', () => {
+    const chips = toQuickFilters({ approved: 4, total: 12, latestPass: 5, live30Signals: 0, live30R: 0, awaitingAiThreads: 3 });
+    expect(chips.map((c) => c.count ?? null)).toEqual([12, 4, null, null, null]);
   });
 });

@@ -2,6 +2,7 @@ import { Component, NgModule } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SharedModule } from '@shared/shared.module';
+import { ListPageComponent } from './list-page.component';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
 import type { TableConfig } from '../table/table-config.model';
 
@@ -94,5 +95,20 @@ describe('ListPageComponent', () => {
     expect(root.querySelector('app-table')).toBeNull();
     expect(root.querySelector('.empty-slot')).not.toBeNull();
     expect(root.querySelector('.tail-slot')).not.toBeNull();
+  });
+
+  it('có chip lọc nhanh thì bộ lọc đầy đủ ẩn sau nút Bộ lọc, bấm mới hiện', () => {
+    const f = TestBed.createComponent(ListPageComponent<Row>);
+    f.componentRef.setInput('title', 'T');
+    f.componentRef.setInput('config', { rowKey: (r: Row) => r.id, columns: [] });
+    f.componentRef.setInput('filters', [{ key: 'q', label: 'Search', type: 'text' }]);
+    f.componentRef.setInput('quickFilters', [{ id: 'all', label: 'All' }]);
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+    expect(root.querySelector('app-quick-filters')).not.toBeNull();
+    expect(root.querySelector('app-filter-panel')).toBeNull();
+    (root.querySelector('[data-action="toggle-filters"] button') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(root.querySelector('app-filter-panel')).not.toBeNull();
   });
 });

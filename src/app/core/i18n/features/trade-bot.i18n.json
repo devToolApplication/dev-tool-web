@@ -96,13 +96,8 @@
     "tradeBot.setups.filter.side": "Hướng",
     "tradeBot.setups.filter.awaitingAi": "Có luồng chờ AI",
     "tradeBot.setups.col.code": "Mã setup",
-    "tradeBot.setups.col.version": "Bản",
-    "tradeBot.setups.col.status": "Trạng thái",
-    "tradeBot.setups.col.latestRun": "Lần chạy mới nhất",
     "tradeBot.setups.col.cagr": "CAGR",
     "tradeBot.setups.col.drawdown": "Thụt vốn",
-    "tradeBot.setups.col.profitable": "Coin lãi",
-    "tradeBot.setups.col.delta": "Δ lần trước",
     "tradeBot.setups.col.live30": "Tín hiệu 30N",
     "tradeBot.setups.col.awaiting": "Chờ AI",
     "tradeBot.setups.running": "đang chạy",
@@ -790,7 +785,14 @@
     "tradeBot.setupCreate.saveRule.concepts": "Concept",
     "tradeBot.setupCreate.saveRule.conceptsHelp": "Phân tách bằng dấu phẩy, ví dụ TREND, MOMENTUM",
     "tradeBot.setupCreate.saveRule.confirm": "Lưu rule",
-    "tradeBot.setupCreate.saveRule.done": "Đã lưu rule"
+    "tradeBot.setupCreate.saveRule.done": "Đã lưu rule",
+    "tradeBot.setups.quick.all": "Tất cả",
+    "tradeBot.setups.quick.approved": "Đang chạy",
+    "tradeBot.setups.quick.fail": "Không đạt",
+    "tradeBot.setups.quick.draft": "Nháp",
+    "tradeBot.setups.quick.ai": "Chờ AI",
+    "tradeBot.setups.col.result": "Kết quả",
+    "tradeBot.setups.col.version": "Bản"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -889,13 +891,8 @@
     "tradeBot.setups.filter.side": "Side",
     "tradeBot.setups.filter.awaitingAi": "Has threads awaiting AI",
     "tradeBot.setups.col.code": "Setup",
-    "tradeBot.setups.col.version": "Ver.",
-    "tradeBot.setups.col.status": "Status",
-    "tradeBot.setups.col.latestRun": "Latest run",
     "tradeBot.setups.col.cagr": "CAGR",
     "tradeBot.setups.col.drawdown": "Drawdown",
-    "tradeBot.setups.col.profitable": "Profitable coins",
-    "tradeBot.setups.col.delta": "Δ previous",
     "tradeBot.setups.col.live30": "Signals 30d",
     "tradeBot.setups.col.awaiting": "Awaiting AI",
     "tradeBot.setups.running": "running",
@@ -1583,6 +1580,13 @@
     "tradeBot.setupCreate.saveRule.concepts": "Concepts",
     "tradeBot.setupCreate.saveRule.conceptsHelp": "Comma separated, e.g. TREND, MOMENTUM",
     "tradeBot.setupCreate.saveRule.confirm": "Save rule",
-    "tradeBot.setupCreate.saveRule.done": "Rule saved"
+    "tradeBot.setupCreate.saveRule.done": "Rule saved",
+    "tradeBot.setups.quick.all": "All",
+    "tradeBot.setups.quick.approved": "Live",
+    "tradeBot.setups.quick.fail": "Failed",
+    "tradeBot.setups.quick.draft": "Draft",
+    "tradeBot.setups.quick.ai": "Awaiting AI",
+    "tradeBot.setups.col.result": "Result",
+    "tradeBot.setups.col.version": "Version"
   }
 }

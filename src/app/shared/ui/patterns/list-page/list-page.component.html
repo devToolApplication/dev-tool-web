@@ -1,17 +1,29 @@
 <app-page-shell [title]="title()" [subtitle]="subtitle()" [breadcrumb]="breadcrumb()" [layout]="layout()">
   <div page-actions><ng-content select="[page-actions]"></ng-content></div>
   <div page-summary><ng-content select="[page-summary]"></ng-content></div>
-  @if (filters().length > 0) {
-    <div page-toolbar>
-      <app-filter-panel
-        layout="inline"
-        mode="auto"
-        [filters]="filters()"
-        [values]="filterValues()"
-        [initialValues]="initialFilterValues()"
-        (valueChange)="filterChange.emit($event)"
-        (reset)="filterReset.emit()"
-      ></app-filter-panel>
+  @if (filters().length > 0 || quickFilters().length > 0) {
+    <div page-toolbar class="list-page__toolbar">
+      @if (quickFilters().length > 0) {
+        <div class="list-page__quick">
+          <app-quick-filters [items]="quickFilters()" [value]="quickValue()" (picked)="quickPicked.emit($event)"></app-quick-filters>
+          @if (filters().length > 0) {
+            <span data-action="toggle-filters">
+              <app-button variant="secondary" size="sm" icon="pi pi-filter" label="filter" (buttonClick)="filtersOpen.set(!filtersOpen())"></app-button>
+            </span>
+          }
+        </div>
+      }
+      @if (filters().length > 0 && (quickFilters().length === 0 || filtersOpen())) {
+        <app-filter-panel
+          layout="inline"
+          mode="auto"
+          [filters]="filters()"
+          [values]="filterValues()"
+          [initialValues]="initialFilterValues()"
+          (valueChange)="filterChange.emit($event)"
+          (reset)="filterReset.emit()"
+        ></app-filter-panel>
+      }
     </div>
   }
 

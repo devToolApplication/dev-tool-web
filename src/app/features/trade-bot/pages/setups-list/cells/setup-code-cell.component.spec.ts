@@ -12,5 +12,12 @@ describe('SetupCodeCellComponent', () => {
     expect(el.querySelector('a')?.textContent).toContain('SELL_A');
     expect(el.querySelector('.side--buy')).not.toBeNull();
     expect(el.querySelector('.side--sell')).toBeNull();
+    expect(el.textContent).toContain('v5');
+    expect(el.querySelector('tb-setup-status-badge')).toBeNull();
+  });
+  it('setup chưa duyệt kèm nhãn trạng thái và bản mới nhất', () => {
+    const el = renderCell(SetupCodeCellComponent, row({ status: 'DRAFT', approvedVersion: null }));
+    expect(el.textContent).toContain('v6');
+    expect(el.querySelector('tb-setup-status-badge')).not.toBeNull();
   });
 });

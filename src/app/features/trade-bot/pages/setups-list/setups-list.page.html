@@ -3,6 +3,9 @@
   subtitle="tradeBot.setups.subtitle"
   [filters]="filters"
   [filterValues]="filterValues()"
+  [quickFilters]="quickFilters()"
+  [quickValue]="quickValue()"
+  (quickPicked)="onQuick($event)"
   [initialFilterValues]="initialFilterValues"
   (filterChange)="onFilters($event)"
   (filterReset)="onReset()"
@@ -34,13 +37,11 @@
   </ng-container>
 
   <div page-summary>
-    <tb-setups-kpis [counts]="store.counts()" [loading]="store.isLoading() && !store.hasLoaded()"></tb-setups-kpis>
+    <tb-setups-kpis [counts]="store.counts()"></tb-setups-kpis>
   </div>
 
   <ng-template appTableCell="setupCode" let-row><tb-setup-code-cell [row]="row"></tb-setup-code-cell></ng-template>
-  <ng-template appTableCell="status" let-row><tb-setup-status-badge [status]="row.status"></tb-setup-status-badge></ng-template>
   <ng-template appTableCell="latestRun" let-row><tb-latest-run-cell [row]="row"></tb-latest-run-cell></ng-template>
-  <ng-template appTableCell="delta" let-row><tb-delta-cell [row]="row"></tb-delta-cell></ng-template>
   <ng-template appTableCell="live30" let-row><tb-live-30d-cell [row]="row"></tb-live-30d-cell></ng-template>
 
   <ng-template appTableCell="awaiting" let-row>
