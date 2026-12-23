@@ -22,7 +22,7 @@ import { clockText } from '../operations.vm';
             <p>{{ 'tradeBot.operations.sync.rateLimit' | translateContent }}: 429 × {{ d.rateLimit429 }} · 418 × {{ d.rateLimit418 }}</p>
           }
           @for (f of d.failing; track f.symbol) {
-            <p class="bad"><strong>{{ f.symbol }}</strong> — {{ f.error }}</p>
+            <p class="bad"><strong>{{ f.symbol }}</strong>@if (f.error) { — {{ f.error }} }</p>
           }
         </div>
       }

@@ -35,7 +35,9 @@ export function buildCallLogConfig(): TableConfig<AiJobCall> {
       <app-table [config]="config" [rows]="calls()" [loading]="loading() && calls().length === 0" [error]="error()" (retry)="retry.emit()">
         <ng-template appTableCell="at" let-row>{{ time(row) }}</ng-template>
         <ng-template appTableCell="request" let-row>
-          <span class="sum">{{ row.summary }}</span>
+          @if (row.summary && row.summary !== 'OK') {
+            <span class="sum">{{ row.summary }}</span>
+          }
           <span class="req">{{ row.method }} {{ row.path }}</span>
           @if (row.rejectedCode) {
             <span class="why" data-testid="tb-aijob-rejected">{{ row.rejectedCode }}@if (row.rejectedReason) { · {{ row.rejectedReason }} }</span>
