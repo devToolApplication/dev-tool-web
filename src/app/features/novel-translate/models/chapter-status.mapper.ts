@@ -17,5 +17,6 @@ export function toChapterStatusRow(raw: unknown): ChapterStatusRow {
     ...(d['step'] ? { step: str(d['step']) as ChapterStatusRow['step'] } : {}),
     issueCount: num(d['issueCount']),
     hasTranslation: d['hasTranslation'] === true,
+    ...(typeof d['memoryDone'] === 'number' ? { memoryDone: d['memoryDone'] } : {}),
   };
 }

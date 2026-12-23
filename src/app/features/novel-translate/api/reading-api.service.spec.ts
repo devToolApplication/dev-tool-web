@@ -29,6 +29,7 @@ describe('ReadingApiService', () => {
           draftJobId: 'd1',
           notes: [{ id: 'k', segmentId: 's1', quote: null, text: 't', author: 'me', status: 'SENT', followed: false, qaComment: 'chưa' }],
           approval: { approvedBy: 'me', approvedAt: '2026-12-22T00:00:00Z', memory: 'FAILED' },
+          memory: [{ step: 'CONTEXT', status: 'DONE' }],
         },
       });
 
@@ -45,6 +46,7 @@ describe('ReadingApiService', () => {
       draftJobId: 'd1',
       notes: [{ id: 'k', segmentId: 's1', quote: null, text: 't', author: 'me', status: 'SENT', followed: false, qaComment: 'chưa' }],
       approval: { approvedBy: 'me', approvedAt: '2026-12-22T00:00:00Z', memory: 'FAILED' },
+      memory: [{ step: 'CONTEXT', status: 'DONE' }],
     });
   });
 });

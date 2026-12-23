@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
+import { RelationApiService } from '../../api/relation-api.service';
 import { AddressApiService } from '../../api/address-api.service';
 import { NovelTranslateModule } from '../../novel-translate.module';
 import { dom } from '../../testing/dom';
@@ -24,6 +25,7 @@ function setup(write = true) {
     imports: [NovelTranslateModule],
     providers: [
       { provide: AddressApiService, useValue: api },
+      { provide: RelationApiService, useValue: { list: () => of([]) } },
       { provide: PermissionService, useValue: { has: () => write } },
     ],
   });

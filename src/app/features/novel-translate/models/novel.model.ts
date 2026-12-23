@@ -64,4 +64,6 @@ export interface ChapterStatusRow {
   readonly step?: 'TRANSLATE' | 'QA' | 'EDIT';
   readonly issueCount: number;
   readonly hasTranslation: boolean;
+  /** Số bước ghi nhớ đã xong (trên 4) của chương đã đạt. */
+  readonly memoryDone?: number;
 }

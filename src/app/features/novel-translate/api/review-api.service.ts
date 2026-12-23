@@ -38,6 +38,11 @@ export class ReviewApiService {
     return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/send-notes`, {}).pipe(done);
   }
 
+  /** Chạy tiếp các bước ghi nhớ còn lại, hoặc cả bốn khi đã xong. */
+  resumeMemory(novelId: string, chapterId: string): Observable<void> {
+    return this.http.post(`${chapterUrl(novelId, chapterId)}/memory`, {}).pipe(done);
+  }
+
   approve(novelId: string, chapterId: string, draftJobId: string | null): Observable<void> {
     return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/approve`, { draftJobId }).pipe(done);
   }
