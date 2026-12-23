@@ -8,6 +8,7 @@ import { GenreApiService } from '../../api/genre-api.service';
 import { GlossaryApiService } from '../../api/glossary-api.service';
 import { MemoryApiService } from '../../api/memory-api.service';
 import { NovelsApiService } from '../../api/novels-api.service';
+import { PublicationApiService } from '../../api/publication-api.service';
 import { toNovelRow } from '../../models/novel.mapper';
 import { Button } from '@shared/ui/primitives/button/button';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
@@ -74,6 +75,18 @@ function setup(
       },
       { provide: GenreApiService, useValue: { list: () => of([]), ofNovel: () => of([]) } },
       { provide: GlossaryApiService, useValue: { list: () => of([]) } },
+      {
+        provide: PublicationApiService,
+        useValue: {
+          get: () =>
+            of({
+              publication: null,
+              rightsStatus: 'UNKNOWN',
+              published: null,
+              readerAvailable: true,
+            }),
+        },
+      },
       {
         provide: MemoryApiService,
         useValue: { list: () => of({ entities: [], totalElements: 0 }) },
@@ -148,13 +161,14 @@ describe('NovelDetailPage', () => {
     expect(translate).toHaveBeenCalledWith('n1', '000002', false);
   });
 
-  it('has a tab each for terms, memory and genres, only for readers', () => {
+  it('has a tab each for terms, memory, genres and publishing, only for readers', () => {
     expect(setup().text()).not.toContain('Thuật ngữ');
     const { fixture, text } = setup({ canRead: true });
     for (const [tab, shown] of [
       ['terms', 'nt-glossary-tab'],
       ['facts', 'nt-facts-tab'],
       ['genres', 'nt-genres-tab'],
+      ['publish', 'nt-publish-tab'],
     ]) {
       fixture.componentInstance['tab'].set(tab);
       fixture.detectChanges();

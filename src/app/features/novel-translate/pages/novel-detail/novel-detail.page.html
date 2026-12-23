@@ -55,6 +55,13 @@
       @case ('rules') {
         <nt-rules-tab [novelId]="novelId"></nt-rules-tab>
       }
+      @case ('publish') {
+        <nt-publish-tab
+          [novelId]="novelId"
+          [defaultTitle]="novel()?.title ?? ''"
+          [defaultAuthor]="novel()?.author ?? ''"
+        ></nt-publish-tab>
+      }
       @default {
         <nt-chapter-table
           [rows]="rows()"

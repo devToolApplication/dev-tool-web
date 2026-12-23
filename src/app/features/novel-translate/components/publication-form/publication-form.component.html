@@ -1,0 +1,52 @@
+<div class="nt-context__form">
+  <app-input-text
+    label="novelTranslate.publish.field.title"
+    [value]="form().title"
+    [disabled]="disabled()"
+    [invalid]="!!errors().title"
+    [errorMessage]="errors().title"
+    (valueChange)="onText('title', $event)"
+  ></app-input-text>
+  <app-input-text
+    label="novelTranslate.publish.field.author"
+    [value]="form().author"
+    [disabled]="disabled()"
+    [invalid]="!!errors().author"
+    [errorMessage]="errors().author"
+    (valueChange)="onText('author', $event)"
+  ></app-input-text>
+  <app-input-area
+    label="novelTranslate.publish.field.summary"
+    [rows]="4"
+    [maxRows]="10"
+    [value]="form().summary"
+    [disabled]="disabled()"
+    [invalid]="!!errors().summary"
+    [errorMessage]="errors().summary"
+    (valueChange)="onText('summary', $event)"
+  ></app-input-area>
+  <app-select-button
+    label="novelTranslate.publish.field.status"
+    [options]="statuses"
+    [allowEmpty]="false"
+    [value]="form().status"
+    [disabled]="disabled()"
+    (valueChange)="onStatus($event)"
+  ></app-select-button>
+  <app-color-picker
+    label="novelTranslate.publish.field.coverColor"
+    [value]="form().coverColor"
+    [disabled]="disabled()"
+    [invalid]="!!errors().coverColor"
+    [errorMessage]="errors().coverColor"
+    (valueChange)="onText('coverColor', $event)"
+  ></app-color-picker>
+  <app-check-box
+    label="novelTranslate.publish.field.rights"
+    [value]="form().rightsCleared"
+    [disabled]="disabled()"
+    [invalid]="!!errors().rightsCleared"
+    [errorMessage]="errors().rightsCleared"
+    (valueChange)="onRights($event)"
+  ></app-check-box>
+</div>

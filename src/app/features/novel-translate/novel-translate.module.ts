@@ -21,6 +21,9 @@ import { StyleTabComponent } from './components/style-tab/style-tab.component';
 import { AddressTabComponent } from './components/address-tab/address-tab.component';
 import { RelationListComponent } from './components/relation-list/relation-list.component';
 import { RulesTabComponent } from './components/rules-tab/rules-tab.component';
+import { PublishTabComponent } from './components/publish-tab/publish-tab.component';
+import { PublicationFormComponent } from './components/publication-form/publication-form.component';
+import { PublicationStatusComponent } from './components/publication-status/publication-status.component';
 import { SourceSearchPage } from './pages/source-search/source-search.page';
 
 @NgModule({
@@ -40,6 +43,9 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     AddressTabComponent,
     RelationListComponent,
     RulesTabComponent,
+    PublishTabComponent,
+    PublicationFormComponent,
+    PublicationStatusComponent,
     SourceSearchPage,
     ChapterReadingPage,
     SentenceNotesComponent,

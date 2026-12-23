@@ -21,7 +21,7 @@ export function toChapterFilters(progress: Progress | null) {
 }
 
 export function toDetailTabs(canRead: boolean): AppTabItem[] {
-  const context = ['terms', 'facts', 'genres', 'style', 'address', 'rules'];
+  const context = ['terms', 'facts', 'genres', 'style', 'address', 'rules', 'publish'];
   return [
     { label: 'novelTranslate.chapters.title', value: 'chapters' },
     ...(canRead
