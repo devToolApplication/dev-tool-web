@@ -4,6 +4,20 @@ import { extractErrorMessage } from '@core/http/error-message';
 import { SetupsApiService } from '../api/setups-api.service';
 import type { SetupCounts, SetupRow, SetupSearchCriteria } from '../models/setup/setup.model';
 
+/** Chỉ đếm được khi đang xem toàn bộ (không lọc, mọi dòng nằm trong trang này). */
+function countSetups(c: SetupSearchCriteria, rows: readonly SetupRow[], total: number): SetupCounts | null {
+  if (c.status || c.verdict || c.side || c.awaitingAi || c.q || rows.length !== total) return null;
+  const sum = (f: (r: SetupRow) => number) => rows.reduce((a, r) => a + f(r), 0);
+  return {
+    total,
+    approved: rows.filter((r) => r.approvedVersion !== null).length,
+    latestPass: rows.filter((r) => r.latestRun?.pass === true).length,
+    live30Signals: sum((r) => r.live30d?.signals ?? 0),
+    live30R: sum((r) => r.live30d?.totalR ?? 0),
+    awaitingAiThreads: sum((r) => r.threadsAwaitingAi),
+  };
+}
+
 @Injectable()
 export class SetupsStore {
   private readonly api = inject(SetupsApiService);
@@ -33,7 +47,7 @@ export class SetupsStore {
       next: (page) => {
         if (seq !== this.requestSeq) return;
         this.rowsState.set(page.items);
-        this.countsState.set(page.counts);
+        this.countsState.update((last) => page.counts ?? countSetups(criteria, page.items, page.totalElements) ?? last);
         this.pageState.set({ page: page.page, size: page.size, totalElements: page.totalElements });
         this.loadingState.set(false);
         this.loadedOnce.set(true);

@@ -49,8 +49,13 @@ export function clockText(ms: number | null): string {
   return new Date(ms).toISOString().slice(11, 19);
 }
 
-export function buildQueueTableConfig(t: (k: string) => string = (k) => k): TableConfig<OpsQueueItem> {
-  return {
+/** Cột/bộ lọc nào có dữ liệu để hiện. */
+export function queueData(queue: readonly OpsQueueItem[]): { by: boolean; eta: boolean } {
+  return { by: queue.some((q) => q.byAi || q.createdBy !== ''), eta: queue.some((q) => q.etaSec !== null) };
+}
+
+export function buildQueueTableConfig(t: (k: string) => string = (k) => k, has = { by: true, eta: true }): TableConfig<OpsQueueItem> {
+  const config: TableConfig<OpsQueueItem> = {
     rowKey: (q) => q.runId,
     mobileLayout: 'cards',
     emptyTitle: 'tradeBot.operations.queue.empty',
@@ -63,4 +68,6 @@ export function buildQueueTableConfig(t: (k: string) => string = (k) => k): Tabl
       { key: 'actions', header: 'tradeBot.operations.queue.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '90px' },
     ],
   };
+  const hidden = new Set([...(has.by ? [] : ['by']), ...(has.eta ? [] : ['eta'])]);
+  return { ...config, columns: config.columns.filter((c) => !hidden.has(c.key)) };
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { toCheckVm } from '../../../models/run/check';
 import type { SetupRow } from '../../../models/setup/setup.model';
 import { TRADE_BOT_ROUTES } from '../../../trade-bot.constants';
 
@@ -25,8 +26,8 @@ import { TRADE_BOT_ROUTES } from '../../../trade-bot.constants';
         <div class="run">
           <tb-verdict-badge [pass]="run.pass" size="sm"></tb-verdict-badge>
           <a class="run__link num" [routerLink]="routes.run(run.runId).path">{{ run.runId }}</a>
-          @for (c of run.failedChecks; track c.name) {
-            <span class="run__fail">{{ 'tradeBot.check.' + c.name | translateContent }} {{ c.actual }} &gt; {{ c.threshold }}</span>
+          @for (c of failed(); track c.key) {
+            <span class="run__fail">{{ c.labelKey | translateContent }} {{ c.valueText }}</span>
           }
         </div>
       }
@@ -39,5 +40,8 @@ export class LatestRunCellComponent {
   readonly row = input.required<SetupRow>();
   protected readonly routes = TRADE_BOT_ROUTES;
   protected readonly run = computed(() => this.row().latestRun);
+  protected readonly failed = computed(() =>
+    (this.run()?.failedChecks ?? []).map((c) => toCheckVm({ key: c.name, value: c.actual, threshold: c.threshold, op: c.name === 'maxDrawdownPct' ? 'LTE' : 'GTE', pass: false })),
+  );
   protected readonly isRunning = computed(() => this.run()?.status === 'RUNNING' || this.run()?.status === 'QUEUED');
 }

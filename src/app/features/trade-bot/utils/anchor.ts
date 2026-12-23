@@ -10,7 +10,8 @@ export function anchorKey(a: Anchor): string {
   return ref ? `${a.type}:${ref}` : a.type;
 }
 
-export const reviewItemAnchor = (id: string): Anchor => ({ type: 'REVIEW_ITEM', ref: { reviewItemId: id } });
+/** BE cần cả `reviewId` khi tạo luồng gắn vào một ý review. */
+export const reviewItemAnchor = (id: string, reviewId?: string | null): Anchor => ({ type: 'REVIEW_ITEM', ref: reviewId ? { reviewId, reviewItemId: id } : { reviewItemId: id } });
 export const runAnchor = (): Anchor => ({ type: 'RUN', ref: {} });
 
 /** Id ý review mà luồng gắn vào, hoặc null. */

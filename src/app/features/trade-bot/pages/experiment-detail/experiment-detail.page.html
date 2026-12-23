@@ -26,7 +26,9 @@
       @if (d.notes) {
         <tb-experiment-notes [notes]="d.notes"></tb-experiment-notes>
       }
-      <tb-experiment-drafts [drafts]="d.draftSetups"></tb-experiment-drafts>
+      @if (d.draftSetups; as drafts) {
+        <tb-experiment-drafts [drafts]="drafts"></tb-experiment-drafts>
+      }
     </div>
   }
 </app-page-shell>

@@ -18,6 +18,17 @@ describe('SignalsApiService', () => {
     expect((await p).items).toEqual([]);
   });
 
+  it('lọc ở web phần BE chưa hỗ trợ: chiều, và lệnh đã đóng khi xem tín hiệu đang mở', async () => {
+    const http = setupHttp();
+    const p = firstValueFrom(TestBed.inject(SignalsApiService).searchSignals({ status: 'PENDING_ENTRY,ENTERED', side: 'BUY', page: 0, size: 5 }));
+    const req = http.expectOne((r) => r.url === base);
+    expect(req.request.params.get('status')).toBe('PENDING_ENTRY,ENTERED');
+    expect(req.request.params.has('side')).toBe(false);
+    const row = (id: string, side: string, state: string) => ({ id, side, status: 'ENTERED', outcome: { state } });
+    req.flush(envelope({ data: [row('open', 'BUY', 'OPEN'), row('won', 'BUY', 'WIN'), row('sell', 'SELL', 'OPEN')], metadata: { totalElements: 3, totalPages: 1, size: 5, currentPage: 0 } }));
+    expect((await p).items.map((s) => s.id)).toEqual(['open']);
+  });
+
   it('getSignal mã hoá id trong URL', () => {
     const http = setupHttp();
     TestBed.inject(SignalsApiService).getSignal('s/1').subscribe();

@@ -34,6 +34,11 @@ describe('operations.vm', () => {
     expect(canCancel(list[2])).toBe(false);
   });
 
+  it('chưa có người tạo/ETA thì ẩn hai cột đó', () => {
+    const keys = buildQueueTableConfig((k) => k, { by: false, eta: false }).columns.map((c) => c.key);
+    expect(keys).toEqual(['run', 'setup', 'status', 'actions']);
+  });
+
   it('bảng hàng đợi có cột hành động hiện ở thẻ mobile', () => {
     const cfg = buildQueueTableConfig();
     expect(cfg.columns.find((c) => c.key === 'actions')?.mobilePriority).toBeDefined();

@@ -32,7 +32,7 @@ describe('toRun (BE RunResponse)', () => {
   it('dựng summary, checks, đường vốn, lý do thoát và thống kê coin', () => {
     const r = toRun(beRun);
     expect(r.summary).toMatchObject({ totalTrades: 695, cagrPct: -37.2, profitableInstrumentsPct: 50, paramStability: 0.8 });
-    expect(r.checks[0]).toEqual({ key: 'profitableInstrumentsPct', value: 50, threshold: 70, op: 'GTE' });
+    expect(r.checks[0]).toEqual({ key: 'profitableInstrumentsPct', value: 50, threshold: 70, op: 'GTE', pass: false });
     expect(r.metrics?.curve[1].drawdownPct).toBeCloseTo(20);
     expect(r.metrics?.exitReasons).toEqual([{ reason: 'SL', count: 3, sharePct: 75 }, { reason: 'TP', count: 1, sharePct: 25 }]);
     expect(r.instrumentStats[0].winRatePct).toBe(40);

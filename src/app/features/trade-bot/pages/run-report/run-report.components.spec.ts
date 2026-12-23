@@ -138,11 +138,14 @@ class RunReportSentinelHost { seen: boolean[] = []; }
 
 describe('LossAnalysisTabComponent', () => {
   const analysis = toLossAnalysis({
-    dimensions: [{ dimension: 'volRegime', groups: [
-      { bucket: 'HIGH', label: 'Cao', count: 87, winRatePct: 27, avgR: -0.4, totalR: -38, shareOfLossesPct: 41 },
-      { bucket: 'LOW', label: 'Thấp', count: 27, winRatePct: 52, avgR: 0.1, totalR: 5, shareOfLossesPct: 10 },
-    ] }],
-    findings: [{ text: 'Biến động cao gây thua', dimension: 'volRegime', bucket: 'HIGH' }],
+    dimensions: {
+      volRegime: [
+        { value: 'HIGH', trades: 87, winRatePct: 27, avgR: -0.4, totalR: -38, pctOfLosses: 41 },
+        { value: 'LOW', trades: 27, winRatePct: 52, avgR: 0.1, totalR: 5, pctOfLosses: 10 },
+      ],
+      exitReason: [{ value: 'SL', trades: 10, winRatePct: 0, avgR: -1, totalR: -10, pctOfLosses: 20 }],
+    },
+    findings: [{ dimension: 'volRegime', value: 'HIGH', trades: 87, avgR: -0.4, overallAvgR: 0.3 }],
   });
 
   it('isDangerGroup: R âm và ≥ 30% lệnh thua', () => {
@@ -163,11 +166,13 @@ describe('LossAnalysisTabComponent', () => {
     f.componentInstance.viewTrades.subscribe(trades);
     f.componentInstance.comment.subscribe(comment);
     const row = el.querySelector('.tbl__body .tbl__row.is-danger') as HTMLElement;
-    const buttons = [...row.querySelectorAll('button')];
-    buttons.find((b) => b.textContent?.includes('Xem lệnh'))!.click();
-    buttons.find((b) => b.textContent?.includes('Comment'))!.click();
-    expect(trades).toHaveBeenCalledWith({ dimension: 'volRegime', bucket: 'HIGH' });
+    const button = (host: Element, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(text));
+    // BE không lọc được lệnh theo mức biến động nên không có nút "Xem lệnh".
+    expect(button(row, 'Xem lệnh')).toBeUndefined();
+    button(row, 'Comment')!.click();
     expect(comment).toHaveBeenCalledWith({ dimension: 'volRegime', bucket: 'HIGH' });
+    button(el.querySelector('[data-dimension="exitReason"]')!, 'Xem lệnh')!.click();
+    expect(trades).toHaveBeenCalledWith({ dimension: 'exitReason', bucket: 'SL' });
   });
 
   it('bằng chứng LOSS_GROUP tô nhóm được trỏ tới', () => {
@@ -178,7 +183,7 @@ describe('LossAnalysisTabComponent', () => {
     f.detectChanges();
     const hi = (f.nativeElement as HTMLElement).querySelectorAll('.is-highlight');
     expect(hi.length).toBe(1);
-    expect(hi[0].textContent).toContain('Thấp');
+    expect(hi[0].textContent).toContain('LOW');
   });
 
   it('đang tải / lỗi / rỗng', () => {

@@ -41,6 +41,8 @@ export function toTargetVm(job: Pick<AiJob, 'type' | 'target'>): JobTargetVm {
       const l = a && b ? TRADE_BOT_ROUTES.compare(a, b) : null;
       return { key: null, text: `${a} ↔ ${b}`, params: {}, link: l ? l.path : null, queryParams: l?.queryParams ? { ...l.queryParams } : null };
     }
+    case 'CHAT_SESSION':
+      return { key: null, text: '—', params: {}, link: null, queryParams: null };
     case 'DRAFT_RULE':
       return { key: null, text: cut(str(t['description']), 60), params: {}, link: null, queryParams: null };
     case 'EXPLORE_IDEA':

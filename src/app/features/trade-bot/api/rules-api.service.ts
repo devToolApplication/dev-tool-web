@@ -1,45 +1,68 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of, switchMap } from 'rxjs';
+import { catchError, map, Observable, of, switchMap } from 'rxjs';
+import { toRule, toRuleListItem } from '../models/rule/rule.mapper';
+import { issuesFromError } from '../models/setup/validation.mapper';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse, Page, PageDto } from '@core/http/base-response.model';
 import { toPage } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
 import type { PreviewRequest, PreviewResult, Rule, RuleSearchCriteria, RuleVersion } from '../models/rule/rule.model';
-import { numOr0 } from '../models/dto';
+import { dto, dtoList, numOr0 } from '../models/dto';
 import { parsePreviewRef, toPreviewBody, toPreviewResult } from '../models/rule/preview.mapper';
 import type { PreviewTarget } from '../models/rule/preview.mapper';
 import type { ValidationIssue } from '../models/setup/setup.model';
 
 const base = () => `${environment.apiUrl.tradeBotUrl}/rules`;
 
+/** Body BE bắt buộc khi kiểm tra hoặc lưu rule. */
+export interface RuleBody {
+  readonly code: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly concepts: readonly string[];
+  readonly spec: unknown;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RulesApiService {
   private readonly http = inject(HttpClient);
 
   searchRules(c: RuleSearchCriteria): Observable<Page<Rule>> {
-    return this.http.get<BaseResponse<PageDto<Rule>>>(base(), { params: toHttpParams(c) }).pipe(map((r) => toPage(unwrapData(r), (d) => d as Rule)));
+    return this.http.get<BaseResponse<PageDto<Rule>>>(base(), { params: toHttpParams(c) }).pipe(
+      map((r) => toPage(unwrapData(r), (d) => toRuleListItem(dto(d)))),
+    );
   }
 
   getRule(code: string): Observable<Rule> {
-    return this.http.get<BaseResponse<Rule>>(`${base()}/${encodeURIComponent(code)}`).pipe(map((r) => unwrapData(r)));
+    // `RuleDetailResponse` không có spec/trạng thái, phải đọc thêm phiên bản mới nhất.
+    const url = `${base()}/${encodeURIComponent(code)}`;
+    return this.http.get<BaseResponse<unknown>>(url).pipe(
+      switchMap((r) => {
+        const detail = dto(unwrapData(r));
+        const latest = dtoList(detail['versions']).reduce((m, v) => Math.max(m, numOr0(v['version'])), 0);
+        return this.http.get<BaseResponse<unknown>>(`${url}/versions/${latest}`).pipe(map((v) => toRule(detail, dto(unwrapData(v)))));
+      }),
+    );
   }
 
   listRuleVersions(code: string): Observable<RuleVersion[]> {
     return this.http.get<BaseResponse<RuleVersion[]>>(`${base()}/${encodeURIComponent(code)}/versions`).pipe(map((r) => unwrapData(r)));
   }
 
-  validateRule(spec: unknown): Observable<ValidationIssue[]> {
-    return this.http.post<BaseResponse<{ errors: ValidationIssue[] }>>(`${base()}/validate`, { spec }).pipe(map((r) => unwrapData(r).errors));
+  validateRule(body: RuleBody): Observable<ValidationIssue[]> {
+    return this.http.post<BaseResponse<unknown>>(`${base()}/validate`, body).pipe(
+      map((r): ValidationIssue[] => {
+        unwrapData(r);
+        return [];
+      }),
+      catchError((e: unknown) => of(issuesFromError(e))),
+    );
   }
 
-  createRule(spec: unknown): Observable<RuleVersion> {
-    return this.http.post<BaseResponse<RuleVersion>>(base(), { spec }).pipe(map((r) => unwrapData(r)));
-  }
-
-  /** Body đầy đủ BE yêu cầu (`code`, `name`, `concepts`, `spec`); `createRule` chỉ gửi `{spec}`. */
-  createRuleWithMeta(body: { code: string; name: string; description?: string; concepts: readonly string[]; spec: unknown }): Observable<RuleVersion> {
+  /** Cùng `code` đã có thì BE tạo phiên bản mới. */
+  createRuleWithMeta(body: RuleBody): Observable<RuleVersion> {
     return this.http.post<BaseResponse<RuleVersion>>(base(), body).pipe(map((r) => unwrapData(r)));
   }
 

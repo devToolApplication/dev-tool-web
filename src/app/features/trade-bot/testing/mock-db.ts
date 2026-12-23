@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
 import type { MockHandler, MockRequest, MockResult } from './mock-handler';
 import * as fx from './fixtures';
+import { beAiJob, beLossAnalysis, beNote, beThread, beTrade, mockAnchor } from './wire';
 import { targetKey } from '../models/ai-job/ai-job-target';
 import type { AiJobType } from '../models/status';
 
@@ -32,13 +33,6 @@ export const targetKeyOf = (type: string, target: Rec): string => targetKey(type
 
 /** CSDL mock trong bộ nhớ, đúng hợp đồng API đợt 1. Tắt `tradeBotMock` là BE thật thay thế, không đổi code gọi. */
 /** Dạng BE của một lệnh (`TradeResponse`): `n`, `entry`, `exit`, `stopLoss`, `takeProfit`, `entryTime`, `exitTime`. */
-function beTrade(t: Rec): Rec {
-  return {
-    n: t['tradeNo'], instrumentId: t['instrumentId'], side: t['side'], entryTime: t['entryAt'], exitTime: t['exitAt'], entry: t['entryPrice'], exit: t['exitPrice'],
-    stopLoss: t['sl'], takeProfit: t['tp'], r: t['r'], exitReason: t['exitReason'], barsHeld: t['barsHeld'], mfeR: t['mfeR'], maeR: t['maeR'],
-  };
-}
-
 @Injectable({ providedIn: 'root' })
 export class MockDb {
   private readonly rows: Rec[] = fx.setupRows();
@@ -137,7 +131,8 @@ export class MockDb {
           const body = JSON.stringify(r.body ?? {});
           // Như BE thật: một lỗi trên một tham số → 400 kèm `data.errors`.
           if (body.includes('"BAD_PARAM"')) return err(400, 'TRADE_BOT_SETUP_VALIDATION_FAILED', 'Setup không hợp lệ', { errors: [{ field: 'rule.rule.children[0].rule.params.period', code: 'OUT_OF_RANGE', message: 'period phải trong 2–50' }] });
-          return ok({ valid: true, warmupBars: 80, facts: [], errors: body.includes('"BAD"') ? [{ field: 'entry.rule', message: 'Rule "BAD" không tồn tại' }] : [] });
+          if (body.includes('"BAD"')) return err(400, 'TRADE_BOT_SETUP_VALIDATION_FAILED', 'Setup không hợp lệ', { errors: [{ field: 'entry.rule', message: 'Rule "BAD" không tồn tại' }] });
+          return ok({ valid: true, warmupBars: 80, facts: [] });
         },
       },
       {
@@ -172,7 +167,10 @@ export class MockDb {
       {
         method: 'GET',
         pattern: '/setups/:code/notes',
-        handle: (r) => ok(r.params['code'] === 'SELL_RES_REJECT' ? [...this.noteList] : []),
+        handle: (r) => {
+          const data = r.params['code'] === 'SELL_RES_REJECT' ? this.noteList.map(beNote) : [];
+          return ok({ data, metadata: { currentPage: 0, size: 100, totalElements: data.length, totalPages: 1 } });
+        },
       },
       {
         method: 'PATCH',
@@ -181,7 +179,7 @@ export class MockDb {
           const n = this.noteList.find((x) => x['id'] === r.params['id']);
           if (!n) return err(404, 'NOTE_NOT_FOUND', 'Không tìm thấy ghi chú');
           n['conclusion'] = (r.body as Rec)['conclusion'];
-          return ok(n);
+          return ok(beNote(n));
         },
       },
       {
@@ -252,9 +250,6 @@ export class MockDb {
           if (q.get('year')) list = list.filter((t) => t['year'] === Number(q.get('year')));
           if (q.get('minR')) list = list.filter((t) => t['r'] >= Number(q.get('minR')));
           if (q.get('maxR')) list = list.filter((t) => t['r'] <= Number(q.get('maxR')));
-          const dim = q.get('dimension');
-          const bucket = q.get('bucket');
-          if (dim && bucket) list = list.filter((t) => String(t[dim] ?? t['exitReason']) === bucket);
           return ok(page(list.map(beTrade), r.query));
         },
       },
@@ -298,7 +293,7 @@ export class MockDb {
           return ok(bars.map((b) => ({ openTime: new Date(b['t']).toISOString(), open: b['o'], high: b['h'], low: b['l'], close: b['c'], volume: b['v'], incomplete: false })));
         },
       },
-      { method: 'GET', pattern: '/runs/:runId/loss-analysis', handle: () => ok(fx.lossAnalysis()) },
+      { method: 'GET', pattern: '/runs/:runId/loss-analysis', handle: () => ok(beLossAnalysis(fx.lossAnalysis())) },
       { method: 'GET', pattern: '/runs/:runId/reviews', handle: (r) => ok(fx.reviews(r.params['runId'])) },
       { method: 'POST', pattern: '/runs/:runId/report', handle: () => ok({ reportId: 'rep_1' }) },
       {
@@ -326,7 +321,7 @@ export class MockDb {
             list = list.filter((t) => allowed.includes(t['status']));
           }
           list.sort((a, b) => Date.parse(b['updatedAt']) - Date.parse(a['updatedAt']));
-          return ok(page(list, q, { counts }));
+          return ok(page(list.map(beThread), q, { counts }));
         },
       },
       {
@@ -335,12 +330,12 @@ export class MockDb {
         handle: (r) => {
           const b = r.body as Rec;
           const t: Rec = {
-            id: `thr_${++this.seq}`, runId: b['runId'], setupCode: 'SELL_RES_REJECT', anchor: b['anchor'], status: 'AWAITING_AI',
+            id: `thr_${++this.seq}`, runId: b['runId'], setupCode: 'SELL_RES_REJECT', anchor: mockAnchor(b['anchor']), status: 'AWAITING_AI',
             messages: [{ id: `m_${++this.seq}`, author: { type: 'USER', name: 'lamld' }, body: b['body'], createdAt: fx.iso(0) }],
             conclusion: null, aiConclusion: null, createdAt: fx.iso(0), updatedAt: fx.iso(0),
           };
           this.threadList.unshift(t);
-          return { status: 201, data: t };
+          return { status: 201, data: beThread(t) };
         },
       },
       {
@@ -352,7 +347,7 @@ export class MockDb {
           t['messages'].push({ id: `m_${++this.seq}`, author: { type: 'USER', name: 'lamld' }, body: (r.body as Rec)['body'], createdAt: fx.iso(0) });
           t['status'] = 'AWAITING_AI';
           t['updatedAt'] = fx.iso(0);
-          return ok(t);
+          return ok(beThread(t));
         },
       },
       {
@@ -364,7 +359,7 @@ export class MockDb {
           t['status'] = 'RESOLVED';
           t['conclusion'] = (r.body as Rec)['conclusion'];
           this.noteList.unshift({ id: `note_${++this.seq}`, setupCode: t['setupCode'], conclusion: t['conclusion'], sourceThreadId: t['id'], createdAt: fx.iso(0), mine: true });
-          return ok(t);
+          return ok(beThread(t));
         },
       },
       {
@@ -375,7 +370,7 @@ export class MockDb {
           if (!t) return err(404, 'THREAD_NOT_FOUND', 'Không tìm thấy luồng');
           t['status'] = 'AWAITING_AI';
           t['conclusion'] = null;
-          return ok(t);
+          return ok(beThread(t));
         },
       },
       {
@@ -383,7 +378,7 @@ export class MockDb {
         pattern: '/threads/:id',
         handle: (r) => {
           const t = this.threadList.find((x) => x['id'] === r.params['id']);
-          return t ? ok(t) : err(404, 'THREAD_NOT_FOUND', 'Không tìm thấy luồng');
+          return t ? ok(beThread(t)) : err(404, 'THREAD_NOT_FOUND', 'Không tìm thấy luồng');
         },
       },
       {
@@ -394,7 +389,7 @@ export class MockDb {
           const key = targetKeyOf(b['type'], b['target'] ?? {});
           const running = this.jobList.find((j) => j['targetKey'] === key && (j['status'] === 'QUEUED' || j['status'] === 'RUNNING'));
           if (running) return err(409, 'AI_JOB_ALREADY_RUNNING', 'Đã có AI job đang chạy cho mục tiêu này', { jobId: running['id'] });
-          return { status: 201, data: this.startJob(b['type'], b['target'] ?? {}, b['note'] ?? null) };
+          return { status: 201, data: beAiJob(this.startJob(b['type'], b['target'] ?? {}, b['note'] ?? null)) };
         },
       },
       {
@@ -406,7 +401,7 @@ export class MockDb {
           if (r.query.get('status')) list = list.filter((j) => j['status'] === r.query.get('status'));
           const days = Number(r.query.get('days'));
           if (days > 0) list = list.filter((j) => Date.parse(j['createdAt']) >= Date.now() - days * 86_400_000);
-          return ok(page(list, r.query));
+          return ok(page(list.map(beAiJob), r.query));
         },
       },
       {
@@ -420,7 +415,7 @@ export class MockDb {
             j['finishedAt'] = fx.iso(0);
             this.publish(j);
           }
-          return ok(j);
+          return ok(beAiJob(j));
         },
       },
       { method: 'GET', pattern: '/ai-jobs/:id/log', handle: (r) => ok(page(this.liveCalls.get(r.params['id']) ?? fx.jobCalls(r.params['id']), r.query)) },
@@ -429,7 +424,7 @@ export class MockDb {
         pattern: '/ai-jobs/:id',
         handle: (r) => {
           const j = this.jobList.find((x) => x['id'] === r.params['id']);
-          return j ? ok(j) : err(404, 'AI_JOB_NOT_FOUND', 'Không tìm thấy AI job');
+          return j ? ok(beAiJob(j)) : err(404, 'AI_JOB_NOT_FOUND', 'Không tìm thấy AI job');
         },
       },
     ];

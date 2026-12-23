@@ -76,6 +76,7 @@
             @case ('trades') {
               <tb-trades-tab
                 [runId]="r.runId"
+                (viewGroup)="viewLossGroup($event)"
                 [query]="queryGetter"
                 [totalTrades]="r.summary?.totalTrades ?? null"
                 (queryChange)="writeTradesQuery($event)"
@@ -95,6 +96,7 @@
           <tb-thread-panel
             [runId]="r.runId"
             [reviewItems]="store.reviewItems()"
+            [reviewId]="store.currentReview()?.id ?? null"
             [selectedItemId]="store.selectedItemId()"
             (anchorClick)="onAnchorClick($event)"
             (evidenceNavigate)="navigateEvidence($event)"
@@ -110,6 +112,7 @@
         <tb-thread-panel
           [runId]="r.runId"
           [reviewItems]="store.reviewItems()"
+          [reviewId]="store.currentReview()?.id ?? null"
           [selectedItemId]="store.selectedItemId()"
           (anchorClick)="onAnchorClick($event); discussOpen.set(false)"
           (evidenceNavigate)="navigateEvidence($event); discussOpen.set(false)"

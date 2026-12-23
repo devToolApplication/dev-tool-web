@@ -85,12 +85,14 @@ describe('TradesTabComponent', () => {
     expect((f.componentInstance as any).store.openKey()).toBeNull();
   });
 
-  it('chip nhóm trong ngăn: đặt bộ lọc dimension/bucket và đóng ngăn', () => {
-    const { f, runs, queries } = setup(undefined, { trade: 'BTCUSDT:1' });
+  it('chip nhóm trong ngăn: đóng ngăn và chuyển sang nhóm ở tab phân tích lệnh thua', () => {
+    const { f, queries } = setup(undefined, { trade: 'BTCUSDT:1' });
     f.detectChanges();
-    (f.componentInstance as any).filterByGroup({ dimension: 'volRegime', bucket: 'LOW', label: 'x', count: 1 });
-    expect(runs.searchTrades).toHaveBeenLastCalledWith('r1', expect.objectContaining({ dimension: 'volRegime', bucket: 'LOW' }));
-    expect(queries.at(-1)).toMatchObject({ dimension: 'volRegime', bucket: 'LOW', trade: null });
+    const groups: unknown[] = [];
+    f.componentInstance.viewGroup.subscribe((g) => groups.push(g));
+    (f.componentInstance as any).filterByGroup({ dimension: 'volRegime', bucket: 'LOW', label: 'LOW', count: null });
+    expect(groups).toEqual([{ dimension: 'volRegime', bucket: 'LOW' }]);
+    expect(queries.at(-1)).toMatchObject({ trade: null });
   });
 });
 

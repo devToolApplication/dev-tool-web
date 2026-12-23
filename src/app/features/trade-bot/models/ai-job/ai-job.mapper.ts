@@ -38,7 +38,7 @@ export function toAiJob(d: Rec): AiJob {
     resultLinks: list<{ kind: string; ref: string }>(d['resultLinks']),
     errorCode: s(d['errorCode']),
     errorMessage: s(d['errorMessage']),
-    createdBy: s(dto(d['createdBy'])['name']),
+    createdBy: s(d['createdBy']),
     createdAt: String(d['createdAt'] ?? ''),
     startedAt: s(d['startedAt']),
     finishedAt: s(d['finishedAt']),

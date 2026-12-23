@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
-import { toNote } from '../models/thread/thread.mapper';
+import { toNote, toNotes } from '../models/thread/thread.mapper';
 import type { Note } from '../models/thread/thread.model';
 
 @Injectable({ providedIn: 'root' })
@@ -15,7 +15,7 @@ export class NotesApiService {
   }
 
   listNotes(code: string): Observable<Note[]> {
-    return this.http.get<BaseResponse<never[]>>(this.url(code)).pipe(map((r) => unwrapData(r).map(toNote)));
+    return this.http.get<BaseResponse<unknown>>(this.url(code), { params: { size: 100 } }).pipe(map((r) => toNotes(unwrapData(r))));
   }
 
   updateNote(code: string, id: string, conclusion: string): Observable<Note> {

@@ -6,6 +6,8 @@ import type { OpsBackfillItem, OpsFailedRun, OpsIssue, OpsOverview, OpsQueueItem
 export const WS_SLOW_LAG_MS = 5_000;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+/** `BINANCE_UM:BTCUSDT` → `BTCUSDT`: màn vận hành chỉ cần tên coin. */
+const symbolOf = (id: string): string => id.slice(id.indexOf(':') + 1);
 const ms = (v: unknown): number | null => {
   const t = typeof v === 'string' ? Date.parse(v) : NaN;
   return Number.isNaN(t) ? null : t;
@@ -13,20 +15,18 @@ const ms = (v: unknown): number | null => {
 
 function toWebsocket(raw: unknown): OpsWebsocket {
   const r = dto(raw);
-  const stale = numOr0(r['staleInstruments']);
+  const stale = Array.isArray(r['staleInstruments']) ? r['staleInstruments'].map((id) => symbolOf(str(id))) : [];
   const lag = numOr0(r['lagMs']);
   const connections = numOr0(r['connections']);
-  const state: OpsWsState = connections === 0 ? 'DOWN' : lag > WS_SLOW_LAG_MS || stale > 0 ? 'SLOW' : 'OK';
-  // BE chỉ trả số lượng instrument chậm, không có danh sách → để rỗng.
-  return { state, connections, streams: numOr0(r['streams']), reconnects24h: numOr0(r['reconnects24h']), latencyP95Ms: lag, staleSymbols: [] };
+  const state: OpsWsState = connections === 0 ? 'DOWN' : lag > WS_SLOW_LAG_MS || stale.length > 0 ? 'SLOW' : 'OK';
+  return { state, connections, streams: numOr0(r['streams']), reconnects24h: numOr0(r['reconnects24h']), latencyP95Ms: lag, staleSymbols: stale };
 }
 
 function toSync(raw: unknown): OpsSync {
   const r = dto(raw);
-  const failing = Array.isArray(r['failing']) ? r['failing'].filter((x): x is string => typeof x === 'string') : [];
   return {
     lastSyncAt: ms(r['lastRunAt']),
-    failing: failing.map((symbol) => ({ symbol, error: '' })),
+    failing: dtoList(r['failing']).map((f) => ({ symbol: symbolOf(str(f['instrumentId'])), error: str(f['errorCode']) })),
     weightUsed: numOr0(r['weightUsed']),
     weightLimit: numOr0(r['weightLimit']),
     rateLimit429: numOr0(r['http429Last24h']),
@@ -35,7 +35,7 @@ function toSync(raw: unknown): OpsSync {
 }
 
 const toBackfill = (raw: unknown): OpsBackfillItem[] =>
-  dtoList(raw).map((b) => ({ symbol: str(b['instrumentId']), monthsDone: numOr0(b['monthsDone']), monthsTotal: numOr0(b['monthsTotal']) }));
+  dtoList(raw).map((b) => ({ symbol: symbolOf(str(b['instrumentId'])), monthsDone: numOr0(b['monthsDone']), monthsTotal: numOr0(b['monthsTotal']) }));
 
 const toQueue = (raw: unknown): OpsQueueItem[] =>
   dtoList(raw).map((q, i) => ({

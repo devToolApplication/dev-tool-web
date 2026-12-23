@@ -58,10 +58,10 @@ export function buildTradesTableConfig(): TableConfig<Trade> {
 
 type Filters = Omit<TradeSearchCriteria, 'page' | 'size'>;
 
-/** Đọc bộ lọc từ query URL của run (tên khoá khớp mock/BE: instrument, exitReason, window, year, minR, maxR, dimension, bucket). */
+/** Đọc bộ lọc từ query URL của run (đúng các khoá `TradeListQuery` của BE: instrument, exitReason, window, year, minR, maxR). */
 export function filtersFromQuery(get: (k: string) => string | null): Filters {
   const f: Filters = {};
-  for (const k of ['instrument', 'exitReason', 'window', 'dimension', 'bucket'] as const) {
+  for (const k of ['instrument', 'exitReason', 'window'] as const) {
     const v = get(k);
     if (v) f[k] = v;
   }

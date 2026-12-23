@@ -64,7 +64,7 @@ export class RunMetricsTabComponent {
     columns: [
       { key: 'year', header: 'tradeBot.runReport.col.year', type: 'text', value: (r) => String(r.year), mono: true, mobilePriority: 1 },
       { key: 'trades', header: 'tradeBot.runReport.col.trades', type: 'number', value: (r) => formatNumber(r.trades), align: 'end', mono: true },
-      { key: 'totalR', header: 'tradeBot.runReport.col.totalR', type: 'number', value: (r) => formatR(r.totalR), align: 'end', mono: true, tone: (r) => (r.totalR < 0 ? 'danger' : null) },
+      { key: 'totalR', header: 'tradeBot.runReport.col.totalR', type: 'number', value: (r) => formatR(r.totalR), align: 'end', mono: true, tone: (r) => ((r.totalR ?? 0) < 0 ? 'danger' : null) },
       { key: 'returnPct', header: 'tradeBot.runReport.col.returnPct', type: 'number', value: (r) => formatSigned(r.returnPct, 1, '%'), align: 'end', mono: true, tone: (r) => (r.returnPct < 0 ? 'danger' : null) },
     ],
   };

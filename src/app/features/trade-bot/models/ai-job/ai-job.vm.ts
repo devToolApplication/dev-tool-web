@@ -16,6 +16,7 @@ const CHIP_LABEL: Record<AiJobType, string> = {
   COMPARE_RUNS: 'tradeBot.aiJob.chip.COMPARE_RUNS',
   DRAFT_RULE: 'tradeBot.aiJob.chip.DRAFT_RULE',
   EXPLORE_IDEA: 'tradeBot.aiJob.chip.EXPLORE_IDEA',
+  CHAT_SESSION: 'tradeBot.aiJob.chip.CHAT_SESSION',
 };
 
 /** Ví dụ "AI đang trả lời · 9/80 lời gọi"; job có backtest thì "12/60 lời gọi · 3/20 backtest". */

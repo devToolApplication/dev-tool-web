@@ -7,6 +7,8 @@ export interface RunCheck {
   readonly value: number | null;
   readonly threshold: number | null;
   readonly op: CheckOp;
+  /** Kết luận của máy chủ; thiếu thì web tự so với ngưỡng. */
+  readonly pass?: boolean | null;
 }
 
 export interface RunSummary {
@@ -56,7 +58,7 @@ export interface CurvePoint {
 export interface YearRow {
   readonly year: number;
   readonly trades: number;
-  readonly totalR: number;
+  readonly totalR: number | null;
   readonly returnPct: number;
 }
 
@@ -115,7 +117,7 @@ export interface TradeGroup {
   readonly dimension: string;
   readonly bucket: string;
   readonly label: string;
-  readonly count: number;
+  readonly count: number | null;
 }
 
 export interface TradeDetail extends Trade {
@@ -153,9 +155,11 @@ export interface LossDimension {
 }
 
 export interface LossFinding {
-  readonly text: string;
   readonly dimension: string;
   readonly bucket: string;
+  readonly trades: number;
+  readonly avgR: number;
+  readonly overallAvgR: number;
 }
 
 export interface LossAnalysis {

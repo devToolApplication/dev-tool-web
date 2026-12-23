@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LiveSummaryRow, Signal } from '../../models/signal/signal.model';
 import { SIGNALS_PAGE_SIZE, buildSignalsTableConfig, criteriaFromQuery, liveTone, matchesCriteria, planText, toSignalChartModel } from './signals.vm';
 
-const sig = (o: Partial<Signal> = {}): Signal => ({ id: 's1', time: '2026-01-01T00:00:00Z', setupCode: 'S1', version: 1, instrumentId: 'BTCUSDT', side: 'SELL', status: 'PENDING_ENTRY', entry: 100, sl: 102, tp: 96, price: 99, r: null, closedAt: null, ...o });
+const sig = (o: Partial<Signal> = {}): Signal => ({ id: 's1', time: '2026-01-01T00:00:00Z', setupCode: 'S1', version: 1, instrumentId: 'BTCUSDT', side: 'SELL', status: 'PENDING_ENTRY', entry: 100, sl: 102, tp: 96, r: null, closedAt: null, ...o });
 const q = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
 const row = (o: Partial<LiveSummaryRow>): LiveSummaryRow => ({ setupCode: 'S1', version: 1, liveWinRatePct: 50, oosWinRatePct: 50, liveAvgR: 0.2, oosAvgR: 0.2, signals: 10, totalR: 2, ...o });
 

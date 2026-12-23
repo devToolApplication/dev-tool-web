@@ -5,7 +5,6 @@ import { EMPTY, switchMap, timer } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
 import { SignalsApiService } from '../api/signals-api.service';
-import { toSignal } from '../models/signal/signal.mapper';
 import type { LiveSummaryRow, Signal, SignalSearchCriteria } from '../models/signal/signal.model';
 import { SIGNAL_OPEN } from '../models/signal/signal.model';
 import { SIGNALS_PAGE_SIZE, matchesCriteria } from '../pages/signals/signals.vm';
@@ -52,7 +51,7 @@ export class SignalsStore {
     this.realtime
       .watch<Record<string, unknown>>('/topic/signals')
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((d) => this.onSignal(toSignal(d)));
+      .subscribe((d) => this.onRealtime(d));
     toObservable(this.realtime.fallback)
       .pipe(
         switchMap((on) => (on ? timer(SIGNALS_POLL_MS, SIGNALS_POLL_MS) : EMPTY)),
@@ -62,6 +61,16 @@ export class SignalsStore {
         if (this.doc.visibilityState === 'visible') this.refresh();
       });
     this.destroyRef.onDestroy(() => this.timers.forEach((t) => clearTimeout(t)));
+  }
+
+  /** Tin realtime của BE chỉ có `signalId` nên phải tải tín hiệu đầy đủ. */
+  private onRealtime(d: Record<string, unknown>): void {
+    const id = d['signalId'];
+    if (typeof id !== 'string') return;
+    this.api
+      .getSignal(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (s) => this.onSignal(s), error: () => this._newCount.update((n) => n + 1) });
   }
 
   isNew(id: string): boolean {

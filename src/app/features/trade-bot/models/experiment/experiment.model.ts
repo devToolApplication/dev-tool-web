@@ -12,7 +12,8 @@ export interface Experiment {
   readonly intent: string;
   readonly status: ExperimentStatus;
   readonly budget: ExperimentBudget;
-  readonly runsSummary: { readonly pass: number; readonly running: number; readonly total: number };
+  /** `null` khi API chưa trả số run của phiên. */
+  readonly runsSummary: { readonly pass: number; readonly running: number; readonly total: number } | null;
   readonly createdAt: string;
   /** Job `EXPLORE_IDEA` đang chạy cho phiên này, nếu có. */
   readonly activeJobId: string | null;
@@ -40,7 +41,8 @@ export interface ExperimentDetail extends Experiment {
   readonly walkForward: WalkForwardConfig | null;
   /** `null` khi API chưa trả ghi chú: khối ghi chú bị ẩn. */
   readonly notes: readonly ExperimentNote[] | null;
-  readonly draftSetups: readonly DraftSetupRef[];
+  /** `null` khi API chưa trả danh sách setup nháp: khối đó bị ẩn. */
+  readonly draftSetups: readonly DraftSetupRef[] | null;
 }
 
 export interface LeaderboardRow {

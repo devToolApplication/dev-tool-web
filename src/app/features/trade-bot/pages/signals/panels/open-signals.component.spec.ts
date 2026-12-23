@@ -3,7 +3,7 @@ import { toSignal } from '../../../models/signal/signal.mapper';
 import { render } from '../../../testing/render';
 import { OpenSignalsComponent } from './open-signals.component';
 
-const sig = (id: string, status = 'PENDING_ENTRY') => toSignal({ id, time: '2026-01-01T00:00:00Z', setupCode: 'S1', version: 1, instrumentId: 'BTCUSDT', side: 'SELL', status, plan: { entry: 100, sl: 101, tp: 97 }, price: 100, r: null, closedAt: null });
+const sig = (id: string, status = 'PENDING_ENTRY') => toSignal({ id, barTime: '2026-01-01T00:00:00Z', setup: { code: 'S1', version: 1 }, instrumentId: 'BTCUSDT', side: 'SELL', status, plan: { refPrice: 100, sl: 101, tp: 97 } });
 
 describe('OpenSignalsComponent', () => {
   it('hiện số tín hiệu mở và số đang chờ vào lệnh', () => {

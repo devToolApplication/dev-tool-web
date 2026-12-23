@@ -1,4 +1,4 @@
-export const RULE_STATUS = ['ACTIVE', 'DRAFT', 'DEPRECATED'] as const;
+export const RULE_STATUS = ['ACTIVE', 'DRAFT', 'ARCHIVED'] as const;
 export type RuleStatus = (typeof RULE_STATUS)[number];
 
 export interface Rule {

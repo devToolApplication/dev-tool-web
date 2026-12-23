@@ -10,7 +10,7 @@ import { anchorAsEvidence, anchoredItemId } from '../../utils/anchor';
 import { evidenceTarget } from '../../utils/evidence-navigation';
 import type { EvidenceTarget } from '../../utils/evidence-navigation';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
-import type { LossGroupRef } from './tabs/loss-analysis-tab.component';
+import { tradeFilterFor, type LossGroupRef } from './tabs/loss-analysis-tab.component';
 import { RunReportNavigation } from './run-report.navigation';
 import { parseRunTab, toHighlightWindow, toRunBreadcrumb, toRunProgress, toRunTabItems } from './run-report.vm';
 import type { RunTab } from './run-report.vm';
@@ -104,8 +104,14 @@ export class RunReportPage implements OnInit {
     this.nav.openTrades(query);
   }
 
-  protected viewGroupTrades(ref: { dimension: string; bucket: string }): void {
-    this.nav.openTrades({ dimension: ref.dimension, bucket: ref.bucket });
+  protected viewGroupTrades(ref: LossGroupRef): void {
+    const filter = tradeFilterFor(ref);
+    if (filter) this.nav.openTrades(filter);
+  }
+
+  /** Nhóm của một lệnh: mở tab phân tích lệnh thua và tô đúng nhóm. */
+  protected viewLossGroup(ref: LossGroupRef): void {
+    this.nav.openTrades({ tab: 'loss', dimension: ref.dimension, bucket: ref.bucket });
   }
 
   protected writeTradesQuery(q: Record<string, string | null>): void {
@@ -135,7 +141,7 @@ export class RunReportPage implements OnInit {
 
   protected commentItem(id: string): void {
     this.pickItem(id);
-    this.threads.openComposer(reviewItemAnchor(id));
+    this.threads.openComposer(reviewItemAnchor(id, this.store.currentReview()?.id));
     if (!this.wide()) this.discussOpen.set(true);
   }
 

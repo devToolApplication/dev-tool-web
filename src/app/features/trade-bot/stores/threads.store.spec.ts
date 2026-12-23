@@ -12,7 +12,7 @@ import { COMMENT_DRAFT_STORAGE, ThreadsStore } from './threads.store';
 
 const th = (id: string, status: string, anchor: Record<string, unknown> = { type: 'RUN', ref: {} }, extra: Record<string, unknown> = {}) =>
   toThread({ id, runId: 'r1', setupCode: 'S', anchor, status, messages: [{ id: 'm', author: { type: 'USER', name: 'u' }, body: 'x', createdAt: '2026-01-01T00:00:00Z' }], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...extra });
-const item = (id: string) => ({ type: 'REVIEW_ITEM', ref: { reviewItemId: id } });
+const item = (id: string) => ({ type: 'REVIEW_ITEM', ref: `rev_1#${id}`, params: { reviewId: 'rev_1', itemId: id } });
 
 describe('ThreadsStore', () => {
   let api: Record<string, ReturnType<typeof vi.fn>>;

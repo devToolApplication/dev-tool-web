@@ -1,6 +1,6 @@
 import { AI_ASSESSMENT, ANCHOR_TYPE, THREAD_STATUS, oneOf } from '../status';
 import type { AiAssessment, AnchorType, ThreadStatus } from '../status';
-import type { Note, Thread, ThreadCounts, ThreadMessage, ThreadMessageAssessment } from './thread.model';
+import type { Anchor, Note, Thread, ThreadCounts, ThreadMessage, ThreadMessageAssessment } from './thread.model';
 import { dto, dtoList, list, numOr0 } from '../dto';
 
 type Rec = Record<string, unknown>;
@@ -24,6 +24,31 @@ function toAnchorRef(v: unknown): Record<string, string | number> {
   return out;
 }
 
+/** BE trả `{type, ref: chuỗi, params}`; web dùng `params` làm `ref`, ý review đổi `itemId` → `reviewItemId`. */
+function toAnchor(v: unknown): Anchor {
+  const a = dto(v);
+  const type = (oneOf(ANCHOR_TYPE, a['type']) ?? 'RUN') as AnchorType;
+  if (type === 'RUN') return { type, ref: {} };
+  const params = toAnchorRef(a['params']);
+  if (type !== 'REVIEW_ITEM') return { type, ref: params };
+  const { itemId, ...rest } = params;
+  return { type, ref: itemId === undefined ? rest : { ...rest, reviewItemId: itemId } };
+}
+
+/** Chỗ gắn của web → chuỗi `ref` đúng quy ước `ThreadEvidenceService` của BE. */
+export function toWireAnchor(anchor: Anchor, runId: string, reviewId?: string | null): { type: AnchorType; ref: string } {
+  const r = anchor.ref;
+  const refs: Record<AnchorType, string> = {
+    RUN: runId,
+    REVIEW_ITEM: `${r['reviewId'] ?? reviewId ?? ''}#${r['reviewItemId'] ?? ''}`,
+    LOSS_GROUP: `${r['dimension']}=${r['bucket']}`,
+    TRADE: `${r['instrumentId']}#${r['tradeNo']}`,
+    WINDOW: String(r['windowIndex']),
+    INSTRUMENT: String(r['instrumentId']),
+  };
+  return { type: anchor.type, ref: refs[anchor.type] };
+}
+
 export function toThread(d: Rec): Thread {
   const c = d['aiConclusion'] as Rec | null | undefined;
   const assessment = c ? oneOf(AI_ASSESSMENT, c['assessment']) : null;
@@ -31,10 +56,7 @@ export function toThread(d: Rec): Thread {
     id: String(d['id']),
     runId: String(d['runId'] ?? ''),
     setupCode: String(d['setupCode'] ?? ''),
-    anchor: {
-      type: (oneOf(ANCHOR_TYPE, dto(d['anchor'])['type']) ?? 'RUN') as AnchorType,
-      ref: toAnchorRef(dto(d['anchor'])['ref']),
-    },
+    anchor: toAnchor(d['anchor']),
     status: (oneOf(THREAD_STATUS, d['status']) ?? 'AWAITING_AI') as ThreadStatus,
     messages: dtoList(d['messages']).map(toMessage),
     conclusion: typeof d['conclusion'] === 'string' ? d['conclusion'] : null,
@@ -54,8 +76,13 @@ export function toNote(d: Rec): Note {
     id: String(d['id']),
     setupCode: String(d['setupCode'] ?? ''),
     conclusion: String(d['conclusion'] ?? ''),
-    sourceThreadId: typeof d['sourceThreadId'] === 'string' ? d['sourceThreadId'] : null,
+    sourceThreadId: typeof d['threadId'] === 'string' ? d['threadId'] : null,
     createdAt: String(d['createdAt'] ?? ''),
     mine: d['mine'] === true,
   };
+}
+
+/** `GET /setups/{code}/notes` trả một trang `{data, metadata}`. */
+export function toNotes(raw: unknown): Note[] {
+  return dtoList(Array.isArray(raw) ? raw : dto(raw)['data']).map(toNote);
 }

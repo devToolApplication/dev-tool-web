@@ -32,6 +32,8 @@ export function targetKey(type: AiJobType, target: AiJobTarget): string {
       return `DRAFT_RULE:${target.kind}:${hash(target.description ?? '')}`;
     case 'EXPLORE_IDEA':
       return `EXPLORE_IDEA:${hash(target.idea ?? '')}`;
+    case 'CHAT_SESSION':
+      return 'CHAT_SESSION';
   }
 }
 
@@ -48,4 +50,5 @@ export const AI_JOB_PERMISSION: Record<AiJobType, 'TRADE_BOT_RUNTIME_OPERATE' | 
   COMPARE_RUNS: 'TRADE_BOT_RUNTIME_OPERATE',
   DRAFT_RULE: 'TRADE_BOT_CONFIG_WRITE',
   EXPLORE_IDEA: 'TRADE_BOT_CONFIG_WRITE',
+  CHAT_SESSION: 'TRADE_BOT_CONFIG_WRITE',
 };

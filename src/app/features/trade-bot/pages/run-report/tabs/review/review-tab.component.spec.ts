@@ -158,7 +158,8 @@ describe('RunReportPage ?item= sync', () => {
     (f.componentInstance as any).commentItem('i2');
     const threads = (f.componentInstance as any).threads;
     expect(threads.composer().open).toBe(true);
-    expect(threads.composer().anchor).toEqual({ type: 'REVIEW_ITEM', ref: { reviewItemId: 'i2' } });
+    expect(threads.composer().anchor).toMatchObject({ type: 'REVIEW_ITEM', ref: { reviewItemId: 'i2' } });
+    expect(threads.composer().anchor.ref.reviewId).toBeTruthy();
     expect((f.componentInstance as any).store.selectedItemId()).toBe('i2');
     expect(nav).toHaveBeenCalled();
   });

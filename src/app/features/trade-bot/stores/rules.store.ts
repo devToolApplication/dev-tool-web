@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { CatalogApiService } from '../api/catalog-api.service';
-import { RulesApiService } from '../api/rules-api.service';
+import { RulesApiService, type RuleBody } from '../api/rules-api.service';
 import type { CatalogEntry, Rule, RuleSearchCriteria, RuleStatus, RuleVersion } from '../models/rule/rule.model';
 
 /** Thư viện rule: danh sách, rule đang chọn (kèm các phiên bản), catalog evaluator. */
@@ -130,13 +130,19 @@ export class RulesStore {
     });
   }
 
-  validate = (spec: unknown) => this.api.validateRule(spec);
+  validate = (spec: unknown) => this.api.validateRule(this.bodyOf(spec));
+
+  /** BE cần `code`, `name`, `concepts` kèm spec: lấy từ rule đang mở. */
+  private bodyOf(spec: unknown): RuleBody {
+    const r = this._detail();
+    return { code: r?.code ?? '', name: r?.name ?? '', concepts: r?.concepts ?? [], spec };
+  }
 
   /** Lưu thành bản nháp / phiên bản mới rồi tải lại. */
   saveDraft(spec: unknown, onDone?: () => void): void {
     this._isSaving.set(true);
     this._actionError.set(null);
-    this.api.createRule(spec).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.createRuleWithMeta(this.bodyOf(spec)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this._isSaving.set(false);
         this.load();

@@ -108,6 +108,8 @@ export class ThreadPanelComponent {
 
   readonly runId = input.required<string>();
   readonly reviewItems = input<readonly ReviewItem[]>([]);
+  /** Bản review chứa các ý trên; BE cần khi gắn luồng vào một ý. */
+  readonly reviewId = input<string | null>(null);
   /** Ý review đang chọn: dùng làm chỗ gắn mặc định cho comment mới. */
   readonly selectedItemId = input<string | null>(null);
 
@@ -128,13 +130,13 @@ export class ThreadPanelComponent {
     const cur = this.store.composer().anchor;
     if (cur) out.set(anchorKey(cur), cur);
     for (const i of this.reviewItems().slice(0, MAX_ANCHOR_OPTIONS)) {
-      const a = reviewItemAnchor(i.id);
+      const a = reviewItemAnchor(i.id, this.reviewId());
       out.set(anchorKey(a), a);
     }
     return out;
   });
   protected readonly options = computed<AnchorOption[]>(() => [...this.anchors().entries()].map(([key, a]) => ({ key, label: this.labelOf(a) })));
-  protected readonly defaultAnchor = computed<Anchor>(() => (this.selectedItemId() ? reviewItemAnchor(this.selectedItemId() as string) : runAnchor()));
+  protected readonly defaultAnchor = computed<Anchor>(() => (this.selectedItemId() ? reviewItemAnchor(this.selectedItemId() as string, this.reviewId()) : runAnchor()));
 
   protected keyOf(a: Anchor): string {
     return anchorKey(a);

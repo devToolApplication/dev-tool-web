@@ -51,7 +51,7 @@ export const REVIEW_CHANGE_META: Record<ReviewChange, StatusMeta> = {
 export const AI_ASSESSMENT = ['SUPPORTED', 'PARTIAL', 'NOT_SUPPORTED'] as const;
 export type AiAssessment = (typeof AI_ASSESSMENT)[number];
 
-export const AI_JOB_TYPE = ['REVIEW_RUN', 'REPLY_THREADS', 'COMPARE_RUNS', 'DRAFT_RULE', 'EXPLORE_IDEA'] as const;
+export const AI_JOB_TYPE = ['REVIEW_RUN', 'REPLY_THREADS', 'COMPARE_RUNS', 'DRAFT_RULE', 'EXPLORE_IDEA', 'CHAT_SESSION'] as const;
 export type AiJobType = (typeof AI_JOB_TYPE)[number];
 
 export const AI_JOB_STATUS = ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'STOPPED', 'TIMED_OUT'] as const;

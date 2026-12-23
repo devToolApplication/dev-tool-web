@@ -76,6 +76,7 @@ export class TradesTabComponent implements OnInit {
   readonly queryChange = output<Record<string, string | null>>();
   readonly comment = output<Anchor>();
   readonly openChart = output<string>();
+  readonly viewGroup = output<{ dimension: string; bucket: string }>();
 
   protected readonly config = buildTradesTableConfig();
   protected readonly tablePage = computed<TablePage>(() => ({ page: this.store.page(), size: 50, totalElements: this.store.total() }));
@@ -133,9 +134,8 @@ export class TradesTabComponent implements OnInit {
   }
 
   protected filterByGroup(g: TradeGroup): void {
-    this.store.closeTrade();
-    this.store.setFilters({ dimension: g.dimension, bucket: g.bucket });
-    this.sync();
+    this.close();
+    this.viewGroup.emit({ dimension: g.dimension, bucket: g.bucket });
   }
 
   protected retryDetail(): void {

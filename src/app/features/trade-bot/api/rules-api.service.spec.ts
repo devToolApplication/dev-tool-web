@@ -19,22 +19,26 @@ describe('RulesApiService', () => {
     expect((await p).items[0].code).toBe('R1');
   });
 
-  it('getRule và listRuleVersions mã hoá code trong URL', () => {
+  it('getRule ghép chi tiết với phiên bản mới nhất vì RuleDetailResponse không có spec', async () => {
     const http = setupHttp();
-    const api = TestBed.inject(RulesApiService);
-    api.getRule('A B').subscribe();
-    api.listRuleVersions('A B').subscribe();
-    http.expectOne(`${base}/A%20B`).flush(envelope({}));
-    http.expectOne(`${base}/A%20B/versions`).flush(envelope([]));
+    const p = firstValueFrom(TestBed.inject(RulesApiService).getRule('A B'));
+    http.expectOne(`${base}/A%20B`).flush(envelope({ code: 'A B', name: 'n', concepts: ['ZONE'], evaluator: 'zone_touch', versions: [{ version: 1, status: 'ARCHIVED' }, { version: 2, status: 'ACTIVE' }], usedBySetups: [{ code: 'S' }] }));
+    http.expectOne(`${base}/A%20B/versions/2`).flush(envelope({ version: 2, status: 'ACTIVE', spec: { alias: 'x' } }));
+    expect(await p).toEqual({ code: 'A B', name: 'n', concepts: ['ZONE'], evaluator: 'zone_touch', version: 2, status: 'ACTIVE', setupCount: 1, spec: { alias: 'x' } });
   });
 
-  it('validateRule: POST /rules/validate, trả danh sách lỗi', async () => {
+  it('validateRule gửi đủ code, name, concepts; hợp lệ → rỗng, 400 → lỗi theo trường', async () => {
     const http = setupHttp();
-    const p = firstValueFrom(TestBed.inject(RulesApiService).validateRule({ a: 1 }));
+    const api = TestBed.inject(RulesApiService);
+    const body = { code: 'R1', name: 'Rule 1', concepts: ['TREND'], spec: { a: 1 } };
+    const ok = firstValueFrom(api.validateRule(body));
     const req = http.expectOne(`${base}/validate`);
-    expect(req.request.body).toEqual({ spec: { a: 1 } });
-    req.flush(envelope({ errors: [{ field: 'entry' }] }));
-    expect(await p).toEqual([{ field: 'entry' }]);
+    expect(req.request.body).toEqual(body);
+    req.flush(envelope({ valid: true, warmupBars: 5, facts: [] }));
+    expect(await ok).toEqual([]);
+    const bad = firstValueFrom(api.validateRule(body));
+    http.expectOne(`${base}/validate`).flush({ errorMessage: 'sai', data: { errors: [{ field: 'spec.a', message: 'thiếu' }] } }, { status: 400, statusText: 'Bad Request' });
+    expect(await bad).toEqual([{ field: 'spec.a', message: 'thiếu' }]);
   });
 
   it('createRuleWithMeta gửi code, name, concepts và spec (BE bắt buộc đủ)', () => {
@@ -45,14 +49,9 @@ describe('RulesApiService', () => {
     req.flush(envelope({ code: 'R1', version: 1 }));
   });
 
-  it('createRule và activateRule dùng đúng method, path, body', () => {
+  it('activateRule dùng đúng method và path', () => {
     const http = setupHttp();
-    const api = TestBed.inject(RulesApiService);
-    api.createRule({ x: 1 }).subscribe();
-    api.activateRule('R', 3).subscribe();
-    const create = http.expectOne((r) => r.url === base && r.method === 'POST');
-    expect(create.request.body).toEqual({ spec: { x: 1 } });
-    create.flush(envelope({}));
+    TestBed.inject(RulesApiService).activateRule('R', 3).subscribe();
     const activate = http.expectOne(`${base}/R/versions/3/activate`);
     expect(activate.request.method).toBe('POST');
     activate.flush(envelope({}));

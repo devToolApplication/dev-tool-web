@@ -9,7 +9,7 @@ export interface CheckVm {
   readonly valueText: string;
 }
 
-const PCT = new Set(['cagrPct', 'maxDrawdownPct', 'profitableInstrumentsPct']);
+const PCT = new Set(['cagrPct', 'maxDrawdownPct', 'profitableInstrumentsPct', 'worstYearPct']);
 
 export function checkPasses(c: Pick<RunCheck, 'value' | 'threshold' | 'op'>): boolean {
   if (c.value === null || c.threshold === null) return false;
@@ -17,7 +17,7 @@ export function checkPasses(c: Pick<RunCheck, 'value' | 'threshold' | 'op'>): bo
 }
 
 export function toCheckVm(c: RunCheck): CheckVm {
-  const pass = checkPasses(c);
+  const pass = c.pass ?? checkPasses(c);
   const unit = PCT.has(c.key) ? '%' : '';
   const fmt = (v: number | null): string => (v === null ? '—' : `${formatNumber(v, Number.isInteger(v) ? 0 : v < 1 ? 2 : 1)}${unit}`);
   const symbol = c.op === 'LTE' ? (pass ? '≤' : '>') : pass ? '≥' : '<';

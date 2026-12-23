@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import type { MockHandler, MockRequest, MockResult } from './mock-handler';
 import { MockDb, page } from './mock-db';
 import * as fx from './fixtures';
+import { beRuleDetail, beSignal, beSignalEvent } from './wire';
 import { Subject } from 'rxjs';
 
 type Rec = Record<string, any>;
@@ -55,7 +56,7 @@ function seedRules(): Rec[] {
     mk('TREND_D1_UP', 'Xu hướng D1 tăng', ['xu hướng'], 'trend_ma', 1, 'ACTIVE', 3),
     mk('VOL_SPIKE', 'Biến động tăng đột ngột', ['biến động'], 'volume_spike', 4, 'ACTIVE', 1),
     mk('PIN_BAR', 'Nến râu dài (pin bar)', ['nến đảo chiều'], 'candle_pattern', 1, 'DRAFT', 0),
-    mk('RSI_EXTREME', 'RSI quá mua/quá bán', ['động lượng'], 'rsi_threshold', 2, 'DEPRECATED', 0),
+    mk('RSI_EXTREME', 'RSI quá mua/quá bán', ['động lượng'], 'rsi_threshold', 2, 'ARCHIVED', 0),
   ];
 }
 
@@ -155,7 +156,7 @@ export class MockDbP5 {
     const entry = 100 + (n % 7);
     const row: Rec = { id: `sg_${n}`, time: fx.iso(0), setupCode: 'SELL_RES_REJECT', version: 6, instrumentId: coins[n % 3], side: 'SELL', status: 'PENDING_ENTRY', plan: { entry, sl: entry * 1.01, tp: entry * 0.97 }, price: entry, r: null, closedAt: null };
     this.signals.unshift(row);
-    this.signals$.next(row);
+    this.signals$.next(beSignalEvent(row));
     return row;
   }
 
@@ -223,7 +224,7 @@ export class MockDbP5 {
         pattern: '/signals/:id',
         handle: (r) => {
           const row = this.signals.find((s) => s['id'] === r.params['id']);
-          return row ? ok(row) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy tín hiệu');
+          return row ? ok(beSignal(row)) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy tín hiệu');
         },
       },
       {
@@ -232,12 +233,13 @@ export class MockDbP5 {
         handle: (r) => {
           let list = [...this.signals];
           const f = (k: string): string | null | undefined => r.query.get(k);
-          if (f('setupCode')) list = list.filter((s) => s['setupCode'] === f('setupCode'));
-          if (f('instrumentId')) list = list.filter((s) => s['instrumentId'] === f('instrumentId'));
-          if (f('side')) list = list.filter((s) => s['side'] === f('side'));
+          if (f('setup')) list = list.filter((s) => s['setupCode'] === f('setup'));
+          if (f('instrument')) list = list.filter((s) => s['instrumentId'] === f('instrument'));
+          let wire = list.map(beSignal);
           const st = f('status')?.split(',');
-          if (st) list = list.filter((s) => st.includes(String(s['status'])));
-          return page(list, r.query);
+          if (st) wire = wire.filter((s) => st.includes(String(s['status'])));
+          if (f('outcome')) wire = wire.filter((s) => s['outcome'].state === f('outcome'));
+          return page(wire, r.query);
         },
       },
       {
@@ -286,21 +288,25 @@ export class MockDbP5 {
           return page(list, r.query);
         },
       },
-      { method: 'POST', pattern: '/rules/validate', handle: (r) => ok({ errors: JSON.stringify(r.body ?? {}).includes('"BAD"') ? [{ field: 'when.all[0].evaluator', message: 'Evaluator "BAD" không tồn tại' }] : [] }) },
+      { method: 'POST', pattern: '/rules/validate', handle: (r) =>
+        JSON.stringify(r.body ?? {}).includes('"BAD"')
+          ? { status: 400, errorCode: 'TRADE_BOT_RULE_INVALID', errorMessage: 'Rule không hợp lệ', data: { errors: [{ field: 'when.all[0].evaluator', message: 'Evaluator "BAD" không tồn tại' }] } }
+          : ok({ valid: true, warmupBars: 40, facts: [] }) },
       {
         method: 'POST',
         pattern: '/rules',
         handle: (r) => {
-          const spec = ((r.body as Rec)?.['spec'] ?? {}) as Rec;
-          const code = String(spec['code'] ?? 'NEW_RULE');
+          const body = (r.body ?? {}) as Rec;
+          const spec = (body['spec'] ?? {}) as Rec;
+          const code = String(body['code'] || 'NEW_RULE');
           const found = this.rules.find((x) => x['code'] === code);
           const version = (found?.['version'] ?? 0) + 1;
           if (found) Object.assign(found, { version, status: 'DRAFT', spec });
-          else this.rules.unshift({ code, name: code, concepts: [], evaluator: String(spec['evaluator'] ?? 'zone_touch'), version, status: 'DRAFT', setupCount: 0, spec });
+          else this.rules.unshift({ code, name: String(body['name'] ?? code), concepts: body['concepts'] ?? [], evaluator: String(spec['evaluator'] ?? 'zone_touch'), version, status: 'DRAFT', setupCount: 0, spec });
           return ok({ version, status: 'DRAFT', createdAt: fx.iso(0), createdBy: 'lamld' });
         },
       },
-      { method: 'GET', pattern: '/rules/:code/versions', handle: (r) => ok(Array.from({ length: findRule(r)?.['version'] ?? 1 }, (_, i) => ({ version: i + 1, status: i + 1 === findRule(r)?.['version'] ? findRule(r)?.['status'] : 'DEPRECATED', createdAt: fx.iso(-(i + 1) * 86_400_000), createdBy: 'lamld' })).reverse()) },
+      { method: 'GET', pattern: '/rules/:code/versions', handle: (r) => ok(Array.from({ length: findRule(r)?.['version'] ?? 1 }, (_, i) => ({ version: i + 1, status: i + 1 === findRule(r)?.['version'] ? findRule(r)?.['status'] : 'ARCHIVED', createdAt: fx.iso(-(i + 1) * 86_400_000), createdBy: 'lamld' })).reverse()) },
       {
         method: 'POST',
         pattern: '/rules/:code/versions/:v/activate',
@@ -311,7 +317,15 @@ export class MockDbP5 {
           return ok({ version: Number(r.params['v']), status: 'ACTIVE', createdAt: fx.iso(0), createdBy: 'lamld' });
         },
       },
-      { method: 'GET', pattern: '/rules/:code', handle: (r) => (findRule(r) ? ok(findRule(r)) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy rule')) },
+      { method: 'GET', pattern: '/rules/:code/versions/:v', handle: (r) => (findRule(r) ? ok(findRule(r)) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy rule')) },
+      {
+        method: 'GET',
+        pattern: '/rules/:code',
+        handle: (r) => {
+          const row = findRule(r);
+          return row ? ok(beRuleDetail(row)) : err(404, 'TRADE_BOT_NOT_FOUND', 'Không tìm thấy rule');
+        },
+      },
       {
         method: 'GET',
         pattern: '/charts/overlays',

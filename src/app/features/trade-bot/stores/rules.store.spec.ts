@@ -22,7 +22,7 @@ describe('RulesStore', () => {
       searchRules: vi.fn().mockReturnValue(page([rule('A'), rule('B'), rule('C')])),
       getRule: vi.fn((c: string) => of(rule(c))),
       listRuleVersions: vi.fn().mockReturnValue(of([{ version: 2, status: 'ACTIVE', createdAt: '', createdBy: 'x' }])),
-      createRule: vi.fn().mockReturnValue(of({})),
+      createRuleWithMeta: vi.fn().mockReturnValue(of({})),
       activateRule: vi.fn().mockReturnValue(of({})),
       validateRule: vi.fn().mockReturnValue(of([])),
     };
@@ -84,8 +84,8 @@ describe('RulesStore', () => {
     const s = make();
     s.load();
     s.select('A');
-    s.saveDraft({ code: 'A' });
-    expect(api['createRule']).toHaveBeenCalled();
+    s.saveDraft({ alias: 'x' });
+    expect(api['createRuleWithMeta']).toHaveBeenCalledWith({ code: 'A', name: 'A', concepts: ['zone'], spec: { alias: 'x' } });
     s.activate('A', 2);
     expect(api['activateRule']).toHaveBeenCalledWith('A', 2);
     api['activateRule'].mockReturnValue(throwError(() => new Error('z')));

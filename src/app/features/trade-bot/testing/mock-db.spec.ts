@@ -80,7 +80,7 @@ describe('MockDb', () => {
 
   it('chốt luồng tạo ghi chú; approve run không ĐẠT bị 422', () => {
     call(h, 'POST', '/threads/thr_2/resolve', { conclusion: 'ok' });
-    expect(call(h, 'GET', '/setups/SELL_RES_REJECT/notes').data[0].conclusion).toBe('ok');
+    expect(call(h, 'GET', '/setups/SELL_RES_REJECT/notes').data.data[0].conclusion).toBe('ok');
     const rej = call(h, 'POST', '/setups/SELL_RES_REJECT/versions/6/approve', { runId: 'run_8f2', reason: 'x' });
     expect(rej.status).toBe(422);
     expect(rej.data.violations.length).toBeGreaterThan(0);

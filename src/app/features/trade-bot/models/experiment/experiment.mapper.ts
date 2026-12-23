@@ -8,16 +8,16 @@ const obj = (v: unknown): Dto => (v && typeof v === 'object' ? (v as Dto) : {});
 /** Mapper viết tay: trường thiếu có giá trị an toàn, không làm vỡ giao diện. */
 export function toExperiment(d: Dto): Experiment {
   const b = obj(d['budget']);
-  const s = obj(d['runsSummary']);
+  const s = d['runsSummary'] ? obj(d['runsSummary']) : null;
   return {
     id: str(d['id']),
     title: str(d['title']),
     intent: str(d['intent']),
     status: d['status'] === 'CLOSED' ? 'CLOSED' : 'OPEN',
     budget: { maxRuns: num(b['maxRuns']) ?? 0, used: num(b['used']) ?? 0, maxConcurrent: num(b['maxConcurrent']) ?? 0 },
-    runsSummary: { pass: num(s['pass']) ?? 0, running: num(s['running']) ?? 0, total: num(s['total']) ?? 0 },
+    runsSummary: s ? { pass: num(s['pass']) ?? 0, running: num(s['running']) ?? 0, total: num(s['total']) ?? 0 } : null,
     createdAt: str(d['createdAt']),
-    activeJobId: typeof d['activeJobId'] === 'string' ? d['activeJobId'] : null,
+    activeJobId: typeof d['aiJobId'] === 'string' ? d['aiJobId'] : null,
   };
 }
 
@@ -25,7 +25,7 @@ export function toExperimentDetail(d: Dto): ExperimentDetail {
   const wf = d['walkForward'] ? obj(d['walkForward']) : null;
   const walkForward: WalkForwardConfig | null = wf ? { trainMonths: num(wf['trainMonths']) ?? 0, testMonths: num(wf['testMonths']) ?? 0, stepMonths: num(wf['stepMonths']) ?? 0, mode: str(wf['mode']) } : null;
   const notes: ExperimentNote[] | null = Array.isArray(d['notes']) ? (d['notes'] as Dto[]).map((n) => ({ at: str(n['at']), text: str(n['text']) })) : null;
-  const draftSetups: DraftSetupRef[] = Array.isArray(d['draftSetups']) ? (d['draftSetups'] as Dto[]).map((x) => ({ code: str(x['code']), version: num(x['version']) ?? 0 })) : [];
+  const draftSetups: DraftSetupRef[] | null = Array.isArray(d['draftSetups']) ? (d['draftSetups'] as Dto[]).map((x) => ({ code: str(x['code']), version: num(x['version']) ?? 0 })) : null;
   return { ...toExperiment(d), criteria: d['criteria'] && typeof d['criteria'] === 'object' ? (d['criteria'] as Dto) : null, walkForward, notes, draftSetups };
 }
 

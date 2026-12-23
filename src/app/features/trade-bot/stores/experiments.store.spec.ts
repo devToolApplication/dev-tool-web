@@ -11,7 +11,8 @@ describe('experiment mappers', () => {
   it('trường thiếu có giá trị an toàn; notes thiếu là null', () => {
     const d = toExperimentDetail({ id: 'e' });
     expect(d.notes).toBeNull();
-    expect(d.draftSetups).toEqual([]);
+    expect(d.draftSetups).toBeNull();
+    expect(d.runsSummary).toBeNull();
     expect(d.budget.maxRuns).toBe(0);
     expect(d.status).toBe('OPEN');
   });

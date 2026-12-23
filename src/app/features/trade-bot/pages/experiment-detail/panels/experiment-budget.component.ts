@@ -24,10 +24,12 @@ import { budgetPct } from '../../experiments-list/experiments-list.vm';
       <h3>{{ 'tradeBot.experiments.budget' | translateContent }}</h3>
       <app-progress-meter [value]="pct()" size="sm" [label]="experiment().budget.used + ' / ' + experiment().budget.maxRuns"></app-progress-meter>
       <dl>
-        <dt>{{ 'tradeBot.experiments.runsPass' | translateContent }}</dt>
-        <dd>{{ experiment().runsSummary.pass }} / {{ experiment().runsSummary.total }}</dd>
-        <dt>{{ 'tradeBot.experiments.running' | translateContent }}</dt>
-        <dd>{{ experiment().runsSummary.running }} ({{ 'tradeBot.experiments.maxConcurrent' | translateContent }} {{ experiment().budget.maxConcurrent }})</dd>
+        @if (experiment().runsSummary; as runs) {
+          <dt>{{ 'tradeBot.experiments.runsPass' | translateContent }}</dt>
+          <dd>{{ runs.pass }} / {{ runs.total }}</dd>
+          <dt>{{ 'tradeBot.experiments.running' | translateContent }}</dt>
+          <dd>{{ runs.running }} ({{ 'tradeBot.experiments.maxConcurrent' | translateContent }} {{ experiment().budget.maxConcurrent }})</dd>
+        }
         @if (job(); as j) {
           <dt>{{ 'tradeBot.experiments.backtests' | translateContent }}</dt>
           <dd>{{ j.usage.backtests }} / {{ j.limits.backtests }}</dd>

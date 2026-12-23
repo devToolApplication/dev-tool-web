@@ -1,3 +1,4 @@
+import { extractErrorMessage } from '@core/http/error-message';
 import { dto, dtoList, numOr0 } from '../dto';
 import type { SetupCheck, ValidationIssue } from './setup.model';
 
@@ -10,6 +11,12 @@ export function toValidationIssues(error: unknown): readonly ValidationIssue[] {
   return dtoList(errors).flatMap((e) =>
     typeof e['field'] === 'string' && typeof e['message'] === 'string' ? [{ field: e['field'], message: e['message'] }] : [],
   );
+}
+
+/** Lỗi `/validate` → danh sách cho trình soạn; không đọc được trường thì một lỗi chung (không giả "hợp lệ"). */
+export function issuesFromError(error: unknown): ValidationIssue[] {
+  const found = toValidationIssues(error);
+  return found.length ? [...found] : [{ field: '', message: extractErrorMessage(error) ?? 'tradeBot.common.loadFailed' }];
 }
 
 /** `data {valid, warmupBars, facts[]}` của `/validate` thành công. */

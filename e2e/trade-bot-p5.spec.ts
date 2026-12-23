@@ -110,10 +110,13 @@ for (const vp of VIEWPORTS) {
         await expect(page.locator('tb-ops-sync')).toBeVisible();
         await expect(page.locator('tb-ops-backfill')).toBeVisible();
         await expect(page.locator('tb-ops-backtest-queue')).toBeVisible();
-        const cancel = page.locator('tb-ops-backtest-queue').getByRole('button', { name: 'Huỷ' }).first();
-        await cancel.click();
+        const cancel = page.locator('tb-ops-backtest-queue').getByRole('button', { name: 'Huỷ' });
+        await expect(cancel.first()).toBeVisible();
+        const before = await cancel.count();
+        await cancel.first().click();
         await page.getByRole('alertdialog').getByRole('button', { name: 'Huỷ' }).last().click();
-        await expect(page.locator('tb-ops-backtest-queue').getByText('Đã huỷ').first()).toBeVisible({ timeout: 15_000 });
+        // BE chỉ trả run đang chờ/đang chạy nên run đã huỷ rời hàng đợi.
+        await expect(cancel).toHaveCount(before - 1, { timeout: 15_000 });
         expect(await noHScroll(page)).toBe(true);
       });
 

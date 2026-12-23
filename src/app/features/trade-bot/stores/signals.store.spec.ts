@@ -7,19 +7,24 @@ import { toSignal } from '../models/signal/signal.mapper';
 import { FakeRealtime } from '../testing/fake-realtime';
 import { SIGNALS_POLL_MS, SIGNAL_NEW_HIGHLIGHT_MS, SignalsStore } from './signals.store';
 
-const raw = (id: string, setupCode = 'S1', status = 'PENDING_ENTRY') => ({ id, time: '2026-01-01T00:00:00Z', setupCode, version: 1, instrumentId: 'BTCUSDT', side: 'SELL', status, plan: { entry: 100, sl: 101, tp: 97 }, price: 100, r: null, closedAt: null });
+const raw = (id: string, setupCode = 'S1', status = 'PENDING_ENTRY', outcome: string | null = null) => ({ id, barTime: '2026-01-01T00:00:00Z', setup: { code: setupCode, version: 1 }, instrumentId: 'BTCUSDT', side: 'SELL', status, outcome: outcome ? { state: outcome } : null, plan: { refPrice: 100, sl: 101, tp: 97 } });
 const page = (items: unknown[]) => of({ items: items.map((i) => toSignal(i as never)), page: 0, size: 20, totalElements: items.length, totalPages: 1, counts: null });
 
 describe('SignalsStore', () => {
   let rt: FakeRealtime;
-  let api: { searchSignals: ReturnType<typeof vi.fn>; getLiveSummary: ReturnType<typeof vi.fn> };
+  let api: { searchSignals: ReturnType<typeof vi.fn>; getSignal: ReturnType<typeof vi.fn>; getLiveSummary: ReturnType<typeof vi.fn> };
+  /** Máy chủ báo realtime chỉ kèm id; chi tiết lấy qua `getSignal`. */
+  const emit = (d: ReturnType<typeof raw>) => {
+    api.getSignal.mockReturnValueOnce(of(toSignal(d)));
+    rt.emit('/topic/signals', { signalId: d.id, setup: d.setup.code, instrumentId: d.instrumentId, status: d.status, outcomeState: d.outcome?.state ?? 'WAITING' });
+  };
   const make = () => {
     TestBed.configureTestingModule({ providers: [SignalsStore, { provide: TRADE_BOT_REALTIME, useValue: rt }, { provide: SignalsApiService, useValue: api }] });
     return TestBed.inject(SignalsStore);
   };
   beforeEach(() => {
     rt = new FakeRealtime();
-    api = { searchSignals: vi.fn().mockReturnValue(page([raw('a'), raw('b')])), getLiveSummary: vi.fn().mockReturnValue(of([])) };
+    api = { searchSignals: vi.fn().mockReturnValue(page([raw('a'), raw('b')])), getSignal: vi.fn(), getLiveSummary: vi.fn().mockReturnValue(of([])) };
   });
   afterEach(() => vi.useRealTimers());
 
@@ -27,7 +32,7 @@ describe('SignalsStore', () => {
     vi.useFakeTimers();
     const s = make();
     s.loadHistory({ page: 0, size: 20 });
-    rt.emit('/topic/signals', raw('new'));
+    emit(raw('new'));
     expect(s.rows()[0].id).toBe('new');
     expect(s.isNew('new')).toBe(true);
     expect(s.newCount()).toBe(0);
@@ -40,7 +45,7 @@ describe('SignalsStore', () => {
     const s = make();
     s.loadHistory({ page: 2, size: 20 });
     const before = s.rows();
-    rt.emit('/topic/signals', raw('new'));
+    emit(raw('new'));
     expect(s.newCount()).toBe(1);
     expect(s.rows()).toBe(before);
   });
@@ -48,7 +53,7 @@ describe('SignalsStore', () => {
   it('đang lọc setup khác → không chèn vào bảng, chỉ tăng bộ đếm; về trang 0 thì xoá bộ đếm', () => {
     const s = make();
     s.loadHistory({ page: 0, size: 20, setupCode: 'OTHER' });
-    rt.emit('/topic/signals', raw('new', 'S1'));
+    emit(raw('new', 'S1'));
     expect(s.rows().some((r) => r.id === 'new')).toBe(false);
     expect(s.newCount()).toBe(1);
     s.loadHistory({ page: 0, size: 20, setupCode: 'OTHER' });
@@ -58,10 +63,10 @@ describe('SignalsStore', () => {
   it('tín hiệu mới còn mở thì vào danh sách đang mở; đóng thì rời đi', () => {
     const s = make();
     s.loadHistory({ page: 0, size: 20 });
-    rt.emit('/topic/signals', raw('x', 'S1', 'PENDING_ENTRY'));
+    emit(raw('x', 'S1', 'PENDING_ENTRY'));
     expect(s.open().map((o) => o.id)).toEqual(['x']);
     expect(s.pendingCount()).toBe(1);
-    rt.emit('/topic/signals', raw('x', 'S1', 'TP'));
+    emit(raw('x', 'S1', 'ENTERED', 'WIN'));
     expect(s.open()).toEqual([]);
   });
 
