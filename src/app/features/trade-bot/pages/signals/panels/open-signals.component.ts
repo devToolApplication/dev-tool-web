@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { Signal } from '../../../models/signal/signal.model';
-import { priceText } from '../signals.vm';
+import { priceText } from '../../../utils/price-text';
 
 /** Tín hiệu đang mở: mỗi thẻ ghi rõ giá vào, cắt lỗ, chốt lời. */
 @Component({

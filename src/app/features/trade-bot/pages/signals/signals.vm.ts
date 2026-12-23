@@ -4,6 +4,7 @@ import type { ChartMarker, PriceLine } from '@shared/ui/patterns/price-chart/pri
 import type { CandleDto } from '../../api/trade-charts-api.service';
 import type { TradeChartModel } from '../run-report/tabs/trades/trades-tab.vm';
 import type { LiveSummaryRow, Signal, SignalSearchCriteria } from '../../models/signal/signal.model';
+import { priceText } from '../../utils/price-text';
 
 export const SIGNALS_PAGE_SIZE = 20;
 
@@ -29,7 +30,6 @@ export function matchesCriteria(s: Signal, c: SignalSearchCriteria): boolean {
   return true;
 }
 
-export const priceText = (v: number): string => v.toLocaleString('en-US', { maximumFractionDigits: 4 });
 
 /** "vào · SL · TP" trong một ô mono. */
 export const planText = (s: Pick<Signal, 'entry' | 'sl' | 'tp'>): string => `${priceText(s.entry)} · ${priceText(s.sl)} · ${s.tp === null ? '—' : priceText(s.tp)}`;

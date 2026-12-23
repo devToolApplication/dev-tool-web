@@ -16,7 +16,7 @@ const run = (status: string, extra: Record<string, unknown> = {}) => toRun({ run
 
 describe('RunReportStore', () => {
   let reviewsApi: { listReviews: ReturnType<typeof vi.fn> };
-  let api: { getRun: ReturnType<typeof vi.fn>; getLossAnalysis: ReturnType<typeof vi.fn>; searchRuns: ReturnType<typeof vi.fn>; createReport: ReturnType<typeof vi.fn> };
+  let api: { getRun: ReturnType<typeof vi.fn>; getLossAnalysis: ReturnType<typeof vi.fn>; searchRuns: ReturnType<typeof vi.fn>; createReport: ReturnType<typeof vi.fn>; getReportHtml: ReturnType<typeof vi.fn> };
   let socket: ReturnType<typeof fakeNotificationSocket>;
   let finished$: Subject<{ status: string; type: string; target: Record<string, unknown> }>;
   let toast: { error: ReturnType<typeof vi.fn> };
@@ -26,7 +26,7 @@ describe('RunReportStore', () => {
     socket = fakeNotificationSocket();
     finished$ = new Subject();
     toast = { error: vi.fn() };
-    api = { searchRuns: vi.fn().mockReturnValue(of({ items: [run('DONE', { runId: 'r2' })] })), createReport: vi.fn().mockReturnValue(of({ reportId: 'rep1' })), getRun: vi.fn().mockReturnValue(of(run('RUNNING'))), getLossAnalysis: vi.fn().mockReturnValue(of(toLossAnalysis({ dimensions: [], findings: [] }))) };
+    api = { searchRuns: vi.fn().mockReturnValue(of({ items: [run('DONE', { runId: 'r2' })] })), createReport: vi.fn().mockReturnValue(of({ reportId: 'rep1' })), getReportHtml: vi.fn().mockReturnValue(of('<html></html>')), getRun: vi.fn().mockReturnValue(of(run('RUNNING'))), getLossAnalysis: vi.fn().mockReturnValue(of(toLossAnalysis({ dimensions: [], findings: [] }))) };
     const mk = (id: string) => ({ id, text: id, evidence: [], change: 'UNCHANGED', previousText: null });
     reviewsApi = { listReviews: vi.fn().mockReturnValue(of([toReview({ id: 'a', version: 2, summary: '', sections: { strengths: [mk('i1'), mk('i2')], weaknesses: [mk('i3')] } }), toReview({ id: 'b', version: 1, summary: '', sections: { strengths: [mk('i1')] } })])) };
     TestBed.configureTestingModule({
@@ -241,13 +241,14 @@ describe('RunReportStore', () => {
     expect(api.searchRuns).not.toHaveBeenCalled();
   });
 
-  it('exportReport: thành công gọi onReady với reportId, tắt cờ bận', () => {
+  it('exportReport: tạo báo cáo, tải HTML rồi gọi onReady với nội dung, tắt cờ bận', () => {
     const s = TestBed.inject(RunReportStore);
     s.load('r1');
     const ready = vi.fn();
     s.exportReport(ready);
     expect(api.createReport).toHaveBeenCalledWith('r1');
-    expect(ready).toHaveBeenCalledWith('rep1');
+    expect(api.getReportHtml).toHaveBeenCalledWith('rep1');
+    expect(ready).toHaveBeenCalledWith('<html></html>');
     expect(s.isReportBusy()).toBe(false);
   });
 

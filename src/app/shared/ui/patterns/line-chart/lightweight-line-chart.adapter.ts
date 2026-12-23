@@ -18,6 +18,8 @@ export interface LineChartAdapter {
   destroy(): void;
 }
 
+const MIN_BAR_SPACING_PX = 0.001;
+
 function toneColor(p: ChartPalette, tone: LineTone): string {
   return tone === 'primary' ? p.primary : p[tone];
 }
@@ -83,7 +85,8 @@ export class LightweightLineChartAdapter implements LineChartAdapter {
       },
       leftPriceScale: { visible: false },
       rightPriceScale: { visible: !this.compact, borderColor: p.grid },
-      timeScale: { visible: !this.compact, borderColor: p.grid },
+      // Mặc định 0.5px/điểm khiến fitContent cắt mất phần đầu của đường hàng chục nghìn điểm.
+      timeScale: { visible: !this.compact, borderColor: p.grid, minBarSpacing: MIN_BAR_SPACING_PX },
       crosshair: { vertLine: { visible: !this.compact }, horzLine: { visible: !this.compact } },
       handleScroll: !this.compact,
       handleScale: !this.compact,

@@ -13,6 +13,8 @@ export interface MockRequest {
 export interface MockResult {
   readonly status?: number;
   readonly data?: unknown;
+  /** Body trả nguyên văn, không bọc envelope (ví dụ trang HTML của báo cáo). */
+  readonly raw?: string;
   readonly errorCode?: string;
   readonly errorMessage?: string;
 }

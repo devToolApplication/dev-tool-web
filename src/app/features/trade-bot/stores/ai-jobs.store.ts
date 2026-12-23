@@ -10,7 +10,6 @@ import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-cl
 import { AiJobsApiService } from '../api/ai-jobs-api.service';
 import { targetKey } from '../models/ai-job/ai-job-target';
 import type { AiJobTarget } from '../models/ai-job/ai-job-target';
-import { toAiJob } from '../models/ai-job/ai-job.mapper';
 import type { AiJob } from '../models/ai-job/ai-job.model';
 import { AI_JOB_ACTIVE } from '../models/status';
 import type { AiJobType } from '../models/status';
@@ -39,7 +38,8 @@ export class AiJobsStore {
   constructor() {
     inject(MenuBadgeService).register('tradeBot.runningJobs', this.runningCount);
     const destroyRef = inject(DestroyRef);
-    const live = this.realtime.watch<Record<string, unknown>>('/topic/ai-jobs').subscribe((p) => this.apply(toAiJob(p)));
+    // BE chỉ phát tóm tắt (id, type, status, targetKey): tải lại job để có target, hạn mức và kết quả.
+    const live = this.realtime.watch<{ id: string }>('/topic/ai-jobs').subscribe((p) => this.refresh(p.id));
     const poll = interval(POLL_INTERVAL_MS).subscribe(() => {
       if (!this.realtime.fallback()) return;
       for (const job of this.jobsById().values()) if (isActive(job)) this.refresh(job.id);
@@ -120,6 +120,8 @@ export class AiJobsStore {
 
   private apply(job: AiJob, forcedKey?: string): void {
     const previous = this.jobsById().get(job.id);
+    // Phản hồi cũ về muộn không được kéo job đã kết thúc về trạng thái đang chạy.
+    if (previous && !isActive(previous) && isActive(job)) return;
     this.jobsById.update((m) => new Map(m).set(job.id, job));
     const key = forcedKey ?? job.targetKey;
     if (key) this.idByKey.update((m) => new Map(m).set(key, job.id));

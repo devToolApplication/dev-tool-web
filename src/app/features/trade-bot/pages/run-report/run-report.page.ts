@@ -1,7 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
-import { environment } from '../../../../../enviroment/environment';
 import { RunReportStore } from '../../stores/run-report.store';
 import { ThreadsStore } from '../../stores/threads.store';
 import { reviewItemAnchor } from '../../utils/anchor';
@@ -14,6 +13,7 @@ import { tradeFilterFor, type LossGroupRef } from './tabs/loss-analysis-tab.comp
 import { RunReportNavigation } from './run-report.navigation';
 import { parseRunTab, toHighlightWindow, toRunBreadcrumb, toRunProgress, toRunTabItems } from './run-report.vm';
 import type { RunTab } from './run-report.vm';
+import { openHtml } from '../../utils/open-html';
 
 @Component({
   selector: 'tb-run-report-page',
@@ -198,8 +198,9 @@ export class RunReportPage implements OnInit {
   }
 
   protected report(): void {
-    this.store.exportReport((reportId) => {
-      this.doc.defaultView?.open(`${environment.apiUrl.tradeBotUrl}/reports/${encodeURIComponent(reportId)}`, '_blank', 'noopener');
+    this.store.exportReport((html) => {
+      const win = this.doc.defaultView;
+      if (win) openHtml(win, html);
     });
   }
 }

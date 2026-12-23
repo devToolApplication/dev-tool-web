@@ -81,6 +81,8 @@ export class ThreadComposerComponent {
 
   protected onSubmit(e: Event): void {
     e.preventDefault();
+    // Output cũng tên `submit`: để sự kiện DOM nổi lên host thì cha nhận SubmitEvent thay vì chuỗi.
+    e.stopPropagation();
     this.send();
   }
 

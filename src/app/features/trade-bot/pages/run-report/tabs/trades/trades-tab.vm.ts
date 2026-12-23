@@ -1,6 +1,7 @@
 import type { ChartMarker, PriceBand, PriceBar, PriceLine } from '@shared/ui/patterns/price-chart/price-chart.models';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { formatR } from '@shared/utils/number-format';
+import { priceText } from '../../../../utils/price-text';
 import type { CandleDto, TradeOverlays } from '../../../../api/trade-charts-api.service';
 import type { Trade, TradeSearchCriteria } from '../../../../models/run/run.model';
 
@@ -35,7 +36,6 @@ export function toTradeChartModel(candles: readonly CandleDto[], o: TradeOverlay
 export const tradeRowKey = (t: Pick<Trade, 'instrumentId' | 'tradeNo'>): string => `${t.instrumentId}:${t.tradeNo}`;
 
 const fmtTime = (iso: string): string => iso.slice(5, 16).replace('T', ' ');
-const fmtPrice = (v: number): string => v.toLocaleString('en-US', { maximumFractionDigits: 4 });
 
 export function buildTradesTableConfig(): TableConfig<Trade> {
   return {
@@ -47,8 +47,8 @@ export function buildTradesTableConfig(): TableConfig<Trade> {
       { key: 'tradeNo', header: 'tradeBot.trades.col.no', type: 'text', value: (t) => `#${t.tradeNo}`, mono: true, mobilePriority: 3, width: '0.6fr' },
       { key: 'instrumentId', header: 'tradeBot.runReport.col.coin', type: 'text', value: (t) => t.instrumentId, mono: true, mobilePriority: 1 },
       { key: 'entryAt', header: 'tradeBot.trades.col.entry', type: 'text', value: (t) => fmtTime(t.entryAt), mono: true, hideBelow: 'md' },
-      { key: 'entryPrice', header: 'tradeBot.trades.col.entryPrice', type: 'number', value: (t) => fmtPrice(t.entryPrice), align: 'end', mono: true, hideBelow: 'lg' },
-      { key: 'exitPrice', header: 'tradeBot.trades.col.exitPrice', type: 'number', value: (t) => fmtPrice(t.exitPrice), align: 'end', mono: true, hideBelow: 'lg' },
+      { key: 'entryPrice', header: 'tradeBot.trades.col.entryPrice', type: 'number', value: (t) => priceText(t.entryPrice), align: 'end', mono: true, hideBelow: 'lg' },
+      { key: 'exitPrice', header: 'tradeBot.trades.col.exitPrice', type: 'number', value: (t) => priceText(t.exitPrice), align: 'end', mono: true, hideBelow: 'lg' },
       { key: 'exitReason', header: 'tradeBot.runReport.col.reason', type: 'text', value: (t) => t.exitReason, mono: true, hideBelow: 'md' },
       { key: 'barsHeld', header: 'tradeBot.trades.col.bars', type: 'number', value: (t) => t.barsHeld, align: 'end', mono: true, hideBelow: 'xl' },
       { key: 'r', header: 'tradeBot.trades.col.r', type: 'number', value: (t) => formatR(t.r), align: 'end', mono: true, mobilePriority: 2, tone: (t) => (t.r < 0 ? 'danger' : t.r > 0 ? 'success' : null) },

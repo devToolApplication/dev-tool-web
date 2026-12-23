@@ -22,6 +22,12 @@ describe('AiJobsStore', () => {
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   const make = () => TestBed.inject(AiJobsStore);
+  /** Như BE: `/topic/ai-jobs` chỉ phát tóm tắt, bản đầy đủ đọc bằng `getJob`. */
+  const push = (over: Record<string, unknown>) => {
+    const job = toAiJob(raw(over));
+    api.getJob.mockReturnValue(of(job));
+    rt.emit('/topic/ai-jobs', { id: job.id, type: job.type, status: job.status, targetKey: job.targetKey });
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -73,7 +79,7 @@ describe('AiJobsStore', () => {
     const done: string[] = [];
     store.finished$.subscribe((j) => done.push(j.id));
     store.startJob('REVIEW_RUN', { runId: 'r1' });
-    rt.emit('/topic/ai-jobs', raw({ status: 'SUCCEEDED', resultLinks: [{ kind: 'REVIEW', ref: 'rev_2' }] }));
+    push({ status: 'SUCCEEDED', resultLinks: [{ kind: 'REVIEW', ref: 'rev_2' }] });
     expect(done).toEqual(['aij_1']);
     const link = toast.success.mock.calls[0][2];
     expect(link.url).toBe('/trade-bot/runs/r1?tab=review'.split('?')[0]);
@@ -87,7 +93,7 @@ describe('AiJobsStore', () => {
     const done: string[] = [];
     store.finished$.subscribe((j) => done.push(j.id));
     store.startJob('REVIEW_RUN', { runId: 'r1' });
-    rt.emit('/topic/ai-jobs', raw({ status: 'SUCCEEDED' }));
+    push({ status: 'SUCCEEDED' });
     store.startJob('REPLY_THREADS', {});
     expect(done).toEqual(['aij_1']);
     expect(toast.success).not.toHaveBeenCalled();
@@ -97,7 +103,7 @@ describe('AiJobsStore', () => {
     api.createJob.mockReturnValue(of(toAiJob(raw({ status: 'RUNNING' }))));
     const store = make();
     store.startJob('REVIEW_RUN', { runId: 'r1' });
-    rt.emit('/topic/ai-jobs', raw({ status: 'FAILED', errorMessage: 'quá giới hạn' }));
+    push({ status: 'FAILED', errorMessage: 'quá giới hạn' });
     expect(toast.error.mock.calls[0][0]).toBe('quá giới hạn');
     expect(toast.error.mock.calls[0][2].url).toBe('/trade-bot/ai-jobs/aij_1');
   });
@@ -125,7 +131,7 @@ describe('AiJobsStore', () => {
     store.startJob('REVIEW_RUN', { runId: 'r1' });
     store.startJob('REVIEW_RUN', { runId: 'r2' });
     expect(store.runningCount()).toBe(2);
-    rt.emit('/topic/ai-jobs', raw({ id: 'a', status: 'SUCCEEDED' }));
+    push({ id: 'a', status: 'SUCCEEDED' });
     expect(store.runningCount()).toBe(1);
   });
 
@@ -141,4 +147,18 @@ describe('AiJobsStore', () => {
     expect(store.jobFor('REVIEW_RUN:r1')()?.status).toBe('STOPPED');
   });
 
+
+  it('/topic/ai-jobs chỉ phát tóm tắt: tải lại job, không ghi đè target và hạn mức', () => {
+    api.createJob.mockReturnValue(of(toAiJob(raw({ status: 'RUNNING' }))));
+    api.getJob.mockReturnValue(of(toAiJob(raw({ status: 'SUCCEEDED', usage: { apiCalls: 7, backtests: 0 } }))));
+    const store = make();
+    store.startJob('REVIEW_RUN', { runId: 'r1' });
+    const finished = vi.fn();
+    store.finished$.subscribe(finished);
+
+    rt.emit('/topic/ai-jobs', { id: 'aij_1', type: 'REVIEW_RUN', status: 'SUCCEEDED', targetKey: 'REVIEW_RUN:r1' });
+
+    expect(api.getJob).toHaveBeenCalledWith('aij_1');
+    expect(finished).toHaveBeenCalledWith(expect.objectContaining({ target: { runId: 'r1' }, limits: { apiCalls: 60, backtests: 0 }, usage: { apiCalls: 7, backtests: 0 } }));
+  });
 });
