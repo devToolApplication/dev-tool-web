@@ -19,7 +19,7 @@ describe('MobileNavComponent', () => {
     f.detectChanges();
     f.detectChanges();
     expect(document.querySelector('.app-drawer--left')).not.toBeNull();
-    expect(document.querySelector('app-module-rail')).not.toBeNull();
+    expect(document.querySelector('app-side-nav')).not.toBeNull();
     f.componentInstance.open.set(false);
     f.detectChanges();
   });

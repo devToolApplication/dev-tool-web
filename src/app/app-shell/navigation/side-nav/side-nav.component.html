@@ -1,0 +1,59 @@
+@if (brand()) {
+  <div class="side__brand">
+    <span class="side__logo" aria-hidden="true">DT</span>
+    @if (!collapsed()) {
+      <strong>{{ 'layout.brandName' | translateContent }}</strong>
+    }
+  </div>
+}
+
+<nav class="side__tree" [attr.aria-label]="'layout.modules' | translateContent">
+  @for (m of modules(); track m.id) {
+    <div class="side__module" [class.side__module--active]="activeId() === m.id">
+      @if (collapsed()) {
+        <a
+          class="side__head"
+          [routerLink]="m.rootRoute"
+          [attr.aria-current]="activeId() === m.id ? 'true' : null"
+          [attr.aria-label]="m.label | translateContent"
+        >
+          <app-icon [name]="m.icon" [size]="20"></app-icon>
+        </a>
+        <div class="side__flyout">
+          <strong class="side__flyout-title">{{ m.label | translateContent }}</strong>
+          <app-nav-groups [module]="m" (navigate)="onPicked()"></app-nav-groups>
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="side__head"
+          [attr.aria-expanded]="expanded() === m.id"
+          (click)="toggle(m.id)"
+        >
+          <app-icon [name]="m.icon" [size]="18"></app-icon>
+          <span class="side__label">{{ m.label | translateContent }}</span>
+          <app-icon
+            [name]="expanded() === m.id ? 'chevron-down' : 'chevron-right'"
+            [size]="14"
+          ></app-icon>
+        </button>
+        @if (expanded() === m.id) {
+          <app-nav-groups class="side__items" [module]="m" (navigate)="navigate.emit()"></app-nav-groups>
+        }
+      }
+    </div>
+  }
+</nav>
+
+@if (collapsible()) {
+  <div class="side__foot">
+    <app-button
+      variant="ghost"
+      size="sm"
+      [icon]="collapsed() ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'"
+      [iconOnly]="collapsed()"
+      [label]="collapsed() ? 'layout.expandMenu' : 'layout.collapseMenu'"
+      (buttonClick)="collapseToggle.emit()"
+    ></app-button>
+  </div>
+}

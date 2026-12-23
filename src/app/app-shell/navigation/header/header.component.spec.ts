@@ -28,7 +28,7 @@ function setup(mobile: boolean) {
 }
 
 describe('HeaderComponent', () => {
-  it('desktop: có ô tìm Ctrl K, công tắc theme và avatar; bấm ô tìm phát searchClick', () => {
+  it('desktop: có ô tìm Ctrl K, theme trong menu tài khoản, avatar; bấm ô tìm phát searchClick', () => {
     const f = setup(false);
     let searches = 0;
     f.componentInstance.searchClick.subscribe(() => searches++);
@@ -51,12 +51,23 @@ describe('HeaderComponent', () => {
     expect(el.querySelectorAll('.header__icon-btn').length).toBe(2);
   });
 
-  it('menu tài khoản có mục Cài đặt (trước Đăng xuất) và mở màn /settings', () => {
+  it('menu tài khoản chứa công tắc theme; Cài đặt mở /settings và đóng menu', () => {
     const f = setup(false);
     const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    const items = f.componentInstance.accountMenuItems;
-    expect(items.map((i) => i.label)).toEqual(['layout.settings', 'layout.logout']);
-    items[0].command?.({} as never);
+    const el = f.nativeElement as HTMLElement;
+    const menu = el.querySelector('details')!;
+    menu.open = true;
+    expect(menu.querySelector('app-theme-switch')).not.toBeNull();
+    expect(menu.querySelector('strong')?.textContent).toContain('An Nguyen');
+    menu.querySelector<HTMLElement>('app-button button')!.click();
     expect(nav).toHaveBeenCalledWith('/settings');
+    expect(menu.open).toBe(false);
+  });
+
+  it('desktop: đường dẫn có tên module đứng trước tên trang', () => {
+    const f = setup(false);
+    f.componentRef.setInput('moduleLabel', 'Dịch truyện');
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.header__module').textContent).toContain('Dịch truyện');
   });
 });

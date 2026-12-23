@@ -5,32 +5,31 @@
 .shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
   background: var(--app-bg);
   color: var(--app-text);
 }
 
-.shell__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.shell--side {
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+}
+
+.shell--side.shell--collapsed {
+  grid-template-columns: 4rem minmax(0, 1fr);
+}
+
+.shell__side {
   min-height: 0;
-}
-
-.shell__body--tablet {
-  grid-template-columns: 4rem 4rem minmax(0, 1fr);
-}
-
-.shell__body--desktop {
-  grid-template-columns: 4rem 14rem minmax(0, 1fr);
-}
-
-.shell__rail,
-.shell__nav {
-  min-height: 0;
-  overflow-y: auto;
   border-right: 1px solid var(--app-border);
   background: var(--app-surface);
+  z-index: var(--app-z-sidebar);
+}
+
+.shell__col {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
 }
 
 .shell__main {

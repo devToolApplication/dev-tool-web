@@ -1,0 +1,138 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.side__brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  height: 3.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.side__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: var(--app-radius-md);
+  background: var(--app-primary);
+  color: var(--app-control-on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.side__tree {
+  flex: 1;
+  min-height: 0;
+  padding: 0.5rem;
+  overflow-y: auto;
+}
+
+.side__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--app-radius-md);
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-size: var(--app-font-size-sm);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.side__head:hover {
+  background: var(--app-surface-soft);
+}
+
+.side__head:focus-visible {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+
+.side__module--active > .side__head {
+  color: var(--app-active-text);
+}
+
+.side__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side__items {
+  margin-left: 1.1875rem;
+  border-left: 1px solid var(--app-border);
+}
+
+.side__foot {
+  flex: none;
+  padding: 0.5rem;
+  border-top: 1px solid var(--app-border);
+}
+
+/* Thu gọn: chỉ icon, mục con nổi bên phải. */
+:host(.side--collapsed) .side__brand {
+  justify-content: center;
+  padding: 0;
+}
+
+:host(.side--collapsed) .side__tree {
+  overflow: visible;
+}
+
+:host(.side--collapsed) .side__head {
+  justify-content: center;
+  padding: 0;
+}
+
+:host(.side--collapsed) .side__module--active > .side__head {
+  background: var(--app-active-bg);
+}
+
+.side__module {
+  position: relative;
+}
+
+.side__flyout {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  z-index: var(--app-z-sidebar-flyout);
+  display: none;
+  width: 14rem;
+  max-height: 70vh;
+  padding: 0.5rem 0;
+  overflow-y: auto;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-overlay-bg);
+  box-shadow: var(--app-shadow-lg);
+}
+
+.side__module:hover > .side__flyout,
+.side__module:focus-within > .side__flyout {
+  display: block;
+}
+
+.side__flyout-title {
+  display: block;
+  padding: 0 1rem 0.25rem;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}

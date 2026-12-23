@@ -31,9 +31,6 @@ export class NavGroupsComponent {
   private readonly badges = inject(MenuBadgeService);
 
   readonly module = input.required<AppModule>();
-  /** 'icons': chỉ icon + tooltip (màn 768–1279px). */
-  readonly variant = input<'full' | 'icons'>('full');
-
   readonly navigate = output<void>();
 
   private readonly collapsed = signal<readonly string[]>(readCollapsed());

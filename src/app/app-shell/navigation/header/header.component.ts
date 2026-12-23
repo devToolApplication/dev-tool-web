@@ -3,7 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  ViewChild,
+  ElementRef,
   inject,
   input,
   output,
@@ -13,9 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SETTINGS_ROUTES } from '@features/settings/settings.constants';
 import { KeycloakService } from '@core/auth/keycloak.service';
-import type { AppMenuItem as MenuItemType } from '@shared/ui/primitives/button-split/button-split';
-import { TieredMenuComponent } from '@shared/ui/primitives/tiered-menu/tiered-menu';
-import { filter } from 'rxjs';
+import { filter, fromEvent } from 'rxjs';
 import { allNavItems } from '../config/app-modules.config';
 
 interface AppShellUserInfo {
@@ -23,7 +21,6 @@ interface AppShellUserInfo {
   given_name?: string;
   name?: string;
   preferred_username?: string;
-  realm_access?: { roles?: string[] };
 }
 
 @Component({
@@ -37,25 +34,28 @@ export class HeaderComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly keycloakService = inject(KeycloakService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly mobile = input(false);
   readonly menuOpen = input(false);
+  /** key i18n của module đang đứng, null khi ở ngoài module. */
+  readonly moduleLabel = input<string | null>(null);
 
   readonly menuClick = output<void>();
   readonly searchClick = output<void>();
 
-  @ViewChild('userMenu') userMenu!: TieredMenuComponent;
-
-  readonly userMenuId = 'app-user-menu';
   readonly pageTitle = signal('layout.brandName');
   readonly userDisplayName = signal('layout.userUnknown');
-  readonly userRoleLabel = signal('layout.roleFallback');
   readonly userInitials = signal('DT');
 
-  readonly accountMenuItems: MenuItemType[] = [
-    { label: 'layout.settings', icon: 'pi pi-cog', command: () => this.openSettings() },
-    { label: 'layout.logout', icon: 'pi pi-sign-out', command: () => this.logout() },
-  ];
+  constructor() {
+    fromEvent(document, 'click')
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        const menu = this.host.nativeElement.querySelector('details');
+        if (menu && !menu.contains(event.target as Node)) menu.removeAttribute('open');
+      });
+  }
 
   ngOnInit(): void {
     this.updateUserSummary();
@@ -68,18 +68,18 @@ export class HeaderComponent implements OnInit {
       .subscribe(() => this.updatePageTitle());
   }
 
-  toggleAccountMenu(event: Event): void {
-    this.userMenu.toggle(event);
-  }
-
-  private openSettings(): void {
-    this.userMenu.hide();
+  protected openSettings(): void {
+    this.closeAccountMenu();
     void this.router.navigateByUrl(SETTINGS_ROUTES.root);
   }
 
-  private logout(): void {
-    this.userMenu.hide();
+  protected logout(): void {
+    this.closeAccountMenu();
     void this.keycloakService.logout();
+  }
+
+  private closeAccountMenu(): void {
+    this.host.nativeElement.querySelector('details')?.removeAttribute('open');
   }
 
   private updatePageTitle(): void {
@@ -109,11 +109,7 @@ export class HeaderComponent implements OnInit {
     const fullName = [info?.given_name, info?.family_name].filter(Boolean).join(' ').trim();
     const name =
       info?.name?.trim() || fullName || info?.preferred_username?.trim() || 'layout.userUnknown';
-    const roles = info?.realm_access?.roles ?? [];
     this.userDisplayName.set(name);
-    this.userRoleLabel.set(
-      roles.some((r) => r.endsWith('_ADMIN')) ? 'layout.roleAdmin' : 'layout.roleFallback',
-    );
     this.userInitials.set(this.initials(name));
   }
 
