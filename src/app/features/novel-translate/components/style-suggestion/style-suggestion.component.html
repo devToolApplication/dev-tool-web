@@ -5,7 +5,7 @@
 } @else if (data(); as data) {
   @if (data.voice.guide) {
     <p class="nt-muted">{{ 'novelTranslate.context.suggestion.current' | translateContent }}</p>
-    <p>{{ data.voice.guide }}</p>
+    <p class="guide">{{ data.voice.guide }}</p>
   }
   @if (error(); as message) {
     <app-alert variant="danger" [message]="message"></app-alert>
@@ -16,6 +16,9 @@
     }
     @if (data.suggestion.status === 'FAILED') {
       <app-alert variant="danger" [message]="data.suggestion.error ?? ''"></app-alert>
+    }
+    @if (data.suggestion.status && data.suggestion.status !== 'RUNNING') {
+      <app-input-text label="novelTranslate.context.suggestion.feedback" [value]="feedback()" (valueChange)="feedback.set($event ?? '')"></app-input-text>
     }
     <div class="nt-context__actions">
       <app-button
@@ -40,9 +43,11 @@
           <app-input-text label="novelTranslate.context.suggestion.proposed" [value]="sample.translation" (valueChange)="setSample($index, $event)"></app-input-text>
         </div>
       }
-      <app-input-text label="novelTranslate.context.suggestion.feedback" [value]="feedback()" (valueChange)="feedback.set($event ?? '')"></app-input-text>
+      @if (form.guide.length > guideMax) {
+        <app-alert variant="danger" [message]="('novelTranslate.context.suggestion.tooLong' | translateContent) + ' ' + guideMax"></app-alert>
+      }
       <div class="nt-context__actions">
-        <app-button size="sm" label="novelTranslate.context.suggestion.apply" [disabled]="saving()" (buttonClick)="apply()"></app-button>
+        <app-button size="sm" label="novelTranslate.context.suggestion.apply" [disabled]="saving() || form.guide.length > guideMax" (buttonClick)="apply()"></app-button>
       </div>
     }
   }

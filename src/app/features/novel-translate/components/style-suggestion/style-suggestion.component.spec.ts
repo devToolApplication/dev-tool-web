@@ -119,4 +119,29 @@ describe('StyleSuggestionComponent', () => {
     expect(values()).toContain('Giữ tôi.');
     expect(applied).not.toHaveBeenCalled();
   });
+
+  it('keeps polling after one failed request', async () => {
+    vi.useFakeTimers();
+    const running: StyleSuggestion = { status: 'RUNNING', translatedChapters: 1 };
+    const { api, text, settle } = setup({ states: [running, ready] });
+    api.suggestion.mockImplementationOnce(() => throwError(() => new Error('502')));
+    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(5000);
+    settle();
+    expect(text()).toContain('Anh đi rồi.');
+  });
+
+  it('does not apply a guide over 4000 characters', () => {
+    const { type, buttons, text } = setup({ states: [ready] });
+    type('Hướng dẫn giọng văn', 'x'.repeat(4001));
+    expect(buttons('Áp dụng')[0]!.disabled).toBe(true);
+    expect(text()).toContain('4000');
+  });
+
+  it('takes a field saved on the tab into the draft', () => {
+    const { fixture, click, api } = setup({ states: [ready] });
+    fixture.componentInstance.adopt('tone', 'hài');
+    click('Áp dụng');
+    expect(api.apply).toHaveBeenCalledWith('n1', expect.objectContaining({ styleGuide: { tone: 'hài' } }));
+  });
 });

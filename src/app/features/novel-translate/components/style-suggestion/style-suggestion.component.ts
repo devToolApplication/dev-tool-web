@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, output, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of, throwError } from 'rxjs';
 import { STYLE_FIELDS, StyleField, StyleGuideApiService, StyleSuggestion } from '../../api/style-guide-api.service';
 import { ContextTab } from '../context-tab';
 
 const POLL_MS = 5000;
+const GUIDE_MAX = 4000;
 
 interface Data {
   readonly suggestion: StyleSuggestion;
@@ -23,12 +24,15 @@ interface Form {
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './style-suggestion.component.html',
+  styles: '.guide { white-space: pre-line; }',
 })
 export class StyleSuggestionComponent extends ContextTab<Data> {
   private readonly api = inject(StyleGuideApiService);
   private timer?: ReturnType<typeof setTimeout>;
 
   readonly applied = output<void>();
+  private destroyed = false;
+  protected readonly guideMax = GUIDE_MAX;
 
   protected readonly fields = STYLE_FIELDS;
   protected readonly loadFailed = 'novelTranslate.context.suggestion.loadFailed';
@@ -38,14 +42,29 @@ export class StyleSuggestionComponent extends ContextTab<Data> {
 
   constructor() {
     super();
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.timer);
+    });
   }
 
   protected fetch() {
-    return forkJoin({ suggestion: this.api.suggestion(this.novelId()), voice: this.api.voice(this.novelId()) });
+    return forkJoin({ suggestion: this.api.suggestion(this.novelId()), voice: this.api.voice(this.novelId()) }).pipe(
+      // Hỏi lại mà lỗi thì giữ màn hình đang có, lần sau hỏi tiếp.
+      catchError((e: unknown) => {
+        const shown = this.data();
+        return shown ? of(shown) : throwError(() => e);
+      }),
+    );
+  }
+
+  /** Ô vừa lưu trên tab thì bản nháp theo, để Áp dụng không ghi ngược giá trị cũ. */
+  adopt(field: StyleField, value: string): void {
+    this.setField(field, value);
   }
 
   protected show(data: Data): void {
+    if (this.destroyed) return;
     this.data.set(data);
     const draft = data.suggestion;
     clearTimeout(this.timer);

@@ -3,7 +3,7 @@
 } @else if (loadError(); as message) {
   <app-error-state [message]="message"></app-error-state>
 } @else {
-  <nt-style-suggestion [novelId]="novelId()" (applied)="load()"></nt-style-suggestion>
+  <nt-style-suggestion #suggestion [novelId]="novelId()" (applied)="load()"></nt-style-suggestion>
   <p class="nt-muted">{{ 'novelTranslate.context.style.hint' | translateContent }}</p>
   @if (error(); as message) {
     <app-alert variant="danger" [message]="message"></app-alert>
@@ -25,7 +25,7 @@
         <app-chip [label]="'novelTranslate.context.by.' + entry.by | translateContent" [variant]="entry.by === 'PERSON' ? 'success' : 'default'"></app-chip>
       }
       @if (canWrite()) {
-        <app-button size="sm" variant="secondary" label="novelTranslate.notes.save" [disabled]="!changed(field) || saving()" (buttonClick)="save(field)"></app-button>
+        <app-button size="sm" variant="secondary" label="novelTranslate.notes.save" [disabled]="!changed(field) || saving()" (buttonClick)="suggestion.adopt(field, value(field).trim()); save(field)"></app-button>
       }
     </div>
   }
