@@ -30,7 +30,6 @@ export class ExperimentsListPage {
     this.i18n.language();
     return buildExperimentsTableConfig((k) => this.i18n.t(k));
   });
-  protected readonly breadcrumb = [{ label: 'tradeBot.nav.setups', routerLink: TRADE_BOT_ROUTES.setups }, { label: 'tradeBot.nav.experiments' }];
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((q) => {

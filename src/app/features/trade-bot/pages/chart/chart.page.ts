@@ -66,6 +66,7 @@ export class ChartPage {
     if (panes.has('volume')) out.push({ id: 'volume', points: this.store.bars().map((b) => ({ time: b.time, value: b.volume ?? 0 })) });
     return out;
   });
+  protected readonly lastPrice = computed(() => this.store.bars().at(-1)?.close.toFixed(2) ?? '');
   protected readonly rangeText = computed(() => {
     const r = this.store.rangeText();
     return r ? interpolate(this.i18n.t('tradeBot.chart.range'), { from: formatDateTime(new Date(r.from).toISOString()), to: formatDateTime(new Date(r.to).toISOString()), count: r.count }) : '';

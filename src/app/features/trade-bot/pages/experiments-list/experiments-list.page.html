@@ -1,7 +1,6 @@
 <app-list-page
   title="tradeBot.experiments.title"
   subtitle="tradeBot.experiments.subtitle"
-  [breadcrumb]="breadcrumb"
   [config]="config()"
   [rows]="store.rows()"
   [loading]="store.isLoading()"
@@ -17,6 +16,9 @@
       <app-button icon="pi pi-sparkles" label="tradeBot.exploreIdea.open" (buttonClick)="exploreOpen.set(true)"></app-button>
     </div>
   }
+  <ng-template appTableCell="status" let-row>
+    <app-chip [label]="'tradeBot.experiments.status.' + row.status | translateContent" [variant]="row.status === 'OPEN' ? 'success' : 'muted'"></app-chip>
+  </ng-template>
   <ng-template appTableCell="budget" let-row>
     <app-progress-meter [value]="pct(row.budget)" size="sm" [label]="row.budget.used + ' / ' + row.budget.maxRuns"></app-progress-meter>
   </ng-template>

@@ -46,7 +46,7 @@
               (retry)="store.select(code())"
             ></tb-rule-detail>
           } @else {
-            <app-error-state title="tradeBot.rules.pickTitle" message="tradeBot.rules.pickHint" retryLabel=""></app-error-state>
+            <app-empty-state title="tradeBot.rules.pickTitle" description="tradeBot.rules.pickHint"></app-empty-state>
           }
         </div>
       }

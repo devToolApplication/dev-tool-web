@@ -37,7 +37,7 @@ export class RulesPage {
   ];
   protected readonly initialFilterValues = { q: '', status: null };
   protected readonly filterValues = computed(() => ({ q: this.store.q(), status: this.store.status() }));
-  protected readonly breadcrumb = computed(() => [{ label: 'tradeBot.nav.rules', routerLink: TRADE_BOT_ROUTES.rules }, ...(this.code() ? [{ label: this.code() as string }] : [])]);
+  protected readonly breadcrumb = computed(() => (this.code() ? [{ label: 'tradeBot.nav.rules', routerLink: TRADE_BOT_ROUTES.rules }, { label: this.code() as string }] : []));
   /** Dưới 1280: danh sách và chi tiết là hai trang riêng. */
   protected readonly showList = computed(() => !this.narrow() || !this.code());
   protected readonly showDetail = computed(() => !!this.code() || !this.narrow());

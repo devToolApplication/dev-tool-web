@@ -90,9 +90,16 @@ describe('ChartPage', () => {
     expect((f.componentInstance as any).trades.openKey()).toEqual({ instrumentId: 'BTCUSDT', tradeNo: 2 });
   });
 
-  it('dưới 1280px bảng lớp nằm trong ngăn kéo, có nút Lớp hiển thị', () => {
-    const { el } = setup({ runId: 'r1' }, true);
-    expect(el.querySelector('aside.side')).toBeNull();
-    expect(el.textContent).toContain('Lớp hiển thị');
+  it('bảng lớp nằm trong ngăn kéo; mobile đặt công cụ ở thanh dưới, desktop trên thanh trên', () => {
+    const narrow = setup({ runId: 'r1' }, true).el;
+    expect(narrow.querySelector('aside.side')).toBeNull();
+    expect(narrow.querySelector('.bottom [data-action="layers"]')?.textContent).toContain('Lớp hiển thị');
+    const wide = setup({ runId: 'r1' }, false).el;
+    expect(wide.querySelector('.bottom')).toBeNull();
+    expect(wide.querySelector('.bar [data-action="layers"]')).not.toBeNull();
+  });
+
+  it('hiện giá đóng cửa của nến cuối', () => {
+    expect(setup().el.querySelector('.bar__price')?.textContent?.trim()).toBe('1.50');
   });
 });

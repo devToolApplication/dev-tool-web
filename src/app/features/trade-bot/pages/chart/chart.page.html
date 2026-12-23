@@ -1,12 +1,18 @@
-<app-page-shell title="tradeBot.chart.title" subtitle="tradeBot.chart.subtitle" layout="wide">
+<app-page-shell title="tradeBot.chart.title" layout="wide" [header]="false">
   <div page-toolbar class="bar">
     <app-select class="bar__coin" label="tradeBot.chart.coin" [options]="coinOptions()" [value]="store.instrumentId()" (valueChange)="setCoin($event)"></app-select>
     <app-select-button label="tradeBot.chart.tf" [options]="tfOptions" [value]="store.tf()" [allowEmpty]="false" (valueChange)="setTf($event)"></app-select-button>
-    <app-select class="bar__run" label="tradeBot.chart.run" [options]="runOptions()" [value]="store.runId()" [showClear]="true" placeholder="tradeBot.chart.runNone" (valueChange)="setRun($event)"></app-select>
-    @if (narrow()) {
-      <app-button variant="secondary" size="sm" label="tradeBot.chart.layers.open" (buttonClick)="layersOpen.set(true)"></app-button>
+    <span class="bar__price num">{{ lastPrice() }}</span>
+    @if (!narrow()) {
+      <ng-container [ngTemplateOutlet]="tools"></ng-container>
     }
   </div>
+  <ng-template #tools>
+    <div class="tools">
+      <app-select class="bar__run" label="tradeBot.chart.run" [options]="runOptions()" [value]="store.runId()" [showClear]="true" placeholder="tradeBot.chart.runNone" (valueChange)="setRun($event)"></app-select>
+      <span data-action="layers"><app-button variant="secondary" label="tradeBot.chart.layers.open" (buttonClick)="layersOpen.set(true)"></app-button></span>
+    </div>
+  </ng-template>
 
   <div class="layout">
     <section class="main" [attr.aria-label]="'tradeBot.chart.title' | translateContent">
@@ -44,7 +50,7 @@
             [bands]="bands()"
             [overlays]="overlays()"
             [subPanes]="subPanes()"
-            [height]="narrow() ? 380 : 520"
+            [height]="narrow() ? 420 : 600"
             ariaLabel="tradeBot.chart.label"
             (markerClick)="onMarker($event)"
             (visibleRangeChange)="onRange($event)"
@@ -56,18 +62,16 @@
       }
     </section>
 
-    @if (!narrow()) {
-      <aside class="side" [attr.aria-label]="'tradeBot.chart.layers.title' | translateContent">
-        <tb-chart-layer-panel [layers]="store.layers()" [panes]="store.panes()" [hasRun]="!!store.runId()" (toggleLayer)="toggleLayer($event)" (togglePane)="togglePane($event)"></tb-chart-layer-panel>
-      </aside>
-    }
   </div>
 
   @if (narrow()) {
-    <app-drawer [open]="layersOpen()" title="tradeBot.chart.layers.title" size="sm" (openChange)="layersOpen.set($event)">
-      <tb-chart-layer-panel [layers]="store.layers()" [panes]="store.panes()" [hasRun]="!!store.runId()" (toggleLayer)="toggleLayer($event)" (togglePane)="togglePane($event)"></tb-chart-layer-panel>
-    </app-drawer>
+    <div class="bottom">
+      <ng-container [ngTemplateOutlet]="tools"></ng-container>
+    </div>
   }
+  <app-drawer [open]="layersOpen()" title="tradeBot.chart.layers.title" size="sm" (openChange)="layersOpen.set($event)">
+    <tb-chart-layer-panel [layers]="store.layers()" [panes]="store.panes()" [hasRun]="!!store.runId()" (toggleLayer)="toggleLayer($event)" (togglePane)="togglePane($event)"></tb-chart-layer-panel>
+  </app-drawer>
 
   <tb-trade-detail-drawer
     [open]="trades.openKey() !== null"

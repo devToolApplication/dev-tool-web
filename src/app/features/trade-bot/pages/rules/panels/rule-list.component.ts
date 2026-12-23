@@ -8,15 +8,14 @@ import type { Rule } from '../../../models/rule/rule.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; min-width: 0; }
-    .list { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; outline: none; }
-    .list:focus-visible { outline: 2px solid var(--app-link); outline-offset: 2px; border-radius: 10px; }
-    .item { padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-surface); display: grid; gap: 6px; cursor: pointer; min-width: 0; }
-    .item--active { border-color: var(--app-link); }
-    .item--selected { background: var(--app-ai-bg, var(--app-surface)); border-color: var(--app-link); }
-    .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; min-width: 0; }
-    .code { font-family: ui-monospace, monospace; font-weight: 600; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .meta { font-size: 0.75rem; color: var(--app-text-muted); }
-    .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .list { display: grid; padding: 0; margin: 0; list-style: none; outline: none; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); overflow: hidden; }
+    .list:focus-visible { outline: 2px solid var(--app-link); outline-offset: 2px; }
+    .item { padding: 12px 16px; border-bottom: 1px solid var(--app-border); border-inline-start: 3px solid transparent; display: grid; gap: 4px; justify-items: start; cursor: pointer; min-width: 0; }
+    .item:last-child { border-bottom: 0; }
+    .item--active { border-inline-start-color: var(--app-border); }
+    .item--selected { background: var(--app-ai-bg, var(--app-surface)); border-inline-start-color: var(--app-link); }
+    .code { font-family: ui-monospace, monospace; font-weight: 600; font-size: 0.875rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { font-size: 0.8125rem; color: var(--app-text-muted); }
     .empty { margin: 0; font-size: 0.8125rem; color: var(--app-text-muted); }
   `,
   template: `
@@ -45,18 +44,9 @@ import type { Rule } from '../../../models/rule/rule.model';
             [attr.aria-selected]="r.code === selectedCode()"
             (click)="pick.emit(r.code)"
           >
-            <span class="top">
-              <span class="code">{{ r.code }}</span>
-              <app-chip [label]="'tradeBot.rules.status.' + r.status | translateContent" [variant]="r.status === 'ACTIVE' ? 'success' : r.status === 'DRAFT' ? 'warning' : 'muted'"></app-chip>
-            </span>
-            <span class="meta">{{ r.name }} · {{ r.evaluator }} · v{{ r.version }} · {{ r.setupCount }} {{ 'tradeBot.rules.setupsUsing' | translateContent }}</span>
-            @if (r.concepts.length) {
-              <span class="tags">
-                @for (c of r.concepts; track c) {
-                  <app-chip [label]="c" variant="muted"></app-chip>
-                }
-              </span>
-            }
+            <span class="code">{{ r.code }}</span>
+            <span class="meta">{{ r.name }}</span>
+            <app-chip [label]="'tradeBot.rules.status.' + r.status | translateContent" [variant]="r.status === 'ACTIVE' ? 'success' : r.status === 'DRAFT' ? 'warning' : 'muted'"></app-chip>
           </li>
         }
       </ul>

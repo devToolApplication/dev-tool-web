@@ -1,6 +1,8 @@
 :host { display: block; min-width: 0; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 0.875rem; color: var(--app-text-muted); }
+.head tb-experiment-budget { order: -1; }
 .head { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; margin-bottom: 16px; }
-@media (min-width: 900px) { .head { grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (min-width: 900px) { .head { grid-template-columns: minmax(0, 1fr) 320px; } .head tb-experiment-budget { order: 0; } }
 .intent { min-width: 0; }
 .h { margin: 0 0 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: var(--app-text-muted); }
 .intent__text { margin: 0 0 8px; font-size: 0.9375rem; overflow-wrap: anywhere; }

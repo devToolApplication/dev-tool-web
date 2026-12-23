@@ -13,10 +13,10 @@ export const LEADERBOARD_CONFIG: TableConfig<LeaderboardRow> = {
   rowClass: (r) => (r.pass ? 'is-highlight' : null),
   columns: [
     { key: 'rank', header: 'tradeBot.experiments.col.rank', type: 'custom', customTemplateKey: 'rank', width: '56px', mobilePriority: 1 },
-    { key: 'setup', header: 'tradeBot.experiments.col.setup', type: 'text', value: (r) => `${r.setupCode}@v${r.version}`, mono: true, mobilePriority: 1, width: '1.4fr' },
-    { key: 'calmar', header: 'Calmar', type: 'number', value: (r) => num(r.calmar), align: 'end', mono: true, mobilePriority: 2 },
-    { key: 'cagr', header: 'CAGR', type: 'number', value: (r) => (r.cagrPct === null ? '—' : formatPercent(r.cagrPct, 1)), align: 'end', mono: true, hideBelow: 'md' },
-    { key: 'maxDd', header: 'Max DD', type: 'number', value: (r) => (r.maxDrawdownPct === null ? '—' : formatPercent(r.maxDrawdownPct, 1)), align: 'end', mono: true, hideBelow: 'md' },
+    { key: 'setup', header: 'tradeBot.experiments.col.setup', type: 'text', value: (r) => `${r.setupCode} · v${r.version}`, mono: true, mobilePriority: 1, width: '1.4fr' },
+    { key: 'calmar', header: 'Calmar', type: 'number', cardAside: true, value: (r) => num(r.calmar), align: 'end', mono: true, mobilePriority: 2 },
+    { key: 'cagr', header: 'CAGR', type: 'number', cardAside: true, mobilePriority: 2, value: (r) => (r.cagrPct === null ? '—' : formatPercent(r.cagrPct, 1)), align: 'end', mono: true },
+    { key: 'maxDd', header: 'tradeBot.experiments.col.drawdown', type: 'number', value: (r) => (r.maxDrawdownPct === null ? '—' : formatPercent(r.maxDrawdownPct, 1)), align: 'end', mono: true, hideBelow: 'md' },
     { key: 'checks', header: 'tradeBot.experiments.col.checks', type: 'custom', customTemplateKey: 'checks', mobilePriority: 3, width: '1.6fr' },
   ],
 };

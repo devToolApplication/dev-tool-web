@@ -1,9 +1,13 @@
 :host { display: block; }
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .bar__coin { width: 180px; }
-.bar__run { width: min(100%, 280px); }
+.bar__run { width: 240px; }
+.bar__price { margin-inline-start: auto; align-self: center; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tools { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.bottom { position: sticky; bottom: 0; z-index: 2; margin-top: 12px; padding: 12px 0; background: var(--app-bg, var(--app-surface)); border-top: 1px solid var(--app-border); }
+.bottom .tools { flex-wrap: nowrap; gap: 8px; }
+.bottom .bar__run { flex: 1; min-width: 0; width: auto; }
 .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1280px) { .layout { grid-template-columns: minmax(0, 1fr) 280px; align-items: start; } }
 .main { display: grid; gap: 12px; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 0.8125rem; color: var(--app-text-muted); }
@@ -11,4 +15,3 @@
 .chartbox { position: relative; min-width: 0; max-width: 100%; overflow: hidden; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); }
 .chartbox app-price-chart { display: block; width: 100%; min-width: 0; }
 .busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--app-surface) 70%, transparent); color: var(--app-text-muted); font-size: 0.8125rem; }
-.side { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); }
