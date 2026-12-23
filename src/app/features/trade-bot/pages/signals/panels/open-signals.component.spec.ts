@@ -19,6 +19,12 @@ describe('OpenSignalsComponent', () => {
     const { el } = render(OpenSignalsComponent, { signals: [] });
     expect(el.querySelector('.empty')).not.toBeNull();
   });
+  it('tải lỗi → ô lỗi có nút Thử lại, không báo trống', () => {
+    const r = render(OpenSignalsComponent, { signals: [], error: 'Hỏng' });
+    expect(r.el.querySelector('app-error-state')).not.toBeNull();
+    expect(r.el.querySelector('app-error-state button')).not.toBeNull();
+    expect(r.el.querySelector('.empty')).toBeNull();
+  });
   it('bấm một thẻ → phát pick kèm tín hiệu đó', () => {
     const r = render(OpenSignalsComponent, { signals: [sig('a')] });
     const fn = vi.fn();

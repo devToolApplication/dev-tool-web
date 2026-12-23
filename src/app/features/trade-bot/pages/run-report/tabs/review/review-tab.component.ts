@@ -13,7 +13,7 @@ import { countChanges, toReviewSectionsVm } from './review-tab.vm';
     @if (loading() && !review()) {
       <app-skeleton-card></app-skeleton-card>
     } @else if (error()) {
-      <app-error-state [message]="error()!" (retry)="retry.emit()"></app-error-state>
+      <app-error-state [message]="error()!" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
     } @else if (review(); as r) {
       <div class="bar">
         <tb-review-version-select [reviews]="reviews()" [selected]="r.version" (versionChange)="versionChange.emit($event)"></tb-review-version-select>

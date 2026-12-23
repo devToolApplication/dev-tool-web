@@ -3,7 +3,7 @@
     <app-button variant="secondary" icon="pi pi-refresh" label="tradeBot.operations.refresh" (buttonClick)="store.refresh()"></app-button>
   </div>
   @if (store.error() && !store.overview()) {
-    <app-error-state [message]="store.error()!" (retry)="store.refresh()"></app-error-state>
+    <app-error-state [message]="store.error()!" retryLabel="retry" (retry)="store.refresh()"></app-error-state>
   } @else if (store.overview(); as o) {
     <div class="ops">
       <tb-ops-summary [issues]="o.issues"></tb-ops-summary>

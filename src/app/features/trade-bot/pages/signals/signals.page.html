@@ -4,7 +4,10 @@
   }
   <div class="stack">
     <tb-live-warnings [data]="store.liveSummary()"></tb-live-warnings>
-    <tb-open-signals [signals]="store.open()" (pick)="openChart($event)"></tb-open-signals>
+    @if (store.stale()) {
+      <app-alert variant="warning" message="tradeBot.common.stale" actionLabel="retry" (action)="store.refresh()"></app-alert>
+    }
+    <tb-open-signals [signals]="store.open()" [error]="store.openError()" (pick)="openChart($event)" (retry)="store.loadOpen()"></tb-open-signals>
     <div class="filters">
       <app-quick-filters [items]="sideFilters" [value]="criteria().side ?? 'ALL'" (picked)="setFilter('side', $event)"></app-quick-filters>
       <app-select label="tradeBot.signals.col.status" [options]="statusOptions" [value]="criteria().status ?? 'ALL'" (valueChange)="setFilter('status', $event)"></app-select>
@@ -21,7 +24,7 @@
       (showNew)="showNew()"
       (retry)="store.loadHistory(criteria())"
     ></tb-signal-history>
-    <tb-live-vs-backtest [data]="store.liveSummary()" [error]="store.summaryError()"></tb-live-vs-backtest>
+    <tb-live-vs-backtest [data]="store.liveSummary()" [error]="store.summaryError()" (retry)="store.loadSummary()"></tb-live-vs-backtest>
   </div>
   <tb-signal-chart-drawer [open]="drawerOpen()" [signal]="picked()" (closed)="drawerOpen.set(false)"></tb-signal-chart-drawer>
 </app-page-shell>

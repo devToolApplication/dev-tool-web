@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, catchError, map, of, tap } from 'rxjs';
+import { ToastService } from '@core/notifications/toast.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ThreadsApiService } from '../api/threads-api.service';
 import type { Thread, ThreadCounts } from '../models/thread/thread.model';
@@ -31,6 +32,10 @@ export class DiscussionsStore {
   readonly hasLoaded = this._hasLoaded.asReadonly();
   private readonly _isSaving = signal(false);
   readonly isSaving = this._isSaving.asReadonly();
+  private readonly _stale = signal(false);
+  /** Tải lại ngầm không được: đang hiện dữ liệu cũ. */
+  readonly stale = this._stale.asReadonly();
+  private readonly toast = inject(ToastService);
   private readonly _actionError = signal<string | null>(null);
   readonly actionError = this._actionError.asReadonly();
 
@@ -50,11 +55,14 @@ export class DiscussionsStore {
       });
   }
 
-  loadPage(c: DiscussionCriteria): void {
+  /** `silent`: tải lại ngầm, giữ danh sách đang hiện. */
+  loadPage(c: DiscussionCriteria, silent = false): void {
     this.criteria = c;
     const seq = ++this.seq;
-    this._isLoading.set(true);
-    this._error.set(null);
+    if (!silent) {
+      this._isLoading.set(true);
+      this._error.set(null);
+    }
     this.loadCounts(c, seq);
     this.api.searchThreads({ status: c.status, setupCode: c.setupCode, runId: c.runId, days: c.days, page: c.page, size: c.size }).subscribe({
       next: (p) => {
@@ -63,9 +71,16 @@ export class DiscussionsStore {
         this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
         this._isLoading.set(false);
         this._hasLoaded.set(true);
+        this._error.set(null);
+        this._stale.set(false);
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
+        if (silent) {
+          this._isLoading.set(false);
+          this._stale.set(true);
+          return;
+        }
         this._threads.set([]);
         this._error.set(extractErrorMessage(e) ?? 'tradeBot.common.loadFailed');
         this._isLoading.set(false);
@@ -98,19 +113,19 @@ export class DiscussionsStore {
   }
 
   reload(): void {
-    if (this.criteria) this.loadPage(this.criteria);
+    if (this.criteria) this.loadPage(this.criteria, this.hasLoaded() && !this.error());
   }
 
   reply(id: string, body: string): Observable<boolean> {
-    return this.act(this.api.replyThread(id, body));
+    return this.act(this.api.replyThread(id, body), (m) => this.toast.error(m));
   }
 
   resolve(id: string, conclusion: string): Observable<boolean> {
-    return this.act(this.api.resolveThread(id, conclusion));
+    return this.act(this.api.resolveThread(id, conclusion), (m) => this._actionError.set(m));
   }
 
   /** Chạy một thao tác ghi; thành công thì tải lại danh sách (trạng thái và số đếm đổi). */
-  private act(call: Observable<Thread>): Observable<boolean> {
+  private act(call: Observable<Thread>, fail: (message: string) => void): Observable<boolean> {
     this._isSaving.set(true);
     this._actionError.set(null);
     return call.pipe(
@@ -121,7 +136,7 @@ export class DiscussionsStore {
       map(() => true),
       catchError((e: unknown) => {
         this._isSaving.set(false);
-        this._actionError.set(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
+        fail(extractErrorMessage(e) ?? 'tradeBot.common.saveFailed');
         return of(false);
       }),
     );

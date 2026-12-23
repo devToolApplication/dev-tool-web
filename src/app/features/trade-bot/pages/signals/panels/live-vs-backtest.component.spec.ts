@@ -17,6 +17,9 @@ describe('LiveVsBacktestComponent', () => {
     const ok = render(LiveVsBacktestComponent, { data: [row({ liveWinRatePct: 60, liveAvgR: 0.5 })] }).el.textContent ?? '';
     expect(bad.length).toBeGreaterThan(ok.length);
   });
+  it('lỗi có nút Thử lại', () => {
+    expect(render(LiveVsBacktestComponent, { data: [], error: 'Hỏng' }).el.querySelector('app-error-state button')).not.toBeNull();
+  });
   it('rỗng → thông báo trống; có lỗi → trạng thái lỗi', () => {
     expect(render(LiveVsBacktestComponent, { data: [] }).el.querySelector('.empty')).not.toBeNull();
     expect(render(LiveVsBacktestComponent, { data: [], error: 'Hỏng' }).el.querySelector('app-error-state')).not.toBeNull();

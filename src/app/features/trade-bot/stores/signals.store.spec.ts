@@ -1,3 +1,4 @@
+import { throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,5 +87,29 @@ describe('SignalsStore', () => {
     vi.advanceTimersByTime(SIGNALS_POLL_MS * 3);
     expect(api.searchSignals).not.toHaveBeenCalled();
     expect(s.fallback()).toBe(false);
+  });
+
+  it('làm mới ngầm lỗi → giữ bảng, không hiện khung chờ, đánh dấu dữ liệu cũ; lần sau thành công thì hết', () => {
+    const s = make();
+    s.loadHistory({ page: 0, size: 20 });
+    s.loadOpen();
+    api.searchSignals.mockReturnValue(throwError(() => new Error('x')));
+    s.refresh();
+    expect(s.rows().map((r) => r.id)).toEqual(['a', 'b']);
+    expect(s.open().length).toBe(2);
+    expect(s.error()).toBeNull();
+    expect(s.openError()).toBeNull();
+    expect(s.isLoading()).toBe(false);
+    expect(s.stale()).toBe(true);
+    api.searchSignals.mockReturnValue(page([raw('c')]));
+    s.refresh();
+    expect(s.stale()).toBe(false);
+  });
+
+  it('tải tín hiệu đang mở lần đầu lỗi → openError, không giả là rỗng', () => {
+    const s = make();
+    api.searchSignals.mockReturnValue(throwError(() => new Error('x')));
+    s.loadOpen();
+    expect(s.openError()).toBeTruthy();
   });
 });

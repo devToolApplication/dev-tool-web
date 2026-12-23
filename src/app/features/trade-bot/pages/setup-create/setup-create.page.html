@@ -17,7 +17,7 @@
       @if (cloneError()) {
         <p data-clone-error role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ 'tradeBot.setupCreate.clone.invalid' | translateContent }}</p>
       }
-      @if (store.error(); as err) {
+      @if (!saveRuleOpen() && store.error(); as err) {
         <p role="alert" class="m-0 text-sm text-[var(--app-control-danger-text)]">{{ err | translateContent }}</p>
       }
       @if (nodeIssueCount() > 0) {
