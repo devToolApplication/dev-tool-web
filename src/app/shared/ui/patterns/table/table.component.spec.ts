@@ -172,5 +172,32 @@ describe('TableComponent', () => {
     f.componentInstance.onPaginator({ first: 10, rows: 10, page: 1, pageCount: 4 });
     expect(pages).toEqual([1]);
   });
-});
 
+  const selectable: TableConfig<Row> = { ...config, selection: { header: true }, mobileLayout: 'cards' };
+  const boxes = (f: ReturnType<typeof create>) =>
+    Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[type=checkbox]'));
+
+  it('selects and clears the rows on screen, keeping other keys', () => {
+    const f = create({ config: selectable, selectedKeys: ['other'] });
+    const emitted: string[][] = [];
+    f.componentInstance.selectionChange.subscribe((keys) => emitted.push(keys));
+    boxes(f)[0]!.click();
+    expect(emitted.at(-1)).toEqual(['other', 'a', 'b']);
+    f.componentRef.setInput('selectedKeys', ['other', 'a', 'b']);
+    f.detectChanges();
+    expect(boxes(f)[0]!.checked).toBe(true);
+    boxes(f)[0]!.click();
+    expect(emitted.at(-1)).toEqual(['other']);
+  });
+
+  it('has no header checkbox unless asked', () => {
+    const f = create({ config: { ...config, selection: {} } });
+    expect(boxes(f)).toHaveLength(2);
+  });
+
+  it('shows row checkboxes in card mode', () => {
+    narrow();
+    const f = create({ config: selectable });
+    expect(boxes(f)).toHaveLength(2);
+  });
+});

@@ -186,6 +186,22 @@ export class TableComponent<T = Row> {
     }
   }
 
+  readonly allSelected = computed(() => this.rows().length > 0 && this.rows().every((row) => this.isSelected(row)));
+  readonly someSelected = computed(() => !this.allSelected() && this.rows().some((row) => this.isSelected(row)));
+
+  /** Chỉ đổi các dòng đang hiện; khoá đã chọn ở trang khác giữ nguyên. */
+  toggleAll(): void {
+    const shown = this.rows().map((row) => this.keyOf(row));
+    const current = this.selectedKeys();
+    if (this.allSelected()) {
+      this.selectionChange.emit(current.filter((key) => !shown.includes(key)));
+      return;
+    }
+    const added = shown.filter((key) => !current.includes(key));
+    const room = this.config().selection?.max;
+    this.selectionChange.emit([...current, ...(room === undefined ? added : added.slice(0, Math.max(0, room - current.length)))]);
+  }
+
   onPaginator(state: AppPaginatorState): void {
     const p = this.page();
     this.pageChange.emit({ page: state.page, size: state.rows, totalElements: p?.totalElements ?? 0 });

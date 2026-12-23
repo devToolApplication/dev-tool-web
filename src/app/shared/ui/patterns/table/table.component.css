@@ -187,3 +187,8 @@
   font-size: var(--app-font-size-xs);
   font-weight: 400;
 }
+
+.tbl--cards .tbl__row .tbl__cell--select {
+  justify-content: flex-start;
+  min-height: 2rem;
+}

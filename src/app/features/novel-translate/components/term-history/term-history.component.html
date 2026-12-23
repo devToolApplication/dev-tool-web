@@ -1,0 +1,25 @@
+<app-drawer [open]="!!entry()" title="novelTranslate.history.title" [error]="state().error" [loading]="false" (openChange)="!$event && closed.emit()">
+  @if (entry(); as term) {
+    <p><span>{{ term.original }} → </span><strong>{{ term.translated }}</strong></p>
+    @if (state().loading) {
+      <app-loading-skeleton></app-loading-skeleton>
+    } @else if (!items().length) {
+      <app-empty-state title="novelTranslate.history.empty"></app-empty-state>
+    } @else {
+      <ol class="nt-history">
+        @for (item of items(); track item.id) {
+          <li>
+            <strong>{{ item.heading }}</strong>
+            @for (line of item.changes; track $index) {
+              <div>{{ line }}</div>
+            }
+            @for (line of item.notes; track $index) {
+              <div class="nt-history__note">{{ line }}</div>
+            }
+          </li>
+        }
+      </ol>
+    }
+    <p class="nt-history__note">{{ 'novelTranslate.history.note' | translateContent }}</p>
+  }
+</app-drawer>

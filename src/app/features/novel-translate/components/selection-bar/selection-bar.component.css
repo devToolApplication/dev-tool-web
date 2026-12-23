@@ -1,0 +1,30 @@
+:host {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: block;
+}
+
+.nt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--app-card-bg);
+  border-top: 1px solid var(--app-border-strong);
+}
+
+.nt-bar__text,
+.nt-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nt-bar__detail {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}

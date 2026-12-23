@@ -1,16 +1,38 @@
 <div class="nt-context__toolbar">
   <app-input-text label="novelTranslate.context.terms.search" [value]="query()" (valueChange)="search($event)"></app-input-text>
+  <app-select-button
+    [options]="statusOptions()"
+    [allowEmpty]="false"
+    [ngModel]="status()"
+    (ngModelChange)="filterBy($event)"
+  ></app-select-button>
   @if (canWrite()) {
     <app-button label="novelTranslate.context.terms.add" (buttonClick)="add()"></app-button>
   }
 </div>
 
+@if (notice(); as message) {
+  <app-alert variant="success" [message]="message"></app-alert>
+}
+@if (bulkError(); as message) {
+  <app-alert variant="danger" [message]="message"></app-alert>
+}
+@if (selected().length && selected().length < matchingCount()) {
+  <app-button
+    variant="ghost"
+    [label]="('novelTranslate.glossary.selectFiltered' | translateContent) + ' ' + matchingCount()"
+    (buttonClick)="selectMatching()"
+  ></app-button>
+}
+
 <app-table
-  [config]="config"
+  [config]="config()"
   [rows]="rows()"
   [loading]="store.loading()"
   [error]="store.error() | translateContent"
   [page]="page()"
+  [selectedKeys]="selectedKeys()"
+  (selectionChange)="select($event)"
   (pageChange)="onPage($event)"
   (retry)="reload()"
 >
@@ -23,17 +45,59 @@
   </ng-template>
 
   <ng-template appTableCell="actions" let-row>
-    @if (canWrite()) {
-      <div class="nt-context__actions">
+    <div class="nt-context__actions">
+      <app-button size="sm" variant="secondary" label="novelTranslate.history.open" (buttonClick)="historyOf.set(row)"></app-button>
+      @if (canWrite()) {
         <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="edit(row)"></app-button>
         @if (row.status === 'PROPOSED') {
           <app-button size="sm" variant="secondary" label="novelTranslate.glossary.approve" (buttonClick)="approve(row)"></app-button>
         }
         <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(row)"></app-button>
-      </div>
-    }
+      }
+    </div>
   </ng-template>
 </app-table>
+
+@if (selected().length) {
+  <nt-selection-bar [title]="selectionTitle()" [detail]="selectionDetail()" (cleared)="select([])">
+    <app-button
+      variant="destructive-outline"
+      [label]="('novelTranslate.glossary.bulkDelete' | translateContent) + ' (' + selected().length + ')'"
+      [disabled]="working()"
+      (buttonClick)="confirmingBulk.set(true)"
+    ></app-button>
+    <app-button
+      [label]="('novelTranslate.glossary.bulkApprove' | translateContent) + ' (' + approvable().length + ')'"
+      [disabled]="!approvable().length"
+      [loading]="working()"
+      (buttonClick)="bulkApprove()"
+    ></app-button>
+  </nt-selection-bar>
+}
+
+<nt-term-history [novelId]="novelId()" [entry]="historyOf()" (closed)="historyOf.set(null)"></nt-term-history>
+
+<app-dialog
+  [visible]="confirmingBulk()"
+  header="novelTranslate.glossary.bulkDeleteTitle"
+  width="420px"
+  (visibleChange)="!$event && confirmingBulk.set(false)"
+>
+  @if (confirmingBulk()) {
+    <div class="nt-context__form">
+      <p>{{ 'novelTranslate.glossary.bulkDeleteHint' | translateContent }}</p>
+      <div class="nt-context__actions">
+        <app-button
+          variant="destructive"
+          [label]="('novelTranslate.glossary.bulkDelete' | translateContent) + ' (' + selected().length + ')'"
+          [loading]="working()"
+          (buttonClick)="bulkRemove()"
+        ></app-button>
+        <app-button variant="secondary" label="novelTranslate.notes.cancel" (buttonClick)="confirmingBulk.set(false)"></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>
 
 <app-dialog
   [visible]="form() !== null"
@@ -51,6 +115,7 @@
       ></app-input-text>
       <app-input-text label="novelTranslate.context.terms.translated" [value]="f.translated" (valueChange)="patch('translated', $event)"></app-input-text>
       <app-input-text label="novelTranslate.context.terms.aliasesInput" [value]="f.aliases" (valueChange)="patch('aliases', $event)"></app-input-text>
+      <app-input-text label="novelTranslate.glossary.reason" [value]="f.reason" (valueChange)="patch('reason', $event)"></app-input-text>
       @if (error(); as message) {
         <app-alert variant="danger" [message]="message"></app-alert>
       }

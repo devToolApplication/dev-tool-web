@@ -1,0 +1,12 @@
+<div class="nt-bar" role="region" [attr.aria-label]="title()">
+  <div class="nt-bar__text">
+    <strong>{{ title() }}</strong>
+    @if (detail()) {
+      <span class="nt-bar__detail">{{ detail() }}</span>
+    }
+  </div>
+  <div class="nt-bar__actions">
+    <app-button variant="ghost" size="sm" label="novelTranslate.selection.clear" (buttonClick)="cleared.emit()"></app-button>
+    <ng-content></ng-content>
+  </div>
+</div>

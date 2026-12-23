@@ -12,7 +12,17 @@
     @if (!cardMode()) {
       <div class="tbl__head" role="row">
         @if (hasSelection()) {
-          <span class="tbl__cell tbl__cell--select" role="columnheader" aria-hidden="true"></span>
+          <span class="tbl__cell tbl__cell--select" role="columnheader">
+            @if (config().selection?.header) {
+              <input
+                type="checkbox"
+                [checked]="allSelected()"
+                [indeterminate]="someSelected()"
+                [attr.aria-label]="'shared.table.selectAll' | translateContent"
+                (change)="toggleAll()"
+              />
+            }
+          </span>
         }
         @for (col of visibleColumns(); track col.key) {
           <div
@@ -51,7 +61,7 @@
           (click)="onRowClick($event, row)"
           (keydown)="onRowKeydown($event, row)"
         >
-          @if (hasSelection() && !cardMode()) {
+          @if (hasSelection()) {
             <span class="tbl__cell tbl__cell--select" role="cell">
               <input
                 type="checkbox"

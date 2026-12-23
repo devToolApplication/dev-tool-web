@@ -29,7 +29,8 @@ export interface TableConfig<T> {
   readonly rowKey: (row: T) => string;
   readonly rowAriaLabel?: (row: T) => string;
   readonly rowClass?: (row: T) => 'is-highlight' | 'is-danger' | 'is-warning' | 'is-new' | null;
-  readonly selection?: { readonly max?: number };
+  /** `header`: thêm ô ở đầu cột để chọn hoặc bỏ mọi dòng đang hiện. */
+  readonly selection?: { readonly max?: number; readonly header?: boolean };
   readonly mobileLayout?: 'scroll' | 'cards';
   readonly emptyTitle?: string;
   readonly emptyDescription?: string;
