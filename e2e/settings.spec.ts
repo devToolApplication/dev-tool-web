@@ -11,8 +11,8 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '375', wid
     test('mở từ menu tài khoản, đổi ngôn ngữ + theme, giữ nguyên sau khi tải lại, không cuộn ngang', async ({ page }) => {
       await page.goto(`/trade-bot/setups?${BYPASS}`);
       await page.waitForLoadState('networkidle');
-      await page.getByRole('button', { name: 'Menu tài khoản' }).click();
-      await page.getByRole('menuitem', { name: 'Cài đặt' }).click();
+      await page.getByLabel('Menu tài khoản').click();
+      await page.locator('app-header').getByRole('button', { name: 'Cài đặt' }).click();
       await expect(page).toHaveURL(/\/settings/);
 
       await page.locator('st-language-setting').getByRole('button', { name: 'English', exact: true }).click();

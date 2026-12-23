@@ -2,12 +2,20 @@ import { expect, test } from '@playwright/test';
 
 const URL = '/?dangerously-skip-permissions';
 
-test('desktop: / chuyển tới setups, có rail, nhóm menu, đổi theme', async ({ page }) => {
+test('desktop: / chuyển tới setups, menu một cột theo module, đổi theme trong menu tài khoản', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(URL);
   await expect(page).toHaveURL(/\/trade-bot\/setups/);
-  await expect(page.getByRole('link', { name: 'Trade Bot' }).first()).toBeVisible();
-  await page.getByText('Tối', { exact: true }).click();
+  const menu = page.getByRole('navigation', { name: 'Module' });
+  await expect(menu.getByRole('button', { name: 'Trade Bot' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(menu.getByRole('link', { name: 'Setup' })).toBeVisible();
+  await page.getByLabel('Menu tài khoản').click();
+  await page.getByRole('button', { name: 'Tối', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
