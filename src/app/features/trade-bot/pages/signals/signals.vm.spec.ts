@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveSummaryRow, Signal } from '../../models/signal/signal.model';
-import { SIGNALS_PAGE_SIZE, buildSignalsTableConfig, criteriaFromQuery, liveTone, matchesCriteria, planText, priceBar, toSignalChartModel } from './signals.vm';
+import { SIGNALS_PAGE_SIZE, buildSignalsTableConfig, criteriaFromQuery, liveTone, matchesCriteria, planText, toSignalChartModel } from './signals.vm';
 
 const sig = (o: Partial<Signal> = {}): Signal => ({ id: 's1', time: '2026-01-01T00:00:00Z', setupCode: 'S1', version: 1, instrumentId: 'BTCUSDT', side: 'SELL', status: 'PENDING_ENTRY', entry: 100, sl: 102, tp: 96, price: 99, r: null, closedAt: null, ...o });
 const q = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
@@ -20,13 +20,6 @@ describe('signals.vm', () => {
   it('planText "vào · SL · TP", TP trống → —', () => {
     expect(planText(sig())).toBe('100 · 102 · 96');
     expect(planText(sig({ tp: null }))).toBe('100 · 102 · —');
-  });
-  it('priceBar kẹp 0–100 và xử lý biên bằng nhau', () => {
-    const b = priceBar(sig());
-    expect(b.sl).toBe(100);
-    expect(b.tp).toBe(0);
-    expect(b.entry).toBeGreaterThan(0);
-    expect(priceBar(sig({ entry: 5, sl: 5, tp: 5, price: null })).entry).toBe(50);
   });
   it('liveTone: lệch xấu → danger, tốt hơn → ok', () => {
     expect(liveTone(row({ liveWinRatePct: 40 }))).toBe('danger');

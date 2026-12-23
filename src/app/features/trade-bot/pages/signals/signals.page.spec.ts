@@ -44,6 +44,8 @@ describe('SignalsPage', () => {
     expect(el.querySelector('tb-live-vs-backtest')).not.toBeNull();
     expect(el.querySelector('tb-open-signals')?.textContent).toContain('1');
     expect(el.querySelector('tb-signal-history')).not.toBeNull();
+    expect(el.querySelector('tb-live-warnings app-alert')).not.toBeNull();
+    expect(el.querySelector('app-quick-filters')).not.toBeNull();
   });
 
   it('setup kém hơn ngoài mẫu có chữ cảnh báo, không chỉ màu', () => {

@@ -792,7 +792,12 @@
     "tradeBot.setups.quick.draft": "Nháp",
     "tradeBot.setups.quick.ai": "Chờ AI",
     "tradeBot.setups.col.result": "Kết quả",
-    "tradeBot.setups.col.version": "Bản"
+    "tradeBot.setups.col.version": "Bản",
+    "tradeBot.signals.warnTitle": "{setup} đang kém hơn kỳ vọng",
+    "tradeBot.signals.warnMessage": "30 ngày qua thắng {win} (kỳ vọng {oosWin}), trung bình {avgR} (kỳ vọng {oosAvgR}).",
+    "tradeBot.signals.price.entry": "Vào",
+    "tradeBot.signals.price.sl": "Cắt lỗ",
+    "tradeBot.signals.price.tp": "Chốt lời"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -1587,6 +1592,11 @@
     "tradeBot.setups.quick.draft": "Draft",
     "tradeBot.setups.quick.ai": "Awaiting AI",
     "tradeBot.setups.col.result": "Result",
-    "tradeBot.setups.col.version": "Version"
+    "tradeBot.setups.col.version": "Version",
+    "tradeBot.signals.warnTitle": "{setup} is underperforming",
+    "tradeBot.signals.warnMessage": "Last 30 days: win {win} (expected {oosWin}), average {avgR} (expected {oosAvgR}).",
+    "tradeBot.signals.price.entry": "Entry",
+    "tradeBot.signals.price.sl": "Stop loss",
+    "tradeBot.signals.price.tp": "Take profit"
   }
 }

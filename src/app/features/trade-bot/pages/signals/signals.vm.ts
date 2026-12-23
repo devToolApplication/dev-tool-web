@@ -29,26 +29,10 @@ export function matchesCriteria(s: Signal, c: SignalSearchCriteria): boolean {
   return true;
 }
 
-const fmtPx = (v: number): string => v.toLocaleString('en-US', { maximumFractionDigits: 4 });
+export const priceText = (v: number): string => v.toLocaleString('en-US', { maximumFractionDigits: 4 });
 
 /** "vào · SL · TP" trong một ô mono. */
-export const planText = (s: Pick<Signal, 'entry' | 'sl' | 'tp'>): string => `${fmtPx(s.entry)} · ${fmtPx(s.sl)} · ${s.tp === null ? '—' : fmtPx(s.tp)}`;
-
-export interface PriceBarVm {
-  readonly sl: number;
-  readonly entry: number;
-  readonly tp: number | null;
-  readonly price: number | null;
-}
-
-/** Vị trí 0–100% của SL, vào, TP và giá hiện tại trên thanh giá (kẹp trong thanh). */
-export function priceBar(s: Pick<Signal, 'entry' | 'sl' | 'tp' | 'price'>): PriceBarVm {
-  const pts = [s.sl, s.entry, ...(s.tp === null ? [] : [s.tp]), ...(s.price === null ? [] : [s.price])];
-  const lo = Math.min(...pts);
-  const hi = Math.max(...pts);
-  const pos = (v: number): number => (hi === lo ? 50 : Math.round(((v - lo) / (hi - lo)) * 1000) / 10);
-  return { sl: pos(s.sl), entry: pos(s.entry), tp: s.tp === null ? null : pos(s.tp), price: s.price === null ? null : pos(s.price) };
-}
+export const planText = (s: Pick<Signal, 'entry' | 'sl' | 'tp'>): string => `${priceText(s.entry)} · ${priceText(s.sl)} · ${s.tp === null ? '—' : priceText(s.tp)}`;
 
 export type DeltaTone = 'danger' | 'ok' | 'neutral';
 
@@ -73,7 +57,7 @@ export function buildSignalsTableConfig(t: (key: string) => string = (k) => k): 
       { key: 'time', header: 'tradeBot.signals.col.time', type: 'text', value: (s) => fmtTime(s.time), mono: true, mobilePriority: 2 },
       { key: 'setup', header: 'tradeBot.signals.col.setup', type: 'text', value: (s) => `${s.setupCode}@v${s.version}`, mono: true, mobilePriority: 1, hideBelow: 'md' },
       { key: 'instrumentId', header: 'tradeBot.runReport.col.coin', type: 'text', value: (s) => s.instrumentId, mono: true, mobilePriority: 1 },
-      { key: 'side', header: 'tradeBot.signals.col.side', type: 'text', value: (s) => s.side, mono: true, hideBelow: 'md' },
+      { key: 'side', header: 'tradeBot.signals.col.side', type: 'text', value: (s) => t(`tradeBot.side.${s.side}`), hideBelow: 'md' },
       { key: 'plan', header: 'tradeBot.signals.col.plan', type: 'text', width: '1.6fr', value: (s) => planText(s), mono: true, hideBelow: 'lg' },
       { key: 'status', header: 'tradeBot.signals.col.status', type: 'text', value: (s) => t(`tradeBot.signals.status.${s.status}`), mobilePriority: 3 },
       { key: 'r', header: 'tradeBot.trades.col.r', type: 'number', value: (s) => (s.r === null ? '—' : formatR(s.r)), align: 'end', mono: true, mobilePriority: 3, tone: (s) => (s.r === null ? null : s.r < 0 ? 'danger' : s.r > 0 ? 'success' : null) },

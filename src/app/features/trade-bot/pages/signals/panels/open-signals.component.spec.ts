@@ -11,6 +11,10 @@ describe('OpenSignalsComponent', () => {
     expect(el.querySelectorAll('.item').length).toBe(2);
     expect(el.querySelector('h3')?.textContent).toMatch(/2.*1/);
   });
+  it('thẻ ghi rõ giá vào, cắt lỗ, chốt lời', () => {
+    const { el } = render(OpenSignalsComponent, { signals: [sig('a')] });
+    expect(Array.from(el.querySelectorAll('.price b')).map((b) => b.textContent)).toEqual(['100', '101', '97']);
+  });
   it('không có tín hiệu → báo trống', () => {
     const { el } = render(OpenSignalsComponent, { signals: [] });
     expect(el.querySelector('.empty')).not.toBeNull();

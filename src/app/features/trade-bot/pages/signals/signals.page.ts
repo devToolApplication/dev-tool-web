@@ -4,7 +4,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import type { Signal, SignalSearchCriteria } from '../../models/signal/signal.model';
 import { SignalsStore } from '../../stores/signals.store';
-import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { criteriaFromQuery } from './signals.vm';
 
 @Component({
@@ -22,8 +21,7 @@ export class SignalsPage {
   protected readonly criteria = signal<SignalSearchCriteria>({});
   protected readonly picked = signal<Signal | null>(null);
   protected readonly drawerOpen = signal(false);
-  protected readonly breadcrumb = [{ label: 'tradeBot.nav.setups', routerLink: TRADE_BOT_ROUTES.setups }, { label: 'tradeBot.nav.signals' }];
-  protected readonly sideOptions = [{ label: 'tradeBot.signals.all', value: 'ALL' }, { label: 'BUY', value: 'BUY' }, { label: 'SELL', value: 'SELL' }];
+  protected readonly sideFilters = [{ id: 'ALL', label: 'tradeBot.signals.all' }, { id: 'BUY', label: 'tradeBot.side.BUY' }, { id: 'SELL', label: 'tradeBot.side.SELL' }];
   protected readonly statusOptions = [{ label: 'tradeBot.signals.all', value: 'ALL' }, { label: 'tradeBot.signals.open', value: 'PENDING_ENTRY,ENTERED' }, { label: 'TP', value: 'TP' }, { label: 'SL', value: 'SL' }, { label: 'EXPIRED', value: 'EXPIRED' }];
   protected readonly isNew = (id: string): boolean => this.store.isNew(id);
   protected readonly pageInfo = computed(() => this.store.page());
