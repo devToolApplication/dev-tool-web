@@ -37,6 +37,9 @@
 
   <div class="nt-context__panel" role="tabpanel" [id]="'nt-novel-panel-' + tab()">
     @switch (tab()) {
+      @case ('proposals') {
+        <nt-proposals-tab [novelId]="novelId"></nt-proposals-tab>
+      }
       @case ('terms') {
         <nt-glossary-tab [novelId]="novelId"></nt-glossary-tab>
       }
@@ -73,12 +76,22 @@
           <app-alert variant="success" [message]="message"></app-alert>
         }
         @for (batch of batchStore.shown(); track batch.batchId) {
-          <nt-batch-progress
-            [batch]="batch"
-            [canExecute]="canExecute()"
-            (stopped)="batchStore.cancel($event)"
-            (view)="jump($event)"
-          />
+          @if (batch.review) {
+            <nt-review-progress
+              [batch]="batch"
+              [canExecute]="canExecute()"
+              (stopped)="batchStore.cancel($event)"
+              (again)="reviewAgain($event)"
+              (view)="tab.set('proposals')"
+            />
+          } @else {
+            <nt-batch-progress
+              [batch]="batch"
+              [canExecute]="canExecute()"
+              (stopped)="batchStore.cancel($event)"
+              (view)="jump($event)"
+            />
+          }
         }
         <nt-chapter-table
           [rows]="rows()"
@@ -114,6 +127,12 @@
               [loading]="batchStore.busy()"
               [disabled]="!b.count || batchStore.busy()"
               (buttonClick)="translateSelected()"
+            ></app-button>
+            <app-button
+              variant="secondary"
+              [label]="b.review"
+              [disabled]="!b.reviewable || batchStore.busy()"
+              (buttonClick)="reviewSelected()"
             ></app-button>
             @if (retranslate()) {
               <span class="nt-muted">{{ 'novelTranslate.batch.retranslateHint' | translateContent }}</span>

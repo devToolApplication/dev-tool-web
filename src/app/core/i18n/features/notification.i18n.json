@@ -19,7 +19,9 @@
     "notification.tradebot.aiJob.failed": "AI job thất bại",
     "notification.tradebot.signal.new": "Có tín hiệu giao dịch mới",
     "notification.view": "Xem",
-    "notification.openOffline": "Mở thông báo (mất kết nối)"
+    "notification.openOffline": "Mở thông báo (mất kết nối)",
+    "notification.translation.reviewFinished": "Đã soát xong {chapters} chương, mời duyệt đề xuất",
+    "notification.translation.reviewFailed": "Soát ngữ cảnh {chapters} chương chưa xong"
   },
   "en": {
     "notification.open": "Open notifications",
@@ -41,6 +43,8 @@
     "notification.tradebot.aiJob.failed": "AI job failed",
     "notification.tradebot.signal.new": "New trading signal",
     "notification.view": "View",
-    "notification.openOffline": "Open notifications (connection lost)"
+    "notification.openOffline": "Open notifications (connection lost)",
+    "notification.translation.reviewFinished": "Reviewed {chapters} chapters, proposals await you",
+    "notification.translation.reviewFailed": "The review of {chapters} chapters did not finish"
   }
 }

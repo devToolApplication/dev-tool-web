@@ -1,0 +1,47 @@
+<section class="nt-review" [class.is-look]="state() === 'LOOK'">
+  <header class="nt-review__head">
+    <div>
+      <h2 class="nt-review__title">
+        {{ text().title }}
+        @if (state() === 'LOOK') {
+          <app-chip variant="warning" [label]="'novelTranslate.batch.count.look' | translateContent" [dot]="true"></app-chip>
+        }
+      </h2>
+      <p class="nt-review__detail">{{ text().detail }}</p>
+    </div>
+    @switch (state()) {
+      @case ('ACTIVE') {
+        @if (canExecute()) {
+          <app-button
+            size="sm"
+            variant="destructive-outline"
+            label="novelTranslate.batch.stop"
+            (buttonClick)="stopped.emit(batch().batchId)"
+          ></app-button>
+        }
+      }
+      @case ('LOOK') {
+        @if (canExecute()) {
+          <app-button
+            size="sm"
+            variant="secondary"
+            label="novelTranslate.review.again"
+            (buttonClick)="again.emit(batch().review?.chapterIds ?? [])"
+          ></app-button>
+        }
+      }
+      @case ('DONE') {
+        @if (batch().review?.pending) {
+          <app-button [label]="viewLabel()" (buttonClick)="view.emit()"></app-button>
+        }
+      }
+    }
+  </header>
+  @if (state() === 'ACTIVE') {
+    <div class="nt-review__bar" aria-hidden="true">
+      <i class="is-done" [style.width.%]="bar().done"></i>
+      <i class="is-running" [style.width.%]="bar().running"></i>
+    </div>
+    <p class="nt-review__detail">{{ text().note }}</p>
+  }
+</section>

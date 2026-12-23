@@ -1,0 +1,56 @@
+:host {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.nt-review {
+  padding: 1rem;
+  background: var(--app-card-bg);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+}
+
+.nt-review.is-look {
+  border-color: var(--app-warn-border);
+}
+
+.nt-review__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.nt-review__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: var(--app-font-size-md);
+}
+
+.nt-review__detail {
+  margin: 0.25rem 0 0;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}
+
+.nt-review__bar {
+  display: flex;
+  gap: 2px;
+  height: 0.5rem;
+  margin: 0.75rem 0 0.25rem;
+  overflow: hidden;
+  background: var(--app-border);
+  border-radius: var(--app-radius-sm);
+}
+
+.nt-review__bar .is-done {
+  background: var(--app-ok);
+}
+
+.nt-review__bar .is-running {
+  background: var(--app-active-border);
+}

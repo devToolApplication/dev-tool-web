@@ -11,6 +11,7 @@ import { BatchApiService } from '../../api/batch-api.service';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { GenreApiService } from '../../api/genre-api.service';
 import { NovelsApiService } from '../../api/novels-api.service';
+import { ProposalApiService } from '../../api/proposal-api.service';
 import { TranslationPipelineApiService } from '../../api/translation-pipeline-api.service';
 import type { BatchRow } from '../../models/batch.model';
 import type { ChapterStatusRow } from '../../models/novel.model';
@@ -55,6 +56,7 @@ function setup(options: { canExecute?: boolean; batches?: BatchRow[] } = {}) {
   const api = {
     list: vi.fn(() => of(batches.current)),
     translate: vi.fn((_novel: string, ids: readonly string[], _retranslate: boolean) => of({ queued: ids.length, skipped: 0 })),
+    review: vi.fn((_novel: string, ids: readonly string[]) => of({ queued: ids.length, skipped: 0 })),
     cancel: vi.fn(() => of(undefined)),
   };
   const translate = vi.fn(() => of({ pipelineId: undefined }));
@@ -67,6 +69,7 @@ function setup(options: { canExecute?: boolean; batches?: BatchRow[] } = {}) {
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ novelId: 'n1' }) } } },
       { provide: ChapterStatusApiService, useValue: { list } },
       { provide: BatchApiService, useValue: api },
+      { provide: ProposalApiService, useValue: { list: () => of([]), decide: vi.fn() } },
       { provide: TranslationPipelineApiService, useValue: { translate, getStatus } },
       { provide: NovelsApiService, useValue: { get: () => new Subject() } },
       { provide: GenreApiService, useValue: { list: () => of([]) } },
@@ -170,5 +173,60 @@ describe('NovelDetailPage: batch translation', () => {
     expect(boxes()).toHaveLength(0);
     expect(view.buttons('Dừng')).toHaveLength(0);
     expect(view.text()).not.toContain('Từ chương');
+  });
+
+  it('reviews the translated chapters of the selection in one batch', () => {
+    const { view, api, tick } = setup();
+    tick(1);
+    tick(3);
+    expect(view.buttons('Soát ngữ cảnh 1 chương')).toHaveLength(1);
+    view.click('Soát ngữ cảnh 1 chương');
+    expect(api.review).toHaveBeenCalledWith('n1', ['000001']);
+    expect(view.text()).not.toContain('Đã chọn');
+  });
+
+  it('blocks a review above 50 chapters and says why', () => {
+    const translated = all.map((row) => ({ ...row, hasTranslation: true }));
+    const { view, list, field } = setup();
+    list.mockImplementation((_n: string, page: number, size: number) =>
+      of({ items: translated.slice(page * size, (page + 1) * size), page, size, totalElements: translated.length, totalPages: 2, counts: null }),
+    );
+    field('Từ chương', '5');
+    field('đến', '60');
+    view.click('Chọn');
+    expect(view.buttons('Soát ngữ cảnh 56 chương')[0]!.disabled).toBe(true);
+    expect(view.text()).toContain('AI soát tối đa 50 chương một lần');
+  });
+
+  const review = (counts: Partial<BatchRow['counts']>, pending = 0): BatchRow => ({
+    batchId: 'r1',
+    kind: 'REVIEW',
+    total: 3,
+    counts: { WAITING: 0, RUNNING: 0, DONE: 0, NEEDS_LOOK: 0, CANCELLED: 0, ...counts },
+    needsLook: counts.NEEDS_LOOK ? [{ chapterId: '', position: 1, reason: 'TECHNICAL' }] : [],
+    review: { chapterIds: ['000001', '000002', '000003'], positions: [1, 2, 3], part: 2, parts: 5, pending },
+  });
+
+  it('shows the part being read, and after a failure reviews the same chapters again', () => {
+    vi.useFakeTimers();
+    const { view, api, batches } = setup({ batches: [review({ RUNNING: 1 })] });
+    expect(view.text()).toContain('Đang soát ngữ cảnh chương 1–3');
+    expect(view.text()).toContain('đang đọc phần 2/5');
+    batches.current = [review({ NEEDS_LOOK: 1 })];
+    vi.advanceTimersByTime(5000);
+    view.settle();
+    expect(view.text()).toContain('Phần 2/5 lỗi 2 lần');
+    view.click('Soát lại');
+    expect(api.review).toHaveBeenCalledWith('n1', ['000001', '000002', '000003']);
+  });
+
+  it('offers the proposals when a review is done', () => {
+    vi.useFakeTimers();
+    const { view, batches } = setup({ batches: [review({ RUNNING: 1 })] });
+    batches.current = [review({ DONE: 1 }, 4)];
+    vi.advanceTimersByTime(5000);
+    view.settle();
+    view.click('Xem 4 đề xuất');
+    expect(document.body.querySelector('nt-proposals-tab')).not.toBeNull();
   });
 });

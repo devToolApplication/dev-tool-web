@@ -39,6 +39,17 @@ function toBatchRow(raw: unknown): BatchRow {
           },
         }
       : {}),
+    ...(Array.isArray(d['chapterIds'])
+      ? {
+          review: {
+            chapterIds: d['chapterIds'].map(str),
+            positions: Array.isArray(d['positions']) ? d['positions'].map(num) : [],
+            part: num(d['part']),
+            parts: num(d['parts']),
+            pending: num(d['pending']),
+          },
+        }
+      : {}),
     needsLook: needsLook.map((raw) => {
       const item = dto(raw);
       return { chapterId: str(item['chapterId']), position: num(item['position']), reason: str(item['reason']) };
@@ -56,8 +67,17 @@ export class BatchApiService {
   private readonly http = inject(HttpClient);
 
   translate(novelId: string, chapterIds: readonly string[], retranslate: boolean): Observable<QueuedResult> {
+    return this.queue(novelId, { kind: 'TRANSLATE', chapterIds, retranslate });
+  }
+
+  /** Soát ngữ cảnh: cả danh sách trong một lần. */
+  review(novelId: string, chapterIds: readonly string[]): Observable<QueuedResult> {
+    return this.queue(novelId, { kind: 'REVIEW', chapterIds });
+  }
+
+  private queue(novelId: string, body: object): Observable<QueuedResult> {
     return this.http
-      .post<BaseResponse<unknown>>(base(novelId), { kind: 'TRANSLATE', chapterIds, retranslate })
+      .post<BaseResponse<unknown>>(base(novelId), body)
       .pipe(
         map((r) => {
           const d = dto(unwrapData(r));

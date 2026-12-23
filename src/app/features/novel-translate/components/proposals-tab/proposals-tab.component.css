@@ -1,0 +1,25 @@
+.nt-proposals__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+/* Sáu loại không vừa một hàng ở điện thoại: cuộn ngang thay vì vỡ trang. */
+.nt-proposals__toolbar app-select-button {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.nt-change__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nt-change__old {
+  color: var(--app-text-muted);
+}

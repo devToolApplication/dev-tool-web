@@ -1,0 +1,69 @@
+<div class="nt-proposals__toolbar">
+  <app-select-button
+    [options]="typeOptions()"
+    [allowEmpty]="false"
+    [value]="type()"
+    (valueChange)="type.set($any($event))"
+  ></app-select-button>
+  <app-select-button
+    [options]="viewOptions"
+    [allowEmpty]="false"
+    [value]="view()"
+    (valueChange)="show($any($event))"
+  ></app-select-button>
+</div>
+
+@if (notice(); as message) {
+  <app-alert variant="success" [message]="message"></app-alert>
+}
+@if (failure(); as message) {
+  <app-alert variant="danger" [message]="message"></app-alert>
+}
+
+<app-table
+  [config]="config()"
+  [rows]="rows()"
+  [loading]="store.loading()"
+  [error]="store.error() | translateContent"
+  [selectedKeys]="selectedKeys()"
+  (selectionChange)="select($event)"
+  (retry)="reload()"
+>
+  <ng-template appTableCell="change" let-row>
+    <div class="nt-change">
+      <div class="nt-change__head">
+        <strong>{{ row.title }}</strong>
+        <app-chip [label]="badge(row).text" [variant]="badge(row).variant"></app-chip>
+      </div>
+      @if (row.beforeText || row.afterText) {
+        <div>
+          @if (row.beforeText) {
+            <s class="nt-change__old">{{ row.beforeText }}</s>
+          }
+          @if (row.beforeText && row.afterText) {
+            →
+          }
+          <span>{{ row.afterText }}</span>
+        </div>
+      }
+    </div>
+  </ng-template>
+</app-table>
+
+@if (selected().length) {
+  <nt-selection-bar [title]="selectionTitle()" (cleared)="select([])">
+    <app-button
+      variant="secondary"
+      [label]="('novelTranslate.proposals.reject' | translateContent) + ' ' + selected().length + ' ' + ('novelTranslate.proposals.items' | translateContent)"
+      [loading]="working() === 'REJECT'"
+      [disabled]="working() !== null"
+      (buttonClick)="decide('REJECT')"
+    ></app-button>
+    <app-button
+      [label]="('novelTranslate.proposals.apply' | translateContent) + ' ' + selected().length + ' ' + ('novelTranslate.proposals.items' | translateContent)"
+      [loading]="working() === 'APPLY'"
+      [disabled]="working() !== null"
+      (buttonClick)="decide('APPLY')"
+    ></app-button>
+  </nt-selection-bar>
+}

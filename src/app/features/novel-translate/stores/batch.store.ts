@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { BatchApiService, type QueuedResult } from '../api/batch-api.service';
 import { isBatchActive, type BatchRow } from '../models/batch.model';
@@ -51,10 +51,18 @@ export class BatchStore {
   }
 
   translate(chapterIds: readonly string[], retranslate: boolean, done: (result: QueuedResult) => void): void {
+    this.start(this.api.translate(this.novelId, chapterIds, retranslate), done);
+  }
+
+  review(chapterIds: readonly string[], done: (result: QueuedResult) => void): void {
+    this.start(this.api.review(this.novelId, chapterIds), done);
+  }
+
+  private start(request: Observable<QueuedResult>, done: (result: QueuedResult) => void): void {
     if (this._busy()) return;
     this._busy.set(true);
     this._error.set(null);
-    this.api.translate(this.novelId, chapterIds, retranslate).subscribe({
+    request.subscribe({
       next: (result) => {
         this._busy.set(false);
         done(result);
@@ -82,7 +90,7 @@ export class BatchStore {
     const active = batches.filter(isBatchActive).map((b) => b.batchId);
     if (active.some((id) => !this.watched().has(id))) this.watched.update((s) => new Set([...s, ...active]));
     this._batches.set(batches);
-    const progress = JSON.stringify(batches.map((b) => [b.batchId, b.counts]));
+    const progress = JSON.stringify(batches.map((b) => [b.batchId, b.counts, b.review?.pending]));
     if (this.progress && this.progress !== progress) this._changes.update((n) => n + 1);
     this.progress = progress;
     if (active.length) this.schedule();
