@@ -1,8 +1,7 @@
 {
   "vi": {
     "tradeBot.nav.module": "Trade Bot",
-    "tradeBot.nav.group.pinned": "Ghim",
-    "tradeBot.nav.group.analysis": "Phân tích",
+    "tradeBot.nav.group.monitor": "Theo dõi",
     "tradeBot.nav.group.research": "Nghiên cứu",
     "tradeBot.nav.group.system": "Hệ thống",
     "tradeBot.nav.setups": "Setup",
@@ -795,8 +794,7 @@
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
-    "tradeBot.nav.group.pinned": "Pinned",
-    "tradeBot.nav.group.analysis": "Analysis",
+    "tradeBot.nav.group.monitor": "Monitor",
     "tradeBot.nav.group.research": "Research",
     "tradeBot.nav.group.system": "System",
     "tradeBot.nav.setups": "Setups",

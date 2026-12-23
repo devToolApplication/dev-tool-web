@@ -101,4 +101,27 @@ describe('NavGroupsComponent', () => {
     f.detectChanges();
     expect(f.nativeElement.querySelector('.nav__badge')).toBeNull();
   });
+
+  it('nhóm gập sẵn: ẩn mục, hiện tổng badge trên tiêu đề; mở ra thì nhớ lại', () => {
+    const closed: AppModule = {
+      ...module,
+      groups: [
+        module.groups[0],
+        { ...module.groups[1], defaultClosed: true, items: [{ ...item('aiJobs'), badgeSource: 'y', badgeTone: 'ai' as const }] },
+      ],
+    };
+    const f = setup(['TRADE_BOT_READ']);
+    TestBed.inject(MenuBadgeService).register('y', signal<number | null>(2));
+    f.componentRef.setInput('module', closed);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(labels(el)).toEqual(['label.setups', 'label.discussions']);
+    const title = el.querySelectorAll<HTMLElement>('.nav__group-title')[1];
+    expect(title.querySelector('.nav__badge--ai')?.textContent?.trim()).toBe('2');
+    title.click();
+    f.detectChanges();
+    expect(labels(el)).toContain('label.aiJobs');
+    expect(title.querySelector('.nav__badge')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(NAV_COLLAPSED_KEY) ?? '[]')).toEqual(['system']);
+  });
 });

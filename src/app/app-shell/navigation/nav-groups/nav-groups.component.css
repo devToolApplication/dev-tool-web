@@ -12,6 +12,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
   width: 100%;
   min-height: 2rem;
   padding: 0 0.5rem;
@@ -64,6 +66,7 @@
   outline-offset: var(--app-focus-offset);
 }
 
+.nav__title-text,
 .nav__label {
   min-width: 0;
   flex: 1;

@@ -19,6 +19,8 @@ export interface AppNavGroup {
   readonly label: string;
   readonly items: readonly AppNavItem[];
   readonly collapsible: boolean;
+  /** Gập sẵn cho tới khi người dùng tự mở. */
+  readonly defaultClosed?: boolean;
 }
 
 export interface AppModule {
@@ -44,22 +46,13 @@ export const APP_MODULES: readonly AppModule[] = [
     rootRoute: '/trade-bot',
     groups: [
       {
-        id: 'pinned',
-        label: 'tradeBot.nav.group.pinned',
+        id: 'monitor',
+        label: 'tradeBot.nav.group.monitor',
         collapsible: true,
         items: [
           { id: 'tradeBot.setups', label: 'tradeBot.nav.setups', icon: 'flow', route: '/trade-bot/setups', permissions: READ },
           { id: 'tradeBot.discussions', label: 'tradeBot.nav.discussions', icon: 'bot', route: '/trade-bot/discussions', permissions: READ, badgeSource: 'tradeBot.awaitingThreads', badgeTone: 'warning' },
-        ],
-      },
-      {
-        id: 'analysis',
-        label: 'tradeBot.nav.group.analysis',
-        collapsible: true,
-        items: [
-          { id: 'tradeBot.chart', label: 'tradeBot.nav.chart', icon: 'chart', route: '/trade-bot/chart', permissions: READ },
           { id: 'tradeBot.signals', label: 'tradeBot.nav.signals', icon: 'signal', route: '/trade-bot/signals', permissions: READ },
-          { id: 'tradeBot.compare', label: 'tradeBot.nav.compare', icon: 'compare', route: '/trade-bot/runs/compare', permissions: READ },
         ],
       },
       {
@@ -69,16 +62,18 @@ export const APP_MODULES: readonly AppModule[] = [
         items: [
           { id: 'tradeBot.experiments', label: 'tradeBot.nav.experiments', icon: 'flask', route: '/trade-bot/experiments', permissions: READ },
           { id: 'tradeBot.rules', label: 'tradeBot.nav.rules', icon: 'book', route: '/trade-bot/rules', permissions: READ },
+          { id: 'tradeBot.chart', label: 'tradeBot.nav.chart', icon: 'chart', route: '/trade-bot/chart', permissions: READ },
         ],
       },
       {
-        id: 'system',
+        id: 'tradeBotSystem',
         label: 'tradeBot.nav.group.system',
         collapsible: true,
+        defaultClosed: true,
         items: [
+          { id: 'tradeBot.aiJobs', label: 'tradeBot.nav.aiJobs', icon: 'sparkle', route: '/trade-bot/ai-jobs', permissions: READ, badgeSource: 'tradeBot.runningAiJobs', badgeTone: 'ai' },
           { id: 'tradeBot.instruments', label: 'tradeBot.nav.instruments', icon: 'coin', route: '/trade-bot/instruments', permissions: READ },
           { id: 'tradeBot.operations', label: 'tradeBot.nav.operations', icon: 'pulse', route: '/trade-bot/operations', permissions: ['TRADE_BOT_RUNTIME_OPERATE'] },
-          { id: 'tradeBot.aiJobs', label: 'tradeBot.nav.aiJobs', icon: 'sparkle', route: '/trade-bot/ai-jobs', permissions: READ, badgeSource: 'tradeBot.runningAiJobs', badgeTone: 'ai' },
         ],
       },
     ],

@@ -4,10 +4,11 @@ import { APP_MODULES } from './app-modules.config';
 describe('APP_MODULES', () => {
   const tradeBot = APP_MODULES.find((m) => m.id === 'tradeBot');
 
-  it('Trade Bot có 4 nhóm, 10 mục đúng thứ tự', () => {
-    expect(tradeBot?.groups.map((g) => g.id)).toEqual(['pinned', 'analysis', 'research', 'system']);
-    expect(tradeBot?.groups.flatMap((g) => g.items.map((i) => i.id.split('.')[1]))).toEqual([
-      'setups', 'discussions', 'chart', 'signals', 'compare', 'experiments', 'rules', 'instruments', 'operations', 'aiJobs',
+  it('Trade Bot chia theo việc làm: theo dõi, nghiên cứu, hệ thống (gập sẵn)', () => {
+    expect(tradeBot?.groups.map((g) => [g.id, !!g.defaultClosed, g.items.map((i) => i.id.split('.')[1])])).toEqual([
+      ['monitor', false, ['setups', 'discussions', 'signals']],
+      ['research', false, ['experiments', 'rules', 'chart']],
+      ['tradeBotSystem', true, ['aiJobs', 'instruments', 'operations']],
     ]);
   });
 

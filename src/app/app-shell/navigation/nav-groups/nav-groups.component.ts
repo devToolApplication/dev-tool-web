@@ -59,7 +59,9 @@ export class NavGroupsComponent {
   }
 
   isOpen(group: AppNavGroup, items: readonly AppNavItem[]): boolean {
-    return this.groupHasActive(items) || !this.collapsed().includes(group.id);
+    // Danh sách lưu các nhóm người dùng đã đổi khác mặc định.
+    const toggled = this.collapsed().includes(group.id);
+    return this.groupHasActive(items) || toggled === !!group.defaultClosed;
   }
 
   toggle(group: AppNavGroup, items: readonly AppNavItem[]): void {
@@ -75,6 +77,18 @@ export class NavGroupsComponent {
     } catch {
       // localStorage bị chặn: chỉ giữ trong phiên.
     }
+  }
+
+  /** Tổng badge của nhóm đang gập, để không bỏ sót việc đang chờ. */
+  hiddenBadge(items: readonly AppNavItem[]): { count: number; ai: boolean } | null {
+    const counted = items.filter((i) => this.badge(i) !== null);
+    if (!counted.length) {
+      return null;
+    }
+    return {
+      count: counted.reduce((sum, i) => sum + (this.badge(i) ?? 0), 0),
+      ai: counted.every((i) => i.badgeTone === 'ai'),
+    };
   }
 
   badge(item: AppNavItem): number | null {

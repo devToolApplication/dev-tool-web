@@ -6,11 +6,11 @@ describe('trade-bot i18n', () => {
     expect(Object.keys(translations.vi).sort()).toEqual(Object.keys(translations.en).sort());
   });
 
-  it('có đủ nhãn cho 10 mục menu và 4 nhóm', () => {
+  it('có đủ nhãn cho 10 màn và 3 nhóm menu', () => {
     for (const k of ['setups', 'discussions', 'chart', 'signals', 'compare', 'experiments', 'rules', 'instruments', 'operations', 'aiJobs']) {
       expect(translations.vi).toHaveProperty(`tradeBot.nav.${k}`);
     }
-    for (const g of ['pinned', 'analysis', 'research', 'system']) {
+    for (const g of ['monitor', 'research', 'system']) {
       expect(translations.vi).toHaveProperty(`tradeBot.nav.group.${g}`);
     }
   });

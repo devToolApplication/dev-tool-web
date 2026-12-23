@@ -9,7 +9,10 @@
           [attr.aria-controls]="'nav-group-' + entry.group.id"
           (click)="toggle(entry.group, entry.items)"
         >
-          <span>{{ entry.group.label | translateContent }}</span>
+          <span class="nav__title-text">{{ entry.group.label | translateContent }}</span>
+          @if (!isOpen(entry.group, entry.items) && hiddenBadge(entry.items); as hidden) {
+            <span class="nav__badge num" [class.nav__badge--ai]="hidden.ai">{{ hidden.count }}</span>
+          }
           <app-icon [name]="isOpen(entry.group, entry.items) ? 'chevron-down' : 'chevron-right'" [size]="14"></app-icon>
         </button>
       }
