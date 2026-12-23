@@ -31,14 +31,6 @@
           {{ 'tradeBot.setupCreate.checkOk' | translateContent }} {{ 'tradeBot.setupCreate.warmup' | translateContent }}: <span class="tabular-nums">{{ r.warmupBars }}</span>
         </p>
       }
-      @if (store.localIssues().length > 0) {
-        <ul class="m-0 list-disc pl-5 text-sm text-[var(--app-text-muted)]" data-local-issues>
-          @for (k of localMessages(); track k) {
-            <li>{{ k | translateContent }}</li>
-          }
-        </ul>
-      }
-
       @if (store.unknownEvaluators().length) {
         <p data-unknown-evaluators role="status" class="m-0 text-sm text-[var(--app-text-muted)]">
           {{ 'tradeBot.setupCreate.unknownEvaluators' | translateContent }}: {{ store.unknownEvaluators().join(', ') }}
@@ -53,29 +45,67 @@
       @if (tab() === 'json') {
         <tb-json-config-editor [value]="draftJson()" [validate]="validateJson" [saving]="store.isSaving()" [tabs]="true" previewTarget="setup" saveLabel="tradeBot.setupCreate.json.apply" (save)="onApplyJson($event)" />
       } @else {
-      <app-section-panel title="tradeBot.setupCreate.section.general">
-        <tb-general-panel [draft]="store.draft()" [instrumentOptions]="store.instruments()" (draftChange)="store.replaceDraft($event)" />
-      </app-section-panel>
+        <app-quick-filters [items]="steps" [value]="step()" (picked)="goTo($event)" />
+        <div class="wizard">
+          <div class="wizard__main">
+            @switch (step()) {
+              @case ('general') {
+                <app-section-panel title="tradeBot.setupCreate.section.general">
+                  <tb-general-panel [draft]="store.draft()" [instrumentOptions]="store.instruments()" (draftChange)="store.replaceDraft($event)" />
+                </app-section-panel>
+              }
+              @case ('conditions') {
+                <app-section-panel title="tradeBot.setupCreate.section.conditions">
+                  <div actions class="flex justify-end pb-2">
+                    <app-button variant="secondary" size="sm" label="tradeBot.setupCreate.saveRule.open" [disabled]="!store.draft().rule" (buttonClick)="openSaveRule()" />
+                  </div>
+                  <tb-condition-section
+                    [root]="store.draft().rule"
+                    [catalog]="store.catalog()"
+                    [issues]="store.issues()"
+                    [refOptions]="store.refRules()"
+                    [wide]="wide()"
+                    (rootChange)="onRoot($event)"
+                  />
+                </app-section-panel>
+              }
+              @case ('exits') {
+                @if (store.exitTypes(); as exits) {
+                  <app-section-panel title="tradeBot.setupCreate.section.exits">
+                    <tb-exits-panel [draft]="store.draft()" [exitTypes]="exits" [issues]="exitIssues()" (draftChange)="store.replaceDraft($event)" />
+                  </app-section-panel>
+                }
+              }
+              @default {
+                <app-section-panel title="tradeBot.setupCreate.section.review">
+                  <p class="m-0 text-sm text-[var(--app-text)]" data-review>
+                    {{ (store.localIssues().length ? 'tradeBot.setupCreate.review.missing' : 'tradeBot.setupCreate.review.ready') | translateContent }}
+                  </p>
+                </app-section-panel>
+              }
+            }
+            <div class="wizard__nav">
+              @if (stepIndex() > 0) {
+                <span data-action="prev"><app-button variant="secondary" label="tradeBot.setupCreate.prev" (buttonClick)="move(-1)" /></span>
+              }
+              <span class="wizard__spacer"></span>
+              @if (stepIndex() < steps.length - 1) {
+                <span data-action="next"><app-button label="tradeBot.setupCreate.next" (buttonClick)="move(1)" /></span>
+              }
+            </div>
+          </div>
 
-      <app-section-panel title="tradeBot.setupCreate.section.conditions">
-        <div actions class="flex justify-end pb-2">
-          <app-button variant="secondary" size="sm" label="tradeBot.setupCreate.saveRule.open" [disabled]="!store.draft().rule" (buttonClick)="openSaveRule()" />
+          @if (store.localIssues().length > 0) {
+            <aside class="wizard__missing">
+              <h3>{{ 'tradeBot.setupCreate.missing' | translateContent }}</h3>
+              <ul data-local-issues>
+                @for (k of localMessages(); track k) {
+                  <li>{{ k | translateContent }}</li>
+                }
+              </ul>
+            </aside>
+          }
         </div>
-        <tb-condition-section
-          [root]="store.draft().rule"
-          [catalog]="store.catalog()"
-          [issues]="store.issues()"
-          [refOptions]="store.refRules()"
-          [wide]="wide()"
-          (rootChange)="onRoot($event)"
-        />
-      </app-section-panel>
-
-      @if (store.exitTypes(); as exits) {
-        <app-section-panel title="tradeBot.setupCreate.section.exits">
-          <tb-exits-panel [draft]="store.draft()" [exitTypes]="exits" [issues]="exitIssues()" (draftChange)="store.replaceDraft($event)" />
-        </app-section-panel>
-      }
       }
     </div>
     <tb-save-rule-dialog [visible]="saveRuleOpen()" [saving]="store.isSaving()" [error]="store.error()" (confirm)="onSaveRule($event)" (cancel)="saveRuleOpen.set(false)" />

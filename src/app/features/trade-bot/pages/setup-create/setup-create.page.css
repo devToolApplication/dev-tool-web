@@ -1,0 +1,9 @@
+:host { display: block; min-width: 0; }
+.wizard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 1280px) { .wizard { grid-template-columns: minmax(0, 1fr) 320px; } }
+.wizard__main { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.wizard__nav { display: flex; gap: 8px; }
+.wizard__spacer { flex: 1; }
+.wizard__missing { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); }
+.wizard__missing h3 { margin: 0 0 8px; font-size: 0.9375rem; }
+.wizard__missing ul { margin: 0; padding-inline-start: 1.25rem; color: var(--app-text-muted); font-size: 0.875rem; }

@@ -27,11 +27,23 @@ const valid = () => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], sto
 const btn = (el: HTMLElement, key: string) => el.querySelector(`[data-action="${key}"] button`) as HTMLButtonElement;
 
 describe('SetupCreatePage', () => {
-  it('đủ catalog thì hiện ba khối Chung, Điều kiện, Thoát lệnh', () => {
-    const { el } = render(SetupCreatePage, {}, providers());
-    expect(el.querySelector('tb-general-panel')).not.toBeNull();
-    expect(el.querySelector('tb-condition-section')).not.toBeNull();
-    expect(el.querySelector('tb-exits-panel')).not.toBeNull();
+  it('đi từng bước: Chung → Điều kiện → Thoát lệnh → Kiểm tra; mỗi bước một khối', () => {
+    const r = render(SetupCreatePage, {}, providers());
+    const shown = () => ['tb-general-panel', 'tb-condition-section', 'tb-exits-panel'].filter((t) => r.el.querySelector(t));
+    const next = () => {
+      btn(r.el, 'next').click();
+      r.f.detectChanges();
+    };
+    expect(shown()).toEqual(['tb-general-panel']);
+    expect(r.el.querySelector('[data-action="prev"]')).toBeNull();
+    next();
+    expect(shown()).toEqual(['tb-condition-section']);
+    next();
+    expect(shown()).toEqual(['tb-exits-panel']);
+    next();
+    expect(shown()).toEqual([]);
+    expect(r.el.querySelector('[data-review]')).not.toBeNull();
+    expect(r.el.querySelector('[data-action="next"]')).toBeNull();
   });
 
   it('lỗi tải catalog hiện lỗi, không dựng form', () => {

@@ -803,7 +803,17 @@
     "tradeBot.compare.noWinner": "Không lần chạy nào hơn hẳn",
     "tradeBot.compare.conclusionRule": "Ưu tiên lần chạy đạt điều kiện; cùng kết luận thì so CAGR và thụt vốn.",
     "tradeBot.compare.allParams": "Xem tất cả tham số",
-    "tradeBot.compare.onlyChanged": "Chỉ tham số khác"
+    "tradeBot.compare.onlyChanged": "Chỉ tham số khác",
+    "tradeBot.setupCreate.step.1": "1 Chung",
+    "tradeBot.setupCreate.step.2": "2 Điều kiện vào",
+    "tradeBot.setupCreate.step.3": "3 Cắt lỗ, chốt lời",
+    "tradeBot.setupCreate.step.4": "4 Kiểm tra",
+    "tradeBot.setupCreate.next": "Tiếp",
+    "tradeBot.setupCreate.prev": "Quay lại",
+    "tradeBot.setupCreate.missing": "Còn thiếu",
+    "tradeBot.setupCreate.section.review": "Kiểm tra",
+    "tradeBot.setupCreate.review.missing": "Còn mục chưa điền, xem danh sách \"Còn thiếu\".",
+    "tradeBot.setupCreate.review.ready": "Đã đủ thông tin. Bấm Kiểm tra rồi Lưu nháp."
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -1609,6 +1619,16 @@
     "tradeBot.compare.noWinner": "Neither run is clearly better",
     "tradeBot.compare.conclusionRule": "A passing run wins; otherwise CAGR and drawdown are compared.",
     "tradeBot.compare.allParams": "Show all parameters",
-    "tradeBot.compare.onlyChanged": "Only differences"
+    "tradeBot.compare.onlyChanged": "Only differences",
+    "tradeBot.setupCreate.step.1": "1 General",
+    "tradeBot.setupCreate.step.2": "2 Entry conditions",
+    "tradeBot.setupCreate.step.3": "3 Stop loss, take profit",
+    "tradeBot.setupCreate.step.4": "4 Review",
+    "tradeBot.setupCreate.next": "Next",
+    "tradeBot.setupCreate.prev": "Back",
+    "tradeBot.setupCreate.missing": "Still missing",
+    "tradeBot.setupCreate.section.review": "Review",
+    "tradeBot.setupCreate.review.missing": "Some fields are empty, see \"Still missing\".",
+    "tradeBot.setupCreate.review.ready": "Everything is filled in. Run Check, then save the draft."
   }
 }

@@ -12,13 +12,16 @@ import { toOneOf } from '../../utils/select-value';
 import type { SaveRuleMeta } from './panels/save-rule-dialog.component';
 import { exitIssueMap, isExitField, parseCloneSource, topIssues } from './setup-create.vm';
 
-/** Trang tạo setup thủ công: ghép khối Chung, Điều kiện, Thoát lệnh; nghiệp vụ nằm ở `ManualSetupStore`. */
+const STEPS = ['general', 'conditions', 'exits', 'review'] as const;
+
+/** Trang tạo setup thủ công: bốn bước Chung, Điều kiện, Thoát lệnh, Kiểm tra; nghiệp vụ nằm ở `ManualSetupStore`. */
 @Component({
   selector: 'tb-setup-create-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ManualSetupStore],
   templateUrl: './setup-create.page.html',
+  styleUrl: './setup-create.page.css',
 })
 export class SetupCreatePage {
   protected readonly store = inject(ManualSetupStore);
@@ -45,6 +48,9 @@ export class SetupCreatePage {
     { label: 'tradeBot.setupCreate.tab.form', value: 'form' },
     { label: 'tradeBot.setupCreate.tab.json', value: 'json' },
   ];
+  protected readonly steps = STEPS.map((id, i) => ({ id, label: `tradeBot.setupCreate.step.${i + 1}` }));
+  protected readonly step = signal<(typeof STEPS)[number]>('general');
+  protected readonly stepIndex = computed(() => STEPS.indexOf(this.step()));
   protected readonly draftJson = computed(() => toSetupCreateRequest(this.store.draft()));
   protected readonly validateJson = (spec: unknown) => this.store.validateJson(spec);
 
@@ -76,6 +82,15 @@ export class SetupCreatePage {
 
   onApplyJson(spec: unknown): void {
     this.store.applyJson(spec);
+  }
+
+  protected goTo(id: string): void {
+    const next = toOneOf(id, STEPS);
+    if (next) this.step.set(next);
+  }
+
+  protected move(delta: number): void {
+    this.goTo(STEPS[this.stepIndex() + delta] ?? '');
   }
 
   openSaveRule(): void {
