@@ -796,7 +796,9 @@
     "tradeBot.signals.warnMessage": "30 ngày qua thắng {win} (kỳ vọng {oosWin}), trung bình {avgR} (kỳ vọng {oosAvgR}).",
     "tradeBot.signals.price.entry": "Vào",
     "tradeBot.signals.price.sl": "Cắt lỗ",
-    "tradeBot.signals.price.tp": "Chốt lời"
+    "tradeBot.signals.price.tp": "Chốt lời",
+    "tradeBot.runReport.failedCount": "điều kiện trượt",
+    "tradeBot.runReport.passedCount": "điều kiện đạt"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -1595,6 +1597,8 @@
     "tradeBot.signals.warnMessage": "Last 30 days: win {win} (expected {oosWin}), average {avgR} (expected {oosAvgR}).",
     "tradeBot.signals.price.entry": "Entry",
     "tradeBot.signals.price.sl": "Stop loss",
-    "tradeBot.signals.price.tp": "Take profit"
+    "tradeBot.signals.price.tp": "Take profit",
+    "tradeBot.runReport.failedCount": "conditions failed",
+    "tradeBot.runReport.passedCount": "conditions passed"
   }
 }

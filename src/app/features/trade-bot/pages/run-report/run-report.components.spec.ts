@@ -49,6 +49,13 @@ describe('RunHeaderComponent', () => {
   const btn = (f: ReturnType<typeof make>, text: string) =>
     [...(f.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement | undefined;
 
+  it('tiêu đề là mã setup (link), có khung kết luận và dải số', () => {
+    const el = make().nativeElement as HTMLElement;
+    expect(el.querySelector('h1 a')?.getAttribute('href')).toBe('/trade-bot/setups/S');
+    expect(el.querySelector('tb-verdict-box')).not.toBeNull();
+    expect(el.querySelectorAll('app-stat-strip .stat').length).toBe(6);
+  });
+
   it('run QUICK: nút Duyệt bị khoá và có lý do', () => {
     const f = make(done({ mode: 'QUICK' }));
     const b = btn(f, 'Duyệt');
@@ -85,7 +92,7 @@ describe('RunHeaderComponent', () => {
 
   it('run đang chạy: không có thẻ chỉ số, nút báo cáo khoá', () => {
     const f = make(done({ status: 'RUNNING', pass: null, summary: null, checks: [] }));
-    expect((f.nativeElement as HTMLElement).querySelector('tb-metric-strip')).toBeNull();
+    expect((f.nativeElement as HTMLElement).querySelector('app-stat-strip')).toBeNull();
     expect(btn(f, 'Báo cáo HTML')?.disabled).toBe(true);
   });
 });

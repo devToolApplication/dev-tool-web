@@ -2,6 +2,7 @@
   title="tradeBot.runReport.title"
   [breadcrumb]="breadcrumb()"
   layout="wide"
+  [header]="false"
   [loading]="store.isLoading() && !run()"
   [error]="store.error()"
   (retry)="reload()"
@@ -11,7 +12,7 @@
 
     <app-split-layout asideWidth="md" breakpoint="xl" [stickyAside]="true" (wideChange)="wide.set($event)">
       <div split-main class="stack">
-        <tb-run-header tbStickySentinel (visibleChange)="headerVisible.set($event)" [run]="r" [reportBusy]="store.isReportBusy()" [hasReview]="store.hasReview()" [compactChips]="!wide()" (report)="report()" (approve)="approve()" (openChart)="openChart()" (compareWith)="openCompare()"></tb-run-header>
+        <tb-run-header tbStickySentinel (visibleChange)="headerVisible.set($event)" [run]="r" [reportBusy]="store.isReportBusy()" [hasReview]="store.hasReview()" (report)="report()" (approve)="approve()" (openChart)="openChart()" (compareWith)="openCompare()"></tb-run-header>
 
         @if (store.isActive()) {
           <app-button variant="secondary" icon="pi pi-refresh" label="tradeBot.operations.refresh" (buttonClick)="store.reloadRun()"></app-button>

@@ -1,3 +1,6 @@
+import type { StatItem } from '@shared/ui/data-display/stat-strip/stat-strip.component';
+import { formatNumber, formatPercent, formatR } from '@shared/utils/number-format';
+import { checkPasses } from '../../models/run/check';
 import type { LineSeriesInput } from '@shared/ui/patterns/line-chart/line-chart.models';
 import type { MetricVm } from '../../models/run/metric.vm';
 import type { CurvePoint, Run } from '../../models/run/run.model';
@@ -33,6 +36,15 @@ export function toRunMetricStrip(run: Run): MetricVm[] {
     m('expectancyR', s?.expectancyR, 'r'),
     m('paramStability', s?.paramStability, 'number', warn ? { tone: 'warning', hintKey: 'tradeBot.runReport.stabilityHint' } : {}),
   ];
+}
+
+export function toRunStats(run: Run): StatItem[] {
+  const failing = new Set(run.checks.filter((c) => !checkPasses(c)).map((c) => c.key));
+  return toRunMetricStrip(run).map((m) => ({
+    label: m.labelKey,
+    value: m.value === null ? null : m.format === 'percent' ? formatPercent(m.value) : m.format === 'r' ? formatR(m.value) : formatNumber(m.value, Number.isInteger(m.value) ? 0 : 2),
+    tone: failing.has(m.key) ? 'danger' : m.tone === 'warning' ? 'warning' : 'default',
+  }));
 }
 
 /** Lý do không cho duyệt, hoặc null khi được phép (WALK_FORWARD + DONE + ĐẠT). */
