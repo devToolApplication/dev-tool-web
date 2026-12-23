@@ -18,6 +18,8 @@ export interface LineChartAdapter {
   destroy(): void;
 }
 
+const MIN_BAR_SPACING_PX = 0.001;
+
 function toneColor(p: ChartPalette, tone: LineTone): string {
   return tone === 'primary' ? p.primary : p[tone];
 }
@@ -34,7 +36,10 @@ export class LightweightLineChartAdapter implements LineChartAdapter {
     private readonly lib: LineChartLib = defaultLineChartLib,
   ) {
     this.palette = palette;
-    this.chart = this.lib.createChart(element, this.options(palette));
+    const options = this.options(palette);
+    // Mặc định 0.5px/điểm khiến fitContent cắt mất phần đầu của đường hàng chục nghìn điểm.
+    // Chỉ đặt lúc tạo: gửi lại qua applyOptions thì thư viện huỷ fitContent đang chờ vẽ.
+    this.chart = this.lib.createChart(element, { ...options, timeScale: { ...options.timeScale, minBarSpacing: MIN_BAR_SPACING_PX } });
   }
 
   setSeries(inputs: readonly LineSeriesInput[]): void {

@@ -41,4 +41,12 @@ describe('ThreadComposerComponent', () => {
     r.el.querySelector('form')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(cancel).not.toHaveBeenCalled();
   });
+
+  it('sự kiện submit của form không nổi lên host, để cha chỉ nhận chuỗi từ output', () => {
+    const r = render(ThreadComposerComponent, { ...base, body: 'x' });
+    const native = vi.fn();
+    r.el.addEventListener('submit', native);
+    r.el.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(native).not.toHaveBeenCalled();
+  });
 });

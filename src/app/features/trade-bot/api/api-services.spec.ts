@@ -119,6 +119,15 @@ describe('RunsApiService', () => {
     http.expectOne(`${base}/runs/r1/report`).flush(env({ reportId: 'rep' }));
     expect((await p).reportId).toBe('rep');
   });
+
+  it('getReportHtml: GET /reports/{id}.html qua HttpClient (kèm token), trả về chuỗi', async () => {
+    const http = setup();
+    const p = firstValueFrom(TestBed.inject(RunsApiService).getReportHtml('rep'));
+    const req = http.expectOne(`${base}/reports/rep.html`);
+    expect(req.request.responseType).toBe('text');
+    req.flush('<html>ok</html>');
+    expect(await p).toBe('<html>ok</html>');
+  });
 });
 
 describe('Reviews/Threads/Notes/AiJobs', () => {

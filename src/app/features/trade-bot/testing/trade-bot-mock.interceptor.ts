@@ -50,7 +50,7 @@ export class TradeBotMockInterceptor implements HttpInterceptor {
 
   private respond(req: HttpRequest<unknown>, path: string, r: MockResult): Observable<HttpEvent<unknown>> {
     const status = r.status ?? 200;
-    const body = {
+    const body = r.raw ?? {
       traceId: `mock-${Date.now().toString(36)}`,
       path,
       status,

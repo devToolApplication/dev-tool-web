@@ -59,4 +59,9 @@ export class RunsApiService {
   createReport(runId: string): Observable<{ reportId: string }> {
     return this.http.post<BaseResponse<{ reportId: string }>>(`${base()}/runs/${encodeURIComponent(runId)}/report`, {}).pipe(map((r) => unwrapData(r)));
   }
+
+  /** Tải qua HttpClient để kèm token; mở thẳng URL trên tab mới thì BE trả 401. */
+  getReportHtml(reportId: string): Observable<string> {
+    return this.http.get(`${base()}/reports/${encodeURIComponent(reportId)}.html`, { responseType: 'text' });
+  }
 }

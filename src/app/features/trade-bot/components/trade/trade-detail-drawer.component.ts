@@ -7,6 +7,7 @@ import type { TradeTimeframe } from '../../stores/trades.store';
 import { ThreadsStore } from '../../stores/threads.store';
 import type { TradeDetail, TradeGroup } from '../../models/run/run.model';
 import type { TradeChartModel } from '../../pages/run-report/tabs/trades/trades-tab.vm';
+import { priceText } from '../../utils/price-text';
 
 /** Ngăn chi tiết lệnh: chart, thông số, nhóm review, luồng thảo luận gắn lệnh. ←/→ chuyển lệnh, Esc đóng. */
 @Component({
@@ -118,9 +119,9 @@ export class TradeDetailDrawerComponent {
     return [
       { label: l('tradeBot.trades.col.side'), value: t.side, type: 'badge', variant: t.side === 'BUY' ? 'success' : 'danger' },
       { label: l('tradeBot.trades.col.entry'), value: t.entryAt, type: 'datetime' },
-      { label: l('tradeBot.trades.col.entryPrice'), value: t.entryPrice },
-      { label: 'SL', value: t.sl },
-      { label: 'TP', value: t.tp ?? '—' },
+      { label: l('tradeBot.trades.col.entryPrice'), value: priceText(t.entryPrice) },
+      { label: 'SL', value: priceText(t.sl) },
+      { label: 'TP', value: t.tp === null ? '—' : priceText(t.tp) },
     ];
   });
   protected readonly resultItems = computed<KeyValueItem[]>(() => {
@@ -129,7 +130,7 @@ export class TradeDetailDrawerComponent {
     const l = (k: string): string => this.i18n.t(k);
     return [
       { label: l('tradeBot.trades.col.r'), value: formatR(t.r) },
-      { label: l('tradeBot.trades.col.exitPrice'), value: t.exitPrice },
+      { label: l('tradeBot.trades.col.exitPrice'), value: priceText(t.exitPrice) },
       { label: l('tradeBot.runReport.col.reason'), value: t.exitReason },
       { label: 'MFE / MAE', value: `${formatR(t.mfeR)} / ${formatR(t.maeR)}` },
       { label: l('tradeBot.trades.col.bars'), value: t.barsHeld },

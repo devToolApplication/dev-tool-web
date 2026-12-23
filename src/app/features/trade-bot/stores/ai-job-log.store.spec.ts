@@ -52,15 +52,25 @@ describe('AiJobLogStore', () => {
     expect(api.listCalls).toHaveBeenCalledTimes(2);
   });
 
-  it('STOMP đẩy lời gọi mới thì thêm; đẩy seq đã có thì bỏ qua; đẩy job thì cập nhật trạng thái', () => {
+  it('sự kiện CALL của BE: gộp lời gọi (bỏ seq đã có) và tải lại job để cập nhật số đã dùng', () => {
     const s = TestBed.inject(AiJobLogStore);
     s.load('j1');
-    live$.next({ seq: 3, at: '2026-01-01T00:00:00Z', method: 'GET', path: '/p3', status: 200, elapsedMs: 1, summary: 'OK' });
-    live$.next({ seq: 2, at: '2026-01-01T00:00:00Z', method: 'GET', path: '/dup', status: 200, elapsedMs: 1, summary: 'OK' });
+    const event = (seq: number, path: string) => ({ kind: 'CALL', id: 'j1', type: 'REVIEW_RUN', status: 'RUNNING', targetKey: 'k', call: { seq, at: '2026-01-01T00:00:00Z', method: 'GET', path, status: 200, elapsedMs: 1, summary: 'OK' } });
+    live$.next(event(3, '/p3'));
+    live$.next(event(2, '/dup'));
     expect(s.calls().map((c) => c.seq)).toEqual([1, 2, 3]);
     expect(s.calls()[1].path).toBe('/p2');
-    live$.next({ id: 'j1', type: 'REVIEW_RUN', target: {}, status: 'SUCCEEDED', limits: {}, usage: {}, createdAt: '2026-01-01T00:00:00Z' });
+    expect(s.job()?.target['runId']).toBe('r1');
+    expect(api.getJob).toHaveBeenCalledTimes(3);
+  });
+
+  it('sự kiện STATUS của BE: tải lại job, không ghi đè bằng bản tóm tắt', () => {
+    const s = TestBed.inject(AiJobLogStore);
+    s.load('j1');
+    api.getJob.mockReturnValue(of(job('SUCCEEDED')));
+    live$.next({ kind: 'STATUS', id: 'j1', type: 'REVIEW_RUN', status: 'SUCCEEDED', targetKey: 'k' });
     expect(s.job()?.status).toBe('SUCCEEDED');
+    expect(s.job()?.limits.apiCalls).toBe(60);
     expect(s.isActive()).toBe(false);
   });
 

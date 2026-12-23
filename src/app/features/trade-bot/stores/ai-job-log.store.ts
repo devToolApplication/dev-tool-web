@@ -1,14 +1,21 @@
 import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
-import { Subscription, interval } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subject, Subscription, catchError, interval, switchMap } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
 import { AiJobsApiService } from '../api/ai-jobs-api.service';
-import { toAiJob, toAiJobCall } from '../models/ai-job/ai-job.mapper';
+import { toAiJobCall } from '../models/ai-job/ai-job.mapper';
 import type { AiJob, AiJobCall } from '../models/ai-job/ai-job.model';
 import { AI_JOB_ACTIVE } from '../models/status';
 
 export const LOG_POLL_INTERVAL_MS = 5000;
 export const RECENT_JOBS = 5;
+
+interface AiJobEvent {
+  readonly kind: 'STATUS' | 'CALL';
+  readonly id: string;
+  readonly call?: Record<string, unknown> | null;
+}
 
 /** Nhật ký một AI job: thông tin job, các lời gọi (phân trang, nối tiếp, không trùng `seq`) và job gần đây. */
 @Injectable()
@@ -46,8 +53,14 @@ export class AiJobLogStore {
   readonly hasMoreCalls = computed(() => this.callsPage().page + 1 < this.callsPage().totalPages);
   readonly rejectedCount = computed(() => this.calls().filter((c) => c.rejectedCode !== null).length);
 
+  private readonly reload$ = new Subject<string>();
+
   constructor() {
     const destroyRef = inject(DestroyRef);
+    // switchMap: sự kiện dồn dập thì chỉ giữ phản hồi mới nhất.
+    this.reload$
+      .pipe(switchMap((id) => this.api.getJob(id).pipe(catchError(() => EMPTY))), takeUntilDestroyed(destroyRef))
+      .subscribe((job) => job.id === this.jobId && this._job.set(job));
     const poll = interval(LOG_POLL_INTERVAL_MS).subscribe(() => {
       if (this.realtime.fallback() && this.isActive() && this.jobId) {
         this.refreshJob();
@@ -84,7 +97,7 @@ export class AiJobLogStore {
     });
     this.loadCallsPage(0);
     this.loadRecent(id);
-    this.live = this.realtime.watch<Record<string, unknown>>(`/topic/ai-jobs.${id}`).subscribe((p) => this.onEvent(p));
+    this.live = this.realtime.watch<AiJobEvent>(`/topic/ai-jobs.${id}`).subscribe((p) => this.onEvent(p));
   }
 
   /** Tải trang kế tiếp của nhật ký và nối vào cuối. */
@@ -110,13 +123,11 @@ export class AiJobLogStore {
     });
   }
 
-  private onEvent(p: Record<string, unknown>): void {
-    if ('seq' in p) {
-      this.mergeCalls([toAiJobCall(p)]);
-      return;
-    }
-    const job = toAiJob(p);
-    if (job.id === this.jobId) this._job.set(job);
+  /** BE phát `{kind: STATUS | CALL, id, …, call}`, không kèm đủ job nên phải tải lại. */
+  private onEvent(event: AiJobEvent): void {
+    if (event.id !== this.jobId) return;
+    if (event.kind === 'CALL' && event.call) this.mergeCalls([toAiJobCall(event.call)]);
+    this.reload$.next(event.id);
   }
 
   private loadCallsPage(page: number): void {

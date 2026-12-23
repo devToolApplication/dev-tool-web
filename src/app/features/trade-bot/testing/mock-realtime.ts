@@ -30,7 +30,10 @@ export class MockRealtimeClient implements RealtimeClient {
     if (topic === '/topic/ai-jobs') return this.db.jobEvents$ as Observable<T>;
     if (topic.startsWith('/topic/ai-jobs.')) {
       const id = topic.slice('/topic/ai-jobs.'.length);
-      return merge(this.db.jobEvents$.pipe(filter((j) => j['id'] === id)), this.db.callEvents$.pipe(filter((c) => c['jobId'] === id))) as Observable<T>;
+      return merge(
+        this.db.jobEvents$.pipe(filter((j) => j['id'] === id), map(() => ({ kind: 'STATUS', id }))),
+        this.db.callEvents$.pipe(filter((c) => c['jobId'] === id), map((call) => ({ kind: 'CALL', id, call }))),
+      ) as Observable<T>;
     }
     if (topic === '/topic/signals') return merge(interval(20_000).pipe(map(() => this.p5.newSignal() as unknown)), this.manualSignals$) as Observable<T>;
     if (topic.startsWith('/topic/candles.live.')) {

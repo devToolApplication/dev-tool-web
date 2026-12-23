@@ -160,4 +160,21 @@ describe('TradeDetailDrawerComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(closed).toHaveBeenCalled();
   });
+
+  it('giá vào, giá ra, SL, TP làm gọn tối đa 4 chữ số thập phân', () => {
+    TestBed.configureTestingModule({
+      imports: [TradeBotModule],
+      providers: [provideRouter([]), { provide: PRICE_CHART_ADAPTER_FACTORY, useValue: () => adapter }, { provide: PermissionService, useValue: { has: () => true } }, { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() }],
+    });
+    const f = TestBed.createComponent(TradeDetailDrawerComponent);
+    f.componentRef.setInput('open', true);
+    f.componentRef.setInput('trade', detail({ ...mk(1), entryPrice: 101.12345678901234, exitPrice: 99.98765432109876, sl: 98.00000000000001, tp: 110.55555555555556, mfeR: 1, maeR: -0.5, groups: [] }));
+    f.componentRef.setInput('chart', { bars: [], markers: [], lines: [], bands: [] });
+    f.detectChanges();
+    const text = overlay()!.textContent ?? '';
+    expect(text).toContain('101.1235');
+    expect(text).toContain('99.9877');
+    expect(text).toContain('110.5556');
+    expect(text).not.toMatch(/\d\.\d{5,}/);
+  });
 });

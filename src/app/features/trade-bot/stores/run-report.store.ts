@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, defer } from 'rxjs';
+import { Subscription, defer, switchMap } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import { retryReload } from '@core/notifications/retry-reload';
@@ -226,13 +226,13 @@ export class RunReportStore implements OnDestroy {
     });
   }
 
-  /** Tạo báo cáo HTML; `onReady` nhận id để mở. Lỗi hiện toast, không cần page xử lý. */
-  exportReport(onReady: (reportId: string) => void): void {
+  /** Tạo báo cáo rồi tải HTML; `onReady` nhận nội dung để mở. Lỗi hiện toast, không cần page xử lý. */
+  exportReport(onReady: (html: string) => void): void {
     this._isReportBusy.set(true);
-    this.api.createReport(this.runId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ reportId }) => {
+    this.api.createReport(this.runId).pipe(switchMap(({ reportId }) => this.api.getReportHtml(reportId)), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (html) => {
         this._isReportBusy.set(false);
-        onReady(reportId);
+        onReady(html);
       },
       error: () => {
         this._isReportBusy.set(false);

@@ -306,6 +306,7 @@ export class MockDb {
       { method: 'GET', pattern: '/runs/:runId/loss-analysis', handle: () => ok(beLossAnalysis(fx.lossAnalysis())) },
       { method: 'GET', pattern: '/runs/:runId/reviews', handle: (r) => ok(fx.reviews(r.params['runId'])) },
       { method: 'POST', pattern: '/runs/:runId/report', handle: () => ok({ reportId: 'rep_1' }) },
+      { method: 'GET', pattern: '/reports/:file', handle: () => ({ raw: '<!doctype html><meta charset="utf-8"><title>Báo cáo</title><h1>Báo cáo (mock)</h1>' }) },
       {
         method: 'GET',
         pattern: '/runs/:runId',
