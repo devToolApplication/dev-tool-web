@@ -1,4 +1,4 @@
-<app-page-shell title="novelTranslate.novels.title" subtitle="novelTranslate.novels.subtitle">
+<app-page-shell title="novelTranslate.novels.title">
   <div page-actions>
     <app-button
       label="novelTranslate.sourceSearch.navButton"
@@ -14,25 +14,22 @@
     <app-empty-state title="novelTranslate.novels.empty"></app-empty-state>
   } @else {
     <div class="nt-tools">
-      <div class="nt-seg">
-        <button type="button" [class.is-on]="!onlyReview()" (click)="onlyReview.set(false)">
-          {{ 'novelTranslate.common.all' | translateContent }} {{ cards().length }}
-        </button>
-        <button type="button" [class.is-on]="onlyReview()" (click)="onlyReview.set(true)">
-          {{ 'novelTranslate.novels.onlyReview' | translateContent }} {{ needReview() }}
-        </button>
-      </div>
+      <app-select-button
+        class="nt-seg"
+        [options]="views()"
+        [allowEmpty]="false"
+        [ngModel]="onlyReview()"
+        (ngModelChange)="onlyReview.set($event)"
+      />
       <span class="nt-card__meta nt-tools__sum"
         >{{ totals().done }} / {{ totals().chapters }}
         {{ 'novelTranslate.novels.summary' | translateContent }}</span
       >
-      <input
+      <app-input-text
         class="nt-find"
-        type="search"
-        [value]="query()"
-        (input)="query.set($any($event.target).value)"
-        [placeholder]="'novelTranslate.novels.find' | translateContent"
-        [attr.aria-label]="'novelTranslate.novels.find' | translateContent"
+        label="novelTranslate.novels.find"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event ?? '')"
       />
     </div>
 
@@ -43,7 +40,14 @@
     <ul class="nt-grid">
       @for (card of shown(); track card.novel.id) {
         <li>
-          <button type="button" class="nt-card" (click)="onRowClick(card.novel)">
+          <div
+            class="nt-card"
+            role="button"
+            tabindex="0"
+            (click)="onRowClick(card.novel)"
+            (keydown.enter)="onRowClick(card.novel)"
+            (keydown.space)="$event.preventDefault(); onRowClick(card.novel)"
+          >
             <nt-cover [url]="card.novel.coverUrl" [title]="card.novel.title"></nt-cover>
             <span class="nt-card__body">
               <span class="nt-card__title">{{ card.novel.title }}</span>
@@ -90,7 +94,7 @@
                 ) | translateContent
               }}</span>
             </span>
-          </button>
+          </div>
         </li>
       }
     </ul>

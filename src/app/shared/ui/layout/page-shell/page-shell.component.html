@@ -1,14 +1,16 @@
 <main class="page-shell" [class]="'page-shell--' + layout">
-  <app-page-header
-    [title]="title"
-    [subtitle]="subtitle"
-    [status]="status"
-    [breadcrumb]="breadcrumb"
-  >
-    <ng-container page-actions>
-      <ng-content select="[page-actions]"></ng-content>
-    </ng-container>
-  </app-page-header>
+  @if (header) {
+    <app-page-header
+      [title]="title"
+      [subtitle]="subtitle"
+      [status]="status"
+      [breadcrumb]="breadcrumb"
+    >
+      <ng-container page-actions>
+        <ng-content select="[page-actions]"></ng-content>
+      </ng-container>
+    </app-page-header>
+  }
 
   <section class="page-shell__summary">
     <ng-content select="[page-summary]"></ng-content>

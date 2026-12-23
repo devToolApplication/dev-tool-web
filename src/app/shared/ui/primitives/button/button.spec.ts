@@ -69,4 +69,12 @@ describe('Button', () => {
     expect(button.classList.contains('app-button--destructive')).toBe(true);
     expect(button.classList.contains('app-button--sm')).toBe(true);
   });
+
+  it('stretches to its container when block is set', () => {
+    fixture.componentRef.setInput('block', true);
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    expect(button.classList.contains('app-button--block')).toBe(true);
+  });
+
 });

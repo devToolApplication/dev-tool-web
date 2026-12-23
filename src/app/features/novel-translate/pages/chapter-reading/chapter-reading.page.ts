@@ -21,13 +21,12 @@ import { ReviewApiService } from '../../api/review-api.service';
 import { markQuotes } from '../../models/quote';
 import type {
   ChapterReading,
-  MemoryStep,
   ReadingIssue,
   ReadingSegment,
-  ReviewNote,
 } from '../../models/reading.model';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
 import { retryReload } from '@core/notifications/retry-reload';
+import { hasTranslation, markedSegments, notesFor } from './chapter-reading.vm';
 
 @Component({
   selector: 'nt-chapter-reading-page',
@@ -56,9 +55,7 @@ export class ChapterReadingPage {
   protected readonly showSource = signal(false);
   /** Trên điện thoại cột lỗi chỉ hiện khi mở. */
   protected readonly panelOpen = signal(false);
-  protected readonly filterValues = ['ALL', 'SERIOUS', 'MINOR'] as const;
-  protected readonly severity = signal<(typeof this.filterValues)[number]>('ALL');
-  private readonly selected = signal<{ segmentId: string; quote: string } | null>(null);
+  protected readonly selected = signal<{ segmentId: string; quote: string } | null>(null);
   /** Câu đang được chọn để ghi chú (bấm vào câu hoặc bôi chữ). */
   protected readonly active = signal<string | null>(null);
   protected readonly offline = computed(() => this.socket.status() !== 'connected');
@@ -66,13 +63,6 @@ export class ChapterReadingPage {
   protected readonly canApprove = computed(() =>
     this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'),
   );
-  protected readonly unsent = computed(
-    () => this.reading()?.notes.filter((note) => note.status === 'UNSENT').length ?? 0,
-  );
-  protected readonly sendLabel = computed(() => {
-    const label = this.i18n.t('novelTranslate.reading.send');
-    return this.unsent() ? `${label} (${this.unsent()})` : label;
-  });
   protected readonly acting = signal(false);
   protected readonly actionError = signal<string | null>(null);
 
@@ -91,16 +81,12 @@ export class ChapterReadingPage {
         this.selected.set(null);
         this.active.set(null);
         this.panelOpen.set(false);
-        this.severity.set('ALL');
         this.actionError.set(null);
         this.acting.set(false);
         this.visit++;
         this.load();
       });
     const document = inject(DOCUMENT);
-    fromEvent(document, 'click')
-      .pipe(takeUntilDestroyed())
-      .subscribe((event) => this.closeMenus(event.target as Node));
     fromEvent(document, 'selectionchange')
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.onSelection(document.getSelection()));
@@ -156,86 +142,29 @@ export class ChapterReadingPage {
     }
   }
 
-  protected quoteFor(segmentId: string): string | null {
-    const selected = this.selected();
-    return selected?.segmentId === segmentId ? selected.quote : null;
-  }
-
-  protected notesFor(reading: ChapterReading, segmentId: string): ReviewNote[] {
-    return reading.notes.filter((note) => note.segmentId === segmentId);
-  }
-
-  /** Ghi chú cho câu không còn trong chương vẫn phải thấy được. */
-  protected orphanNotes(reading: ChapterReading): ReviewNote[] {
-    const ids = new Set(reading.segments.map((segment) => segment.id));
-    return reading.notes.filter((note) => !ids.has(note.segmentId));
-  }
-
-  /** Các câu có lỗi, có ghi chú, hoặc đang chọn: hiện ở cột bên phải, đánh số theo thứ tự. */
-  protected marked(reading: ChapterReading) {
-    return reading.segments
-      .map((segment, index) => ({
-        segment,
-        position: index + 1,
-        notes: this.notesFor(reading, segment.id),
-      }))
-      .filter(
-        (entry) =>
-          entry.segment.issues.length || entry.notes.length || entry.segment.id === this.active(),
-      )
-      .map((entry, index) => ({ ...entry, mark: index + 1 }));
-  }
-
-  /** Lọc sau khi đánh số, để số bên lề và trong danh sách luôn khớp. */
-  protected shown(reading: ChapterReading) {
-    return this.marked(reading).filter(
-      (entry) =>
-        this.severity() === 'ALL' ||
-        entry.segment.id === this.active() ||
-        this.visibleIssues(entry.segment.issues).length > 0,
-    );
-  }
-
-  protected visibleIssues(issues: readonly ReadingIssue[]): readonly ReadingIssue[] {
-    const filter = this.severity();
-    return filter === 'ALL'
-      ? issues
-      : issues.filter((issue) => (issue.severity === 'MINOR') === (filter === 'MINOR'));
-  }
-
-  /** "Chương 1: Tên" → "Chương 1" cho thanh công cụ; tên đầy đủ nằm trên đầu bản dịch. */
-  protected shortTitle(title: string): string {
-    return title.split(/[:：]/)[0];
-  }
+  protected readonly hasTranslation = hasTranslation;
+  protected readonly notesFor = notesFor;
 
   protected markOf(reading: ChapterReading, segmentId: string): number | null {
-    return this.marked(reading).find((entry) => entry.segment.id === segmentId)?.mark ?? null;
+    const entries = markedSegments(reading, this.active());
+    return entries.find((entry) => entry.segment.id === segmentId)?.mark ?? null;
+  }
+
+  protected closePanel(): void {
+    this.active.set(null);
+    this.panelOpen.set(false);
   }
 
   protected serious(issues: readonly ReadingIssue[]): boolean {
     return issues.some((issue) => issue.severity !== 'MINOR');
   }
 
-  protected issueCount(reading: ChapterReading): number {
-    return (
-      reading.segments.reduce((total, segment) => total + segment.issues.length, 0) +
-      reading.otherIssues.length +
-      reading.notes.length
-    );
-  }
-
   protected parts(reading: ChapterReading, segment: ReadingSegment) {
     const text = segment.translated ?? '';
     return markQuotes(
       text.trim() ? text : this.i18n.t('novelTranslate.reading.emptySegment'),
-      this.notesFor(reading, segment.id).map((note) => note.quote),
+      notesFor(reading, segment.id).map((note) => note.quote),
     );
-  }
-
-  private closeMenus(clicked: Node): void {
-    this.host.nativeElement.querySelectorAll('details[open]').forEach((menu) => {
-      if (!menu.contains(clicked)) menu.removeAttribute('open');
-    });
   }
 
   protected send(): void {
@@ -251,12 +180,6 @@ export class ChapterReadingPage {
   protected resumeMemory(): void {
     this.act(this.reviewApi.resumeMemory(this.novelId, this.chapterId));
   }
-
-  protected allDone(steps: readonly MemoryStep[]): boolean {
-    return steps.every((step) => step.status === 'DONE');
-  }
-
-  protected readonly stepMark = { DONE: '✔', RUNNING: '…', FAILED: '✖', WAITING: '○' } as const;
 
   private act(request: Observable<void>): void {
     if (this.acting()) return;
@@ -287,10 +210,6 @@ export class ChapterReadingPage {
   protected changed(): void {
     this.selected.set(null);
     this.load(true);
-  }
-
-  protected hasTranslation(reading: ChapterReading): boolean {
-    return reading.segments.some((segment) => segment.translated !== null);
   }
 
   protected explain(issues: readonly ReadingIssue[]): string {

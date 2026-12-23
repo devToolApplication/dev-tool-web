@@ -19,6 +19,7 @@ const meta: Meta<PageShellComponent> = {
         [title]="title"
         [subtitle]="subtitle"
         [status]="status"
+        [header]="header ?? true"
         [breadcrumb]="breadcrumb"
         [layout]="layout"
         [loading]="loading"
@@ -102,5 +103,11 @@ export const WideLayout: Story = {
 export const FullLayout: Story = {
   args: {
     layout: 'full',
+  },
+};
+
+export const WithoutHeader: Story = {
+  args: {
+    header: false,
   },
 };

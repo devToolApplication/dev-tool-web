@@ -1,0 +1,37 @@
+@if (novel(); as n) {
+    <section class="nt-head">
+      <nt-cover [url]="n.coverUrl" [title]="n.title"></nt-cover>
+      <div class="nt-head__body">
+        <h2>{{ n.title }}</h2>
+        <div class="nt-row">
+          @for (genre of genres(); track genre) {
+            <app-chip [label]="genre"></app-chip>
+          }
+          <app-chip [label]="languages()"></app-chip>
+          @if (n.author) {
+            <span class="nt-muted">{{ n.author }}</span>
+          }
+        </div>
+        @if (progress(); as p) {
+          <nt-progress [value]="p"></nt-progress>
+          <div class="nt-stats">
+            @for (stat of stats; track stat) {
+              <span
+                ><b>{{ p[stat] }}</b>
+                {{ 'novelTranslate.chapters.summary.' + stat | translateContent }}</span
+              >
+            }
+          </div>
+        }
+      </div>
+      @if (canExecute()) {
+        <app-button
+          class="nt-head__next"
+          [block]="true"
+          label="novelTranslate.chapters.translateNext"
+          [disabled]="busy() || !progress()?.pending"
+          (buttonClick)="translateNext.emit()"
+        />
+      }
+    </section>
+}

@@ -59,7 +59,7 @@ describe('NovelListPage', () => {
     const host = fixture.nativeElement as HTMLElement;
     const titles = () =>
       Array.from(host.querySelectorAll('.nt-card__title'), (el) => el.textContent?.trim());
-    const input = host.querySelector<HTMLInputElement>('.nt-find')!;
+    const input = host.querySelector<HTMLInputElement>('.nt-find input')!;
     const type = (value: string) => {
       input.value = value;
       input.dispatchEvent(new Event('input'));

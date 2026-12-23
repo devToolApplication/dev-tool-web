@@ -1,0 +1,92 @@
+<aside class="nt-panel" [class.nt-panel--open]="!!active() || open()">
+  @if (reading(); as r) {
+    <div class="nt-panel__head">
+      <h2>{{ 'novelTranslate.reading.panel' | translateContent }} ({{ issueCount(r) }})</h2>
+      @if (active() || open()) {
+        <app-button
+          class="nt-panel__close"
+          variant="ghost"
+          icon="pi pi-times"
+          [iconOnly]="true"
+          ariaLabel="novelTranslate.reading.close"
+          (buttonClick)="closed.emit()"
+        />
+      }
+    </div>
+
+    <app-select-button
+      [options]="filters"
+      [allowEmpty]="false"
+      [ngModel]="severity()"
+      (ngModelChange)="severity.set($event)"
+    />
+
+        @for (issue of r.otherIssues; track $index) {
+          <div class="nt-item">
+            <app-chip
+              [label]="'novelTranslate.reading.severity.' + issue.severity | translateContent"
+              [variant]="issue.severity === 'MINOR' ? 'warning' : 'danger'"
+            ></app-chip>
+            <span class="nt-muted">{{
+              'novelTranslate.reading.otherIssues' | translateContent
+            }}</span>
+            <p>{{ issue.note }}</p>
+          </div>
+        }
+
+        @if (orphanNotes(r).length > 0) {
+          <div class="nt-item">
+            <span class="nt-muted">{{
+              'novelTranslate.reading.orphanNotes' | translateContent
+            }}</span>
+            <nt-sentence-notes
+              [novelId]="novelId()"
+              [chapterId]="chapterId()"
+              [notes]="orphanNotes(r)"
+              [editable]="canExecute()"
+              [canAdd]="false"
+              (changed)="changed.emit()"
+            ></nt-sentence-notes>
+          </div>
+        }
+
+        @for (entry of entries(); track entry.segment.id) {
+          <div class="nt-item" [class.nt-item--active]="active() === entry.segment.id">
+            <app-button
+              class="nt-item__where"
+              size="sm"
+              variant="ghost"
+              [label]="
+                entry.mark +
+                ' · ' +
+                ('novelTranslate.reading.segment' | translateContent) +
+                ' ' +
+                entry.position
+              "
+              (buttonClick)="segmentSelect.emit(entry.segment.id)"
+            />
+            @for (issue of entry.issues; track $index) {
+              <app-chip
+                [label]="'novelTranslate.reading.severity.' + issue.severity | translateContent"
+                [variant]="issue.severity === 'MINOR' ? 'warning' : 'danger'"
+              ></app-chip>
+              <p>{{ issue.note }}</p>
+            }
+            <nt-sentence-notes
+              [novelId]="novelId()"
+              [chapterId]="chapterId()"
+              [segmentId]="entry.segment.id"
+              [notes]="entry.notes"
+              [quote]="quoteFor(entry.segment.id)"
+              [editable]="canExecute()"
+              [canAdd]="entry.segment.translated !== null && active() === entry.segment.id"
+              (changed)="changed.emit()"
+            ></nt-sentence-notes>
+          </div>
+        }
+
+        @if (canExecute() && hasTranslation(r) && !active()) {
+          <p class="nt-muted">{{ 'novelTranslate.reading.pickHint' | translateContent }}</p>
+        }
+  }
+</aside>

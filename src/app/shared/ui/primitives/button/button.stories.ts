@@ -78,3 +78,9 @@ export const Matrix: Story = {
     `,
   }),
 };
+
+export const Block: Story = {
+  render: () => ({
+    template: `<div class="w-64"><app-button label="Block" [block]="true"></app-button></div>`,
+  }),
+};

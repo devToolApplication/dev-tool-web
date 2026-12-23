@@ -1,0 +1,163 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: var(--app-z-content);
+  margin-bottom: 0.75rem;
+}
+
+.nt-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+}
+
+/* Điện thoại: tên chương đã có ở đầu bản dịch. */
+.nt-bar__title,
+.nt-state,
+.nt-memory__label {
+  display: none;
+}
+
+.nt-bar__title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nt-bar__space {
+  flex: 1;
+}
+
+.nt-summary {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: var(--app-control-height-sm);
+  height: var(--app-control-height-sm);
+  padding: 0 0.5rem;
+  color: var(--app-text);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-md);
+  font: var(--app-font-weight-medium) var(--app-font-size-sm) var(--app-font-sans);
+  cursor: pointer;
+  list-style: none;
+}
+
+.nt-summary::-webkit-details-marker {
+  display: none;
+}
+
+.nt-has-news {
+  color: var(--app-primary);
+  border-color: var(--app-primary);
+}
+
+.nt-menu {
+  position: relative;
+}
+
+/* Điện thoại: menu ghi nhớ neo theo cả thanh để không tràn mép trái. */
+.nt-memory {
+  position: static;
+}
+
+.nt-menu__body {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  z-index: var(--app-z-header);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: max-content;
+  min-width: 14rem;
+  padding: 0.75rem;
+  background: var(--app-overlay-bg);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-lg);
+  font-size: var(--app-font-size-sm);
+}
+
+.nt-step--failed {
+  color: var(--app-bad);
+}
+
+.nt-dots {
+  display: inline-flex;
+  gap: 0.1875rem;
+}
+
+.nt-dots i {
+  width: 0.75rem;
+  height: 0.3125rem;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-border-strong);
+}
+
+.nt-dots i[data-status='DONE'] {
+  background: var(--app-ok);
+}
+
+.nt-dots i[data-status='RUNNING'] {
+  background: var(--app-primary);
+}
+
+.nt-dots i[data-status='FAILED'] {
+  background: var(--app-bad);
+}
+
+/* Điện thoại: nút chính dính đáy. */
+.nt-bar__actions {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: calc(var(--app-z-header) + 1);
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem calc(0.625rem + env(safe-area-inset-bottom));
+  background: var(--app-surface);
+  border-top: 1px solid var(--app-border);
+}
+
+.nt-approve {
+  flex: 1;
+}
+
+@media (min-width: 48rem) {
+  .nt-bar {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .nt-memory {
+    position: relative;
+  }
+
+  .nt-bar__title,
+  .nt-state,
+  .nt-memory__label {
+    display: inline;
+  }
+
+  .nt-bar__actions {
+    position: static;
+    padding: 0;
+    border: 0;
+  }
+
+  .nt-bar__actions:empty,
+  .nt-phone {
+    display: none;
+  }
+}

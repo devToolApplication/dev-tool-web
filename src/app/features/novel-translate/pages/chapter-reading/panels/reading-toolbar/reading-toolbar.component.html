@@ -1,0 +1,147 @@
+<div class="nt-bar">
+  <app-button
+    size="sm"
+    variant="secondary"
+    icon="pi pi-chevron-left"
+    [iconOnly]="true"
+    ariaLabel="novelTranslate.reading.back"
+    tooltip="novelTranslate.reading.back"
+    (buttonClick)="back.emit()"
+  />
+  @if (offline()) {
+    <app-button
+      size="sm"
+      variant="ghost"
+      label="novelTranslate.pipeline.refresh"
+      (buttonClick)="refresh.emit()"
+    />
+  }
+  @if (reading(); as r) {
+    @if (view(); as v) {
+      <strong class="nt-bar__title">{{ v.title }}</strong>
+      <app-chip
+        class="nt-state"
+        [label]="'novelTranslate.chapters.state.' + r.state | translateContent"
+        [variant]="
+          r.state === 'QA_PASSED' || r.state === 'APPROVED'
+            ? 'success'
+            : r.state === 'NEEDS_REVIEW'
+              ? 'warning'
+              : 'default'
+        "
+        [dot]="true"
+      />
+      <span class="nt-bar__space"></span>
+      @if (r.memory; as steps) {
+        <details class="nt-menu nt-memory">
+          <summary class="nt-summary">
+            <span class="nt-memory__label">{{
+              'novelTranslate.reading.memory' | translateContent
+            }}</span>
+            <span class="nt-dots" aria-hidden="true">
+              @for (step of steps; track step.step) {
+                <i [attr.data-status]="step.status"></i>
+              }
+            </span>
+          </summary>
+          <div class="nt-menu__body">
+            @for (step of steps; track step.step) {
+              <span class="nt-step" [class.nt-step--failed]="step.status === 'FAILED'">
+                {{ stepMark[step.status] }} {{ $index + 1 }}.
+                {{ 'novelTranslate.reading.memoryStep.' + step.step | translateContent }}
+              </span>
+            }
+            @if (canExecute() && !r.running) {
+              <app-button
+                size="sm"
+                variant="secondary"
+                [block]="true"
+                [label]="
+                  v.memoryDone
+                    ? 'novelTranslate.reading.rerunMemory'
+                    : 'novelTranslate.reading.resumeMemory'
+                "
+                [disabled]="acting()"
+                (buttonClick)="resumeMemory.emit()"
+              />
+            }
+          </div>
+        </details>
+      }
+      <app-button
+        size="sm"
+        variant="secondary"
+        [label]="
+          showSource()
+            ? 'novelTranslate.reading.hideSource'
+            : 'novelTranslate.reading.showSource'
+        "
+        [pressed]="showSource()"
+        (buttonClick)="sourceToggle.emit()"
+      />
+      @if (r.prevChapterId; as prev) {
+        <app-button
+          size="sm"
+          variant="secondary"
+          icon="pi pi-angle-left"
+          [iconOnly]="true"
+          ariaLabel="novelTranslate.reading.prev"
+          tooltip="novelTranslate.reading.prev"
+          (buttonClick)="openChapter.emit(prev)"
+        />
+      }
+      @if (r.nextChapterId; as next) {
+        <app-button
+          size="sm"
+          variant="secondary"
+          icon="pi pi-angle-right"
+          [iconOnly]="true"
+          ariaLabel="novelTranslate.reading.next"
+          tooltip="novelTranslate.reading.next"
+          (buttonClick)="openChapter.emit(next)"
+        />
+      }
+      @if (v.translated && canExecute()) {
+        <details class="nt-menu">
+          <summary
+            class="nt-summary"
+            [class.nt-has-news]="unsent() > 0"
+            [attr.aria-label]="'novelTranslate.reading.more' | translateContent"
+          >
+            <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+          </summary>
+          <div class="nt-menu__body">
+            <app-button
+              size="sm"
+              variant="secondary"
+              [block]="true"
+              [label]="sendLabel()"
+              [disabled]="!unsent() || r.running || acting()"
+              (buttonClick)="send.emit()"
+            />
+          </div>
+        </details>
+      }
+      <div class="nt-bar__actions">
+        <app-button
+          class="nt-phone"
+          variant="secondary"
+          icon="pi pi-flag"
+          [label]="'' + v.issues"
+          ariaLabel="novelTranslate.reading.panel"
+          (buttonClick)="panelToggle.emit()"
+        />
+        @if (v.translated && canApprove() && !r.approval) {
+          <app-button
+            class="nt-approve"
+            size="sm"
+            [block]="true"
+            label="novelTranslate.reading.approve"
+            [disabled]="r.running || acting()"
+            (buttonClick)="approve.emit()"
+          />
+        }
+      </div>
+    }
+  }
+</div>

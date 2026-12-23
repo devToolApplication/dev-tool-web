@@ -1,3 +1,8 @@
+import { NovelHeroComponent } from './pages/novel-detail/panels/novel-hero/novel-hero.component';
+import { ChapterTableComponent } from './pages/novel-detail/panels/chapter-table/chapter-table.component';
+import { FormsModule } from '@angular/forms';
+import { ReadingToolbarComponent } from './pages/chapter-reading/panels/reading-toolbar/reading-toolbar.component';
+import { ReadingIssuesComponent } from './pages/chapter-reading/panels/reading-issues/reading-issues.component';
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
@@ -23,6 +28,10 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     NovelListPage,
     NovelDetailPage,
     CoverComponent,
+    NovelHeroComponent,
+    ChapterTableComponent,
+    ReadingToolbarComponent,
+    ReadingIssuesComponent,
     ProgressComponent,
     GlossaryTabComponent,
     FactsTabComponent,
@@ -35,6 +44,6 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     ChapterReadingPage,
     SentenceNotesComponent,
   ],
-  imports: [CommonModule, SharedModule, RouterModule.forChild(novelTranslateRoutes)],
+  imports: [FormsModule, CommonModule, SharedModule, RouterModule.forChild(novelTranslateRoutes)],
 })
 export class NovelTranslateModule {}

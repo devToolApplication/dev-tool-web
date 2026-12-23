@@ -63,6 +63,10 @@ export class NovelListPage {
         card.novel.title.toLocaleLowerCase('vi').includes(query),
     );
   });
+  protected readonly views = computed(() => [
+    { value: false, label: 'novelTranslate.common.all', count: this.cards().length },
+    { value: true, label: 'novelTranslate.novels.onlyReview', count: this.needReview() },
+  ]);
   protected readonly totals = computed(() =>
     this.cards().reduce(
       (sum, card) => ({
