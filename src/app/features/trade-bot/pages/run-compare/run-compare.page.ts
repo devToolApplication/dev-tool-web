@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { CompareStore } from '../../stores/compare.store';
 import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
-import { toEquityOverlay } from './run-compare.vm';
+import { toCompareWinner, toEquityOverlay } from './run-compare.vm';
 
 @Component({
   selector: 'tb-run-compare-page',
@@ -23,6 +23,13 @@ export class RunComparePage {
   protected readonly a = computed(() => this.store.a());
   protected readonly b = computed(() => this.store.b());
   protected readonly equity = computed(() => toEquityOverlay(this.a()?.run ?? null, this.b()?.run ?? null, `A · ${this.a()?.run.runId ?? ''}`, `B · ${this.b()?.run.runId ?? ''}`));
+  protected readonly winner = computed(() => toCompareWinner(this.a()?.run ?? null, this.b()?.run ?? null));
+  protected readonly conclusion = computed(() => {
+    const w = this.winner();
+    const run = (w === 'a' ? this.a() : this.b())?.run;
+    if (!w || !run) return this.i18n.t('tradeBot.compare.noWinner');
+    return this.i18n.t('tradeBot.compare.winner').replace('{side}', w.toUpperCase()).replace('{run}', `v${run.version} · ${run.runId}`);
+  });
   protected readonly labelA = computed(() => this.i18n.t('tradeBot.compare.colA'));
   protected readonly labelB = computed(() => this.i18n.t('tradeBot.compare.colB'));
   protected readonly breadcrumb = computed(() => [{ label: 'tradeBot.nav.setups', routerLink: TRADE_BOT_ROUTES.setups }, { label: 'tradeBot.nav.compare' }]);

@@ -1,10 +1,14 @@
 <div class="grid">
-  <section class="card card--wide">
-    <h3 class="card__h">{{ 'tradeBot.setupDetail.versions' | translateContent }}</h3>
-    <tb-version-timeline [nodes]="timeline()" (compare)="compareVersions.emit()"></tb-version-timeline>
-  </section>
-
   <div class="stack">
+    @if (store.liveVsBacktest(); as lv) {
+      <section class="card">
+        <h3 class="card__h">{{ 'tradeBot.setupDetail.liveVs' | translateContent }}</h3>
+        <app-table [config]="liveVsConfig" [rows]="liveVsRows()"></app-table>
+        @if (lv.signals < liveVsMinSignals) {
+          <p class="muted">{{ 'tradeBot.setupDetail.lv.minSignals' | translateContent }} ({{ lv.signals }}/{{ liveVsMinSignals }})</p>
+        }
+      </section>
+    }
     @if (approvedVersion()?.liveParams; as params) {
       <section class="card">
         <h3 class="card__h">{{ 'tradeBot.setupDetail.liveParams' | translateContent }}</h3>
@@ -33,18 +37,13 @@
       </section>
     }
 
-    @if (store.liveVsBacktest(); as lv) {
-      <section class="card">
-        <h3 class="card__h">{{ 'tradeBot.setupDetail.liveVs' | translateContent }}</h3>
-        <app-table [config]="liveVsConfig" [rows]="liveVsRows()"></app-table>
-        @if (lv.signals < liveVsMinSignals) {
-          <p class="muted">{{ 'tradeBot.setupDetail.lv.minSignals' | translateContent }} ({{ lv.signals }}/{{ liveVsMinSignals }})</p>
-        }
-      </section>
-    }
   </div>
 
   <div class="stack">
+    <section class="card">
+      <h3 class="card__h">{{ 'tradeBot.setupDetail.versions' | translateContent }}</h3>
+      <tb-version-timeline [nodes]="timeline()" (compare)="compareVersions.emit()"></tb-version-timeline>
+    </section>
     <section class="card">
       <h3 class="card__h">{{ 'tradeBot.setupDetail.latestNote' | translateContent }}</h3>
       @if (latestNote(); as n) {

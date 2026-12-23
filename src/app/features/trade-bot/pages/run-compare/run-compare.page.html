@@ -6,6 +6,7 @@
   } @else if (store.isLoading() || !a() || !b()) {
     <app-skeleton-card></app-skeleton-card>
   } @else {
+    <app-alert [variant]="winner() ? 'success' : 'info'" [title]="conclusion()" [message]="'tradeBot.compare.conclusionRule' | translateContent"></app-alert>
     <div class="grid">
       <tb-compare-run-column [label]="labelA()" [side]="a()!" [metrics]="store.metrics()" which="a"></tb-compare-run-column>
       <tb-compare-run-column [label]="labelB()" [side]="b()!" [metrics]="store.metrics()" which="b" [showDelta]="true"></tb-compare-run-column>

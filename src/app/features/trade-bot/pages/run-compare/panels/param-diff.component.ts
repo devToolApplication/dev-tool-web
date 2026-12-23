@@ -21,7 +21,8 @@ import type { ParamDiffRow } from '../run-compare.vm';
           <h3>{{ 'tradeBot.compare.params' | translateContent }}</h3>
           <p class="sub">{{ changed() }} {{ 'tradeBot.compare.paramsChanged' | translateContent }}</p>
         </div>
-        <app-button variant="secondary" size="sm" label="tradeBot.compare.viewJson" [disabled]="!specA() && !specB()" (buttonClick)="json.set(true)"></app-button>
+        <span data-action="all"><app-button variant="ghost" size="sm" [label]="showAll() ? 'tradeBot.compare.onlyChanged' : 'tradeBot.compare.allParams'" (buttonClick)="showAll.set(!showAll())"></app-button></span>
+        <span data-action="json"><app-button variant="secondary" size="sm" label="tradeBot.compare.viewJson" [disabled]="!specA() && !specB()" (buttonClick)="json.set(true)"></app-button></span>
       </div>
       @if (rows().length === 0) {
         <p class="sub">{{ 'tradeBot.compare.paramsEmpty' | translateContent }}</p>
@@ -39,7 +40,8 @@ export class CompareParamDiffComponent {
   readonly specA = input<unknown>(null);
   readonly specB = input<unknown>(null);
   protected readonly json = signal(false);
-  protected readonly tableRows = computed(() => [...this.rows()]);
+  protected readonly showAll = signal(false);
+  protected readonly tableRows = computed(() => this.rows().filter((r) => this.showAll() || r.changed));
   protected readonly config: TableConfig<ParamDiffRow> = {
     rowKey: (r) => r.path,
     rowClass: (r) => (r.changed ? 'is-warning' : null),

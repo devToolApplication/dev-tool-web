@@ -44,8 +44,11 @@ describe('RunComparePage', () => {
   });
 
   it('đủ a và b → hai cột; cột B có chênh so với A; có bảng tham số', () => {
-    const { el } = setup({ a: 'a', b: 'b' });
+    const { el, f } = setup({ a: 'a', b: 'b' });
     expect(el.querySelectorAll('tb-compare-run-column')).toHaveLength(2);
+    expect(el.querySelector('app-alert')?.textContent).toContain('v1 · a');
+    (el.querySelector('[data-action="all"] button') as HTMLButtonElement).click();
+    f.detectChanges();
     expect(el.querySelector('tb-compare-run-column:nth-of-type(2) tb-metric-delta')?.textContent).toContain('3');
     expect(el.querySelector('tb-compare-param-diff')?.textContent).toContain('lookback');
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Run } from '../../models/run/run.model';
-import { toCompareMetrics, toEquityOverlay, toParamDiffRows } from './run-compare.vm';
+import { toCompareMetrics, toEquityOverlay, toParamDiffRows, toCompareWinner } from './run-compare.vm';
 
 const run = (id: string, cagr: number, dd: number, curve: { t: string; equity: number; drawdownPct: number }[] = []): Run =>
   ({
@@ -42,5 +42,20 @@ describe('toEquityOverlay', () => {
     const s = toEquityOverlay(run('a', 1, 1, c), run('b', 1, 1, c), 'A', 'B');
     expect(s.map((x) => [x.id, !!x.dashed])).toEqual([['a', false], ['b', true]]);
     expect(toEquityOverlay(run('a', 1, 1, c), run('b', 1, 1, []), 'A', 'B')).toHaveLength(1);
+  });
+});
+
+describe('toCompareWinner', () => {
+  const run = (pass: boolean, cagrPct: number, maxDrawdownPct: number) => ({ pass, summary: { cagrPct, maxDrawdownPct } }) as unknown as Run;
+  it('một bên đạt, một bên không → bên đạt', () => {
+    expect(toCompareWinner(run(false, 30, 10), run(true, 10, 20))).toBe('b');
+    expect(toCompareWinner(run(true, 10, 20), run(false, 30, 10))).toBe('a');
+  });
+  it('cùng kết luận → bên có CAGR cao hơn và thụt vốn không lớn hơn', () => {
+    expect(toCompareWinner(run(true, 18, 24), run(true, 21, 15))).toBe('b');
+  });
+  it('được cái này mất cái kia hoặc thiếu số → không bên nào', () => {
+    expect(toCompareWinner(run(true, 25, 30), run(true, 20, 15))).toBeNull();
+    expect(toCompareWinner(run(true, 20, 15), { pass: true, summary: null } as unknown as Run)).toBeNull();
   });
 });

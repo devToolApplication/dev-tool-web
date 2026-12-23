@@ -74,3 +74,14 @@ export function toEquityOverlay(a: Run | null, b: Run | null, labelA: string, la
   ];
   return out.filter((s) => s.points.length > 0);
 }
+
+/** Bên tốt hơn: ưu tiên bên ĐẠT; cùng kết luận thì CAGR cao hơn mà thụt vốn không lớn hơn. */
+export function toCompareWinner(a: Run | null, b: Run | null): 'a' | 'b' | null {
+  if (!a || !b) return null;
+  if (a.pass !== b.pass && (a.pass === true || b.pass === true)) return a.pass === true ? 'a' : 'b';
+  const [ca, cb, da, db] = [a.summary?.cagrPct, b.summary?.cagrPct, a.summary?.maxDrawdownPct, b.summary?.maxDrawdownPct];
+  if (ca == null || cb == null || da == null || db == null) return null;
+  if (cb > ca && db <= da) return 'b';
+  if (ca > cb && da <= db) return 'a';
+  return null;
+}

@@ -798,7 +798,12 @@
     "tradeBot.signals.price.sl": "Cắt lỗ",
     "tradeBot.signals.price.tp": "Chốt lời",
     "tradeBot.runReport.failedCount": "điều kiện trượt",
-    "tradeBot.runReport.passedCount": "điều kiện đạt"
+    "tradeBot.runReport.passedCount": "điều kiện đạt",
+    "tradeBot.compare.winner": "Lần chạy {side} ({run}) tốt hơn",
+    "tradeBot.compare.noWinner": "Không lần chạy nào hơn hẳn",
+    "tradeBot.compare.conclusionRule": "Ưu tiên lần chạy đạt điều kiện; cùng kết luận thì so CAGR và thụt vốn.",
+    "tradeBot.compare.allParams": "Xem tất cả tham số",
+    "tradeBot.compare.onlyChanged": "Chỉ tham số khác"
   },
   "en": {
     "tradeBot.nav.module": "Trade Bot",
@@ -1599,6 +1604,11 @@
     "tradeBot.signals.price.sl": "Stop loss",
     "tradeBot.signals.price.tp": "Take profit",
     "tradeBot.runReport.failedCount": "conditions failed",
-    "tradeBot.runReport.passedCount": "conditions passed"
+    "tradeBot.runReport.passedCount": "conditions passed",
+    "tradeBot.compare.winner": "Run {side} ({run}) is better",
+    "tradeBot.compare.noWinner": "Neither run is clearly better",
+    "tradeBot.compare.conclusionRule": "A passing run wins; otherwise CAGR and drawdown are compared.",
+    "tradeBot.compare.allParams": "Show all parameters",
+    "tradeBot.compare.onlyChanged": "Only differences"
   }
 }
