@@ -1,20 +1,23 @@
-<div class="shell">
-  <app-header
-    [mobile]="isMobile()"
-    [menuOpen]="mobileNavOpen()"
-    (menuClick)="mobileNavOpen.set(!mobileNavOpen())"
-    (searchClick)="openPalette()"
-  ></app-header>
+<div class="shell" [class.shell--side]="!isMobile()" [class.shell--collapsed]="collapsed()">
+  @if (!isMobile()) {
+    <app-side-nav
+      class="shell__side"
+      [modules]="modules"
+      [activeId]="routeModule()?.id ?? null"
+      [collapsed]="collapsed()"
+      [collapsible]="level() === 2"
+      (collapseToggle)="toggleCollapsed()"
+    ></app-side-nav>
+  }
 
-  <div class="shell__body" [class.shell__body--tablet]="level() === 1" [class.shell__body--desktop]="level() === 2">
-    @if (!isMobile()) {
-      <app-module-rail class="shell__rail" [modules]="modules" [activeId]="activeModule()?.id ?? null"></app-module-rail>
-      @if (activeModule(); as active) {
-        <aside class="shell__nav">
-          <app-nav-groups [module]="active" [variant]="level() === 2 ? 'full' : 'icons'"></app-nav-groups>
-        </aside>
-      }
-    }
+  <div class="shell__col">
+    <app-header
+      [mobile]="isMobile()"
+      [menuOpen]="mobileNavOpen()"
+      [moduleLabel]="routeModule()?.label ?? null"
+      (menuClick)="mobileNavOpen.set(!mobileNavOpen())"
+      (searchClick)="openPalette()"
+    ></app-header>
 
     <main class="shell__main">
       <app-page>
@@ -36,7 +39,7 @@
     <app-mobile-nav
       [(open)]="mobileNavOpen"
       [modules]="modules"
-      [activeModule]="activeModule()"
+      [activeModule]="routeModule()"
     ></app-mobile-nav>
   }
 </div>

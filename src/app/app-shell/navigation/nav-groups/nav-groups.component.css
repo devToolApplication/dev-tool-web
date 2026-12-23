@@ -4,8 +4,8 @@
 
 .nav {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.5rem;
+  gap: 0.25rem;
+  padding: 0.25rem 0 0.25rem 0.5rem;
 }
 
 .nav__group-title {
@@ -28,7 +28,7 @@
 
 .nav__list {
   display: grid;
-  gap: 2px;
+  gap: 0.125rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -86,11 +86,6 @@
 .nav__badge--ai {
   background: var(--app-ai-bg);
   color: var(--app-ai-text);
-}
-
-.nav--icons .nav__item {
-  justify-content: center;
-  padding: 0;
 }
 
 @media (min-width: 768px) {

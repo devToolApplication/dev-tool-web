@@ -9,6 +9,15 @@ import { APP_MODULES } from '../../navigation/config/app-modules.config';
 import type { AppModule } from '../../navigation/config/app-modules.config';
 
 const QUERIES = ['(min-width: 768px)', '(min-width: 1280px)'] as const;
+export const SIDE_COLLAPSED_KEY = 'app.side.collapsed';
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDE_COLLAPSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 @Component({
   selector: 'app-base-layout',
@@ -50,14 +59,26 @@ export class BaseLayoutComponent {
     { initialValue: this.router.url },
   );
 
-  readonly activeModule = computed<AppModule | null>(() => {
+  /** null khi đứng ngoài mọi module (ví dụ /settings). */
+  readonly routeModule = computed<AppModule | null>(() => {
     const path = this.url().split(/[?#]/)[0];
     return (
-      this.modules.find((m) => path === m.rootRoute || path.startsWith(`${m.rootRoute}/`)) ??
-      this.modules[0] ??
-      null
+      this.modules.find((m) => path === m.rootRoute || path.startsWith(`${m.rootRoute}/`)) ?? null
     );
   });
+
+  private readonly userCollapsed = signal(readCollapsed());
+  /** Màn 768–1279px luôn thu gọn để chừa chỗ cho nội dung. */
+  readonly collapsed = computed(() => this.level() === 1 || this.userCollapsed());
+
+  toggleCollapsed(): void {
+    this.userCollapsed.update((value) => !value);
+    try {
+      localStorage.setItem(SIDE_COLLAPSED_KEY, String(this.userCollapsed()));
+    } catch {
+      // localStorage bị chặn: chỉ giữ trong phiên.
+    }
+  }
 
   constructor() {
     this.search

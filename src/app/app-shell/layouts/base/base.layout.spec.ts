@@ -66,4 +66,13 @@ describe('BaseLayoutComponent', () => {
     expect(f.componentInstance.paletteOpen()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/trade-bot/setups'], { queryParams: { a: '1' } });
   });
+
+  it('thu gọn menu được nhớ lại', () => {
+    localStorage.removeItem('app.side.collapsed');
+    const f = setup();
+    f.componentInstance.toggleCollapsed();
+    expect(f.componentInstance.collapsed()).toBe(true);
+    expect(localStorage.getItem('app.side.collapsed')).toBe('true');
+    localStorage.removeItem('app.side.collapsed');
+  });
 });
