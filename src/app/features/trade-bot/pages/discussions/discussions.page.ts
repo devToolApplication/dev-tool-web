@@ -6,10 +6,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
+import type { QuickFilter } from '@shared/ui/layout/quick-filters/quick-filters.component';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import type { Thread } from '../../models/thread/thread.model';
 import { DiscussionsStore } from '../../stores/discussions.store';
-import { TRADE_BOT_ROUTES } from '../../trade-bot.constants';
 import { STATUS_FILTERS, criteriaFromQuery } from './discussions.vm';
 
 @Component({
@@ -27,7 +27,6 @@ export class DiscussionsPage {
   private readonly doc = inject(DOCUMENT);
   private readonly permissions = inject(PermissionService);
 
-  protected readonly statuses = STATUS_FILTERS;
   protected readonly canOperate = computed(() => this.permissions.has('TRADE_BOT_RUNTIME_OPERATE'));
   protected readonly isMobile = toSignal(inject(BreakpointObserver).observe('(max-width: 767.98px)').pipe(map((s) => s.matches)), { initialValue: false });
   protected readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot?.queryParamMap });
@@ -46,14 +45,18 @@ export class DiscussionsPage {
   });
 
   /** Chip trạng thái: số đếm lấy từ `counts` của server (không phụ thuộc trang). */
-  protected readonly chipCount = (value: string): number | null => {
+  protected readonly chips = computed<QuickFilter[]>(() => {
     const c = this.store.counts();
-    if (!c) return null;
-    return value.split(',').reduce((n, k) => n + (c[k as keyof typeof c] ?? 0), 0);
-  };
+    return STATUS_FILTERS.map((s) => ({ id: s.value, label: s.labelKey, count: c ? s.value.split(',').reduce((n, k) => n + (c[k as keyof typeof c] ?? 0), 0) : null }));
+  });
+  protected readonly filtersOpen = signal(false);
 
   protected readonly threadId = computed(() => this.query()?.get('thread') ?? null);
-  protected readonly opened = computed(() => (this.isMobile() ? this.store.threadById(this.threadId()) : null));
+  /** Desktop luôn có một luồng ở khung bên phải (mặc định luồng đầu); mobile chỉ mở khi có ?thread=. */
+  protected readonly opened = computed(() => {
+    const picked = this.store.threadById(this.threadId());
+    return this.isMobile() ? picked : (picked ?? this.store.groups()[0]?.threads[0] ?? null);
+  });
   protected readonly resolving = signal<Thread | null>(null);
   private trigger: HTMLElement | null = null;
 
@@ -61,7 +64,7 @@ export class DiscussionsPage {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.store.loadPage(criteriaFromQuery(q)));
     effect(() => {
       const id = this.threadId();
-      if (id && this.isMobile()) untracked(() => this.store.ensureThread(id));
+      if (id) untracked(() => this.store.ensureThread(id));
     });
   }
 
@@ -82,13 +85,8 @@ export class DiscussionsPage {
   }
 
   protected open(t: Thread): void {
-    if (this.isMobile()) {
-      this.trigger = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
-      this.navigate({ thread: t.id });
-      return;
-    }
-    const link = TRADE_BOT_ROUTES.run(t.runId, { thread: t.id });
-    void this.router.navigate([link.path], { queryParams: link.queryParams ?? undefined });
+    if (this.isMobile()) this.trigger = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
+    this.navigate({ thread: t.id });
   }
 
   protected close(): void {

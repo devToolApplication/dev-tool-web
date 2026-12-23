@@ -42,12 +42,12 @@ function setup(opts: { mobile?: boolean; query?: Record<string, string>; items?:
 }
 
 describe('DiscussionsPage', () => {
-  it('nhóm theo setup, mặc định lọc đang xử lý; có banner chờ AI và chip trạng thái có số', () => {
+  it('nhóm theo setup, mặc định lọc đang xử lý; có nút gửi tất cả và chip trạng thái có số', () => {
     const { el, api } = setup();
     expect(api.searchThreads).toHaveBeenCalledWith(expect.objectContaining({ status: 'AWAITING_AI,AI_REPLIED', size: 20 }));
     expect(el.querySelectorAll('tb-thread-group')).toHaveLength(2);
-    expect(el.querySelector('tb-awaiting-banner')?.textContent).toContain('1');
-    expect(el.querySelector('.chips')?.textContent).toContain('Cần xử lý');
+    expect(el.querySelector('[data-action="send-all"] tb-ai-job-button')).not.toBeNull();
+    expect(el.querySelector('app-quick-filters')?.textContent).toContain('Cần xử lý');
   });
 
   it('luồng AI_REPLIED có kết luận → nhãn MỘT PHẦN và câu tóm tắt; không có kết luận → không hiện khối', () => {
@@ -64,11 +64,14 @@ describe('DiscussionsPage', () => {
     expect(el.querySelector('app-empty-state')).not.toBeNull();
   });
 
-  it('desktop: bấm dòng điều hướng sang run kèm ?thread=', async () => {
+  it('desktop: chi tiết luồng đầu tiên nằm bên phải; bấm dòng khác ghi ?thread=, không rời trang', () => {
     const { el, router } = setup();
+    const panel = el.querySelector('tb-thread-fullscreen') as HTMLElement;
+    expect(panel.getAttribute('role')).toBe('region');
+    expect(panel.querySelector('a[href*="/trade-bot/runs/run_1"]')).not.toBeNull();
     const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    (el.querySelector('.row') as HTMLElement).click();
-    expect(nav).toHaveBeenCalledWith(['/trade-bot/runs/run_1'], { queryParams: { thread: '1' } });
+    (el.querySelectorAll('.row')[1] as HTMLElement).click();
+    expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { thread: '2' } }));
   });
 
   it('mobile: bấm thẻ ghi ?thread=; có ?thread= thì mở toàn màn hình dạng dialog; Esc đóng', () => {
@@ -101,15 +104,18 @@ describe('DiscussionsPage', () => {
     expect(document.activeElement).toBe(row);
   });
 
-  it('desktop có ?thread= không mở toàn màn hình', () => {
-    const { el } = setup({ query: { thread: '1' } });
-    expect(el.querySelector('tb-thread-fullscreen')).toBeNull();
+  it('desktop có ?thread= thì panel hiện đúng luồng đó, không phải dialog', () => {
+    const { el } = setup({ query: { thread: '2' } });
+    const panel = el.querySelector('tb-thread-fullscreen') as HTMLElement;
+    expect(panel.getAttribute('aria-modal')).toBeNull();
+    expect(panel.textContent).toContain('run_2');
   });
 
   it('Chốt thành ghi chú chỉ ở luồng AI_REPLIED; xác nhận gọi resolve', () => {
-    const { f, el, api } = setup();
-    const labels = [...el.querySelectorAll('.row')].map((r) => r.textContent?.includes('Chốt thành ghi chú'));
-    expect(labels).toEqual([true, false, true]);
+    const open = (id: string) => setup({ query: { thread: id } });
+    expect(open('2').el.querySelector('tb-thread-fullscreen')?.textContent).not.toContain('Chốt thành ghi chú');
+    const { f, el, api } = open('1');
+    expect(el.querySelector('tb-thread-fullscreen')?.textContent).toContain('Chốt thành ghi chú');
     (f.componentInstance as any).resolving.set(f.componentInstance['store'].threads()[0]);
     (f.componentInstance as any).confirmResolve('ok');
     expect(api.resolveThread).toHaveBeenCalledWith('1', 'ok');

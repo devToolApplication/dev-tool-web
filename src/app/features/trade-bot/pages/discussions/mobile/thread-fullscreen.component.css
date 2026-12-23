@@ -9,3 +9,5 @@
 .reply__acts { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .reply__acts app-button, .reply__acts tb-ai-job-button { min-height: 44px; }
 .err { margin: 0; font-size: 0.8125rem; color: var(--app-bad-text); }
+:host(.embedded) { position: static; z-index: auto; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); overflow: hidden; max-height: calc(100dvh - 7rem); }
+:host(.embedded) .head { padding: 0 1rem; }

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, comput
 import { I18nService } from '@core/i18n/i18n.service';
 import type { Thread } from '../../../models/thread/thread.model';
 import { anchorLabel } from '../../../utils/anchor';
+import { TRADE_BOT_ROUTES } from '../../../trade-bot.constants';
 import { canResolve, canSendToAi } from '../discussions.vm';
 
 /** Luồng thảo luận toàn màn hình trên mobile: header 56px, nội dung cuộn, ô trả lời ghim đáy. */
@@ -10,13 +11,22 @@ import { canResolve, canSendToAi } from '../discussions.vm';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './thread-fullscreen.component.css',
-  host: { '(document:keydown.escape)': 'onEscape()', role: 'dialog', 'aria-modal': 'true', '[attr.aria-label]': 'title()', tabindex: '-1' },
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+    '[attr.role]': "embedded() ? 'region' : 'dialog'",
+    '[attr.aria-modal]': "embedded() ? null : 'true'",
+    '[class.embedded]': 'embedded()',
+    '[attr.aria-label]': 'title()',
+    tabindex: '-1',
+  },
   template: `
     <header class="head">
-      <app-button variant="ghost" icon="pi pi-arrow-left" [iconOnly]="true" label="tradeBot.discussions.back" ariaLabel="tradeBot.discussions.back" (buttonClick)="closed.emit()"></app-button>
+      @if (!embedded()) {
+        <app-button variant="ghost" icon="pi pi-arrow-left" [iconOnly]="true" label="tradeBot.discussions.back" ariaLabel="tradeBot.discussions.back" (buttonClick)="closed.emit()"></app-button>
+      }
       <div class="head__txt">
         <h2 class="head__title">{{ title() }}</h2>
-        <p class="head__sub">{{ thread().setupCode }} · {{ thread().runId }}</p>
+        <p class="head__sub">{{ thread().setupCode }} · <a [routerLink]="runLink().path" [queryParams]="runLink().queryParams">{{ thread().runId }}</a></p>
       </div>
       <tb-thread-status-badge [status]="thread().status"></tb-thread-status-badge>
     </header>
@@ -49,6 +59,8 @@ export class ThreadFullscreenComponent {
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly thread = input.required<Thread>();
+  /** true: khung bên phải trên desktop, không phải hộp thoại toàn màn hình. */
+  readonly embedded = input(false);
   readonly canOperate = input(false);
   readonly saving = input(false);
   readonly error = input<string | null>(null);
@@ -60,11 +72,14 @@ export class ThreadFullscreenComponent {
 
   protected readonly draft = signal('');
   protected readonly title = computed(() => anchorLabel(this.thread().anchor, (k) => this.i18n.t(k)));
+  protected readonly runLink = computed(() => TRADE_BOT_ROUTES.run(this.thread().runId, { thread: this.thread().id }));
   protected readonly sendable = computed(() => canSendToAi(this.thread().status));
   protected readonly resolvable = computed(() => canResolve(this.thread().status));
 
   constructor() {
-    afterNextRender(() => this.el.nativeElement.focus());
+    afterNextRender(() => {
+      if (!this.embedded()) this.el.nativeElement.focus();
+    });
   }
 
   protected send(): void {
@@ -75,6 +90,6 @@ export class ThreadFullscreenComponent {
   }
 
   protected onEscape(): void {
-    this.closed.emit();
+    if (!this.embedded()) this.closed.emit();
   }
 }

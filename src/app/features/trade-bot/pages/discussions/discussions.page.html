@@ -1,15 +1,20 @@
 <app-page-shell title="tradeBot.discussions.title" subtitle="tradeBot.discussions.subtitle" layout="wide">
-  <div page-summary>
-    <tb-awaiting-banner [count]="store.awaitingCount()" [canOperate]="canOperate()"></tb-awaiting-banner>
+  <div page-actions>
+    @if (store.awaitingCount() > 0 && canOperate()) {
+      <span data-action="send-all">
+        <tb-ai-job-button type="REPLY_THREADS" [target]="{ scope: 'ALL_AWAITING' }" labelKey="tradeBot.thread.sendAll" [count]="store.awaitingCount()" [showStopInline]="true"></tb-ai-job-button>
+      </span>
+    }
   </div>
 
   <div page-toolbar class="bar">
-    <div class="chips" role="group" [attr.aria-label]="'tradeBot.thread.filter' | translateContent">
-      @for (s of statuses; track s.value) {
-        <app-chip [label]="s.labelKey | translateContent" [count]="chipCount(s.value)" [interactive]="true" [selected]="criteria().status === s.value" (chipClick)="setStatus(s.value)"></app-chip>
-      }
+    <div class="quick">
+      <app-quick-filters [items]="chips()" [value]="criteria().status" (picked)="setStatus($event)"></app-quick-filters>
+      <app-button variant="secondary" size="sm" icon="pi pi-filter" label="filter" (buttonClick)="filtersOpen.set(!filtersOpen())"></app-button>
     </div>
-    <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+    @if (filtersOpen()) {
+      <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+    }
   </div>
 
   @if (store.isLoading() && !store.hasLoaded()) {
@@ -19,9 +24,16 @@
   } @else if (store.isEmpty()) {
     <app-empty-state title="tradeBot.discussions.empty.title" description="tradeBot.discussions.empty.description"></app-empty-state>
   } @else {
-    <div class="groups" role="table" [attr.aria-label]="'tradeBot.discussions.title' | translateContent" [attr.aria-busy]="store.isLoading()">
-      @for (g of store.groups(); track g.setupCode) {
-        <tb-thread-group [group]="g" [canOperate]="canOperate()" (open)="open($event)" (resolve)="resolving.set($event)"></tb-thread-group>
+    <div class="split">
+      <div class="groups" role="table" [attr.aria-label]="'tradeBot.discussions.title' | translateContent" [attr.aria-busy]="store.isLoading()">
+        @for (g of store.groups(); track g.setupCode) {
+          <tb-thread-group [group]="g" [selectedId]="opened()?.id ?? null" (open)="open($event)"></tb-thread-group>
+        }
+      </div>
+      @if (!isMobile() && opened(); as t) {
+        <div class="detail">
+          <tb-thread-fullscreen [embedded]="true" [thread]="t" [canOperate]="canOperate()" [saving]="store.isSaving()" [error]="store.actionError()" (resolve)="resolving.set(t)" (replied)="reply(t.id, $event)"></tb-thread-fullscreen>
+        </div>
       }
     </div>
     @if (tablePage().totalElements > tablePage().size) {
@@ -29,7 +41,7 @@
     }
   }
 
-  @if (opened(); as t) {
+  @if (isMobile() && opened(); as t) {
     <tb-thread-fullscreen
       [thread]="t"
       [canOperate]="canOperate()"

@@ -3,10 +3,10 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { formatRelativeTime } from '@shared/utils/date-time';
 import type { Thread } from '../../../models/thread/thread.model';
 import { anchorLabel } from '../../../utils/anchor';
-import { ASSESSMENT_META, canResolve, canSendToAi, firstComment } from '../discussions.vm';
+import { ASSESSMENT_META, firstComment } from '../discussions.vm';
 import type { ThreadGroupVm } from '../discussions.vm';
 
-/** Một nhóm setup: dòng tiêu đề gập được và các luồng (bảng ở desktop, thẻ ở mobile). */
+/** Một nhóm setup: dòng tiêu đề gập được và các luồng (mỗi luồng là một thẻ). */
 @Component({
   selector: 'tb-thread-group',
   standalone: false,
@@ -25,11 +25,9 @@ import type { ThreadGroupVm } from '../discussions.vm';
 
       @if (!collapsed()) {
         @for (t of group().threads; track t.id) {
-          <div class="row" role="row" tabindex="0" [attr.aria-label]="rowLabel(t)" (click)="open.emit(t)" (keydown.enter)="open.emit(t)" (keydown.space)="$event.preventDefault(); open.emit(t)">
-            <div class="cell cell--where" role="cell">
-              <span class="run">{{ t.runId }}</span>
-              <span class="anchor">{{ anchor(t) }}</span>
-            </div>
+          <div class="row" role="row" tabindex="0" [class.row--on]="selectedId() === t.id" [attr.aria-current]="selectedId() === t.id ? 'true' : null" [attr.aria-label]="rowLabel(t)" (click)="open.emit(t)" (keydown.enter)="open.emit(t)" (keydown.space)="$event.preventDefault(); open.emit(t)">
+            <div class="cell cell--where" role="cell">{{ anchor(t) }} · <span class="run">{{ t.runId }}</span></div>
+            <div class="cell cell--status" role="cell"><tb-thread-status-badge [status]="t.status"></tb-thread-status-badge></div>
             <div class="cell cell--body" role="cell">
               <p class="first">{{ first(t) }}</p>
               @if (t.aiConclusion; as c) {
@@ -39,18 +37,7 @@ import type { ThreadGroupVm } from '../discussions.vm';
                 </p>
               }
             </div>
-            <div class="cell cell--status" role="cell"><tb-thread-status-badge [status]="t.status"></tb-thread-status-badge></div>
             <div class="cell cell--time" role="cell">{{ rel(t) }}</div>
-            <div class="cell cell--acts" role="cell" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
-              @if (canOperate()) {
-                @if (sendable(t)) {
-                  <tb-ai-job-button type="REPLY_THREADS" [target]="{ threadIds: [t.id] }" labelKey="tradeBot.thread.sendToAi" [showStopInline]="true"></tb-ai-job-button>
-                }
-                @if (resolvable(t)) {
-                  <app-button variant="secondary" size="sm" label="tradeBot.thread.resolve.open" (buttonClick)="resolve.emit(t)"></app-button>
-                }
-              }
-            </div>
           </div>
         }
       }
@@ -61,10 +48,9 @@ export class ThreadGroupComponent {
   private readonly i18n = inject(I18nService);
 
   readonly group = input.required<ThreadGroupVm>();
-  readonly canOperate = input(false);
+  readonly selectedId = input<string | null>(null);
 
   readonly open = output<Thread>();
-  readonly resolve = output<Thread>();
 
   protected readonly collapsed = signal(false);
   protected readonly summary = computed(() => {
@@ -75,8 +61,6 @@ export class ThreadGroupComponent {
   protected readonly meta = (a: keyof typeof ASSESSMENT_META) => ASSESSMENT_META[a];
   protected readonly tone = (a: keyof typeof ASSESSMENT_META) => ASSESSMENT_META[a].tone;
   protected readonly first = firstComment;
-  protected readonly sendable = (t: Thread): boolean => canSendToAi(t.status);
-  protected readonly resolvable = (t: Thread): boolean => canResolve(t.status);
 
   protected anchor(t: Thread): string {
     return anchorLabel(t.anchor, (k) => this.i18n.t(k));
