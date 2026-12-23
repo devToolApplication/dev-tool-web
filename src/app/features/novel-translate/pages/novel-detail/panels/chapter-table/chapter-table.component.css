@@ -152,3 +152,27 @@
     justify-content: flex-end;
   }
 }
+
+.nt-range {
+  margin: 0.75rem 0;
+}
+
+.nt-range app-input-text {
+  width: 7rem;
+}
+
+.nt-chapters.is-selectable .nt-chapter {
+  position: relative;
+  padding-inline-start: 3rem;
+}
+
+.nt-chapter__pick {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.nt-chapter.is-picked {
+  background: var(--app-active-bg);
+}

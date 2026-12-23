@@ -13,6 +13,7 @@ import type { Progress } from '../../../../models/novel-view';
 import type { ChapterStatusRow } from '../../../../models/novel.model';
 import { TranslationPipelineStore } from '../../../../stores/translation-pipeline.store';
 import { FilterValue, toChapterFilters } from '../../novel-detail.vm';
+import { NEXT_COUNT, selectable } from '../../../../stores/chapter-selection.store';
 
 @Component({
   selector: 'nt-chapter-table',
@@ -33,6 +34,7 @@ export class ChapterTableComponent {
   readonly error = input<string | null>(null);
   readonly canExecute = input(false);
   readonly translatingChapterId = input<string | null>(null);
+  readonly selected = input<ReadonlySet<string>>(new Set());
 
   readonly filterChange = output<FilterValue>();
   readonly jump = output<number>();
@@ -40,6 +42,29 @@ export class ChapterTableComponent {
   readonly translate = output<ChapterStatusRow>();
   readonly retry = output<void>();
   readonly paginate = output<AppPaginatorState>();
+  readonly pick = output<ChapterStatusRow>();
+  readonly pickPage = output<boolean>();
+  readonly pickRange = output<{ from: number; to: number }>();
+  readonly pickNext = output<void>();
+
+  protected readonly nextCount = NEXT_COUNT;
+  protected readonly selectable = selectable;
+  protected readonly from = signal('');
+  protected readonly until = signal('');
+  private readonly pickable = computed(() => this.rows().filter(selectable));
+  protected readonly allPicked = computed(
+    () => this.pickable().length > 0 && this.pickable().every((r) => this.selected().has(r.chapterId)),
+  );
+  protected readonly somePicked = computed(
+    () => !this.allPicked() && this.pickable().some((r) => this.selected().has(r.chapterId)),
+  );
+
+  protected onRange(event: Event): void {
+    event.preventDefault();
+    const from = Math.trunc(Number(this.from()));
+    const to = Math.trunc(Number(this.until()));
+    if (from > 0 && to > 0) this.pickRange.emit({ from, to });
+  }
 
   protected readonly memorySteps = [0, 1, 2, 3] as const;
   /** Số chương đang gõ vào ô tìm. */

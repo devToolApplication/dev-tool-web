@@ -24,6 +24,10 @@ export class TranslationPipelineStore {
   private readonly _error = signal<string | null>(null);
   readonly error: Signal<string | null> = this._error.asReadonly();
 
+  private readonly _queuedNotice = signal(false);
+  /** Lần bấm cuối được xếp hàng, chưa chạy. */
+  readonly queuedNotice: Signal<boolean> = this._queuedNotice.asReadonly();
+
   private readonly _finished = signal(0);
   /** Số pipeline đã chạy xong kể từ khi mở màn; đổi là lúc nên tải lại dữ liệu. */
   readonly finished: Signal<number> = this._finished.asReadonly();
@@ -40,10 +44,12 @@ export class TranslationPipelineStore {
     if (this._isTriggering()) return;
     this._isTriggering.set(true);
     this._error.set(null);
+    this._queuedNotice.set(false);
     this.api.translate(novelId, chapterId, confirm).subscribe({
       next: ({ pipelineId }) => {
         this._isTriggering.set(false);
-        this.startWatching(pipelineId);
+        if (pipelineId) this.startWatching(pipelineId);
+        else this._queuedNotice.set(true);
       },
       error: (e: unknown) => {
         this._isTriggering.set(false);

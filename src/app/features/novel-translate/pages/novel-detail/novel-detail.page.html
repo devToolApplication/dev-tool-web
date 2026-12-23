@@ -63,6 +63,23 @@
         ></nt-publish-tab>
       }
       @default {
+        @if (batchStore.error(); as message) {
+          <app-alert variant="danger" [message]="message | translateContent"></app-alert>
+        }
+        @if (selection.error(); as message) {
+          <app-alert variant="danger" [message]="message | translateContent"></app-alert>
+        }
+        @if (queuedResult(); as message) {
+          <app-alert variant="success" [message]="message"></app-alert>
+        }
+        @for (batch of batchStore.shown(); track batch.batchId) {
+          <nt-batch-progress
+            [batch]="batch"
+            [canExecute]="canExecute()"
+            (stopped)="batchStore.cancel($event)"
+            (view)="jump($event)"
+          />
+        }
         <nt-chapter-table
           [rows]="rows()"
           [page]="page()"
@@ -79,7 +96,30 @@
           (translate)="onTranslate($event)"
           (retry)="load()"
           (paginate)="onPaginate($event)"
+          [selected]="selection.ids()"
+          (pick)="selection.toggle($event)"
+          (pickPage)="selection.set(rows(), $event)"
+          (pickRange)="selection.selectRange(novelId, $event.from, $event.to)"
+          (pickNext)="selection.selectNextUntranslated(novelId)"
         />
+        @if (canExecute() && bar(); as b) {
+          <nt-selection-bar [title]="b.title" [detail]="b.detail" (cleared)="selection.clear()">
+            <app-check-box
+              label="novelTranslate.batch.retranslate"
+              [value]="retranslate()"
+              (valueChange)="retranslate.set($event === true)"
+            />
+            <app-button
+              [label]="b.translate"
+              [loading]="batchStore.busy()"
+              [disabled]="!b.count || batchStore.busy()"
+              (buttonClick)="translateSelected()"
+            ></app-button>
+            @if (retranslate()) {
+              <span class="nt-muted">{{ 'novelTranslate.batch.retranslateHint' | translateContent }}</span>
+            }
+          </nt-selection-bar>
+        }
       }
     }
   </div>

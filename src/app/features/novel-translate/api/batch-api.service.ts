@@ -1,0 +1,78 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../../enviroment/environment';
+import type { BaseResponse } from '@core/http/base-response.model';
+import { unwrapData } from '@core/http/error-message';
+import type { BatchRow } from '../models/batch.model';
+
+const base = (novelId: string) =>
+  `${environment.apiUrl.novelTranslateUrl}/novels/${encodeURIComponent(novelId)}/batches`;
+
+type Dto = Record<string, unknown>;
+const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+function toBatchRow(raw: unknown): BatchRow {
+  const d = dto(raw);
+  const counts = dto(d['counts']);
+  const running = dto(d['running']);
+  const needsLook = Array.isArray(d['needsLook']) ? d['needsLook'] : [];
+  return {
+    batchId: str(d['batchId']),
+    kind: str(d['kind']),
+    total: num(d['total']),
+    counts: {
+      WAITING: num(counts['WAITING']),
+      RUNNING: num(counts['RUNNING']),
+      DONE: num(counts['DONE']),
+      NEEDS_LOOK: num(counts['NEEDS_LOOK']),
+      CANCELLED: num(counts['CANCELLED']),
+    },
+    ...(d['running']
+      ? {
+          running: {
+            chapterId: str(running['chapterId']),
+            position: num(running['position']),
+            ...(running['step'] ? { step: str(running['step']) } : {}),
+          },
+        }
+      : {}),
+    needsLook: needsLook.map((raw) => {
+      const item = dto(raw);
+      return { chapterId: str(item['chapterId']), position: num(item['position']), reason: str(item['reason']) };
+    }),
+  };
+}
+
+export interface QueuedResult {
+  readonly queued: number;
+  readonly skipped: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class BatchApiService {
+  private readonly http = inject(HttpClient);
+
+  translate(novelId: string, chapterIds: readonly string[], retranslate: boolean): Observable<QueuedResult> {
+    return this.http
+      .post<BaseResponse<unknown>>(base(novelId), { kind: 'TRANSLATE', chapterIds, retranslate })
+      .pipe(
+        map((r) => {
+          const d = dto(unwrapData(r));
+          return { queued: num(d['queued']), skipped: num(d['skipped']) };
+        }),
+      );
+  }
+
+  list(novelId: string): Observable<BatchRow[]> {
+    return this.http.get<BaseResponse<unknown[]>>(base(novelId)).pipe(map((r) => unwrapData(r).map(toBatchRow)));
+  }
+
+  cancel(novelId: string, batchId: string): Observable<void> {
+    return this.http
+      .post(`${base(novelId)}/${encodeURIComponent(batchId)}/cancel`, {})
+      .pipe(map(() => undefined));
+  }
+}

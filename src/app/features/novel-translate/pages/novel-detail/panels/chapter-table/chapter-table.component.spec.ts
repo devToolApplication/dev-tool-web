@@ -3,7 +3,7 @@ import { ChapterTableComponent } from './chapter-table.component';
 import { NovelTranslateModule } from '../../../../novel-translate.module';
 import { TranslationPipelineStore } from '../../../../stores/translation-pipeline.store';
 
-const store = { error: () => null, pipeline: () => null, isTriggering: () => false };
+const store = { error: () => null, pipeline: () => null, isTriggering: () => false, queuedNotice: () => false };
 
 const page = { page: 0, size: 20, totalElements: 0 };
 

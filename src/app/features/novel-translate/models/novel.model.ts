@@ -66,4 +66,6 @@ export interface ChapterStatusRow {
   readonly hasTranslation: boolean;
   /** Số bước ghi nhớ đã xong (trên 4) của chương đã đạt. */
   readonly memoryDone?: number;
+  /** Đang chờ tới lượt trong hàng đợi. */
+  readonly queued?: boolean;
 }

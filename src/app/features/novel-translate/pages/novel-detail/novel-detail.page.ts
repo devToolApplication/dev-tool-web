@@ -32,6 +32,8 @@ import type {
 } from '../../models/novel.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
 import { toDetailTabs } from './novel-detail.vm';
+import { BatchStore } from '../../stores/batch.store';
+import { ChapterSelectionStore } from '../../stores/chapter-selection.store';
 
 /** Một trong các cỡ trang mà bộ phân trang dùng chung cho chọn. */
 const PAGE_SIZE = 20;
@@ -39,7 +41,7 @@ const PAGE_SIZE = 20;
   selector: 'nt-novel-detail-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [TranslationPipelineStore],
+  providers: [TranslationPipelineStore, BatchStore, ChapterSelectionStore],
   templateUrl: './novel-detail.page.html',
   styleUrl: './novel-detail.page.css',
 })
@@ -52,6 +54,8 @@ export class NovelDetailPage {
   private readonly i18n = inject(I18nService);
   protected readonly permissions = inject(PermissionService);
   protected readonly pipelineStore = inject(TranslationPipelineStore);
+  protected readonly batchStore = inject(BatchStore);
+  protected readonly selection = inject(ChapterSelectionStore);
   private readonly socket = inject(NOTIFICATION_SOCKET);
   private readonly refreshes = inject(ResourceRefreshService);
   protected readonly offline = computed(() => this.socket.status() !== 'connected');
@@ -89,7 +93,12 @@ export class NovelDetailPage {
     effect(() => {
       pipelineId();
       this.pipelineStore.finished();
+      this.pipelineStore.queuedNotice();
       untracked(() => this.load());
+    });
+    this.batchStore.load(this.novelId);
+    effect(() => {
+      if (this.batchStore.changes()) untracked(() => this.load(true));
     });
     // Mọi pipeline, kể cả do người khác bấm: danh sách chương tự cập nhật.
     this.refreshes
@@ -100,6 +109,42 @@ export class NovelDetailPage {
 
   /** Chương đã duyệt chờ người dùng xác nhận trước khi dịch đè. */
   protected readonly confirming = signal<ChapterStatusRow | null>(null);
+
+  /** Dịch lại cả chương đã có bản dịch; chương đã duyệt thì không bao giờ. */
+  protected readonly retranslate = signal(false);
+  protected readonly queuedResult = signal<string | null>(null);
+  private readonly translatable = computed(() =>
+    this.selection
+      .rows()
+      .filter((r) => r.state !== 'APPROVED' && (this.retranslate() || !r.hasTranslation)),
+  );
+  protected readonly bar = computed(() => {
+    const rows = this.selection.rows();
+    if (!rows.length) return null;
+    const translated = rows.filter((r) => r.hasTranslation).length;
+    const t = (key: string) => this.i18n.t(`novelTranslate.batch.${key}`);
+    return {
+      title: `${t('selected')} ${rows.length} ${t('chapterUnit')}`,
+      detail: `${translated} ${t('translated')} · ${rows.length - translated} ${t('untranslated')}`,
+      translate: `${t('translate')} ${this.translatable().length} ${t('chapterUnit')}`,
+      count: this.translatable().length,
+    };
+  });
+
+  protected translateSelected(): void {
+    const ids = this.translatable().map((r) => r.chapterId);
+    if (!ids.length) return;
+    this.queuedResult.set(null);
+    this.batchStore.translate(ids, this.retranslate(), ({ queued, skipped }) => {
+      this.selection.clear();
+      this.retranslate.set(false);
+      const t = (key: string) => this.i18n.t(`novelTranslate.batch.${key}`);
+      this.queuedResult.set(
+        `${t('queued')} ${queued} ${t('chapterUnit')}` + (skipped ? `, ${t('skipped')} ${skipped}.` : '.'),
+      );
+      this.load(true);
+    });
+  }
 
   protected onTranslate(row: ChapterStatusRow): void {
     if (row.state === 'APPROVED') {

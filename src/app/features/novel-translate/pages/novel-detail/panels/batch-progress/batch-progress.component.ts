@@ -1,0 +1,32 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { isBatchActive, type BatchRow } from '../../../../models/batch.model';
+
+const MEMORY_STEPS = ['CONTEXT', 'SUMMARY', 'RELATIONS', 'EVENTS'];
+
+/** Tiến độ một loạt dịch: số đếm, chương đang chạy và chương cần xem. */
+@Component({
+  selector: 'nt-batch-progress',
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './batch-progress.component.html',
+  styleUrl: './batch-progress.component.css',
+})
+export class BatchProgressComponent {
+  readonly batch = input.required<BatchRow>();
+  readonly canExecute = input(false);
+
+  readonly stopped = output<string>();
+  readonly view = output<number>();
+
+  protected readonly active = computed(() => isBatchActive(this.batch()));
+  protected readonly step = computed(() => {
+    const step = this.batch().running?.step;
+    if (!step) return 'TRANSLATE';
+    return MEMORY_STEPS.includes(step) ? 'MEMORY' : step;
+  });
+  protected readonly parts = computed(() => {
+    const { counts, total } = this.batch();
+    const share = (n: number) => (total ? (n / total) * 100 : 0);
+    return { done: share(counts.DONE), look: share(counts.NEEDS_LOOK), running: share(counts.RUNNING) };
+  });
+}

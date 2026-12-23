@@ -1,0 +1,69 @@
+<section class="nt-batch">
+  <header class="nt-batch__head">
+    <div>
+      <h2 class="nt-batch__title">
+        {{ (active() ? 'novelTranslate.batch.running' : 'novelTranslate.batch.ended') | translateContent }}
+        {{ batch().total }} {{ 'novelTranslate.batch.chapterUnit' | translateContent }}
+      </h2>
+      @if (batch().running; as running) {
+        <p class="nt-batch__now">
+          {{ 'novelTranslate.batch.chapter' | translateContent }} {{ running.position }}
+          {{ 'novelTranslate.batch.step.' + step() | translateContent }} ·
+          {{ 'novelTranslate.batch.inOrder' | translateContent }}
+        </p>
+      }
+    </div>
+    @if (active() && canExecute()) {
+      <app-button
+        size="sm"
+        variant="destructive-outline"
+        label="novelTranslate.batch.stop"
+        (buttonClick)="stopped.emit(batch().batchId)"
+      ></app-button>
+    }
+  </header>
+
+  <div class="nt-batch__bar" aria-hidden="true">
+    <i class="is-done" [style.width.%]="parts().done"></i>
+    <i class="is-look" [style.width.%]="parts().look"></i>
+    <i class="is-running" [style.width.%]="parts().running"></i>
+  </div>
+
+  <dl class="nt-batch__counts">
+    <div class="is-done">
+      <dt>{{ 'novelTranslate.batch.count.done' | translateContent }}</dt>
+      <dd>{{ batch().counts.DONE }}</dd>
+    </div>
+    <div class="is-running">
+      <dt>{{ 'novelTranslate.batch.count.running' | translateContent }}</dt>
+      <dd>{{ batch().counts.RUNNING }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'novelTranslate.batch.count.waiting' | translateContent }}</dt>
+      <dd>{{ batch().counts.WAITING }}</dd>
+    </div>
+    <div class="is-look">
+      <dt>{{ 'novelTranslate.batch.count.look' | translateContent }}</dt>
+      <dd>{{ batch().counts.NEEDS_LOOK }}</dd>
+    </div>
+  </dl>
+
+  @if (batch().needsLook.length) {
+    <ul class="nt-batch__look">
+      @for (item of batch().needsLook; track item.chapterId) {
+        <li>
+          <span>
+            <strong>{{ 'novelTranslate.batch.chapter' | translateContent }} {{ item.position }}</strong> ·
+            {{ 'novelTranslate.batch.reason.' + item.reason | translateContent }}
+          </span>
+          <app-button
+            size="sm"
+            variant="ghost"
+            label="novelTranslate.batch.view"
+            (buttonClick)="view.emit(item.position)"
+          ></app-button>
+        </li>
+      }
+    </ul>
+  }
+</section>

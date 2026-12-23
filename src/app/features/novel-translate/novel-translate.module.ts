@@ -1,3 +1,4 @@
+import { BatchProgressComponent } from './pages/novel-detail/panels/batch-progress/batch-progress.component';
 import { NovelHeroComponent } from './pages/novel-detail/panels/novel-hero/novel-hero.component';
 import { ChapterTableComponent } from './pages/novel-detail/panels/chapter-table/chapter-table.component';
 import { FormsModule } from '@angular/forms';
@@ -36,6 +37,7 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     CoverComponent,
     NovelHeroComponent,
     ChapterTableComponent,
+    BatchProgressComponent,
     ReadingToolbarComponent,
     ReadingIssuesComponent,
     ProgressComponent,

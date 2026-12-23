@@ -1,0 +1,37 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import type { BatchRow } from '../models/batch.model';
+import { BatchApiService } from './batch-api.service';
+
+describe('BatchApiService', () => {
+  const setup = () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    return { api: TestBed.inject(BatchApiService), http: TestBed.inject(HttpTestingController) };
+  };
+
+  it('gửi danh sách chương và đọc số đã xếp hàng', () => {
+    const { api, http } = setup();
+    let result: unknown;
+    api.translate('n 1', ['000001'], true).subscribe((r) => (result = r));
+    const request = http.expectOne((r) => r.url.endsWith('/novels/n%201/batches'));
+    expect(request.request.body).toEqual({ kind: 'TRANSLATE', chapterIds: ['000001'], retranslate: true });
+    request.flush({ data: { queued: 1, skipped: 2 } });
+    expect(result).toEqual({ queued: 1, skipped: 2 });
+  });
+
+  it('đọc loạt thiếu trường mà không vỡ, và dừng đúng loạt', () => {
+    const { api, http } = setup();
+    let rows: BatchRow[] = [];
+    api.list('n1').subscribe((r) => (rows = r));
+    http.expectOne((r) => r.url.endsWith('/batches')).flush({ data: [{ batchId: 'b', total: 2, counts: { DONE: 2 } }] });
+    expect(rows).toEqual([
+      { batchId: 'b', kind: '', total: 2, counts: { WAITING: 0, RUNNING: 0, DONE: 2, NEEDS_LOOK: 0, CANCELLED: 0 }, needsLook: [] },
+    ]);
+    api.cancel('n1', 'b').subscribe();
+    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/batches/b/cancel')).flush({ data: { cancelled: 1 } });
+    http.verify();
+  });
+});

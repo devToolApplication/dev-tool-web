@@ -70,3 +70,8 @@
 ::ng-deep .nt-genre {
   justify-content: space-between;
 }
+
+.nt-muted {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}

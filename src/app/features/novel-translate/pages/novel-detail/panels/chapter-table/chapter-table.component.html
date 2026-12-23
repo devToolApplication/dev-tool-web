@@ -17,6 +17,40 @@
           </form>
         </div>
 
+        @if (canExecute()) {
+          <form class="nt-row nt-range" (submit)="onRange($event)">
+            <app-input-text
+              inputMode="numeric"
+              label="novelTranslate.batch.from"
+              [ngModel]="from()"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="from.set($event ?? '')"
+            />
+            <app-input-text
+              inputMode="numeric"
+              label="novelTranslate.batch.to"
+              [ngModel]="until()"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="until.set($event ?? '')"
+            />
+            <app-button size="sm" variant="secondary" type="submit" label="novelTranslate.batch.pick"></app-button>
+            <app-button
+              size="sm"
+              variant="secondary"
+              [label]="
+                ('novelTranslate.batch.pickNext' | translateContent) +
+                ' (' +
+                nextCount +
+                ')'
+              "
+              (buttonClick)="pickNext.emit()"
+            ></app-button>
+          </form>
+        }
+
+        @if (pipelineStore.queuedNotice()) {
+          <app-alert variant="info" [message]="'novelTranslate.batch.waitingTurn' | translateContent"></app-alert>
+        }
         @if (pipelineStore.error(); as message) {
           <app-alert variant="danger" [message]="message | translateContent"></app-alert>
         }
@@ -42,8 +76,18 @@
         } @else if (!rows().length) {
           <app-empty-state title="novelTranslate.chapters.empty"></app-empty-state>
         } @else {
-          <ul class="nt-chapters">
-            <li class="nt-chapter nt-chapter--head" aria-hidden="true">
+          <ul class="nt-chapters" [class.is-selectable]="canExecute()">
+            <li class="nt-chapter nt-chapter--head">
+              @if (canExecute()) {
+                <span class="nt-chapter__pick">
+                  <app-check-box
+                    ariaLabel="novelTranslate.batch.pickPage"
+                    [value]="allPicked()"
+                    [indeterminate]="somePicked()"
+                    (valueChange)="pickPage.emit(!allPicked())"
+                  />
+                </span>
+              }
               <span>#</span>
               <span>{{ 'novelTranslate.chapters.col.chapter' | translateContent }}</span>
               <span>{{ 'novelTranslate.chapters.col.issues' | translateContent }}</span>
@@ -52,7 +96,23 @@
               <span></span>
             </li>
             @for (row of rows(); track row.chapterId) {
-              <li class="nt-chapter" [class.is-target]="row.position === target()">
+              <li
+                class="nt-chapter"
+                [class.is-target]="row.position === target()"
+                [class.is-picked]="selected().has(row.chapterId)"
+              >
+                @if (canExecute()) {
+                  <span class="nt-chapter__pick">
+                    <app-check-box
+                      [ariaLabel]="
+                        ('novelTranslate.batch.pickChapter' | translateContent) + ' ' + row.position
+                      "
+                      [disabled]="!selectable(row) && !selected().has(row.chapterId)"
+                      [value]="selected().has(row.chapterId)"
+                      (valueChange)="pick.emit(row)"
+                    />
+                  </span>
+                }
                 <span class="nt-chapter__no">{{ row.position }}</span>
                 <div class="nt-chapter__body">
                   <strong>{{ row.title }}</strong>
@@ -98,7 +158,10 @@
                 </span>
                 <app-chip
                   class="nt-chapter__state"
-                  [label]="'novelTranslate.chapters.state.' + row.state | translateContent"
+                  [label]="
+                    'novelTranslate.chapters.state.' + (row.queued ? 'QUEUED' : row.state)
+                      | translateContent
+                  "
                   [variant]="
                     row.state === 'QA_PASSED' || row.state === 'APPROVED'
                       ? 'success'
@@ -129,7 +192,7 @@
                       [loading]="
                         pipelineStore.isTriggering() && translatingChapterId() === row.chapterId
                       "
-                      [disabled]="pipelineStore.isTriggering() || row.state === 'TRANSLATING'"
+                      [disabled]="pipelineStore.isTriggering() || !selectable(row)"
                       (buttonClick)="translate.emit(row)"
                     ></app-button>
                   }
