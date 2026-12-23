@@ -1,0 +1,147 @@
+        <div class="nt-row nt-tools">
+          <app-select-button
+            class="nt-filters"
+            [options]="filters()"
+            [allowEmpty]="false"
+            [ngModel]="filter()"
+            (ngModelChange)="filterChange.emit($event)"
+          />
+          <form class="nt-jump" (submit)="onJump($event)">
+            <app-input-text
+              inputMode="numeric"
+              label="novelTranslate.chapters.jump"
+              [ngModel]="wanted()"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="wanted.set($event ?? '')"
+            />
+          </form>
+        </div>
+
+        @if (pipelineStore.error(); as message) {
+          <app-alert variant="danger" [message]="message | translateContent"></app-alert>
+        }
+        @if (pipelineStore.pipeline(); as p) {
+          <div class="nt-row">
+            <strong>{{ 'novelTranslate.pipeline.title' | translateContent }}</strong>
+            @for (job of p.jobs; track $index) {
+              <app-chip
+                [label]="
+                  job.workflow +
+                  ': ' +
+                  ('novelTranslate.pipeline.status.' + job.status | translateContent)
+                "
+              ></app-chip>
+            }
+          </div>
+        }
+
+        @if (loading()) {
+          <app-loading-skeleton></app-loading-skeleton>
+        } @else if (error(); as message) {
+          <app-error-state [message]="message" (retry)="retry.emit()"></app-error-state>
+        } @else if (!rows().length) {
+          <app-empty-state title="novelTranslate.chapters.empty"></app-empty-state>
+        } @else {
+          <ul class="nt-chapters">
+            <li class="nt-chapter nt-chapter--head" aria-hidden="true">
+              <span>#</span>
+              <span>{{ 'novelTranslate.chapters.col.chapter' | translateContent }}</span>
+              <span>{{ 'novelTranslate.chapters.col.issues' | translateContent }}</span>
+              <span>{{ 'novelTranslate.chapters.col.memory' | translateContent }}</span>
+              <span>{{ 'novelTranslate.chapters.col.state' | translateContent }}</span>
+              <span></span>
+            </li>
+            @for (row of rows(); track row.chapterId) {
+              <li class="nt-chapter" [class.is-target]="row.position === target()">
+                <span class="nt-chapter__no">{{ row.position }}</span>
+                <div class="nt-chapter__body">
+                  <strong>{{ row.title }}</strong>
+                  @if (row.step) {
+                    <span class="nt-muted">{{
+                      'novelTranslate.chapters.step.' + row.step | translateContent
+                    }}</span>
+                  } @else if (row.reason) {
+                    <span class="nt-muted">{{
+                      'novelTranslate.chapters.reason.' + row.reason | translateContent
+                    }}</span>
+                    <span class="nt-chapter__todo">{{
+                      'novelTranslate.todo.list.' + row.reason | translateContent
+                    }}</span>
+                  }
+                </div>
+                <span class="nt-chapter__issues">
+                  @if (row.issueCount) {
+                    <app-chip
+                      [label]="
+                        row.issueCount +
+                        ' ' +
+                        ('novelTranslate.chapters.issueUnit' | translateContent)
+                      "
+                      variant="warning"
+                    ></app-chip>
+                  } @else {
+                    <span class="nt-muted">—</span>
+                  }
+                </span>
+                <span
+                  class="nt-dots"
+                  [title]="
+                    ('novelTranslate.chapters.memory' | translateContent) +
+                    ' ' +
+                    (row.memoryDone ?? 0) +
+                    '/4'
+                  "
+                >
+                  @for (step of memorySteps; track step) {
+                    <i [class.is-done]="step < (row.memoryDone ?? 0)"></i>
+                  }
+                </span>
+                <app-chip
+                  class="nt-chapter__state"
+                  [label]="'novelTranslate.chapters.state.' + row.state | translateContent"
+                  [variant]="
+                    row.state === 'QA_PASSED' || row.state === 'APPROVED'
+                      ? 'success'
+                      : row.state === 'NEEDS_REVIEW'
+                        ? 'warning'
+                        : 'default'
+                  "
+                  [dot]="true"
+                ></app-chip>
+                <div class="nt-row nt-chapter__actions">
+                  @if (row.hasTranslation) {
+                    <app-button
+                      size="sm"
+                      variant="secondary"
+                      label="novelTranslate.chapters.read"
+                      (buttonClick)="read.emit(row)"
+                    ></app-button>
+                  }
+                  @if (canExecute()) {
+                    <app-button
+                      size="sm"
+                      variant="secondary"
+                      [label]="
+                        row.hasTranslation
+                          ? 'novelTranslate.chapters.retranslate'
+                          : 'novelTranslate.chapters.translate'
+                      "
+                      [loading]="
+                        pipelineStore.isTriggering() && translatingChapterId() === row.chapterId
+                      "
+                      [disabled]="pipelineStore.isTriggering() || row.state === 'TRANSLATING'"
+                      (buttonClick)="translate.emit(row)"
+                    ></app-button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+          <app-paginator
+            [first]="page().page * page().size"
+            [rows]="page().size"
+            [totalRecords]="page().totalElements"
+            [rowsPerPageOptions]="[10, 20, 50]"
+            (pageChange)="paginate.emit($event)"
+          ></app-paginator>
+        }

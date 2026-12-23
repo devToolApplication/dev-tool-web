@@ -1,4 +1,4 @@
-<app-page-shell title="novelTranslate.novels.title" subtitle="novelTranslate.novels.subtitle">
+<app-page-shell title="novelTranslate.novels.title">
   <div page-actions>
     <app-button
       label="novelTranslate.sourceSearch.navButton"
@@ -13,19 +13,41 @@
   } @else if (!rows().length) {
     <app-empty-state title="novelTranslate.novels.empty"></app-empty-state>
   } @else {
-    <div class="nt-stats">
-      @for (stat of stats(); track stat.label) {
-        <div class="nt-stat">
-          <span class="nt-stat__label">{{ stat.label | translateContent }}</span>
-          <strong [class]="stat.tone">{{ stat.value }}</strong>
-        </div>
-      }
+    <div class="nt-tools">
+      <app-select-button
+        class="nt-seg"
+        [options]="views()"
+        [allowEmpty]="false"
+        [ngModel]="onlyReview()"
+        (ngModelChange)="onlyReview.set($event)"
+      />
+      <span class="nt-card__meta nt-tools__sum"
+        >{{ totals().done }} / {{ totals().chapters }}
+        {{ 'novelTranslate.novels.summary' | translateContent }}</span
+      >
+      <app-input-text
+        class="nt-find"
+        label="novelTranslate.novels.find"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event ?? '')"
+      />
     </div>
 
+    @if (!shown().length) {
+      <p class="nt-card__meta">{{ 'novelTranslate.novels.noMatch' | translateContent }}</p>
+    }
+
     <ul class="nt-grid">
-      @for (card of cards(); track card.novel.id) {
+      @for (card of shown(); track card.novel.id) {
         <li>
-          <button type="button" class="nt-card" (click)="onRowClick(card.novel)">
+          <div
+            class="nt-card"
+            role="button"
+            tabindex="0"
+            (click)="onRowClick(card.novel)"
+            (keydown.enter)="onRowClick(card.novel)"
+            (keydown.space)="$event.preventDefault(); onRowClick(card.novel)"
+          >
             <nt-cover [url]="card.novel.coverUrl" [title]="card.novel.title"></nt-cover>
             <span class="nt-card__body">
               <span class="nt-card__title">{{ card.novel.title }}</span>
@@ -65,8 +87,14 @@
                   }}</span>
                 }
               </span>
+              <span class="nt-card__action">{{
+                (card.progress.review
+                  ? 'novelTranslate.novels.openReview'
+                  : 'novelTranslate.novels.open'
+                ) | translateContent
+              }}</span>
             </span>
-          </button>
+          </div>
         </li>
       }
     </ul>

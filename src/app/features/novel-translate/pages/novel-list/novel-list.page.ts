@@ -50,29 +50,32 @@ export class NovelListPage {
       };
     }),
   );
-  protected readonly stats = computed(() => {
-    const cards = this.cards();
-    const sum = (pick: (card: (typeof cards)[number]) => number) =>
-      cards.reduce((total, card) => total + pick(card), 0);
-    return [
-      {
-        label: 'novelTranslate.novels.stat.tracked',
-        value: this.rows().filter((r) => r.sourceBookPath).length,
-        tone: '',
-      },
-      { label: 'novelTranslate.novels.stat.done', value: sum((c) => c.progress.done), tone: 'ok' },
-      {
-        label: 'novelTranslate.novels.stat.review',
-        value: sum((c) => c.progress.review),
-        tone: 'warn',
-      },
-      {
-        label: 'novelTranslate.novels.stat.chapters',
-        value: sum((c) => c.novel.chapterCount),
-        tone: '',
-      },
-    ];
+  protected readonly query = signal('');
+  protected readonly onlyReview = signal(false);
+  protected readonly needReview = computed(
+    () => this.cards().filter((card) => card.progress.review).length,
+  );
+  protected readonly shown = computed(() => {
+    const query = this.query().trim().toLocaleLowerCase('vi');
+    return this.cards().filter(
+      (card) =>
+        (!this.onlyReview() || card.progress.review > 0) &&
+        card.novel.title.toLocaleLowerCase('vi').includes(query),
+    );
   });
+  protected readonly views = computed(() => [
+    { value: false, label: 'novelTranslate.common.all', count: this.cards().length },
+    { value: true, label: 'novelTranslate.novels.onlyReview', count: this.needReview() },
+  ]);
+  protected readonly totals = computed(() =>
+    this.cards().reduce(
+      (sum, card) => ({
+        done: sum.done + card.progress.done,
+        chapters: sum.chapters + card.novel.chapterCount,
+      }),
+      { done: 0, chapters: 0 },
+    ),
+  );
 
   constructor() {
     this.load();

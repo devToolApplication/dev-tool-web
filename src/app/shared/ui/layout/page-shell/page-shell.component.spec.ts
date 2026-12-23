@@ -74,4 +74,11 @@ describe('PageShellComponent', () => {
     Object.assign(component, inputs);
     fixture.detectChanges();
   }
+
+  it('hides its header when a screen draws its own', () => {
+    fixture.componentRef.setInput('header', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-page-header')).toBeNull();
+  });
+
 });

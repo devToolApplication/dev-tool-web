@@ -29,6 +29,8 @@ export class PageShellComponent {
   @Input() empty = false;
   @Input() emptyTitle = 'shared.empty.title';
   @Input() emptyDescription?: string;
+  /** Tắt khi màn tự vẽ thanh tiêu đề riêng. */
+  @Input() header = true;
 
   @Output() retry = new EventEmitter<void>();
 }

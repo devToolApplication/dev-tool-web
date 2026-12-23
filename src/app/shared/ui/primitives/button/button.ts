@@ -17,6 +17,8 @@ export class Button {
   @Input() variant: ButtonVariant = 'primary';
   @Input() size: ButtonSize = 'md';
   @Input() iconOnly = false;
+  /** Nút rộng hết khung chứa. */
+  @Input() block = false;
   @Input() loading = false;
   @Input() disabled = false;
   @Input() ariaLabel?: string;
@@ -39,6 +41,9 @@ export class Button {
     const classes = ['app-button', `app-button--${this.variant}`, `app-button--${this.size}`];
     if (this.iconOnly || (!this.label && !!this.icon)) {
       classes.push('app-button--icon-only');
+    }
+    if (this.block) {
+      classes.push('app-button--block');
     }
     if (this.styleClass) {
       classes.push(this.styleClass);

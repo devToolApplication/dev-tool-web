@@ -17,11 +17,10 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
-import type { AppTabItem } from '@shared/ui/primitives/tabs/tabs.component';
 import type { AppPaginatorState } from '@shared/ui/primitives/paginator/paginator';
 import { GenreApiService } from '../../api/genre-api.service';
 import { NovelsApiService } from '../../api/novels-api.service';
-import { languagePair, progressOf } from '../../models/novel-view';
+import { progressOf } from '../../models/novel-view';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
 import { retryReload } from '@core/notifications/retry-reload';
@@ -32,6 +31,7 @@ import type {
   StateCounts,
 } from '../../models/novel.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
+import { toDetailTabs } from './novel-detail.vm';
 
 /** Một trong các cỡ trang mà bộ phân trang dùng chung cho chọn. */
 const PAGE_SIZE = 20;
@@ -65,6 +65,9 @@ export class NovelDetailPage {
   protected readonly page = signal<TablePage>({ page: 0, size: PAGE_SIZE, totalElements: 0 });
   protected readonly state = signal<ChapterFilter | null>(null);
 
+  /** Chương vừa nhảy tới. */
+  protected readonly target = signal<number | null>(null);
+
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
 
   protected readonly novel = signal<NovelRow | null>(null);
@@ -74,42 +77,9 @@ export class NovelDetailPage {
     const counts = this.counts() ?? this.novel()?.statusCounts;
     return counts ? progressOf(counts) : null;
   });
-  protected readonly languages = computed(() => {
-    const novel = this.novel();
-    return novel ? languagePair(novel.sourceLanguage, novel.targetLanguage) : '';
-  });
-
   protected readonly canRead = computed(() => this.permissions.has('NOVEL_TRANSLATE_READ'));
   protected readonly tab = signal('chapters');
-  protected readonly tabs = computed<AppTabItem[]>(() => [
-    { label: 'novelTranslate.chapters.title', value: 'chapters' },
-    ...(this.canRead()
-      ? [
-          { label: 'novelTranslate.context.tab.terms', value: 'terms' },
-          { label: 'novelTranslate.context.tab.facts', value: 'facts' },
-          { label: 'novelTranslate.context.tab.genres', value: 'genres' },
-          { label: 'novelTranslate.context.tab.style', value: 'style' },
-          { label: 'novelTranslate.context.tab.address', value: 'address' },
-          { label: 'novelTranslate.context.tab.rules', value: 'rules' },
-        ]
-      : []),
-  ]);
-
-  protected readonly filters = computed(() => {
-    const p = this.progress();
-    const option = (value: ChapterFilter | null, label: string, count: number | undefined) => ({
-      value,
-      label,
-      count,
-    });
-    return [
-      option(null, 'novelTranslate.common.all', p?.total),
-      option('NEEDS_REVIEW', 'novelTranslate.chapters.state.NEEDS_REVIEW', p?.review),
-      option('TRANSLATING', 'novelTranslate.chapters.state.TRANSLATING', p?.running),
-      option('QA_PASSED,APPROVED', 'novelTranslate.chapters.done', p?.done),
-      option('NOT_TRANSLATED', 'novelTranslate.chapters.state.NOT_TRANSLATED', p?.pending),
-    ];
-  });
+  protected readonly tabs = computed(() => toDetailTabs(this.canRead()));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cancel());
@@ -157,6 +127,16 @@ export class NovelDetailPage {
 
   protected onPage(page: TablePage): void {
     this.page.set(page);
+    this.load();
+  }
+
+  /** Chương được đánh số liền từ 1, nên trang chứa nó tính được từ số chương. */
+  protected jump(chapter: number): void {
+    const total = this.progress()?.total || chapter;
+    const position = Math.min(Math.max(1, chapter), total);
+    this.target.set(position);
+    this.state.set(null);
+    this.page.update((p) => ({ ...p, page: Math.floor((position - 1) / p.size) }));
     this.load();
   }
 

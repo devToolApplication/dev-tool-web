@@ -3,6 +3,14 @@ import { PermissionService } from '@core/auth/permission.service';
 import type { SourceBookRow } from '../../models/source-book.model';
 import { SourceSearchStore } from '../../stores/source-search.store';
 
+/** Danh sách chọn có mục "Tất cả" đứng đầu. */
+function toOptions(group: string, values: readonly string[]) {
+  return [
+    { value: 'all', label: 'novelTranslate.common.all' },
+    ...values.map((value) => ({ value, label: `novelTranslate.sourceSearch.${group}.${value}` })),
+  ];
+}
+
 @Component({
   selector: 'nt-source-search-page',
   standalone: false,
@@ -17,9 +25,17 @@ export class SourceSearchPage {
 
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
   protected readonly genres = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-  protected readonly searchTypes = ['title', 'author'] as const;
-  protected readonly statuses = ['ongoing', 'completed'] as const;
-  protected readonly sorts = ['lastUpdate', 'authorUpdate', 'masterUpdate', 'wordCount'] as const;
+  protected readonly searchTypes = [
+    { value: 'title', label: 'novelTranslate.sourceSearch.filter.byTitle' },
+    { value: 'author', label: 'novelTranslate.sourceSearch.filter.byAuthor' },
+  ];
+  protected readonly statuses = toOptions('status', ['ongoing', 'completed']);
+  protected readonly sorts = toOptions('sort', [
+    'lastUpdate',
+    'authorUpdate',
+    'masterUpdate',
+    'wordCount',
+  ]);
 
   protected readonly searchType = signal<'title' | 'author'>('title');
   protected readonly keyword = signal('');
@@ -29,6 +45,8 @@ export class SourceSearchPage {
   /** Thể loại, trạng thái, sắp xếp chỉ dùng khi duyệt, không dùng khi tìm theo từ khoá. */
   protected readonly searching = computed(() => !!this.keyword().trim());
   protected readonly opened = signal<SourceBookRow | null>(null);
+  /** Trên điện thoại, trạng thái và sắp xếp nằm sau nút Lọc. */
+  protected readonly filtersOpen = signal(false);
 
   constructor() {
     this.store.loadTracked();
@@ -41,12 +59,12 @@ export class SourceSearchPage {
   }
 
   protected pickStatus(value: string): void {
-    this.status.set((value || null) as 'ongoing' | 'completed' | null);
+    this.status.set((value === 'all' ? null : value) as 'ongoing' | 'completed' | null);
     this.reload();
   }
 
   protected pickSort(value: string): void {
-    this.sort.set(value || null);
+    this.sort.set(value === 'all' ? null : value);
     this.reload();
   }
 

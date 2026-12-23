@@ -65,6 +65,6 @@ describe('SourceSearchPage', () => {
     fixture.componentInstance['reload']();
     fixture.detectChanges();
     expect(api.search).toHaveBeenCalledWith('title', '万');
-    expect(Array.from(host.querySelectorAll('select'), (s) => s.disabled)).toEqual([true, true]);
+    expect(Array.from(host.querySelectorAll<HTMLButtonElement>('.nt-selects button[aria-expanded]'), (s) => s.disabled)).toEqual([true, true]);
   });
 });

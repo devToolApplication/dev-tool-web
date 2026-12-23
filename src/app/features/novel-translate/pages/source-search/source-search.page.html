@@ -1,86 +1,45 @@
 <app-page-shell
   title="novelTranslate.sourceSearch.title"
-  subtitle="novelTranslate.sourceSearch.subtitle"
 >
   <form class="nt-search" (submit)="$event.preventDefault(); reload()">
-    <div class="nt-segmented" role="group">
-      @for (type of searchTypes; track type) {
-        <button
-          type="button"
-          [class.is-on]="searchType() === type"
-          [attr.aria-pressed]="searchType() === type"
-          (click)="searchType.set(type)"
-        >
-          {{
-            'novelTranslate.sourceSearch.filter.' + (type === 'title' ? 'byTitle' : 'byAuthor')
-              | translateContent
-          }}
-        </button>
-      }
-    </div>
-    <input
-      class="nt-input"
-      type="search"
-      [value]="keyword()"
-      (input)="keyword.set($any($event.target).value)"
-      [placeholder]="'novelTranslate.sourceSearch.filter.keywordHint' | translateContent"
-      [attr.aria-label]="'novelTranslate.sourceSearch.filter.keyword' | translateContent"
+    <app-select-button
+      class="nt-segmented"
+      [options]="searchTypes"
+      [allowEmpty]="false"
+      [ngModel]="searchType()"
+      [ngModelOptions]="{ standalone: true }"
+      (ngModelChange)="searchType.set($event)"
+    />
+    <app-input-text
+      class="nt-keyword"
+      label="novelTranslate.sourceSearch.filter.keywordHint"
+      [ngModel]="keyword()"
+      [ngModelOptions]="{ standalone: true }"
+      (ngModelChange)="keyword.set($event ?? '')"
     />
     <app-button type="submit" label="novelTranslate.sourceSearch.submit"></app-button>
   </form>
 
   <div class="nt-browse" [class.is-off]="searching()">
     <div class="nt-pills">
-      <button
-        type="button"
-        [class.is-on]="genre() === null"
+      <app-button
+        size="sm"
+        [variant]="genre() === null ? 'primary' : 'secondary'"
+        label="novelTranslate.common.all"
+        [pressed]="genre() === null"
         [disabled]="searching()"
-        (click)="pickGenre(null)"
-      >
-        {{ 'novelTranslate.common.all' | translateContent }}
-      </button>
+        (buttonClick)="pickGenre(null)"
+      />
       @for (id of genres; track id) {
-        <button
-          type="button"
-          [class.is-on]="genre() === id"
+        <app-button
+          size="sm"
+          [variant]="genre() === id ? 'primary' : 'secondary'"
+          [label]="'novelTranslate.sourceSearch.genre.' + id"
+          [pressed]="genre() === id"
           [disabled]="searching()"
-          (click)="pickGenre(id)"
-        >
-          {{ 'novelTranslate.sourceSearch.genre.' + id | translateContent }}
-        </button>
+          (buttonClick)="pickGenre(id)"
+        />
       }
-    </div>
-    <div class="nt-selects">
-      <label>
-        {{ 'novelTranslate.sourceSearch.filter.status' | translateContent }}
-        <select
-          class="nt-input"
-          [disabled]="searching()"
-          (change)="pickStatus($any($event.target).value)"
-        >
-          <option value="">{{ 'novelTranslate.common.all' | translateContent }}</option>
-          @for (value of statuses; track value) {
-            <option [value]="value" [selected]="status() === value">
-              {{ 'novelTranslate.sourceSearch.status.' + value | translateContent }}
-            </option>
-          }
-        </select>
-      </label>
-      <label>
-        {{ 'novelTranslate.sourceSearch.filter.sort' | translateContent }}
-        <select
-          class="nt-input"
-          [disabled]="searching()"
-          (change)="pickSort($any($event.target).value)"
-        >
-          <option value="">{{ 'novelTranslate.common.all' | translateContent }}</option>
-          @for (value of sorts; track value) {
-            <option [value]="value" [selected]="sort() === value">
-              {{ 'novelTranslate.sourceSearch.sort.' + value | translateContent }}
-            </option>
-          }
-        </select>
-      </label>
     </div>
   </div>
 
@@ -92,6 +51,39 @@
     ></app-alert>
   }
 
+  <div class="nt-bar2">
+    <span class="nt-muted">
+      @if (!store.loading() && !store.error() && store.rows().length) {
+        {{ store.rows().length }} {{ 'novelTranslate.sourceSearch.results' | translateContent }}
+      }
+    </span>
+    <app-button
+      class="nt-filter-toggle"
+      size="sm"
+      variant="secondary"
+      icon="pi pi-filter"
+      label="novelTranslate.sourceSearch.filters"
+      [pressed]="filtersOpen()"
+      (buttonClick)="filtersOpen.set(!filtersOpen())"
+    />
+    <div class="nt-selects" [class.is-open]="filtersOpen()">
+      <app-select
+        label="novelTranslate.sourceSearch.filter.status"
+        [options]="statuses"
+        [disabled]="searching()"
+        [ngModel]="status() ?? 'all'"
+        (ngModelChange)="pickStatus($event)"
+      />
+      <app-select
+        label="novelTranslate.sourceSearch.filter.sort"
+        [options]="sorts"
+        [disabled]="searching()"
+        [ngModel]="sort() ?? 'all'"
+        (ngModelChange)="pickSort($event)"
+      />
+    </div>
+  </div>
+
   @if (store.loading()) {
     <app-loading-skeleton></app-loading-skeleton>
   } @else if (store.error(); as message) {
@@ -99,17 +91,20 @@
   } @else if (!store.rows().length) {
     <app-empty-state title="novelTranslate.sourceSearch.empty"></app-empty-state>
   } @else {
-    <p class="nt-muted">
-      {{ store.rows().length }} {{ 'novelTranslate.sourceSearch.results' | translateContent }}
-    </p>
     <ul class="nt-books">
       @for (row of store.rows(); track row.bookPath) {
         @let detail = store.details().get(row.bookPath);
-        <li class="nt-book">
+        <li class="nt-book" (click)="opened.set(row)">
           <nt-cover [url]="row.coverUrl" [title]="row.translatedTitle"></nt-cover>
           <div class="nt-book__body">
             <div class="nt-book__head">
-              <strong>{{ row.translatedTitle }}</strong>
+              <strong
+                class="nt-book__title"
+                role="button"
+                tabindex="0"
+                (keydown.enter)="opened.set(row)"
+                >{{ row.translatedTitle }}</strong
+              >
               <app-chip
                 [label]="'novelTranslate.sourceSearch.status.' + row.status | translateContent"
                 [variant]="row.status === 'completed' ? 'success' : 'default'"
@@ -132,7 +127,7 @@
               {{ 'novelTranslate.sourceSearch.words' | translateContent }} ·
               {{ 'novelTranslate.sourceSearch.updated' | translateContent }} {{ row.updatedAt }}
             </span>
-            <div class="nt-book__actions">
+            <div class="nt-book__actions" (click)="$event.stopPropagation()">
               @if (isTracked(row)) {
                 <app-chip
                   [label]="'✓ ' + ('novelTranslate.sourceSearch.tracked' | translateContent)"
@@ -147,12 +142,6 @@
                   (buttonClick)="onTrack(row)"
                 ></app-button>
               }
-              <app-button
-                size="sm"
-                variant="secondary"
-                label="novelTranslate.sourceSearch.viewDetail"
-                (buttonClick)="opened.set(row)"
-              ></app-button>
             </div>
           </div>
         </li>
