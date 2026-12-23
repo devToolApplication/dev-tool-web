@@ -293,4 +293,18 @@ describe('NovelDetailPage', () => {
     expect(translate).toHaveBeenCalledWith(expect.any(String), approved.chapterId, true);
     expect(component['confirming']()).toBeNull();
   });
+
+  it('jumps to the page that holds the chapter number typed, and marks its row', () => {
+    const { fixture, list } = setup({
+      list: () => page([{ ...row, chapterId: '000045', position: 45 }]),
+    });
+    const host = fixture.nativeElement as HTMLElement;
+    const input = host.querySelector<HTMLInputElement>('.nt-jump input')!;
+    input.value = '45';
+    input.dispatchEvent(new Event('input'));
+    host.querySelector('.nt-jump')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(list).toHaveBeenLastCalledWith('n1', 2, 20, null);
+    expect(host.querySelector('.nt-chapter.is-target')).not.toBeNull();
+  });
 });

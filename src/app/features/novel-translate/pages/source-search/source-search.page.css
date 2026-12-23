@@ -1,3 +1,7 @@
+:host ::ng-deep app-page-header .page-header__subtitle {
+  display: none;
+}
+
 .nt-search,
 .nt-book {
   background: var(--app-card-bg);
@@ -97,9 +101,22 @@
   font-size: var(--app-font-size-sm);
 }
 
-.nt-books {
+.nt-bar2 {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.nt-filter-toggle {
+  display: none;
+}
+
+.nt-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
   gap: 0.75rem;
   list-style: none;
   margin: 0;
@@ -108,13 +125,19 @@
 
 .nt-book {
   display: flex;
-  gap: 1rem;
+  gap: 0.875rem;
   padding: 0.875rem;
+  cursor: pointer;
+}
+
+.nt-book:hover {
+  border-color: var(--app-primary);
 }
 
 .nt-book nt-cover {
+  flex: none;
   width: 6rem;
-  height: 8rem;
+  height: 8.5rem;
 }
 
 .nt-book__body {
@@ -125,13 +148,31 @@
   min-width: 0;
 }
 
+.nt-book__title {
+  flex: 1 1 100%;
+  padding: 0;
+  color: var(--app-text);
+  background: none;
+  border: 0;
+  font-weight: 700;
+  line-height: var(--app-line-height-tight);
+  text-align: left;
+  cursor: pointer;
+}
+
 .nt-book__intro {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin: 0;
-  line-height: 1.6;
+  font-size: var(--app-font-size-sm);
+  line-height: 1.5;
+}
+
+.nt-book__actions {
+  justify-content: flex-end;
+  margin-top: auto;
 }
 
 .nt-intro-full {
@@ -169,7 +210,21 @@
     min-height: 2.25rem;
   }
 
+  .nt-filter-toggle {
+    display: block;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    color: var(--app-text);
+    background: var(--app-surface);
+    border: 1px solid var(--app-border-strong);
+    border-radius: var(--app-radius-md);
+  }
+
   .nt-selects {
+    display: none;
+  }
+
+  .nt-selects.is-open {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 100%;
@@ -181,42 +236,18 @@
     gap: 0.25rem;
   }
 
-  /* Bìa và tên ở trên, mô tả và nút trải hết chiều ngang. */
   .nt-book {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    gap: 0.5rem 0.75rem;
-    padding: 0.75rem;
-  }
-
-  .nt-book__body {
-    display: contents;
-  }
-
-  .nt-book__body > * {
-    grid-column: 1 / -1;
-  }
-
-  .nt-book__body > .nt-book__head,
-  .nt-book__body > .nt-book__head + .nt-muted {
-    grid-column: 2;
+    padding: 0.625rem;
+    gap: 0.625rem;
   }
 
   .nt-book nt-cover {
-    grid-row: span 2;
-    width: 4.5rem;
-    height: 6rem;
+    width: 3.5rem;
+    height: 5rem;
   }
 
-  .nt-book__actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    justify-items: stretch;
+  .nt-book__intro,
+  .nt-book__body > .nt-muted ~ .nt-muted {
+    display: none;
   }
-}
-
-::ng-deep .nt-book__actions app-button button {
-  width: 100%;
-  justify-content: center;
 }

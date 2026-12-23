@@ -65,6 +65,11 @@ export class NovelDetailPage {
   protected readonly page = signal<TablePage>({ page: 0, size: PAGE_SIZE, totalElements: 0 });
   protected readonly state = signal<ChapterFilter | null>(null);
 
+  protected readonly memorySteps = [0, 1, 2, 3] as const;
+  /** Số chương đang gõ vào ô tìm, và chương vừa nhảy tới. */
+  protected readonly wanted = signal<number | null>(null);
+  protected readonly target = signal<number | null>(null);
+
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
 
   protected readonly novel = signal<NovelRow | null>(null);
@@ -157,6 +162,18 @@ export class NovelDetailPage {
 
   protected onPage(page: TablePage): void {
     this.page.set(page);
+    this.load();
+  }
+
+  /** Chương được đánh số liền từ 1, nên trang chứa nó tính được từ số chương. */
+  protected jump(): void {
+    const number = this.wanted();
+    const total = this.progress()?.total || number;
+    if (!number || !total) return;
+    const position = Math.min(Math.max(1, Math.trunc(number)), total);
+    this.target.set(position);
+    this.state.set(null);
+    this.page.update((p) => ({ ...p, page: Math.floor((position - 1) / p.size) }));
     this.load();
   }
 

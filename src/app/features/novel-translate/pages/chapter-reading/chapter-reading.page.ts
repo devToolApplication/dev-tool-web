@@ -54,6 +54,10 @@ export class ChapterReadingPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly showSource = signal(false);
+  /** Trên điện thoại cột lỗi chỉ hiện khi mở. */
+  protected readonly panelOpen = signal(false);
+  protected readonly filterValues = ['ALL', 'SERIOUS', 'MINOR'] as const;
+  protected readonly severity = signal<(typeof this.filterValues)[number]>('ALL');
   private readonly selected = signal<{ segmentId: string; quote: string } | null>(null);
   /** Câu đang được chọn để ghi chú (bấm vào câu hoặc bôi chữ). */
   protected readonly active = signal<string | null>(null);
@@ -86,12 +90,17 @@ export class ChapterReadingPage {
         this.reading.set(null);
         this.selected.set(null);
         this.active.set(null);
+        this.panelOpen.set(false);
+        this.severity.set('ALL');
         this.actionError.set(null);
         this.acting.set(false);
         this.visit++;
         this.load();
       });
     const document = inject(DOCUMENT);
+    fromEvent(document, 'click')
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => this.closeMenus(event.target as Node));
     fromEvent(document, 'selectionchange')
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.onSelection(document.getSelection()));
@@ -177,6 +186,28 @@ export class ChapterReadingPage {
       .map((entry, index) => ({ ...entry, mark: index + 1 }));
   }
 
+  /** Lọc sau khi đánh số, để số bên lề và trong danh sách luôn khớp. */
+  protected shown(reading: ChapterReading) {
+    return this.marked(reading).filter(
+      (entry) =>
+        this.severity() === 'ALL' ||
+        entry.segment.id === this.active() ||
+        this.visibleIssues(entry.segment.issues).length > 0,
+    );
+  }
+
+  protected visibleIssues(issues: readonly ReadingIssue[]): readonly ReadingIssue[] {
+    const filter = this.severity();
+    return filter === 'ALL'
+      ? issues
+      : issues.filter((issue) => (issue.severity === 'MINOR') === (filter === 'MINOR'));
+  }
+
+  /** "Chương 1: Tên" → "Chương 1" cho thanh công cụ; tên đầy đủ nằm trên đầu bản dịch. */
+  protected shortTitle(title: string): string {
+    return title.split(/[:：]/)[0];
+  }
+
   protected markOf(reading: ChapterReading, segmentId: string): number | null {
     return this.marked(reading).find((entry) => entry.segment.id === segmentId)?.mark ?? null;
   }
@@ -199,6 +230,12 @@ export class ChapterReadingPage {
       text.trim() ? text : this.i18n.t('novelTranslate.reading.emptySegment'),
       this.notesFor(reading, segment.id).map((note) => note.quote),
     );
+  }
+
+  private closeMenus(clicked: Node): void {
+    this.host.nativeElement.querySelectorAll('details[open]').forEach((menu) => {
+      if (!menu.contains(clicked)) menu.removeAttribute('open');
+    });
   }
 
   protected send(): void {

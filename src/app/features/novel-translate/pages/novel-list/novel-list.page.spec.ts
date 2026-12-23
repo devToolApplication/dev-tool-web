@@ -19,13 +19,22 @@ const novel = toNovelRow({
   statusCounts: { QA_PASSED: 2, APPROVED: 1, NEEDS_REVIEW: 2 },
 });
 
-function setup() {
+const calm = toNovelRow({
+  id: 'n2',
+  title: 'Bụi Hoang',
+  sourceLanguage: 'zh-CN',
+  targetLanguage: 'vi',
+  chapterCount: 3,
+  statusCounts: {},
+});
+
+function setup(novels = [novel]) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [NovelTranslateModule],
     providers: [
       provideRouter([]),
-      { provide: NovelsApiService, useValue: { list: () => of([novel]) } },
+      { provide: NovelsApiService, useValue: { list: () => of(novels) } },
       { provide: GenreApiService, useValue: { list: () => of([{ id: 'g1', name: 'Tiên hiệp' }]) } },
       { provide: PermissionService, useValue: { has: () => true } },
     ],
@@ -43,5 +52,24 @@ describe('NovelListPage', () => {
     expect(text).toContain('Trung → Việt');
     expect(text).toContain('Tiên hiệp');
     expect(text).not.toContain('UNKNOWN');
+  });
+
+  it('finds a novel by title and can show only those that need review', () => {
+    const fixture = setup([novel, calm]);
+    const host = fixture.nativeElement as HTMLElement;
+    const titles = () =>
+      Array.from(host.querySelectorAll('.nt-card__title'), (el) => el.textContent?.trim());
+    const input = host.querySelector<HTMLInputElement>('.nt-find')!;
+    const type = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    type('hoang');
+    expect(titles()).toEqual(['Bụi Hoang']);
+    type('');
+    host.querySelectorAll<HTMLButtonElement>('.nt-seg button')[1].click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['T']);
   });
 });

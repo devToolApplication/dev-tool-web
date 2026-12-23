@@ -29,6 +29,8 @@ export class SourceSearchPage {
   /** Thể loại, trạng thái, sắp xếp chỉ dùng khi duyệt, không dùng khi tìm theo từ khoá. */
   protected readonly searching = computed(() => !!this.keyword().trim());
   protected readonly opened = signal<SourceBookRow | null>(null);
+  /** Trên điện thoại, trạng thái và sắp xếp nằm sau nút Lọc. */
+  protected readonly filtersOpen = signal(false);
 
   constructor() {
     this.store.loadTracked();
@@ -48,6 +50,11 @@ export class SourceSearchPage {
   protected pickSort(value: string): void {
     this.sort.set(value || null);
     this.reload();
+  }
+
+  protected open(event: Event, row: SourceBookRow): void {
+    event.stopPropagation();
+    this.opened.set(row);
   }
 
   protected isTracked(row: SourceBookRow): boolean {

@@ -470,4 +470,25 @@ describe('ChapterReadingPage', () => {
       vi.useRealTimers();
     }
   });
+
+  it('narrows the issue list by severity without renumbering', () => {
+    const issue = (severity: 'MINOR' | 'MAJOR', note: string) => ({ severity, note });
+    const { host, click } = setup(() =>
+      of({
+        ...reading,
+        segments: [
+          { id: 's1', source: 'a', translated: 'một', issues: [issue('MINOR', 'lỗi nhẹ đây')] },
+          { id: 's2', source: 'b', translated: 'hai', issues: [issue('MAJOR', 'lỗi vừa đây')] },
+        ],
+      }),
+    );
+    const panel = () => host.querySelector('.nt-panel')!.textContent ?? '';
+    click('Nặng/Vừa');
+    expect(panel()).toContain('lỗi vừa đây');
+    expect(panel()).not.toContain('lỗi nhẹ đây');
+    expect(host.querySelector('.nt-item__where')!.textContent).toContain('2 ·');
+    click('Nhẹ');
+    expect(panel()).toContain('lỗi nhẹ đây');
+    expect(panel()).not.toContain('lỗi vừa đây');
+  });
 });

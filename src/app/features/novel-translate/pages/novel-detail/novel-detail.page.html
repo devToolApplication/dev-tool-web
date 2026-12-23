@@ -1,18 +1,17 @@
 <app-page-shell title="novelTranslate.chapters.title">
-  <div page-actions>
+  <nav class="nt-crumb">
+    <button type="button" (click)="back()">
+      ‹ {{ 'novelTranslate.chapters.backToNovels' | translateContent }}
+    </button>
     @if (offline()) {
       <app-button
+        size="sm"
         variant="ghost"
         label="novelTranslate.pipeline.refresh"
         (buttonClick)="refresh()"
       ></app-button>
     }
-    <app-button
-      variant="secondary"
-      label="novelTranslate.chapters.backToNovels"
-      (buttonClick)="back()"
-    ></app-button>
-  </div>
+  </nav>
 
   @if (novel(); as n) {
     <section class="nt-head">
@@ -30,13 +29,24 @@
         </div>
         @if (progress(); as p) {
           <nt-progress [value]="p"></nt-progress>
-          <span class="nt-muted">
-            {{ p.done }} {{ 'novelTranslate.chapters.summary.done' | translateContent }} ·
-            {{ p.review }} {{ 'novelTranslate.chapters.summary.review' | translateContent }} ·
-            {{ p.running }} {{ 'novelTranslate.chapters.summary.running' | translateContent }} ·
-            {{ p.pending }}
-            {{ 'novelTranslate.chapters.summary.pending' | translateContent }}
-          </span>
+          <div class="nt-stats">
+            <span
+              ><b>{{ p.done }}</b>
+              {{ 'novelTranslate.chapters.summary.done' | translateContent }}</span
+            >
+            <span
+              ><b>{{ p.review }}</b>
+              {{ 'novelTranslate.chapters.summary.review' | translateContent }}</span
+            >
+            <span
+              ><b>{{ p.running }}</b>
+              {{ 'novelTranslate.chapters.summary.running' | translateContent }}</span
+            >
+            <span
+              ><b>{{ p.pending }}</b>
+              {{ 'novelTranslate.chapters.summary.pending' | translateContent }}</span
+            >
+          </div>
         }
       </div>
       @if (canExecute()) {
@@ -77,6 +87,7 @@
         <nt-rules-tab [novelId]="novelId"></nt-rules-tab>
       }
       @default {
+        <div class="nt-row nt-tools">
         <div class="nt-row nt-filters">
           @for (filter of filters(); track filter.value) {
             <button
@@ -91,6 +102,18 @@
               }
             </button>
           }
+        </div>
+        <form class="nt-jump" (submit)="$event.preventDefault(); jump()">
+          <input
+            type="number"
+            min="1"
+            inputmode="numeric"
+            [value]="wanted() ?? ''"
+            (input)="wanted.set($any($event.target).valueAsNumber || null)"
+            [placeholder]="'novelTranslate.chapters.jump' | translateContent"
+            [attr.aria-label]="'novelTranslate.chapters.jump' | translateContent"
+          />
+        </form>
         </div>
 
         @if (pipelineStore.error(); as message) {
@@ -119,37 +142,61 @@
           <app-empty-state title="novelTranslate.chapters.empty"></app-empty-state>
         } @else {
           <ul class="nt-chapters">
+            <li class="nt-chapter nt-chapter--head" aria-hidden="true">
+              <span>#</span>
+              <span>{{ 'novelTranslate.chapters.col.chapter' | translateContent }}</span>
+              <span>{{ 'novelTranslate.chapters.col.issues' | translateContent }}</span>
+              <span>{{ 'novelTranslate.chapters.col.memory' | translateContent }}</span>
+              <span>{{ 'novelTranslate.chapters.col.state' | translateContent }}</span>
+              <span></span>
+            </li>
             @for (row of rows(); track row.chapterId) {
-              <li class="nt-chapter">
+              <li class="nt-chapter" [class.is-target]="row.position === target()">
                 <span class="nt-chapter__no">{{ row.position }}</span>
                 <div class="nt-chapter__body">
                   <strong>{{ row.title }}</strong>
-                  <span class="nt-muted">
-                    @if (row.step) {
-                      {{ 'novelTranslate.chapters.step.' + row.step | translateContent }}
-                    } @else {
-                      @if (row.reason) {
-                        {{ 'novelTranslate.chapters.reason.' + row.reason | translateContent }} ·
-                      }
-                      @if (row.issueCount) {
-                        {{ row.issueCount }}
-                        {{ 'novelTranslate.chapters.issueUnit' | translateContent }}
-                      } @else {
-                        {{ row.segmentCount }}
-                        {{ 'novelTranslate.chapters.segmentUnit' | translateContent }}
-                      }
-                    }
-                    @if (row.memoryDone !== undefined && row.memoryDone < 4) {
-                      · {{ 'novelTranslate.chapters.memory' | translateContent }} {{ row.memoryDone }}/4
-                    }
-                  </span>
-                  @if (row.reason && !row.step) {
+                  @if (row.step) {
+                    <span class="nt-muted">{{
+                      'novelTranslate.chapters.step.' + row.step | translateContent
+                    }}</span>
+                  } @else if (row.reason) {
+                    <span class="nt-muted">{{
+                      'novelTranslate.chapters.reason.' + row.reason | translateContent
+                    }}</span>
                     <span class="nt-chapter__todo">{{
                       'novelTranslate.todo.list.' + row.reason | translateContent
                     }}</span>
                   }
                 </div>
+                <span class="nt-chapter__issues">
+                  @if (row.issueCount) {
+                    <app-chip
+                      [label]="
+                        row.issueCount +
+                        ' ' +
+                        ('novelTranslate.chapters.issueUnit' | translateContent)
+                      "
+                      variant="warning"
+                    ></app-chip>
+                  } @else {
+                    <span class="nt-muted">—</span>
+                  }
+                </span>
+                <span
+                  class="nt-dots"
+                  [title]="
+                    ('novelTranslate.chapters.memory' | translateContent) +
+                    ' ' +
+                    (row.memoryDone ?? 0) +
+                    '/4'
+                  "
+                >
+                  @for (step of memorySteps; track step) {
+                    <i [class.is-done]="step < (row.memoryDone ?? 0)"></i>
+                  }
+                </span>
                 <app-chip
+                  class="nt-chapter__state"
                   [label]="'novelTranslate.chapters.state.' + row.state | translateContent"
                   [variant]="
                     row.state === 'QA_PASSED' || row.state === 'APPROVED'

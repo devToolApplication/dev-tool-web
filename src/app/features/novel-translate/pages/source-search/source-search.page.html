@@ -50,38 +50,6 @@
         </button>
       }
     </div>
-    <div class="nt-selects">
-      <label>
-        {{ 'novelTranslate.sourceSearch.filter.status' | translateContent }}
-        <select
-          class="nt-input"
-          [disabled]="searching()"
-          (change)="pickStatus($any($event.target).value)"
-        >
-          <option value="">{{ 'novelTranslate.common.all' | translateContent }}</option>
-          @for (value of statuses; track value) {
-            <option [value]="value" [selected]="status() === value">
-              {{ 'novelTranslate.sourceSearch.status.' + value | translateContent }}
-            </option>
-          }
-        </select>
-      </label>
-      <label>
-        {{ 'novelTranslate.sourceSearch.filter.sort' | translateContent }}
-        <select
-          class="nt-input"
-          [disabled]="searching()"
-          (change)="pickSort($any($event.target).value)"
-        >
-          <option value="">{{ 'novelTranslate.common.all' | translateContent }}</option>
-          @for (value of sorts; track value) {
-            <option [value]="value" [selected]="sort() === value">
-              {{ 'novelTranslate.sourceSearch.sort.' + value | translateContent }}
-            </option>
-          }
-        </select>
-      </label>
-    </div>
   </div>
 
   @if (store.trackError(); as message) {
@@ -92,6 +60,54 @@
     ></app-alert>
   }
 
+  <div class="nt-bar2">
+    <span class="nt-muted">
+      @if (!store.loading() && !store.error() && store.rows().length) {
+        {{ store.rows().length }} {{ 'novelTranslate.sourceSearch.results' | translateContent }}
+      }
+    </span>
+      <button
+        type="button"
+        class="nt-filter-toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        {{ 'novelTranslate.sourceSearch.filters' | translateContent }}
+      </button>
+      <div class="nt-selects" [class.is-open]="filtersOpen()">
+        <label>
+          {{ 'novelTranslate.sourceSearch.filter.status' | translateContent }}
+          <select
+            class="nt-input"
+            [disabled]="searching()"
+            (change)="pickStatus($any($event.target).value)"
+          >
+            <option value="">{{ 'novelTranslate.common.all' | translateContent }}</option>
+            @for (value of statuses; track value) {
+              <option [value]="value" [selected]="status() === value">
+                {{ 'novelTranslate.sourceSearch.status.' + value | translateContent }}
+              </option>
+            }
+          </select>
+        </label>
+        <label>
+          {{ 'novelTranslate.sourceSearch.filter.sort' | translateContent }}
+          <select
+            class="nt-input"
+            [disabled]="searching()"
+            (change)="pickSort($any($event.target).value)"
+          >
+            <option value="">{{ 'novelTranslate.common.all' | translateContent }}</option>
+            @for (value of sorts; track value) {
+              <option [value]="value" [selected]="sort() === value">
+                {{ 'novelTranslate.sourceSearch.sort.' + value | translateContent }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+  </div>
+
   @if (store.loading()) {
     <app-loading-skeleton></app-loading-skeleton>
   } @else if (store.error(); as message) {
@@ -99,17 +115,16 @@
   } @else if (!store.rows().length) {
     <app-empty-state title="novelTranslate.sourceSearch.empty"></app-empty-state>
   } @else {
-    <p class="nt-muted">
-      {{ store.rows().length }} {{ 'novelTranslate.sourceSearch.results' | translateContent }}
-    </p>
     <ul class="nt-books">
       @for (row of store.rows(); track row.bookPath) {
         @let detail = store.details().get(row.bookPath);
-        <li class="nt-book">
+        <li class="nt-book" (click)="opened.set(row)">
           <nt-cover [url]="row.coverUrl" [title]="row.translatedTitle"></nt-cover>
           <div class="nt-book__body">
             <div class="nt-book__head">
-              <strong>{{ row.translatedTitle }}</strong>
+              <button type="button" class="nt-book__title" (click)="open($event, row)">
+              {{ row.translatedTitle }}
+            </button>
               <app-chip
                 [label]="'novelTranslate.sourceSearch.status.' + row.status | translateContent"
                 [variant]="row.status === 'completed' ? 'success' : 'default'"
@@ -132,7 +147,7 @@
               {{ 'novelTranslate.sourceSearch.words' | translateContent }} ·
               {{ 'novelTranslate.sourceSearch.updated' | translateContent }} {{ row.updatedAt }}
             </span>
-            <div class="nt-book__actions">
+            <div class="nt-book__actions" (click)="$event.stopPropagation()">
               @if (isTracked(row)) {
                 <app-chip
                   [label]="'✓ ' + ('novelTranslate.sourceSearch.tracked' | translateContent)"
@@ -147,12 +162,6 @@
                   (buttonClick)="onTrack(row)"
                 ></app-button>
               }
-              <app-button
-                size="sm"
-                variant="secondary"
-                label="novelTranslate.sourceSearch.viewDetail"
-                (buttonClick)="opened.set(row)"
-              ></app-button>
             </div>
           </div>
         </li>
