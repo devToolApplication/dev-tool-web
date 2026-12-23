@@ -9,6 +9,8 @@ const VIEWPORTS = [
 ] as const;
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const action = (page: Page, key: string) => page.locator(`[data-action="${key}"] button`);
+/** Bước của form: 0 Chung, 1 Điều kiện, 2 Thoát lệnh, 3 Kiểm tra. */
+const step = (page: Page, i: number) => page.locator('tb-setup-create-page app-quick-filters button').nth(i).click();
 
 for (const vp of VIEWPORTS) {
   test.describe(`Tạo setup thủ công · ${vp.name}`, () => {
@@ -35,6 +37,8 @@ for (const vp of VIEWPORTS) {
       await page.locator('tb-general-panel app-input-multi').click();
       await page.getByText('BTCUSDT', { exact: true }).click();
       await page.keyboard.press('Escape');
+      await page.locator('tb-general-panel app-input-number input').first().fill('10');
+      await step(page, 1);
       await page.locator('tb-condition-list app-select').click();
       await page.getByText('rsi_threshold', { exact: true }).click();
       await page.getByRole('button', { name: 'Thêm điều kiện' }).click();
@@ -42,7 +46,7 @@ for (const vp of VIEWPORTS) {
       if (vp.width >= 1024) await expect(page.locator('app-condition-diagram .node')).toHaveCount(2);
       // BE bắt buộc cắt lỗ, chốt lời, thoát theo thời gian, rào chắn và hạn tín hiệu: thiếu thì Lưu nháp bị khoá.
       await expect(action(page, 'save')).toBeDisabled();
-      await page.locator('tb-general-panel app-input-number input').first().fill('10');
+      await step(page, 2);
       const pick = async (section: string, option: string) => {
         const select = page.locator(`[data-section="${section}"] app-select`);
         await expect(async () => {
@@ -63,11 +67,13 @@ for (const vp of VIEWPORTS) {
       // BE từ chối một tham số → lỗi hiện kèm thông báo; đổi mã rồi kiểm tra lại thì qua.
       await action(page, 'check').click();
       await expect(page.locator('[data-node-issues]')).toBeVisible();
+      await step(page, 1);
       // Chọn nút lỗi (qua danh sách) → thông báo của BE hiện ở bảng chi tiết, kèm chấm đỏ trên dòng.
       await page.getByRole('button', { name: 'Danh sách' }).click();
       await expect(page.locator('tb-condition-list [data-issue]').first()).toBeVisible();
       await page.locator('tb-condition-list .row-main').nth(1).click();
       await expect(page.getByText('period phải trong 2–50').first()).toBeVisible();
+      await step(page, 0);
       await page.locator('tb-general-panel input[type="text"]').first().fill('E2E_MANUAL');
       await action(page, 'check').click();
       await expect(page.getByText(/80/).first()).toBeVisible();
