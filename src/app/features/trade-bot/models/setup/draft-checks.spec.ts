@@ -4,7 +4,7 @@ import { localIssues } from './draft-checks';
 import type { SetupDraft } from './setup-draft.model';
 import { emptyDraft } from './setup-draft.model';
 
-const exits = { stopLoss: { type: 'ATR' }, takeProfit: { type: 'RR' }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10 };
+const exits = { stopLoss: { type: 'ATR', atrMult: 2 }, takeProfit: { type: 'RR', ratio: 2 }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10 };
 const base = (rule: SetupDraft['rule']): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], ...exits, rule });
 const keys = (d: SetupDraft) => localIssues(d).map((i) => i.messageKey);
 const rsi = (alias: string) => atomicNode(alias, 'RSI_THRESHOLD', {});
@@ -66,5 +66,18 @@ describe('localIssues', () => {
     const ref = refNode('r', '', 1);
     const d = base(groupNode('root', 'AND', [rsi('a'), ref]));
     expect(localIssues(d)).toEqual([{ nodeId: ref.id, messageKey: 'tradeBot.setupCreate.issue.refMissing' }]);
+  });
+});
+
+describe('localIssues: tham số của loại thoát đã chọn (BE bắt buộc)', () => {
+  const missing = (stopLoss: Record<string, unknown>, takeProfit: Record<string, unknown>) =>
+    localIssues({ ...base(rsi('a')), stopLoss, takeProfit }).map((i) => [i.messageKey.split('.').at(-1), i.param]);
+
+  it('ATR thiếu atrMult, RR thiếu ratio → báo từng tham số', () => {
+    expect(missing({ type: 'ATR' }, { type: 'RR' })).toEqual([['stopLossParamMissing', 'atrMult'], ['takeProfitParamMissing', 'ratio']]);
+  });
+  it('SWING cần lookbackBars, bufferAtr không bắt buộc; FACT cần fact và bufferAtr', () => {
+    expect(missing({ type: 'SWING' }, { type: 'FACT' })).toEqual([['stopLossParamMissing', 'lookbackBars'], ['takeProfitParamMissing', 'fact']]);
+    expect(missing({ type: 'FACT', fact: 'a.b' }, { type: 'SWING', lookbackBars: 20 })).toEqual([['stopLossParamMissing', 'bufferAtr']]);
   });
 });

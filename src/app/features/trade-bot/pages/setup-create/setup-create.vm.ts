@@ -2,12 +2,12 @@ import type { DiagramEdge, DiagramNode } from '@shared/ui/patterns/condition-dia
 import type { RowIssue } from '../../components/rule/condition-editor/condition-list.vm';
 import type { DetailIssue } from '../../components/rule/condition-editor/condition-detail.component';
 import type { CatalogEntry } from '../../models/rule/rule.model';
+import { isExitField } from '../../models/setup/exit-issues';
 import { childNodes } from '../../models/setup/condition-tree';
 import type { ConditionNode } from '../../models/setup/setup-draft.model';
 import type { DraftIssue } from '../../stores/manual-setup.store';
 
-const EXIT_BLOCKS = ['stopLoss', 'takeProfit', 'timeExit', 'guards', 'trailingStop', 'partialTakeProfit'];
-export const isExitField = (field: string): boolean => EXIT_BLOCKS.some((b) => field === b || field.startsWith(`${b}.`));
+export { isExitField };
 
 function toDiagramNode(n: ConditionNode, invalid: boolean): DiagramNode {
   if (n.kind === 'GROUP') return { id: n.id, kind: n.operator === 'OR' ? 'OR' : 'AND', title: n.operator ?? 'AND', subtitle: n.alias, invalid };

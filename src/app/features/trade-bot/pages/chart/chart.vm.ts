@@ -48,10 +48,17 @@ export function toSignalMarkers(signals: readonly SignalMark[]): ChartMarker[] {
 
 /** Vạch dọc đầu mỗi đoạn huấn luyện/kiểm tra: "Huấn luyện · CS4" và "Kiểm tra · CS4". */
 export function toWindowVerticals(windows: readonly WalkWindow[], labels: { train: string; test: string }): VerticalMarker[] {
-  return windows.flatMap((w) => [
+  const marks = windows.flatMap((w) => [
     { id: `w${w.index}-train`, time: sec(w.trainFrom), label: `${labels.train} · CS${w.index}`, tone: 'muted' } satisfies VerticalMarker,
     { id: `w${w.index}-test`, time: sec(w.testFrom), label: `${labels.test} · CS${w.index}`, tone: 'active' } satisfies VerticalMarker,
   ]);
+  // Walk-forward trượt theo đoạn kiểm tra nên ranh giới của hai cửa sổ hay trùng nhau: gộp lại để chữ không in đè.
+  const byTime = new Map<number, VerticalMarker>();
+  for (const m of marks) {
+    const prev = byTime.get(m.time);
+    byTime.set(m.time, prev ? { ...prev, label: `${prev.label} / ${m.label}`, tone: prev.tone === 'active' ? prev.tone : m.tone } : m);
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time);
 }
 
 export function toZoneBands(zones: readonly ZoneBand[]): PriceBand[] {

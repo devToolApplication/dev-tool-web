@@ -10,7 +10,7 @@ import { atomicNode, groupNode } from '../models/setup/condition-tree';
 import { emptyDraft, type SetupDraft } from '../models/setup/setup-draft.model';
 import { ManualSetupStore } from './manual-setup.store';
 
-const validDraft = (): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], stopLoss: { type: 'ATR' }, takeProfit: { type: 'RR' }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10, rule: groupNode('root', 'AND', [atomicNode('a', 'RSI_THRESHOLD', { period: 14 }), atomicNode('b', 'PRICE_MA', {})]) });
+const validDraft = (): SetupDraft => ({ ...emptyDraft(), code: 'S1', instruments: ['EURUSD'], stopLoss: { type: 'ATR', atrMult: 2 }, takeProfit: { type: 'RR', ratio: 2 }, timeExit: { maxBars: 20 }, guards: { minSlAtr: 0.5, maxSlAtr: 3 }, signalExpiryBars: 10, rule: groupNode('root', 'AND', [atomicNode('a', 'RSI_THRESHOLD', { period: 14 }), atomicNode('b', 'PRICE_MA', {})]) });
 const http400 = (field: string) => new HttpErrorResponse({ status: 400, error: { errorCode: 'TRADE_BOT_SETUP_VALIDATION_FAILED', data: { errors: [{ field, code: 'X', message: 'sai' }] } } });
 
 describe('ManualSetupStore', () => {
@@ -220,7 +220,7 @@ describe('ManualSetupStore', () => {
     const first = async (o: import('rxjs').Observable<unknown>) => (await import('rxjs')).firstValueFrom(o);
     expect(await first(s.validateJson({ code: 'x' }))).toEqual([]);
     setups.checkSetup.mockReturnValue(throwError(() => http400('rule.rule.children[0]')));
-    expect(await first(s.validateJson({}))).toEqual([{ field: 'rule.rule.children[0]', message: 'sai' }]);
+    expect(await first(s.validateJson({}))).toEqual([{ field: 'rule.rule.children[0]', message: 'sai', code: 'X' }]);
     setups.checkSetup.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     const issues = (await first(s.validateJson({}))) as { message: string }[];
     expect(issues).toHaveLength(1);
@@ -246,5 +246,25 @@ describe('ManualSetupStore', () => {
       expect(s.draft()).toEqual(emptyDraft());
       expect(s.error()).not.toBeNull();
     });
+  });
+});
+
+describe('ManualSetupStore: lỗi thoát lệnh từ BE', () => {
+  it('check() lỗi sl.atrMult → issue gắn vào ô stopLoss.atrMult bằng câu tiếng Việt', () => {
+    TestBed.resetTestingModule();
+    const error = { error: { data: { errors: [{ field: 'sl.atrMult', code: 'PARAM_OUT_OF_RANGE', message: 'Value is outside the allowed range' }] } } };
+    TestBed.configureTestingModule({
+      providers: [
+        ManualSetupStore,
+        { provide: SetupsApiService, useValue: { checkSetup: () => throwError(() => error) } },
+        { provide: CatalogApiService, useValue: {} },
+        { provide: InstrumentsApiService, useValue: {} },
+        { provide: RulesApiService, useValue: {} },
+      ],
+    });
+    const s = TestBed.inject(ManualSetupStore);
+    vi.spyOn(s, 'localIssues').mockReturnValue([]);
+    s.check();
+    expect(s.issues()).toMatchObject([{ field: 'stopLoss.atrMult', message: 'tradeBot.setupCreate.issue.outOfRange' }]);
   });
 });

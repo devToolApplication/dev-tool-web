@@ -1,3 +1,4 @@
+import { buildTradesTableConfig } from './trades-tab.vm';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -176,5 +177,14 @@ describe('TradeDetailDrawerComponent', () => {
     expect(text).toContain('99.9877');
     expect(text).toContain('110.5556');
     expect(text).not.toMatch(/\d\.\d{5,}/);
+  });
+});
+
+describe('buildTradesTableConfig: coin và thời gian', () => {
+  const col = (key: string) => buildTradesTableConfig().columns.find((c) => c.key === key)!;
+  const trade = { ...mk(1), instrumentId: 'BINANCE_UM:ETHUSDT', entryAt: '2026-12-23T07:05:00Z' };
+  it('cột Coin chỉ hiện mã, thời gian vào lệnh có năm', () => {
+    expect(col('instrumentId').value!(trade)).toBe('ETHUSDT');
+    expect(col('entryAt').value!(trade)).toBe('2026-12-23 07:05');
   });
 });

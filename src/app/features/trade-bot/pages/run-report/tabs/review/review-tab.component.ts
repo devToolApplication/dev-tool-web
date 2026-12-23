@@ -47,10 +47,12 @@ import { countChanges, toReviewSectionsVm } from './review-tab.vm';
         }
       }
     } @else {
-      <app-empty-state title="tradeBot.review.empty.title" description="tradeBot.review.empty.description"></app-empty-state>
-      <div class="cta">
-        <tb-ai-job-button type="REVIEW_RUN" [target]="{ runId: runId() }" labelKey="tradeBot.runReport.review" [showStopInline]="true"></tb-ai-job-button>
-      </div>
+      <app-empty-state title="tradeBot.review.empty.title" [description]="canReview() ? 'tradeBot.review.empty.description' : 'tradeBot.review.empty.notDone'"></app-empty-state>
+      @if (canReview()) {
+        <div class="cta">
+          <tb-ai-job-button type="REVIEW_RUN" [target]="{ runId: runId() }" labelKey="tradeBot.runReport.review" [showStopInline]="true"></tb-ai-job-button>
+        </div>
+      }
     }
   `,
   styles: `
@@ -66,6 +68,8 @@ export class ReviewTabComponent {
   readonly reviews = input<readonly Review[]>([]);
   readonly review = input<Review | null>(null);
   readonly runId = input.required<string>();
+  /** Chỉ run đã chạy xong mới review được. */
+  readonly canReview = input(true);
   readonly selectedItemId = input<string | null>(null);
   /** Số luồng thảo luận theo từng ý. */
   readonly threadCounts = input<Readonly<Record<string, number | undefined>>>({});

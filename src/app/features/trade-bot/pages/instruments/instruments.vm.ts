@@ -5,7 +5,8 @@ import { interpolate } from '../../utils/interpolate';
 export const INSTRUMENTS_PAGE_SIZE = 20;
 export const FEE_MAX_PCT = 5;
 
-export function syncVariant(s: InstrumentSync): 'success' | 'link' | 'warning' | 'danger' {
+export function syncVariant(s: InstrumentSync): 'success' | 'link' | 'warning' | 'danger' | 'muted' {
+  if (s === 'PENDING') return 'muted';
   return s === 'OK' ? 'success' : s === 'BACKFILLING' ? 'link' : s === 'STALE' ? 'warning' : 'danger';
 }
 
@@ -15,6 +16,12 @@ export function candleAge(i: Pick<Instrument, 'lastClosedCandleAt' | 'lagMinutes
   if (i.lastClosedCandleAt === null || m === null) return '—';
   const [key, n] = m < 60 ? ['minutes', m] : m < 1440 ? ['hours', Math.floor(m / 60)] : ['days', Math.floor(m / 1440)];
   return interpolate(t(`tradeBot.instruments.age.${key}`), { n });
+}
+
+/** Đang tải thì hiện tiến độ lần tải; còn lại hiện số tháng dữ liệu đang có. */
+function historyText(i: Instrument): string {
+  if (i.syncState === 'BACKFILLING' && i.monthsTotal > 0) return `${i.monthsDone}/${i.monthsTotal}`;
+  return i.historyMonths === null ? '—' : String(i.historyMonths);
 }
 
 /** Coin cần người xử lý: đồng bộ lỗi trước, rồi dữ liệu chậm. */
@@ -68,7 +75,7 @@ export function buildInstrumentsTableConfig(t: (key: string) => string = (k) => 
       { key: 'active', header: 'tradeBot.instruments.col.active', type: 'custom', customTemplateKey: 'active', width: '80px', mobilePriority: 2, cardAside: true },
       { key: 'symbol', header: 'tradeBot.instruments.col.symbol', type: 'text', value: (i) => i.symbol, mono: true, mobilePriority: 1, width: '1.2fr' },
       { key: 'sync', header: 'tradeBot.instruments.col.sync', type: 'custom', customTemplateKey: 'sync', mobilePriority: 2, width: '1.2fr' },
-      { key: 'backfill', header: 'tradeBot.instruments.col.backfill', type: 'text', value: (i) => `${i.monthsDone}/${i.monthsTotal}`, align: 'end', mono: true, hideBelow: 'md', width: '1fr' },
+      { key: 'backfill', header: 'tradeBot.instruments.col.backfill', type: 'text', value: historyText, align: 'end', mono: true, hideBelow: 'md', width: '1fr' },
       { key: 'last', header: 'tradeBot.instruments.col.lastCandle', type: 'text', value: (i) => candleAge(i, t), align: 'end', mono: true, hideBelow: 'md', width: '1.2fr' },
       { key: 'actions', header: 'tradeBot.instruments.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '80px', align: 'end' },
     ],

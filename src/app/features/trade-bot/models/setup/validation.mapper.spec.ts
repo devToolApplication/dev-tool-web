@@ -11,7 +11,7 @@ describe('toValidationIssues', () => {
         data: { errors: [{ field: 'rule.rule.kind', code: 'PARAM_INVALID', message: 'Unknown rule kind' }] },
       },
     });
-    expect(toValidationIssues(err)).toEqual([{ field: 'rule.rule.kind', message: 'Unknown rule kind' }]);
+    expect(toValidationIssues(err)).toEqual([{ field: 'rule.rule.kind', message: 'Unknown rule kind', code: 'PARAM_INVALID' }]);
   });
 
   it('lỗi không có data.errors trả mảng rỗng', () => {

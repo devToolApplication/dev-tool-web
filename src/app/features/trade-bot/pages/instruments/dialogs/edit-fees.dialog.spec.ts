@@ -53,3 +53,12 @@ describe('EditFeesDialog', () => {
     ]);
   });
 });
+
+describe('EditFeesDialog: nhãn nút lưu', () => {
+  it('ghi "Lưu", không phải "Lưu thành bản nháp mới"', () => {
+    render(EditFeesDialog, { visible: true, instrument: coin });
+    const labels = [...document.body.querySelectorAll('.dlg__actions button')].map((b) => b.textContent?.trim());
+    expect(labels).toContain('Lưu');
+    expect(labels.join()).not.toContain('bản nháp');
+  });
+});

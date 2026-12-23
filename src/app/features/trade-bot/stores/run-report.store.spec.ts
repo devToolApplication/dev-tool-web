@@ -10,7 +10,7 @@ import { toLossAnalysis, toRun } from '../models/run/run.mapper';
 import { AiJobsStore } from './ai-jobs.store';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import { fakeNotificationSocket } from '../testing/fake-notification-socket';
-import { RunReportStore } from './run-report.store';
+import { runErrorText, RunReportStore } from './run-report.store';
 
 const run = (status: string, extra: Record<string, unknown> = {}) => toRun({ runId: 'r1', status, mode: 'WALK_FORWARD', ...extra });
 
@@ -275,5 +275,14 @@ describe('RunReportStore', () => {
     expect(reviewsApi.listReviews).toHaveBeenCalledTimes(1);
     finished$.next({ status: 'SUCCEEDED', type: 'REPLY_THREADS', target: {} });
     expect(reviewsApi.listReviews).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('runErrorText', () => {
+  it('mã lỗi đã biết thành khoá i18n; thông báo khác giữ nguyên', () => {
+    expect(runErrorText('NO_ELIGIBLE_WINDOW')).toBe('tradeBot.runReport.errorCode.NO_ELIGIBLE_WINDOW');
+    expect(runErrorText('RUN_TIMEOUT')).toBe('tradeBot.runReport.errorCode.RUN_TIMEOUT');
+    expect(runErrorText('Thiếu dữ liệu')).toBe('Thiếu dữ liệu');
+    expect(runErrorText(null)).toBe('tradeBot.common.loadFailed');
   });
 });

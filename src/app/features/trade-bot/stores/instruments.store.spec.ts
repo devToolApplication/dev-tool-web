@@ -7,7 +7,7 @@ import { InstrumentsApiService } from '../api/instruments-api.service';
 import type { Instrument } from '../models/instrument/instrument.model';
 import { InstrumentsStore } from './instruments.store';
 
-const inst = (id: string, active = true): Instrument => ({ id, symbol: id, exchange: 'B', active, syncState: 'OK', monthsDone: 30, monthsTotal: 30, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] });
+const inst = (id: string, active = true): Instrument => ({ id, symbol: id, exchange: 'B', active, syncState: 'OK', monthsDone: 30, monthsTotal: 30, historyMonths: 30, lastClosedCandleAt: null, lagMinutes: null, feePct: 0.04, slippagePct: 0.03, tags: [], stale: false, lastError: null, gapsConfirmed: [] });
 const page = (items: Instrument[]) => of({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1, counts: null });
 const httpErr = (status: number, code: string, message: string) => new HttpErrorResponse({ status, error: { errorCode: code, errorMessage: message, data: null } });
 
@@ -150,5 +150,51 @@ describe('InstrumentsStore', () => {
       expect(s.symbolsError()).toBe('Binance lỗi');
       expect(s.symbolsLoading()).toBe(false);
     });
+  });
+});
+
+describe('InstrumentsStore: tự cập nhật khi đang tải', () => {
+  const loading = (): Instrument => ({ ...inst('BTCUSDT'), syncState: 'BACKFILLING' });
+  it('còn coin đang tải thì hỏi lại mỗi 5 giây, không bật khung loading; tải xong thì dừng', () => {
+    vi.useFakeTimers();
+    try {
+      TestBed.resetTestingModule();
+      const search = vi.fn().mockReturnValueOnce(page([loading()])).mockReturnValue(page([inst('BTCUSDT')]));
+      TestBed.configureTestingModule({
+        providers: [InstrumentsStore, { provide: InstrumentsApiService, useValue: { searchInstruments: search, getStats: () => of(null) } }, { provide: ToastService, useValue: { error: vi.fn() } }],
+      });
+      const s = TestBed.inject(InstrumentsStore);
+      s.load({});
+      vi.advanceTimersByTime(4999);
+      expect(search).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(s.isLoading()).toBe(false);
+      expect(s.rows()[0].syncState).toBe('OK');
+      vi.advanceTimersByTime(20000);
+      expect(search).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('InstrumentsStore: nạp lại âm thầm không đè thao tác đang chờ', () => {
+  it('công tắc đang chờ BE trả lời giữ nguyên khi có lượt hỏi lại', () => {
+    vi.useFakeTimers();
+    try {
+      TestBed.resetTestingModule();
+      const rows = () => page([{ ...inst('BTCUSDT'), syncState: 'BACKFILLING' }, inst('ETHUSDT', false)]);
+      TestBed.configureTestingModule({
+        providers: [InstrumentsStore, { provide: InstrumentsApiService, useValue: { searchInstruments: vi.fn(rows), getStats: () => of(null), setActive: () => new Subject<Instrument>() } }, { provide: ToastService, useValue: { error: vi.fn() } }],
+      });
+      const s = TestBed.inject(InstrumentsStore);
+      s.load({});
+      s.toggle('ETHUSDT', true);
+      vi.advanceTimersByTime(5000);
+      expect(s.rows().find((r) => r.id === 'ETHUSDT')?.active).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

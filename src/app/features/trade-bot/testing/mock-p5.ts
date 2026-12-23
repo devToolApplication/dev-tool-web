@@ -71,7 +71,7 @@ const CATALOG: Rec[] = [
 
 const EXIT_TYPES: Rec = {
   stopLoss: [{ type: 'ATR', params: { atrMult: { min: 0.5, max: 10, step: 0.1 }, period: { min: 2, max: 100 } } }, { type: 'PERCENT', params: { pct: { min: 0.1, max: 20 } } }],
-  takeProfit: [{ type: 'RR', params: { rr: { min: 0.5, max: 10, step: 0.1 } } }],
+  takeProfit: [{ type: 'RR', params: { ratio: { min: 0.5, max: 10, step: 0.1 } } }],
   timeExit: { type: 'MAX_BARS', params: { maxBars: { min: 1, max: 500 } } },
   guards: { minSlAtr: { min: 0.1, max: 10 }, maxSlAtr: { min: 0.1, max: 20 }, minRr: { min: 0, max: 10 } },
   entry: 'NEXT_OPEN',
@@ -172,7 +172,7 @@ export class MockDbP5 {
       allowShort: true,
       syncState: {
         status: beStatus(i),
-        historyStart: null,
+        historyStart: i['monthsDone'] ? new Date(Date.now() - (Number(i['monthsDone']) + 0.5) * 30.44 * 86_400_000).toISOString() : null,
         lastClosedOpenTime: i['lastClosedCandleAt'] ? new Date(i['lastClosedCandleAt']).toISOString() : i['lagMinutes'] != null ? new Date(Date.now() - i['lagMinutes'] * 60_000).toISOString() : null,
         backfill: { monthsTotal: i['monthsTotal'], monthsDone: i['monthsDone'], phase: 'DOWNLOAD', attempts: 0 },
         resyncFrom: null, lastSyncAt: null, lastError: i['lastError'],

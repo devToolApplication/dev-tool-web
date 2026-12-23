@@ -9,6 +9,8 @@ import type { Instrument, InstrumentFees, InstrumentSearchCriteria, InstrumentSt
 import { INSTRUMENTS_PAGE_SIZE } from '../pages/instruments/instruments.vm';
 
 const SYMBOL_SEARCH_DEBOUNCE_MS = 250;
+/** Còn coin đang tải lịch sử thì hỏi lại BE theo nhịp này (BE không đẩy tiến độ qua websocket). */
+export const BACKFILL_POLL_MS = 5000;
 
 /** Coin và dữ liệu: danh sách phân trang, thống kê, bật/tắt lạc quan có hoàn tác, thêm coin, phí, tải lại. */
 @Injectable()
@@ -53,12 +55,18 @@ export class InstrumentsStore {
   readonly symbolsError = this._symbolsError.asReadonly();
   private symbolSeq = 0;
   private symbolTimer: ReturnType<typeof setTimeout> | null = null;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.stopPoll());
+  }
 
   load(c: InstrumentSearchCriteria = this.criteria): void {
     this.criteria = c;
     const seq = ++this.seq;
     this._isLoading.set(true);
     this._error.set(null);
+    this.stopPoll();
     this.api.searchInstruments({ ...c, size: INSTRUMENTS_PAGE_SIZE }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (p) => {
         if (seq !== this.seq) return;
@@ -66,6 +74,7 @@ export class InstrumentsStore {
         this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
         this._isLoading.set(false);
         this._hasLoaded.set(true);
+        this.schedulePoll();
       },
       error: (e: unknown) => {
         if (seq !== this.seq) return;
@@ -120,8 +129,9 @@ export class InstrumentsStore {
       this.api.setActive(id, active).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (updated) => {
           this.setPending(id, false);
-          this.patch(id, { active: updated.active });
+          this.patch(id, updated);
           this.loadStats();
+          this.schedulePoll();
           resolve();
         },
         error: (e: unknown) => {
@@ -175,6 +185,7 @@ export class InstrumentsStore {
         this._isSaving.set(false);
         this.patch(id, u);
         this.loadStats();
+        this.schedulePoll();
         onDone();
       },
       error: (e: unknown) => {
@@ -187,6 +198,35 @@ export class InstrumentsStore {
   clearErrors(): void {
     this._addError.set(null);
     this._formError.set(null);
+  }
+
+  private schedulePoll(): void {
+    this.stopPoll();
+    if (this.rows().some((r) => r.syncState === 'BACKFILLING')) this.pollTimer = setTimeout(() => this.refresh(), BACKFILL_POLL_MS);
+  }
+
+  private stopPoll(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+  }
+
+  /** Nạp lại âm thầm: không bật khung loading, lỗi thì giữ dữ liệu cũ và thử lại sau. */
+  private refresh(): void {
+    const seq = this.seq;
+    this.api.searchInstruments({ ...this.criteria, size: INSTRUMENTS_PAGE_SIZE }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (p) => {
+        if (seq !== this.seq) return;
+        // Coin đang chờ BE trả lời bật/tắt giữ dòng hiện tại để công tắc không nhảy lại.
+        const current = new Map(this.rows().map((r) => [r.id, r]));
+        this._rows.set(p.items.map((i) => (this.pending().has(i.id) ? (current.get(i.id) ?? i) : i)));
+        this._page.set({ page: p.page, size: p.size, totalElements: p.totalElements });
+        this.loadStats();
+        this.schedulePoll();
+      },
+      error: () => {
+        if (seq === this.seq) this.schedulePoll();
+      },
+    });
   }
 
   private patch(id: string, p: Partial<Instrument>): void {

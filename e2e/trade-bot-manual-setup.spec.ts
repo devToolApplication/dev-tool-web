@@ -58,6 +58,10 @@ for (const vp of VIEWPORTS) {
       await pick('stopLoss', 'ATR');
       await pick('takeProfit', 'RR');
       const fill = (section: string, name: string, v: string) => page.locator(`[data-section="${section}"] tb-param-field`).filter({ hasText: name }).locator('input').first().fill(v);
+      // Loại đã chọn mà chưa có tham số bắt buộc thì BE từ chối → Lưu nháp vẫn khoá.
+      await expect(action(page, 'save')).toBeDisabled();
+      await fill('stopLoss', 'atrMult', '2');
+      await fill('takeProfit', 'ratio', '2');
       await fill('timeExit', 'maxBars', '100');
       await fill('guards', 'minSlAtr', '0.5');
       await fill('guards', 'maxSlAtr', '3');

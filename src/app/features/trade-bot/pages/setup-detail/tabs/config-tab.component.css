@@ -1,3 +1,5 @@
 .card { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); }
 .cfg__bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+/* Ô chọn phiên bản chỉ chứa "v1": cần bề rộng tối thiểu cho nhãn nổi. */
+.cfg__bar app-select { min-width: 9rem; }
 .err { color: var(--app-bad); font-size: 13px; }

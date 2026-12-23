@@ -53,11 +53,11 @@ describe('RunComparePage', () => {
     expect(el.querySelector('tb-compare-param-diff')?.textContent).toContain('lookback');
   });
 
-  it('có nhận xét AI thì hiện khối "Nhận xét so sánh của AI"; chưa có thì hiện gợi ý', () => {
+  it('có bảng so sánh thì hiện khối "So sánh số liệu"; chưa có thì hiện gợi ý', () => {
     const withNote = setup({ a: 'a', b: 'b' }, { markdown: '**B** tốt hơn' });
-    expect(withNote.el.querySelector('tb-compare-ai .ai')?.textContent).toContain('Nhận xét so sánh của AI');
+    expect(withNote.el.querySelector('tb-compare-ai .sum')?.textContent).toContain('So sánh số liệu');
     const without = setup({ a: 'a', b: 'b' }, null);
-    expect(without.el.querySelector('tb-compare-ai .ai')).toBeNull();
+    expect(without.el.querySelector('tb-compare-ai .sum')).toBeNull();
     expect(without.el.querySelector('tb-compare-ai .hint')).not.toBeNull();
   });
 });

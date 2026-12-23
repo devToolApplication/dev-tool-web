@@ -35,7 +35,9 @@ export function toTradeChartModel(candles: readonly CandleDto[], o: TradeOverlay
 
 export const tradeRowKey = (t: Pick<Trade, 'instrumentId' | 'tradeNo'>): string => `${t.instrumentId}:${t.tradeNo}`;
 
-const fmtTime = (iso: string): string => iso.slice(5, 16).replace('T', ' ');
+const fmtTime = (iso: string): string => iso.slice(0, 16).replace('T', ' ');
+/** `NGUỒN:MÃ` → mã: tiền tố nguồn làm cột bị cắt mất phần phân biệt coin. */
+const symbolOf = (id: string): string => id.slice(id.indexOf(':') + 1);
 
 export function buildTradesTableConfig(): TableConfig<Trade> {
   return {
@@ -44,13 +46,13 @@ export function buildTradesTableConfig(): TableConfig<Trade> {
     emptyTitle: 'tradeBot.trades.empty',
     emptyDescription: 'tradeBot.trades.emptyHint',
     columns: [
-      { key: 'tradeNo', header: 'tradeBot.trades.col.no', type: 'text', value: (t) => `#${t.tradeNo}`, mono: true, mobilePriority: 3, width: '0.6fr' },
-      { key: 'instrumentId', header: 'tradeBot.runReport.col.coin', type: 'text', value: (t) => t.instrumentId, mono: true, mobilePriority: 1 },
-      { key: 'entryAt', header: 'tradeBot.trades.col.entry', type: 'text', value: (t) => fmtTime(t.entryAt), mono: true, hideBelow: 'md' },
+      { key: 'tradeNo', header: 'tradeBot.trades.col.no', type: 'text', value: (t) => `#${t.tradeNo}`, mono: true, mobilePriority: 3, width: '0.9fr' },
+      { key: 'instrumentId', header: 'tradeBot.runReport.col.coin', type: 'text', value: (t) => symbolOf(t.instrumentId), mono: true, mobilePriority: 1, width: '1.7fr' },
+      { key: 'entryAt', header: 'tradeBot.trades.col.entry', type: 'text', value: (t) => fmtTime(t.entryAt), mono: true, hideBelow: 'md', width: '1.7fr' },
       { key: 'entryPrice', header: 'tradeBot.trades.col.entryPrice', type: 'number', value: (t) => priceText(t.entryPrice), align: 'end', mono: true, hideBelow: 'lg' },
       { key: 'exitPrice', header: 'tradeBot.trades.col.exitPrice', type: 'number', value: (t) => priceText(t.exitPrice), align: 'end', mono: true, hideBelow: 'lg' },
-      { key: 'exitReason', header: 'tradeBot.runReport.col.reason', type: 'text', value: (t) => t.exitReason, mono: true, hideBelow: 'md' },
-      { key: 'barsHeld', header: 'tradeBot.trades.col.bars', type: 'number', value: (t) => t.barsHeld, align: 'end', mono: true, hideBelow: 'xl' },
+      { key: 'exitReason', header: 'tradeBot.runReport.col.reason', type: 'text', value: (t) => t.exitReason, mono: true, hideBelow: 'md', width: '0.7fr' },
+      { key: 'barsHeld', header: 'tradeBot.trades.col.bars', type: 'number', value: (t) => t.barsHeld, align: 'end', mono: true, hideBelow: 'xl', width: '0.7fr' },
       { key: 'r', header: 'tradeBot.trades.col.r', type: 'number', value: (t) => formatR(t.r), align: 'end', mono: true, mobilePriority: 2, tone: (t) => (t.r < 0 ? 'danger' : t.r > 0 ? 'success' : null) },
     ],
   };

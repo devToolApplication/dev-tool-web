@@ -90,6 +90,7 @@ export interface LiveVsBacktest {
 export interface ValidationIssue {
   readonly field: string;
   readonly message: string;
+  readonly code?: string;
 }
 
 /** Kết quả kiểm tra hợp lệ của BE: số nến warmup và các fact rule tạo ra. */

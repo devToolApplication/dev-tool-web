@@ -23,7 +23,7 @@ import { validateFee } from '../instruments.vm';
           }
           <div class="dlg__actions">
             <app-button variant="secondary" label="tradeBot.common.cancel" (buttonClick)="cancel.emit()"></app-button>
-            <app-button label="tradeBot.setupDetail.editor.save" [loading]="saving()" [disabled]="!valid() || saving()" (buttonClick)="submit(i.id)"></app-button>
+            <app-button label="tradeBot.common.save" [loading]="saving()" [disabled]="!valid() || saving()" (buttonClick)="submit(i.id)"></app-button>
           </div>
         </div>
       </app-dialog>

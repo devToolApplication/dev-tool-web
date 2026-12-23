@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
+/** Cùng mẫu mã rule với BE (RuleCommandService). */
+const RULE_CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
+
 export interface SaveRuleMeta {
   readonly code: string;
   readonly name: string;
@@ -15,7 +18,7 @@ export interface SaveRuleMeta {
     <app-dialog [visible]="visible()" header="tradeBot.setupCreate.saveRule.title" width="480px" (visibleChange)="!$event && cancel.emit()">
       <div class="flex flex-col gap-4">
         <p class="m-0 text-sm text-[var(--app-text-muted)]">{{ 'tradeBot.setupCreate.saveRule.hint' | translateContent }}</p>
-        <app-input-text label="tradeBot.setupCreate.saveRule.code" [required]="true" [value]="code()" (valueChange)="setCode($event ?? '')" />
+        <app-input-text label="tradeBot.setupCreate.saveRule.code" [required]="true" [value]="code()" [invalid]="codeInvalid()" [errorMessage]="codeInvalid() ? ('tradeBot.setupCreate.saveRule.codeInvalid' | translateContent) : undefined" (valueChange)="setCode($event ?? '')" />
         <app-input-text label="tradeBot.setupCreate.saveRule.name" [required]="true" [value]="name()" (valueChange)="setName($event ?? '')" />
         <app-input-text label="tradeBot.setupCreate.saveRule.concepts" helpText="tradeBot.setupCreate.saveRule.conceptsHelp" [required]="true" [value]="concepts()" (valueChange)="setConcepts($event ?? '')" />
         @if (error()) {
@@ -40,7 +43,8 @@ export class SaveRuleDialogComponent {
   protected readonly name = signal('');
   protected readonly concepts = signal('');
   private readonly conceptList = computed(() => this.concepts().split(',').map((c) => c.trim()).filter((c) => c !== ''));
-  protected readonly canSubmit = computed(() => !!this.code().trim() && !!this.name().trim() && this.conceptList().length > 0 && !this.saving());
+  protected readonly codeInvalid = computed(() => this.code().trim() !== '' && !RULE_CODE.test(this.code().trim()));
+  protected readonly canSubmit = computed(() => !!this.code().trim() && !this.codeInvalid() && !!this.name().trim() && this.conceptList().length > 0 && !this.saving());
 
   setCode(v: string): void {
     this.code.set(v);

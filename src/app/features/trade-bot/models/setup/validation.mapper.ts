@@ -9,7 +9,9 @@ import type { SetupCheck, ValidationIssue } from './setup.model';
 export function toValidationIssues(error: unknown): readonly ValidationIssue[] {
   const errors = dto(dto(dto(error)['error'])['data'])['errors'];
   return dtoList(errors).flatMap((e) =>
-    typeof e['field'] === 'string' && typeof e['message'] === 'string' ? [{ field: e['field'], message: e['message'] }] : [],
+    typeof e['field'] === 'string' && typeof e['message'] === 'string'
+      ? [{ field: e['field'], message: e['message'], ...(typeof e['code'] === 'string' ? { code: e['code'] } : {}) }]
+      : [],
   );
 }
 

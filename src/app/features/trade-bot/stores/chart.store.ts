@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
-import { extractErrorMessage } from '@core/http/error-message';
+import { extractErrorCode, extractErrorMessage } from '@core/http/error-message';
 import type { PriceBar } from '@shared/ui/patterns/price-chart/price-chart.models';
 import { TRADE_BOT_REALTIME } from '../../../core/integrations/stomp/realtime-client';
 import { TradeChartsApiService } from '../api/trade-charts-api.service';
@@ -150,7 +150,7 @@ export class ChartStore implements OnDestroy {
       },
       error: (err: unknown) => {
         if (seq !== this.seq) return;
-        this._error.set(extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed');
+        this._error.set(extractErrorCode(err) === 'INSTRUMENT_NOT_FOUND' ? 'tradeBot.chart.noInstrument' : (extractErrorMessage(err) ?? 'tradeBot.chart.loadFailed'));
         this._isLoading.set(false);
       },
     });

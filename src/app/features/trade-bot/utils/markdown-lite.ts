@@ -9,7 +9,9 @@ export type MdInline =
 export type MdBlock =
   | { readonly type: 'paragraph'; readonly children: readonly MdInline[] }
   | { readonly type: 'list'; readonly items: readonly (readonly MdInline[])[] }
-  | { readonly type: 'codeBlock'; readonly value: string };
+  | { readonly type: 'codeBlock'; readonly value: string }
+  | { readonly type: 'heading'; readonly level: number; readonly children: readonly MdInline[] }
+  | { readonly type: 'table'; readonly header: readonly (readonly MdInline[])[]; readonly rows: readonly (readonly (readonly MdInline[])[])[] };
 
 const SAFE_LINK = /^\/trade-bot\/[A-Za-z0-9_\-./?=&%#]*$/;
 const INLINE = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\([^)\s]+\))/g;
@@ -39,6 +41,16 @@ export function parseInline(src: string): MdInline[] {
   return out;
 }
 
+const HEADING = /^(#{1,6})\s+(.+)$/;
+const TABLE_RULE = /^\s*\|?(\s*:?-{3,}:?\s*\|)+(\s*:?-{3,}:?\s*)?$/;
+
+const isTableStart = (lines: readonly string[], i: number): boolean => lines[i].includes('|') && TABLE_RULE.test(lines[i + 1] ?? '');
+const cells = (line: string): MdInline[][] => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => parseInline(c.trim()));
+
+/** Dòng kết thúc một đoạn văn: dòng trống hoặc bắt đầu khối khác. */
+const startsBlock = (lines: readonly string[], i: number): boolean =>
+  !lines[i].trim() || lines[i].trim().startsWith('```') || /^\s*[-*]\s+/.test(lines[i]) || HEADING.test(lines[i]) || isTableStart(lines, i);
+
 export function parseMarkdownLite(src: string): MdBlock[] {
   const blocks: MdBlock[] = [];
   const lines = (src ?? '').replace(/\r\n?/g, '\n').split('\n');
@@ -51,6 +63,16 @@ export function parseMarkdownLite(src: string): MdBlock[] {
       while (i < lines.length && !lines[i].trim().startsWith('```')) body.push(lines[i++]);
       i++;
       blocks.push({ type: 'codeBlock', value: body.join('\n') });
+    } else if (HEADING.test(line)) {
+      const [, marks, text] = HEADING.exec(line) as RegExpExecArray;
+      blocks.push({ type: 'heading', level: marks.length, children: parseInline(text.trim()) });
+      i++;
+    } else if (isTableStart(lines, i)) {
+      const header = cells(line);
+      const rows: MdInline[][][] = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) rows.push(cells(lines[i++]));
+      blocks.push({ type: 'table', header, rows });
     } else if (/^\s*[-*]\s+/.test(line)) {
       const items: MdInline[][] = [];
       while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(parseInline(lines[i++].replace(/^\s*[-*]\s+/, '')));
@@ -59,7 +81,8 @@ export function parseMarkdownLite(src: string): MdBlock[] {
       i++;
     } else {
       const para: string[] = [];
-      while (i < lines.length && lines[i].trim() && !lines[i].trim().startsWith('```') && !/^\s*[-*]\s+/.test(lines[i])) para.push(lines[i++]);
+      do para.push(lines[i++]);
+      while (i < lines.length && !startsBlock(lines, i));
       blocks.push({ type: 'paragraph', children: parseInline(para.join(' ')) });
     }
   }

@@ -21,7 +21,7 @@ const beInstrument = (over: Record<string, unknown> = {}) => ({
   exchange: { status: 'TRADING', tickSize: 0.1, stepSize: 0.001 },
   costs: { feeBps: 4, slippageBps: 3 },
   allowShort: true,
-  syncState: { status: 'READY', lastClosedOpenTime: '2026-12-11T11:55:00Z', backfill: { monthsTotal: 30, monthsDone: 30, phase: 'DONE', attempts: 0 }, lastError: null },
+  syncState: { status: 'READY', lastClosedOpenTime: '2026-12-11T11:40:00Z', backfill: { monthsTotal: 30, monthsDone: 30, phase: 'DONE', attempts: 0 }, lastError: null },
   tags: ['major'],
   ...over,
 });
@@ -34,14 +34,15 @@ describe('toInstrument', () => {
     expect(i).toMatchObject({ id: 'BINANCE_UM:BTCUSDT', symbol: 'BTCUSDT', feePct: 0.04, slippagePct: 0.03, syncState: 'OK', stale: false, lagMinutes: 5, monthsDone: 30, tags: ['major'] });
   });
 
-  it('READY nhưng nến cũ hơn 30 phút là STALE', () => {
+  it('READY nhưng nến đóng đã cũ hơn 15 phút là STALE', () => {
     const i = toInstrument(beInstrument({ syncState: { status: 'READY', lastClosedOpenTime: '2026-12-11T09:00:00Z' } }), NOW);
     expect(i.syncState).toBe('STALE');
     expect(i.stale).toBe(true);
   });
 
   it('NEW/BACKFILLING là BACKFILLING; ERROR và DELISTED là ERROR; thiếu dữ liệu không ném lỗi', () => {
-    expect(toInstrument(beInstrument({ syncState: { status: 'NEW' } }), NOW).syncState).toBe('BACKFILLING');
+    expect(toInstrument(beInstrument({ active: true, syncState: { status: 'NEW' } }), NOW).syncState).toBe('BACKFILLING');
+    expect(toInstrument(beInstrument({ active: false, syncState: { status: 'NEW' } }), NOW).syncState).toBe('PENDING');
     expect(toInstrument(beInstrument({ syncState: { status: 'DELISTED', lastError: 'x' } }), NOW)).toMatchObject({ syncState: 'ERROR', lastError: 'x' });
     expect(toInstrument({}, NOW)).toMatchObject({ id: '', feePct: 0, lastClosedCandleAt: null, lagMinutes: null });
   });
@@ -68,6 +69,15 @@ describe('InstrumentsApiService', () => {
     const fresh = { status: 'READY', lastClosedOpenTime: new Date().toISOString() };
     req.flush(pageOf([beInstrument({ syncState: fresh }), beInstrument({ active: false, syncState: { status: 'ERROR' } })]));
     expect(await p).toEqual({ active: 1, total: 2, backfilling: 0, stale: 0, errors: 1 });
+  });
+
+  it('lọc "Chưa tải": BE chỉ có status NEW nên bỏ coin mới đang bật (đang chờ tải)', async () => {
+    const http = setupHttp();
+    const p = firstValueFrom(TestBed.inject(InstrumentsApiService).searchInstruments({ syncState: 'PENDING', page: 0, size: 10 }));
+    const req = http.expectOne((r) => r.url === base);
+    expect(req.request.params.get('status')).toBe('NEW');
+    req.flush(pageOf([beInstrument({ active: false, syncState: { status: 'NEW' } }), beInstrument({ id: 'BINANCE_UM:ETHUSDT', symbol: 'ETHUSDT', active: true, syncState: { status: 'NEW' } })]));
+    expect((await p).items.map((i) => i.symbol)).toEqual(['BTCUSDT']);
   });
 
   it('searchSymbols: GET /admin/instruments/symbols với source, q, limit và trả mảng mã', async () => {
@@ -159,5 +169,18 @@ describe('InstrumentsApiService', () => {
     expect(req.request.params.get('from')).toBe('2026-01-01');
     req.flush({}, { status: 409, statusText: 'x' });
     expect(await p).toBe(409);
+  });
+});
+
+describe('toInstrument: tuổi nến và độ dài lịch sử', () => {
+  it('tuổi tính từ lúc nến đóng (giờ mở + 15 phút)', () => {
+    const at = (t: string) => toInstrument(beInstrument({ syncState: { status: 'READY', lastClosedOpenTime: t } }), NOW).lagMinutes;
+    expect(at('2026-12-11T11:45:00Z')).toBe(0);
+    expect(at('2026-12-11T11:30:00Z')).toBe(15);
+  });
+  it('số tháng lịch sử lấy từ historyStart tới nến mới nhất, không phải tiến độ lần tải gần nhất', () => {
+    const i = toInstrument(beInstrument({ syncState: { status: 'READY', historyStart: '2024-12-11T00:00:00Z', lastClosedOpenTime: '2026-12-11T11:40:00Z', backfill: { monthsTotal: 1, monthsDone: 1 } } }), NOW);
+    expect(i.historyMonths).toBe(24);
+    expect(toInstrument(beInstrument({ syncState: { status: 'NEW', historyStart: '2024-12-11T00:00:00Z' } }), NOW).historyMonths).toBeNull();
   });
 });

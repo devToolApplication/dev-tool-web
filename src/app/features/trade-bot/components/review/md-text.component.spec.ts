@@ -18,3 +18,14 @@ describe('MdTextComponent', () => {
     expect(el.querySelector('img')).toBeNull();
   });
 });
+
+describe('MdTextComponent: tiêu đề và bảng', () => {
+  it('dựng h4/h5 và <table> thay vì chữ thô', () => {
+    const { el } = render(MdTextComponent, { source: '## Tiêu đề\n\n| Chỉ số | A |\n|---|---:|\n| cagr | 1 |\n\n### Mục' });
+    expect(el.querySelector('h4')?.textContent).toBe('Tiêu đề');
+    expect(el.querySelector('h5')?.textContent).toBe('Mục');
+    expect([...el.querySelectorAll('th')].map((x) => x.textContent)).toEqual(['Chỉ số', 'A']);
+    expect([...el.querySelectorAll('td')].map((x) => x.textContent)).toEqual(['cagr', '1']);
+    expect(el.textContent).not.toContain('|---');
+  });
+});

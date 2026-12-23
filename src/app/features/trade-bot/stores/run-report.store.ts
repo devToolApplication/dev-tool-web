@@ -15,6 +15,14 @@ import type { RunTab } from '../pages/run-report/run-report.vm';
 
 const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 
+/** Mã lỗi run mà BE ghi vào `errorCode`; có câu giải thích trong i18n. */
+const RUN_ERROR_CODES = ['NO_ELIGIBLE_WINDOW', 'RUN_TIMEOUT', 'INTERNAL_ERROR', 'TRADE_BOT_DEPENDENCY_UNAVAILABLE'];
+
+export function runErrorText(error: string | null): string {
+  if (error === null) return 'tradeBot.common.loadFailed';
+  return RUN_ERROR_CODES.includes(error) ? `tradeBot.runReport.errorCode.${error}` : error;
+}
+
 @Injectable()
 export class RunReportStore implements OnDestroy {
   private readonly api = inject(RunsApiService);
@@ -67,7 +75,7 @@ export class RunReportStore implements OnDestroy {
 
   readonly isActive = computed(() => ACTIVE.has(this.run()?.status ?? ''));
   /** Lần chạy FAILED: thông điệp để `app-error-state` hiển thị. */
-  readonly failure = computed(() => (this.run()?.status === 'FAILED' ? (this.run()?.errorMessage ?? 'tradeBot.common.loadFailed') : null));
+  readonly failure = computed(() => (this.run()?.status === 'FAILED' ? runErrorText(this.run()?.errorMessage ?? null) : null));
 
   private runId = '';
   private watchSub: Subscription | null = null;
