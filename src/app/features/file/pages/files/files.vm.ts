@@ -16,7 +16,7 @@ const KIND_MIME: Record<FileKind, string | null> = {
   all: null,
   image: 'image/',
   audio: 'audio/',
-  document: 'application/',
+  document: 'application/,text/',
 };
 
 export function mimeOfKind(kind: string): string | null {
@@ -24,7 +24,8 @@ export function mimeOfKind(kind: string): string | null {
 }
 
 export function previewKind(mimeType: string | null): 'image' | 'audio' | 'none' {
-  if (mimeType?.startsWith('image/')) {
+  // BE chỉ cho tải SVG (SVG chạy được script) nên không xem trước được.
+  if (mimeType?.startsWith('image/') && !mimeType.startsWith('image/svg')) {
     return 'image';
   }
   return mimeType?.startsWith('audio/') ? 'audio' : 'none';

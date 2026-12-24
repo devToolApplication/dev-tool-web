@@ -18,12 +18,18 @@
       <p class="upload__hint">{{ 'file.upload.limit' | translateContent }}</p>
       <app-select
         label="file.files.col.storage"
-        placeholder="file.upload.defaultStorage"
+        [placeholder]="needsStorage() ? 'file.upload.chooseStorage' : 'file.upload.defaultStorage'"
         [options]="options()"
         [value]="storageId()"
         [showClear]="true"
         (valueChange)="storageId.set($any($event))"
       ></app-select>
+      @if (needsStorage()) {
+        <app-alert
+          variant="warning"
+          [message]="'file.upload.noDefault' | translateContent"
+        ></app-alert>
+      }
       @if (percent() !== null) {
         <app-progress-meter
           [value]="percent() ?? 0"
@@ -39,7 +45,7 @@
         <app-button
           label="file.upload.start"
           [loading]="percent() !== null"
-          [disabled]="!file() || percent() !== null"
+          [disabled]="!file() || needsStorage() || percent() !== null"
           (buttonClick)="onUpload()"
           data-testid="fl-upload-start"
         ></app-button>

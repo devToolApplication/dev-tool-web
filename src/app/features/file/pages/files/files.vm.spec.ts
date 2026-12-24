@@ -24,4 +24,13 @@ describe('files vm', () => {
   it('ngày thiếu hiện gạch', () => {
     expect(formatDate(null, 'vi-VN')).toBe('—');
   });
+
+  it('SVG không xem trước được vì BE chỉ cho tải', () => {
+    expect(previewKind('image/svg+xml')).toBe('none');
+    expect(previewKind('image/png')).toBe('image');
+  });
+
+  it('chip tài liệu gồm cả file text', () => {
+    expect(mimeOfKind('document')).toBe('application/,text/');
+  });
 });

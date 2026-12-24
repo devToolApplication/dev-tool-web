@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
-import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import type { AppFileSelectEvent } from '@shared/ui/primitives/fileupload/fileupload';
@@ -20,6 +19,7 @@ import { FileApiService } from '../../../api/file-api.service';
 import { FILE_MAX_BYTES } from '../../../file.constants';
 import type { Storage } from '../../../models/storage.model';
 import { formatBytes } from '../files.vm';
+import { fileErrorMessage } from '../../../file-error';
 
 @Component({
   selector: 'fl-file-upload-dialog',
@@ -51,6 +51,13 @@ export class FileUploadDialogComponent {
       .filter((s) => s.status === 'ACTIVE')
       .map((s) => ({ label: s.name, value: s.id })),
   );
+  /** Không chọn kho mà cũng không có kho mặc định đang bật thì BE từ chối. */
+  protected readonly needsStorage = computed(
+    () =>
+      !this.storageId() &&
+      this.storages().length > 0 &&
+      !this.storages().some((s) => s.defaultActive && s.status === 'ACTIVE'),
+  );
   protected readonly sizeLabel = computed(() => formatBytes(this.file()?.size ?? null));
 
   constructor() {
@@ -70,7 +77,7 @@ export class FileUploadDialogComponent {
 
   protected onUpload(): void {
     const file = this.file();
-    if (!file || this.percent() !== null) {
+    if (!file || this.needsStorage() || this.percent() !== null) {
       return;
     }
     this.percent.set(0);
@@ -88,7 +95,9 @@ export class FileUploadDialogComponent {
         },
         error: (error: unknown) => {
           this.percent.set(null);
-          this.error.set(extractErrorMessage(error) ?? this.i18n.t('file.upload.failed'));
+          this.error.set(
+            fileErrorMessage(error, (key) => this.i18n.t(key)) ?? this.i18n.t('file.upload.failed'),
+          );
         },
       });
   }

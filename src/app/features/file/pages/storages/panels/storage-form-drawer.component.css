@@ -26,6 +26,11 @@
   width: 100%;
   min-width: 0;
 }
+.meta__auth {
+  display: grid;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
 .meta__keep {
   margin: 0;
   align-self: center;

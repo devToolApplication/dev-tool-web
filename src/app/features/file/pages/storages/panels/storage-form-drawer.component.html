@@ -54,7 +54,62 @@
             [options]="types"
           ></app-select>
           @if (isAdvanced(typeAt(i))) {
-            <p class="meta__keep">{{ 'file.storages.meta.advanced' | translateContent }}</p>
+            <div class="meta__auth" formGroupName="auth">
+              @if (typeAt(i) === 'KEYCLOAK_AUTH') {
+                <app-input-text
+                  label="file.storages.auth.tokenUrl"
+                  formControlName="tokenUrl"
+                ></app-input-text>
+                <app-input-text
+                  label="file.storages.auth.clientId"
+                  formControlName="clientId"
+                ></app-input-text>
+                @if (!readOnly()) {
+                  <app-select
+                    label="file.storages.auth.clientSecret"
+                    formControlName="clientSecretId"
+                    [options]="secretOptions()"
+                    [showClear]="true"
+                  ></app-select>
+                }
+                <app-select
+                  label="file.storages.auth.grantType"
+                  formControlName="grantType"
+                  [options]="grantTypes"
+                  [showClear]="true"
+                ></app-select>
+                <app-input-text
+                  label="file.storages.auth.scope"
+                  formControlName="scope"
+                ></app-input-text>
+              }
+              @if (
+                typeAt(i) === 'BASIC_AUTH' ||
+                row.controls.auth.controls.grantType.value === 'password'
+              ) {
+                <app-input-text
+                  label="file.storages.auth.username"
+                  formControlName="username"
+                ></app-input-text>
+                @if (!readOnly()) {
+                  <app-select
+                    label="file.storages.auth.password"
+                    formControlName="passwordSecretId"
+                    [options]="secretOptions()"
+                    [showClear]="true"
+                  ></app-select>
+                }
+              }
+            </div>
+          } @else if (typeAt(i) === 'SECRET' && readOnly()) {
+            <p class="meta__keep">
+              {{
+                (row.controls.value.value
+                  ? 'file.storages.meta.secretChosen'
+                  : 'file.storages.meta.secretNone'
+                ) | translateContent
+              }}
+            </p>
           } @else if (typeAt(i) === 'SECRET' && secrets()) {
             <app-select
               label="file.storages.meta.secret"
@@ -65,6 +120,7 @@
             <app-input-text
               label="file.storages.meta.value"
               formControlName="value"
+              [helpText]="row.controls.stored.value ? 'file.secrets.keep' : ''"
             ></app-input-text>
           }
           @if (!readOnly()) {

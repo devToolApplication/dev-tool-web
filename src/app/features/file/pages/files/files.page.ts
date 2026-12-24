@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PermissionService } from '@core/auth/permission.service';
-import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
@@ -27,6 +26,7 @@ import {
   formatDate,
   mimeOfKind,
 } from './files.vm';
+import { fileErrorMessage } from '../../file-error';
 
 @Component({
   selector: 'fl-files-page',
@@ -133,7 +133,10 @@ export class FilesPage {
       .subscribe({
         next: (blob) => saveBlob(blob, file.name),
         error: (error: unknown) =>
-          this.toast.error(extractErrorMessage(error) ?? this.i18n.t('file.files.downloadFailed')),
+          this.toast.error(
+            fileErrorMessage(error, (key) => this.i18n.t(key)) ??
+              this.i18n.t('file.files.downloadFailed'),
+          ),
       });
   }
 
@@ -165,7 +168,10 @@ export class FilesPage {
       .subscribe({
         next: (page) => this.storages.set(page.items),
         error: (error: unknown) =>
-          this.toast.error(extractErrorMessage(error) ?? this.i18n.t('file.storages.loadFailed')),
+          this.toast.error(
+            fileErrorMessage(error, (key) => this.i18n.t(key)) ??
+              this.i18n.t('file.storages.loadFailed'),
+          ),
       });
   }
 

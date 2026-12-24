@@ -11,12 +11,12 @@ import {
   untracked,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { SecretApiService } from '../../../api/secret-api.service';
 import type { Secret } from '../../../models/secret.model';
 import { buildSecretForm, toSecretRequest } from '../secret.form';
+import { fileErrorMessage } from '../../../file-error';
 
 /** `secret`: `undefined` đóng, `null` thêm mới, có giá trị là sửa. */
 @Component({
@@ -73,7 +73,9 @@ export class SecretFormDrawerComponent {
       this.toast.success(this.i18n.t('file.saved'));
       this.saved.emit();
     } catch (error) {
-      this.serverError.set(extractErrorMessage(error) ?? this.i18n.t('file.saveFailed'));
+      this.serverError.set(
+        fileErrorMessage(error, (key) => this.i18n.t(key)) ?? this.i18n.t('file.saveFailed'),
+      );
     } finally {
       this.saving.set(false);
     }

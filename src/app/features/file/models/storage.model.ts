@@ -6,7 +6,9 @@ export interface StorageMetadata {
   key: string;
   type: MetadataType;
   value?: string | null;
-  /** Cấu hình của BASIC_AUTH, KEYCLOAK_AUTH: web không sửa, gửi lại nguyên vẹn. */
+  /** Dòng key đã lưu giá trị mà BE không trả ra. */
+  hasValue?: boolean;
+  /** Cấu hình của BASIC_AUTH, KEYCLOAK_AUTH: trường bí mật BE không trả ra. */
   config?: Record<string, unknown> | null;
 }
 

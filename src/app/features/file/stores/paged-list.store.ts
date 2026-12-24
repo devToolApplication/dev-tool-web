@@ -3,10 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import type { Observable } from 'rxjs';
 import type { Page } from '@core/http/base-response.model';
-import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { FILE_PAGE_SIZE } from '../file.constants';
+import { fileErrorMessage } from '../file-error';
 
 export interface PageCriteria {
   readonly page: number;
@@ -50,6 +50,11 @@ export abstract class PagedListStore<T, C extends PageCriteria> {
           if (seq !== this.seq) {
             return;
           }
+          // Vừa xoá hết dòng của trang cuối: lùi về trang trước.
+          if (page.items.length === 0 && page.page > 0) {
+            this.load({ ...criteria, page: page.page - 1 });
+            return;
+          }
           this._rows.set(page.items);
           this._page.set({ page: page.page, size: page.size, totalElements: page.totalElements });
           this._loading.set(false);
@@ -59,7 +64,7 @@ export abstract class PagedListStore<T, C extends PageCriteria> {
             return;
           }
           this._rows.set([]);
-          this._error.set(extractErrorMessage(error) ?? this.loadFailedKey);
+          this._error.set(fileErrorMessage(error, (key) => this.i18n.t(key)) ?? this.loadFailedKey);
           this._loading.set(false);
         },
       });
@@ -77,7 +82,9 @@ export abstract class PagedListStore<T, C extends PageCriteria> {
       this.load();
       return true;
     } catch (error) {
-      this.toast.error(extractErrorMessage(error) ?? this.i18n.t(failedKey));
+      this.toast.error(
+        fileErrorMessage(error, (key) => this.i18n.t(key)) ?? this.i18n.t(failedKey),
+      );
       return false;
     }
   }

@@ -11,19 +11,20 @@ import {
   untracked,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { StorageApiService } from '../../../api/storage-api.service';
 import type { Secret } from '../../../models/secret.model';
 import type { MetadataType, Storage } from '../../../models/storage.model';
 import {
+  GRANT_TYPES,
   METADATA_TYPES,
   buildMetadataRow,
   buildStorageForm,
   hasAdvancedConfig,
   toStorageRequest,
 } from '../storage.form';
+import { fileErrorMessage } from '../../../file-error';
 
 /** `storage`: `undefined` đóng, `null` thêm mới, có giá trị là sửa. */
 @Component({
@@ -50,6 +51,7 @@ export class StorageFormDrawerComponent {
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
   protected readonly types = METADATA_TYPES.map((type) => ({ label: type, value: type }));
+  protected readonly grantTypes = GRANT_TYPES.map((type) => ({ label: type, value: type }));
   protected readonly secretOptions = computed(() =>
     (this.secrets() ?? []).map((s) => ({ label: s.name, value: s.id })),
   );
@@ -105,7 +107,9 @@ export class StorageFormDrawerComponent {
       this.toast.success(this.i18n.t('file.saved'));
       this.saved.emit();
     } catch (error) {
-      this.serverError.set(extractErrorMessage(error) ?? this.i18n.t('file.saveFailed'));
+      this.serverError.set(
+        fileErrorMessage(error, (key) => this.i18n.t(key)) ?? this.i18n.t('file.saveFailed'),
+      );
     } finally {
       this.saving.set(false);
     }

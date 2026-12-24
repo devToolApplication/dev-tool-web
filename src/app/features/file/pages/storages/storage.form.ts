@@ -31,12 +31,42 @@ const text = (value: string, required = false) =>
     validators: required ? [Validators.required] : [],
   });
 
+const AUTH_FIELDS = {
+  BASIC_AUTH: ['username', 'passwordSecretId'],
+  KEYCLOAK_AUTH: [
+    'tokenUrl',
+    'clientId',
+    'clientSecretId',
+    'grantType',
+    'scope',
+    'username',
+    'passwordSecretId',
+  ],
+} as const;
+
+export const GRANT_TYPES = ['client_credentials', 'password'] as const;
+
+function buildAuth(config: Record<string, unknown>) {
+  const field = (name: string) => text(String(config[name] ?? ''));
+  return new FormGroup({
+    username: field('username'),
+    passwordSecretId: field('passwordSecretId'),
+    tokenUrl: field('tokenUrl'),
+    clientId: field('clientId'),
+    clientSecretId: field('clientSecretId'),
+    grantType: field('grantType'),
+    scope: field('scope'),
+  });
+}
+
 export function buildMetadataRow(row: StorageMetadata = { key: '', type: 'CONFIG', value: '' }) {
   return new FormGroup({
     key: text(row.key, true),
     type: new FormControl<MetadataType>(row.type, { nonNullable: true }),
     value: text(row.value ?? ''),
     config: new FormControl<Record<string, unknown> | null>(row.config ?? null),
+    auth: buildAuth(row.config ?? {}),
+    stored: new FormControl<boolean>(row.hasValue === true, { nonNullable: true }),
   });
 }
 
@@ -68,10 +98,29 @@ export function toStorageRequest(form: StorageForm, create: boolean): StorageReq
     status: value.active ? 'ACTIVE' : 'INACTIVE',
     defaultActive: value.defaultActive,
     ...(create ? { storageType: 'PINATA' as const } : {}),
-    metadata: value.metadata.map((row) =>
-      hasAdvancedConfig(row.type)
-        ? { key: row.key.trim(), type: row.type, config: row.config }
-        : { key: row.key.trim(), type: row.type, value: row.value.trim() },
-    ),
+    metadata: value.metadata.map((row) => {
+      const key = row.key.trim();
+      return row.type === 'BASIC_AUTH' || row.type === 'KEYCLOAK_AUTH'
+        ? { key, type: row.type, config: authConfig(row.config, row.auth, AUTH_FIELDS[row.type]) }
+        : { key, type: row.type, value: row.value.trim() };
+    }),
   };
+}
+
+/** Ô trống nghĩa là bỏ trường đó; trường form không có (bí mật) giữ như đã nhận. */
+function authConfig<K extends string>(
+  config: Record<string, unknown> | null,
+  auth: Record<K, string>,
+  fields: readonly K[],
+): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...config };
+  for (const field of fields) {
+    const value = auth[field].trim();
+    if (value) {
+      result[field] = value;
+    } else {
+      delete result[field];
+    }
+  }
+  return result;
 }

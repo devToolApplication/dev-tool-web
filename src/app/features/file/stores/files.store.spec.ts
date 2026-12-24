@@ -59,4 +59,12 @@ describe('FilesStore', () => {
     expect(toast.error).toHaveBeenCalledWith('kho hỏng');
     expect(store.error()).toBeNull();
   });
+
+  it('trang hiện tại rỗng thì lùi về trang trước', () => {
+    const empty = { ...page, items: [], page: 1, totalElements: 10 };
+    api.search.mockReturnValueOnce(of(empty)).mockReturnValueOnce(of(page));
+    store.load({ ...criteria, page: 1 });
+    expect(api.search).toHaveBeenLastCalledWith({ ...criteria, page: 0 });
+    expect(store.rows()).toHaveLength(1);
+  });
 });

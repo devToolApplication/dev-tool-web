@@ -125,7 +125,10 @@ for (const vp of [
 
       await page.getByRole('button', { name: 'Xoá', exact: true }).first().click();
       await shot(page, `file-delete-${vp.name}`);
-      await page.getByRole('button', { name: 'Xoá', exact: true }).last().click();
+      await page
+        .locator('app-confirm-dialog-host')
+        .getByRole('button', { name: 'Xoá', exact: true })
+        .click();
       await expect.poll(() => calls.includes('DELETE /admin/upload-files/f1')).toBe(true);
     });
 

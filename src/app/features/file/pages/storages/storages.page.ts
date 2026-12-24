@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PermissionService } from '@core/auth/permission.service';
-import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
@@ -18,6 +17,7 @@ import { FILE_LOOKUP_SIZE, FILE_PAGE_SIZE, FILE_ROUTES } from '../../file.consta
 import type { Secret } from '../../models/secret.model';
 import type { Storage } from '../../models/storage.model';
 import { StoragesStore } from '../../stores/storages.store';
+import { fileErrorMessage } from '../../file-error';
 
 @Component({
   selector: 'fl-storages-page',
@@ -132,7 +132,10 @@ export class StoragesPage {
       .subscribe({
         next: (page) => this.secrets.set(page.items),
         error: (error: unknown) =>
-          this.toast.error(extractErrorMessage(error) ?? this.i18n.t('file.secrets.loadFailed')),
+          this.toast.error(
+            fileErrorMessage(error, (key) => this.i18n.t(key)) ??
+              this.i18n.t('file.secrets.loadFailed'),
+          ),
       });
   }
 }
