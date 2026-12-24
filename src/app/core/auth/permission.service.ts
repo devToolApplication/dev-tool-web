@@ -16,6 +16,7 @@ export type AppPermission =
   | 'TOOL_READ'
   | 'TOOL_TOKEN_READ'
   | 'TOOL_VAULT_READ'
+  | 'TOOL_MACHINE_WRITE'
   | 'FILE_READ'
   | 'FILE_WRITE'
   | 'JOB_SCHEDULER_READ'
@@ -110,7 +111,7 @@ export const APP_ROLE_PERMISSIONS: Record<AppRole, readonly AppPermission[]> = {
     'NOVEL_TRANSLATE_CONFIG_WRITE',
   ],
   TOOL_VIEWER: ['TOOL_READ'],
-  TOOL_ADMIN: ['TOOL_READ', 'TOOL_TOKEN_READ', 'TOOL_VAULT_READ'],
+  TOOL_ADMIN: ['TOOL_READ', 'TOOL_TOKEN_READ', 'TOOL_VAULT_READ', 'TOOL_MACHINE_WRITE'],
 };
 
 export const DEVELOPER_GROUP_ROLES: readonly AppRole[] = [

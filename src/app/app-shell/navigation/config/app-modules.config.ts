@@ -150,6 +150,13 @@ export const APP_MODULES: readonly AppModule[] = [
             permissions: TOOL_READ,
           },
           {
+            id: 'toolMcrs.machines',
+            label: 'toolMcrs.nav.machines',
+            icon: 'gear',
+            route: '/tool-mcrs/machines',
+            permissions: TOOL_READ,
+          },
+          {
             id: 'toolMcrs.tokenAudit',
             label: 'toolMcrs.nav.tokenAudit',
             icon: 'clock',

@@ -8,6 +8,7 @@ import { TokenClientCardComponent } from './components/token/token-client-card.c
 import { CredentialDetailDrawerComponent } from './components/credential/credential-detail-drawer.component';
 import { CredentialFormDrawerComponent } from './components/credential/credential-form-drawer.component';
 import { ConnectionPage } from './pages/connection/connection.page';
+import { MachinesPage } from './pages/machines/machines.page';
 import { CredentialsPage } from './pages/credentials/credentials.page';
 import { toolMcrsRoutes } from './tool-mcrs.routes';
 
@@ -17,6 +18,7 @@ import { toolMcrsRoutes } from './tool-mcrs.routes';
   declarations: [
     ConnectionPage,
     CredentialsPage,
+    MachinesPage,
     TokenClientCardComponent,
     TokenBoxComponent,
     CredentialDetailDrawerComponent,

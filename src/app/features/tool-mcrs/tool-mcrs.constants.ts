@@ -4,5 +4,6 @@ export const TOOL_MCRS_ROUTES = {
   root: '/tool-mcrs',
   connection: '/tool-mcrs/connection',
   credentials: '/tool-mcrs/credentials',
+  machines: '/tool-mcrs/machines',
   tokenAudit: '/tool-mcrs/token-audit',
 } as const;

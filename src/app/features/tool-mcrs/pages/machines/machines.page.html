@@ -1,0 +1,56 @@
+<app-list-page
+  title="toolMcrs.machines.title"
+  subtitle="toolMcrs.machines.subtitle"
+  [breadcrumb]="breadcrumb"
+  [config]="config()"
+  [rows]="store.machines()"
+  [loading]="store.loading()"
+  [error]="store.error()"
+  (retry)="store.load()"
+>
+  <div page-actions>
+    <app-button
+      variant="secondary"
+      icon="pi pi-refresh"
+      label="toolMcrs.machines.refresh"
+      [loading]="store.loading()"
+      (buttonClick)="store.load()"
+      data-testid="tm-machine-refresh"
+    ></app-button>
+  </div>
+  <p page-summary class="total" data-testid="tm-machine-total">
+    <span>{{ 'toolMcrs.machines.hourlyTotal' | translateContent }}</span>
+    <strong>{{ store.loading() || store.error() ? '—' : total() }}</strong>
+  </p>
+
+  <ng-template appTableCell="status" let-row>
+    <app-chip
+      [label]="'toolMcrs.machines.status.' + row.status"
+      [variant]="variant(row.status)"
+      [dot]="true"
+    ></app-chip>
+  </ng-template>
+  <ng-template appTableCell="actions" let-row>
+    <div class="actions">
+      @if (canStop(row)) {
+        <app-button
+          variant="secondary"
+          size="sm"
+          label="toolMcrs.machines.stop"
+          [loading]="store.busyId() === row.id"
+          [disabled]="store.busyId() !== null"
+          (buttonClick)="onStop(row)"
+          [attr.data-testid]="'tm-machine-stop-' + row.id"
+        ></app-button>
+      }
+      <app-button
+        variant="destructive-outline"
+        size="sm"
+        label="toolMcrs.machines.destroy"
+        [disabled]="store.busyId() !== null"
+        (buttonClick)="onDestroy(row)"
+        [attr.data-testid]="'tm-machine-destroy-' + row.id"
+      ></app-button>
+    </div>
+  </ng-template>
+</app-list-page>

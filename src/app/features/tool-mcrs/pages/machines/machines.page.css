@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--app-text-muted);
+}
+.total strong {
+  font-size: 1.25rem;
+  color: var(--app-text);
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

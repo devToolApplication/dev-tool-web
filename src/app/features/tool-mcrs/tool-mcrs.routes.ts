@@ -3,6 +3,8 @@ import { permissionGuard } from '@core/auth/permission.guard';
 import { ConnectionPage } from './pages/connection/connection.page';
 import { CredentialsPage } from './pages/credentials/credentials.page';
 
+import { MachinesPage } from './pages/machines/machines.page';
+
 export const toolMcrsRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'connection' },
   {
@@ -10,6 +12,12 @@ export const toolMcrsRoutes: Routes = [
     component: ConnectionPage,
     canActivate: [permissionGuard],
     data: { permissions: ['TOOL_READ'], title: 'toolMcrs.connection.title' },
+  },
+  {
+    path: 'machines',
+    component: MachinesPage,
+    canActivate: [permissionGuard],
+    data: { permissions: ['TOOL_READ'], title: 'toolMcrs.machines.title' },
   },
   {
     path: 'credentials',
