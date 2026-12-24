@@ -27,3 +27,7 @@ Trước khi làm bất kỳ việc gì trong thư mục này, đọc các file 
 ## Skill phải chạy trước khi làm giao diện
 
 UI/UX Pro Max và Taste (`taste-skill`).
+
+## E2E thật
+
+Test API và giao diện thật (không mock) đặt ở `e2e-real/`, chạy bằng `playwright.real.config.ts`, theo `.agents/skills/feature-flow/references/e2e.md` của repo cha. `e2e/` hiện chạy mock.
