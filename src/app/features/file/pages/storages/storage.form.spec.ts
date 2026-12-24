@@ -3,13 +3,10 @@ import type { Storage } from '../../models/storage.model';
 import { buildMetadataRow, buildStorageForm, toStorageRequest } from './storage.form';
 
 describe('storage form', () => {
-  it('kho mới điền sẵn ba khoá Pinata và gửi loại kho', () => {
+  it('kho mới điền sẵn cấu hình Pinata v3 và gửi loại kho', () => {
     const request = toStorageRequest(buildStorageForm(null), true);
-    expect(request.metadata?.map((m) => m.key)).toEqual([
-      'API_KEY',
-      'SECRET_API_KEY',
-      'WEB_VIEW_URL',
-    ]);
+    expect(request.metadata?.map((m) => m.key)).toEqual(['JWT', 'WEB_VIEW_URL']);
+    expect(request).toMatchObject({ apiDomain: 'https://uploads.pinata.cloud', apiPath: 'v3/files' });
     expect(request.storageType).toBe('PINATA');
   });
 
@@ -36,9 +33,9 @@ describe('storage form', () => {
   it('cấu hình đăng nhập nhập được trên form; ô trống không gửi', () => {
     const form = buildStorageForm(null);
     form.controls.metadata.push(buildMetadataRow({ key: 'AUTH', type: 'KEYCLOAK_AUTH' }));
-    const auth = form.controls.metadata.at(3).controls.auth;
+    const auth = form.controls.metadata.at(2).controls.auth;
     auth.patchValue({ tokenUrl: ' https://kc/token ', clientId: 'web', clientSecretId: 's1' });
-    expect(toStorageRequest(form, true).metadata?.[3]).toEqual({
+    expect(toStorageRequest(form, true).metadata?.[2]).toEqual({
       key: 'AUTH',
       type: 'KEYCLOAK_AUTH',
       config: { tokenUrl: 'https://kc/token', clientId: 'web', clientSecretId: 's1' },

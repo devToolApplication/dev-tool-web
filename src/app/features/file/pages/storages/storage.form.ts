@@ -6,10 +6,10 @@ import type {
   StorageRequest,
 } from '../../models/storage.model';
 
-/** Ba khoá Pinata cần có, điền sẵn khi tạo kho mới. */
+/** Cấu hình Pinata Files API v3, điền sẵn khi tạo kho mới. */
+const PINATA_API = { domain: 'https://uploads.pinata.cloud', path: 'v3/files' };
 const PINATA_DEFAULTS: readonly StorageMetadata[] = [
-  { key: 'API_KEY', type: 'SECRET', value: '' },
-  { key: 'SECRET_API_KEY', type: 'SECRET', value: '' },
+  { key: 'JWT', type: 'SECRET', value: '' },
   { key: 'WEB_VIEW_URL', type: 'CONFIG', value: '' },
 ];
 
@@ -75,8 +75,8 @@ export function buildStorageForm(initial: Storage | null) {
   return new FormGroup({
     name: text(initial?.name ?? '', true),
     description: text(initial?.description ?? ''),
-    apiDomain: text(initial?.apiDomain ?? '', true),
-    apiPath: text(initial?.apiPath ?? '', true),
+    apiDomain: text(initial ? (initial.apiDomain ?? '') : PINATA_API.domain, true),
+    apiPath: text(initial ? (initial.apiPath ?? '') : PINATA_API.path, true),
     active: new FormControl<boolean>(initial ? initial.status === 'ACTIVE' : true, {
       nonNullable: true,
     }),
