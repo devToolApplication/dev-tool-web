@@ -505,7 +505,11 @@
     "novelTranslate.audio.status.CANCELLED": "Đã huỷ audio",
     "novelTranslate.audio.loadFailed": "Không tải được thông tin audio",
     "novelTranslate.audio.commandFailed": "Không thực hiện được",
-    "novelTranslate.audio.listenFailed": "Không tải được file audio"
+    "novelTranslate.audio.listenFailed": "Không tải được file audio",
+    "novelTranslate.audio.mode.CHARACTER": "Theo nhân vật",
+    "novelTranslate.audio.characters": "Giọng của từng nhân vật",
+    "novelTranslate.audio.sameAsDialogue": "Như giọng thoại",
+    "novelTranslate.audio.noCharacters": "Chưa có thuật ngữ loại nhân vật nào. Câu thoại sẽ dùng giọng thoại."
   },
   "en": {
     "novelTranslate.selection.clear": "Clear",
@@ -1013,6 +1017,10 @@
     "novelTranslate.audio.status.CANCELLED": "Audio cancelled",
     "novelTranslate.audio.loadFailed": "Could not load audio",
     "novelTranslate.audio.commandFailed": "Could not do that",
-    "novelTranslate.audio.listenFailed": "Could not download the audio file"
+    "novelTranslate.audio.listenFailed": "Could not download the audio file",
+    "novelTranslate.audio.mode.CHARACTER": "By character",
+    "novelTranslate.audio.characters": "Voice per character",
+    "novelTranslate.audio.sameAsDialogue": "Same as dialogue",
+    "novelTranslate.audio.noCharacters": "No character terms yet. Dialogue will use the dialogue voice."
   }
 }

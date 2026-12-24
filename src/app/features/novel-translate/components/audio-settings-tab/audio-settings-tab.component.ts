@@ -5,9 +5,14 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { forkJoin } from 'rxjs';
 import { AudioApiService } from '../../api/audio-api.service';
+import { GlossaryApiService } from '../../api/glossary-api.service';
+import type { GlossaryEntryRow } from '../../models/glossary-entry.model';
 import type { SpeakerMode, VoiceProfile } from '../../models/audio.model';
 
-/** Cài giọng đọc của một truyện: cấu hình máy, một giọng hay hai giọng. */
+/** `app-select` coi chuỗi rỗng là chưa chọn nên "theo giọng thoại" cần một giá trị riêng. */
+export const SAME_AS_DIALOGUE = '__dialogue__';
+
+/** Cài giọng đọc của một truyện: cấu hình máy, một giọng, hai giọng hay theo nhân vật. */
 @Component({
   selector: 'nt-audio-settings-tab',
   standalone: false,
@@ -17,6 +22,7 @@ import type { SpeakerMode, VoiceProfile } from '../../models/audio.model';
 })
 export class AudioSettingsTabComponent implements OnInit {
   private readonly api = inject(AudioApiService);
+  private readonly glossary = inject(GlossaryApiService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
 
@@ -32,6 +38,8 @@ export class AudioSettingsTabComponent implements OnInit {
   protected readonly mode = signal<SpeakerMode>('SINGLE');
   protected readonly narrator = signal('');
   protected readonly dialogue = signal('');
+  private readonly characters = signal<Readonly<Record<string, string>>>({});
+  protected readonly persons = signal<readonly GlossaryEntryRow[]>([]);
 
   protected readonly profileOptions = computed(() =>
     this.profiles()
@@ -44,9 +52,13 @@ export class AudioSettingsTabComponent implements OnInit {
       label: voice,
     })),
   );
+  protected readonly characterOptions = computed(() => {
+    this.i18n.language();
+    return [{ value: SAME_AS_DIALOGUE, label: this.i18n.t('novelTranslate.audio.sameAsDialogue') }, ...this.voices()];
+  });
   protected readonly modeOptions = computed(() => {
     this.i18n.language();
-    return (['SINGLE', 'DIALOGUE'] as const).map((value) => ({
+    return (['SINGLE', 'DIALOGUE', 'CHARACTER'] as const).map((value) => ({
       value,
       label: this.i18n.t(`novelTranslate.audio.mode.${value}`),
     }));
@@ -56,7 +68,7 @@ export class AudioSettingsTabComponent implements OnInit {
       this.canWrite &&
       !!this.llmType() &&
       !!this.narrator() &&
-      (this.mode() !== 'DIALOGUE' || !!this.dialogue()),
+      (this.mode() === 'SINGLE' || !!this.dialogue()),
   );
 
   ngOnInit(): void {
@@ -66,14 +78,20 @@ export class AudioSettingsTabComponent implements OnInit {
   protected load(): void {
     this.loading.set(true);
     this.error.set(null);
-    forkJoin({ profiles: this.api.profiles(), settings: this.api.settings(this.novelId()) }).subscribe({
-      next: ({ profiles, settings }) => {
+    forkJoin({
+      profiles: this.api.profiles(),
+      settings: this.api.settings(this.novelId()),
+      terms: this.glossary.list(this.novelId()),
+    }).subscribe({
+      next: ({ profiles, settings, terms }) => {
         this.profiles.set(profiles);
+        this.persons.set(terms.filter((t) => t.type === 'person' && t.status !== 'DEPRECATED'));
         if (settings) {
           this.llmType.set(settings.llmType);
           this.mode.set(settings.mode);
           this.narrator.set(settings.narratorVoice);
           this.dialogue.set(settings.dialogueVoice ?? '');
+          this.characters.set(settings.characterVoices);
         }
         this.loading.set(false);
       },
@@ -89,6 +107,18 @@ export class AudioSettingsTabComponent implements OnInit {
     this.llmType.set(llmType);
     this.narrator.set('');
     this.dialogue.set('');
+    this.characters.set({});
+  }
+
+  protected voiceOf(personId: string): string {
+    return this.characters()[personId] ?? SAME_AS_DIALOGUE;
+  }
+
+  protected pickCharacter(personId: string, voice: string): void {
+    this.characters.update((current) => {
+      const { [personId]: _previous, ...others } = current;
+      return voice && voice !== SAME_AS_DIALOGUE ? { ...others, [personId]: voice } : others;
+    });
   }
 
   protected save(): void {
@@ -99,8 +129,8 @@ export class AudioSettingsTabComponent implements OnInit {
         llmType: this.llmType(),
         mode: this.mode(),
         narratorVoice: this.narrator(),
-        dialogueVoice: this.mode() === 'DIALOGUE' ? this.dialogue() : null,
-        characterVoices: {},
+        dialogueVoice: this.mode() === 'SINGLE' ? null : this.dialogue(),
+        characterVoices: this.mode() === 'CHARACTER' ? this.characters() : {},
       })
       .subscribe({
         next: () => {

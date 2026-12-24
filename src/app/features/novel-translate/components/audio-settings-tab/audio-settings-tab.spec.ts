@@ -5,7 +5,8 @@ import { ToastService } from '@core/notifications/toast.service';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioApiService } from '../../api/audio-api.service';
-import { AudioSettingsTabComponent } from './audio-settings-tab.component';
+import { GlossaryApiService } from '../../api/glossary-api.service';
+import { AudioSettingsTabComponent, SAME_AS_DIALOGUE } from './audio-settings-tab.component';
 
 const profiles = [
   { llmType: 'v', name: 'VieNeu', voices: ['Binh', 'Lan'], enabled: true },
@@ -21,10 +22,14 @@ type Tab = {
   mode: { set(value: string): void };
   dialogue: { set(value: string): void };
   save(): void;
+  persons(): { id: string }[];
+  pickCharacter(id: string, voice: string): void;
 };
 
 describe('AudioSettingsTabComponent', () => {
   const api = { profiles: vi.fn(), settings: vi.fn(), saveSettings: vi.fn() };
+  const glossary = { list: vi.fn() };
+  const term = (id: string, type: string, status = 'APPROVED') => ({ id, type, status, translated: id, original: id, aliases: [] });
   let canWrite = true;
 
   beforeEach(() => {
@@ -33,9 +38,11 @@ describe('AudioSettingsTabComponent', () => {
     api.profiles.mockReturnValue(of(profiles));
     api.settings.mockReturnValue(of(null));
     api.saveSettings.mockReturnValue(of(undefined));
+    glossary.list.mockReturnValue(of([term('nang', 'person'), term('kiem', 'item'), term('cu', 'person', 'DEPRECATED')]));
     TestBed.configureTestingModule({
       providers: [
         { provide: AudioApiService, useValue: api },
+        { provide: GlossaryApiService, useValue: glossary },
         { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
         { provide: I18nService, useValue: { t: (key: string) => key, language: () => 'vi' } },
         { provide: PermissionService, useValue: { has: () => canWrite } },
@@ -79,5 +86,22 @@ describe('AudioSettingsTabComponent', () => {
     const tab = create();
     expect(tab.voices()).toHaveLength(2);
     expect(tab.canSave()).toBe(false);
+  });
+
+  it('theo nhân vật: chỉ liệt kê nhân vật còn dùng; chọn giọng cho ai thì lưu người đó', () => {
+    const tab = create();
+    tab.pickProfile('v');
+    tab.narrator.set('Binh');
+    tab.mode.set('CHARACTER');
+    expect(tab.persons().map((p) => p.id)).toEqual(['nang']);
+    expect(tab.canSave()).toBe(false);
+    tab.dialogue.set('Lan');
+    tab.pickCharacter('nang', 'Binh');
+    tab.save();
+    expect(api.saveSettings).toHaveBeenCalledWith('n1', expect.objectContaining({ mode: 'CHARACTER', dialogueVoice: 'Lan', characterVoices: { nang: 'Binh' } }));
+
+    tab.pickCharacter('nang', SAME_AS_DIALOGUE);
+    tab.save();
+    expect(api.saveSettings).toHaveBeenLastCalledWith('n1', expect.objectContaining({ characterVoices: {} }));
   });
 });

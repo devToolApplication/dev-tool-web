@@ -9,8 +9,20 @@
     <app-select label="novelTranslate.audio.profile" [options]="profileOptions()" [value]="llmType()" [disabled]="!canWrite" (valueChange)="pickProfile($any($event) ?? '')"></app-select>
     <app-select label="novelTranslate.audio.modeLabel" [options]="modeOptions()" [value]="mode()" [disabled]="!canWrite" (valueChange)="mode.set($any($event) ?? 'SINGLE')"></app-select>
     <app-select label="novelTranslate.audio.narrator" [options]="voices()" [value]="narrator()" [disabled]="!canWrite || !llmType()" (valueChange)="narrator.set($any($event) ?? '')"></app-select>
-    @if (mode() === 'DIALOGUE') {
+    @if (mode() !== 'SINGLE') {
       <app-select label="novelTranslate.audio.dialogue" [options]="voices()" [value]="dialogue()" [disabled]="!canWrite || !llmType()" (valueChange)="dialogue.set($any($event) ?? '')"></app-select>
+    }
+    @if (mode() === 'CHARACTER') {
+      @if (persons().length) {
+        <fieldset class="audio-settings__cast">
+          <legend>{{ 'novelTranslate.audio.characters' | translateContent }}</legend>
+          @for (person of persons(); track person.id) {
+            <app-select [label]="person.translated" [options]="characterOptions()" [value]="voiceOf(person.id)" [disabled]="!canWrite || !llmType()" (valueChange)="pickCharacter(person.id, $any($event) ?? '')"></app-select>
+          }
+        </fieldset>
+      } @else {
+        <app-alert variant="info" [message]="'novelTranslate.audio.noCharacters' | translateContent"></app-alert>
+      }
     }
     @if (canWrite) {
       <app-button label="novelTranslate.audio.save" [loading]="saving()" [disabled]="!canSave() || saving()" (buttonClick)="save()" data-testid="nt-audio-save"></app-button>

@@ -27,6 +27,7 @@ async function mockApi(page: Page, sent: { call: string; body: unknown }[]): Pro
       if (path === '/novels/n1/audio/cancel') return { cancelled: ['000002'], running: [] };
       if (path === '/tts-profiles') return [{ llmType: 'vieneu-v3', name: 'VieNeu v3', voices: ['Binh', 'Lan'], enabled: true }];
       if (path === '/novels/n1/audio-settings') return { settings: { llmType: 'vieneu-v3', mode: 'DIALOGUE', narratorVoice: 'Binh', dialogueVoice: 'Lan' } };
+      if (path === '/novels/n1/glossary') return [{ id: 'nang', original: '她', translated: 'Nàng', aliases: [], type: 'person', status: 'APPROVED' }];
       return [];
     })();
     return route.fulfill({ json: envelope(data) });
@@ -76,5 +77,16 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '375', wid
       call: 'PUT /novels/n1/audio-settings',
       body: { llmType: 'vieneu-v3', mode: 'DIALOGUE', narratorVoice: 'Binh', dialogueVoice: 'Lan', characterVoices: {} },
     });
+
+    await page.getByText('Giọng dẫn và giọng thoại').click();
+    await page.getByText('Theo nhân vật').click();
+    await expect(page.getByText('Giọng của từng nhân vật')).toBeVisible();
+    await page.getByText('Như giọng thoại').click();
+    await page.getByRole('button', { name: 'Binh', exact: true }).click();
+    await page.getByTestId('nt-audio-save').getByRole('button').click();
+    await expect.poll(() => sent.length).toBe(4);
+    expect(sent[3]?.body).toMatchObject({ mode: 'CHARACTER', characterVoices: { nang: 'Binh' } });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/audio-${vp.name}-characters.png`, fullPage: true });
   });
 }

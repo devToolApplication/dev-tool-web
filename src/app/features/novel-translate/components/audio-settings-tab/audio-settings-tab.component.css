@@ -11,3 +11,11 @@
 .audio-settings app-button {
   justify-self: start;
 }
+.audio-settings__cast {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+}
