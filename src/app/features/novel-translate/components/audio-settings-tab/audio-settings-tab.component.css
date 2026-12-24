@@ -1,0 +1,13 @@
+:host {
+  display: block;
+}
+.audio-settings {
+  display: grid;
+  justify-items: stretch;
+  gap: 1rem;
+  max-width: 28rem;
+  padding-block: 1rem;
+}
+.audio-settings app-button {
+  justify-self: start;
+}

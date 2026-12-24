@@ -176,3 +176,11 @@
 .nt-chapter.is-picked {
   background: var(--app-active-bg);
 }
+
+.nt-chapter__audio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}

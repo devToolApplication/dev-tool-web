@@ -79,6 +79,7 @@ import { ResponsiveGridComponent } from './ui/layout/responsive-grid/responsive-
 import { StatusListComponent } from './ui/data-display/status-list/status-list.component';
 import { ErrorPageComponent } from './ui/feedback/error-page/error-page.component';
 
+import { AudioPlayerComponent } from './ui/patterns/audio-player/audio-player.component';
 import { ChipComponent } from './ui/data-display/chip/chip.component';
 import { ProgressMeterComponent } from './ui/feedback/progress-meter/progress-meter.component';
 import { KbdComponent } from './ui/primitives/kbd/kbd.component';
@@ -201,6 +202,7 @@ const DATA_VIEW_COMPONENTS = [
   QuickFiltersComponent,
   RealtimeProgressBarComponent,
   ChipComponent,
+  AudioPlayerComponent,
   ProgressMeterComponent,
   KbdComponent,
   SplitLayoutComponent,

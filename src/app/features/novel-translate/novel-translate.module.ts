@@ -12,6 +12,7 @@ import { RouterModule } from '@angular/router';
 import { SharedModule } from '@shared/shared.module';
 import { novelTranslateRoutes } from './novel-translate.routes';
 import { NovelListPage } from './pages/novel-list/novel-list.page';
+import { AudioSettingsTabComponent } from './components/audio-settings-tab/audio-settings-tab.component';
 import { NovelDetailPage } from './pages/novel-detail/novel-detail.page';
 import { ChapterReadingPage } from './pages/chapter-reading/chapter-reading.page';
 import { SentenceNotesComponent } from './components/sentence-notes/sentence-notes.component';
@@ -36,6 +37,7 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
   declarations: [
     NovelListPage,
     NovelDetailPage,
+    AudioSettingsTabComponent,
     CoverComponent,
     NovelHeroComponent,
     ChapterTableComponent,

@@ -128,6 +128,20 @@
                       'novelTranslate.todo.list.' + row.reason | translateContent
                     }}</span>
                   }
+                  @if (audio().get(row.chapterId); as sound) {
+                    <span class="nt-chapter__audio">
+                      <app-chip
+                        [label]="'novelTranslate.audio.status.' + sound.status | translateContent"
+                        [variant]="audioVariant[sound.status]"
+                      ></app-chip>
+                      @if (sound.stale) {
+                        <app-chip [label]="'novelTranslate.audio.stale' | translateContent" variant="warning"></app-chip>
+                      }
+                      @if (sound.error) {
+                        <span class="nt-muted">{{ sound.error }}</span>
+                      }
+                    </span>
+                  }
                 </div>
                 <span class="nt-chapter__issues">
                   @if (row.issueCount) {
@@ -178,6 +192,15 @@
                       variant="secondary"
                       label="novelTranslate.chapters.read"
                       (buttonClick)="read.emit(row)"
+                    ></app-button>
+                  }
+                  @if (canListen() && audio().get(row.chapterId)?.fileId) {
+                    <app-button
+                      size="sm"
+                      variant="secondary"
+                      icon="pi pi-volume-up"
+                      label="novelTranslate.audio.listen"
+                      (buttonClick)="listen.emit(row)"
                     ></app-button>
                   }
                   @if (canExecute()) {

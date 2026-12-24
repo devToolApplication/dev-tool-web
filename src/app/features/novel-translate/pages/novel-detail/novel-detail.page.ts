@@ -34,6 +34,9 @@ import { TranslationPipelineStore } from '../../stores/translation-pipeline.stor
 import { toDetailTabs } from './novel-detail.vm';
 import { BatchStore } from '../../stores/batch.store';
 import { ChapterSelectionStore } from '../../stores/chapter-selection.store';
+import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
+import { audioSelection } from '../../models/audio-view';
+import { AudioStore } from '../../stores/audio.store';
 import { ProposalStore } from '../../stores/proposal.store';
 
 /** Số chương tối đa một lần soát ngữ cảnh. */
@@ -45,7 +48,7 @@ const PAGE_SIZE = 20;
   selector: 'nt-novel-detail-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [TranslationPipelineStore, BatchStore, ChapterSelectionStore, ProposalStore],
+  providers: [TranslationPipelineStore, BatchStore, ChapterSelectionStore, ProposalStore, AudioStore],
   templateUrl: './novel-detail.page.html',
   styleUrl: './novel-detail.page.css',
 })
@@ -61,6 +64,8 @@ export class NovelDetailPage {
   protected readonly batchStore = inject(BatchStore);
   protected readonly selection = inject(ChapterSelectionStore);
   protected readonly proposals = inject(ProposalStore);
+  protected readonly audio = inject(AudioStore);
+  private readonly confirm = inject(ConfirmDialogService);
   private readonly socket = inject(NOTIFICATION_SOCKET);
   private readonly refreshes = inject(ResourceRefreshService);
   protected readonly offline = computed(() => this.socket.status() !== 'connected');
@@ -102,6 +107,7 @@ export class NovelDetailPage {
       untracked(() => this.load());
     });
     this.batchStore.load(this.novelId);
+    if (this.canRead()) this.audio.load(this.novelId);
     if (this.canRead()) this.proposals.load(this.novelId);
     effect(() => {
       if (!this.batchStore.changes()) return;
@@ -148,6 +154,40 @@ export class NovelDetailPage {
       count: this.translatable().length,
     };
   });
+
+  protected readonly canListen = computed(() => this.permissions.has('FILE_READ'));
+  protected readonly audioBar = computed(() => {
+    const picked = audioSelection(this.selection.rows(), this.audio.byChapter());
+    const t = (key: string) => this.i18n.t(`novelTranslate.audio.${key}`);
+    const unit = this.i18n.t('novelTranslate.batch.chapterUnit');
+    return {
+      ...picked,
+      convertLabel: `${t('convert')} ${picked.convert.length} ${unit}`,
+      cancelLabel: `${t('cancel')} ${picked.cancel.length} ${unit}`,
+    };
+  });
+
+  protected convertSelected(): void {
+    const ids = this.audioBar().convert;
+    if (ids.length) this.audio.convert(ids, () => this.selection.clear());
+  }
+
+  protected async cancelSelected(): Promise<void> {
+    const ids = this.audioBar().cancel;
+    if (!ids.length) return;
+    const ok = await this.confirm.confirm({
+      title: 'novelTranslate.audio.cancelConfirm.title',
+      message: this.i18n.t('novelTranslate.audio.cancelConfirm.message').replace('{count}', String(ids.length)),
+      confirmText: 'novelTranslate.audio.cancel',
+      variant: 'warning',
+    });
+    if (ok) this.audio.cancel(ids, () => this.selection.clear());
+  }
+
+  protected listen(row: ChapterStatusRow): void {
+    const fileId = this.audio.byChapter().get(row.chapterId)?.fileId;
+    if (fileId) this.audio.listen(fileId, `${row.position}. ${row.title}`);
+  }
 
   protected translateSelected(): void {
     const ids = this.translatable().map((r) => r.chapterId);

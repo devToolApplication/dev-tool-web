@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import type { AppPaginatorState } from '@shared/ui/primitives/paginator/paginator';
+import type { ChapterAudio } from '../../../../models/audio.model';
 import type { Progress } from '../../../../models/novel-view';
 import type { ChapterStatusRow } from '../../../../models/novel.model';
 import { TranslationPipelineStore } from '../../../../stores/translation-pipeline.store';
@@ -35,6 +36,9 @@ export class ChapterTableComponent {
   readonly canExecute = input(false);
   readonly translatingChapterId = input<string | null>(null);
   readonly selected = input<ReadonlySet<string>>(new Set());
+  readonly audio = input<ReadonlyMap<string, ChapterAudio>>(new Map());
+  readonly canListen = input(false);
+  readonly listen = output<ChapterStatusRow>();
 
   readonly filterChange = output<FilterValue>();
   readonly jump = output<number>();
@@ -65,6 +69,14 @@ export class ChapterTableComponent {
     const to = Math.trunc(Number(this.until()));
     if (from > 0 && to > 0) this.pickRange.emit({ from, to });
   }
+
+  protected readonly audioVariant = {
+    CASTING: 'default',
+    QUEUED: 'default',
+    DONE: 'success',
+    FAILED: 'danger',
+    CANCELLED: 'muted',
+  } as const;
 
   protected readonly memorySteps = [0, 1, 2, 3] as const;
   /** Số chương đang gõ vào ô tìm. */

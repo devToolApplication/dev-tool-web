@@ -37,6 +37,9 @@
 
   <div class="nt-context__panel" role="tabpanel" [id]="'nt-novel-panel-' + tab()">
     @switch (tab()) {
+      @case ('audio') {
+        <nt-audio-settings-tab [novelId]="novelId"></nt-audio-settings-tab>
+      }
       @case ('proposals') {
         <nt-proposals-tab [novelId]="novelId"></nt-proposals-tab>
       }
@@ -95,7 +98,13 @@
             />
           }
         }
+        @if (audio.player(); as player) {
+          <app-audio-player [src]="player.src" [title]="player.title" (closed)="audio.closePlayer()"></app-audio-player>
+        }
         <nt-chapter-table
+          [audio]="audio.byChapter()"
+          [canListen]="canListen()"
+          (listen)="listen($event)"
           [rows]="rows()"
           [page]="page()"
           [progress]="progress()"
@@ -136,6 +145,14 @@
               [disabled]="!b.reviewable || batchStore.busy()"
               (buttonClick)="reviewSelected()"
             ></app-button>
+            @if (audioBar(); as a) {
+              @if (a.convert.length) {
+                <app-button variant="secondary" [label]="a.convertLabel" [loading]="audio.busy()" [disabled]="audio.busy()" (buttonClick)="convertSelected()" data-testid="nt-audio-convert"></app-button>
+              }
+              @if (a.cancel.length) {
+                <app-button variant="destructive-outline" [label]="a.cancelLabel" [disabled]="audio.busy()" (buttonClick)="cancelSelected()" data-testid="nt-audio-cancel"></app-button>
+              }
+            }
             @if (retranslate()) {
               <span class="nt-muted">{{ 'novelTranslate.batch.retranslateHint' | translateContent }}</span>
             }
