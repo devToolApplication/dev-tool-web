@@ -161,6 +161,31 @@ describe('PermissionService', () => {
     });
   });
 
+  describe('file roles', () => {
+    const asRole = (name: string) => keycloakService.hasRole.mockImplementation((r: string) => r === name);
+    const all = ['FILE_STORAGE_READ', 'FILE_STORAGE_CONFIG_WRITE', 'FILE_STORAGE_SECRET_WRITE'];
+
+    it('FILE_VIEWER chỉ đọc', () => {
+      asRole('FILE_VIEWER');
+      expect(service.has('FILE_STORAGE_READ')).toBe(true);
+      expect(service.has('FILE_STORAGE_CONFIG_WRITE')).toBe(false);
+      expect(service.has('FILE_STORAGE_SECRET_WRITE')).toBe(false);
+    });
+
+    it('FILE_ADMIN có cả ba quyền', () => {
+      asRole('FILE_ADMIN');
+      expect(service.hasAll(all)).toBe(true);
+    });
+
+    it('role cũ FILE_STORAGE_VIEWER và FILE_STORAGE_ADMIN không còn cấp quyền', () => {
+      for (const name of ['FILE_STORAGE_VIEWER', 'FILE_STORAGE_ADMIN']) {
+        asRole(name);
+        expect(service.hasAny(all)).toBe(false);
+      }
+      expect(DEVELOPER_GROUP_ROLES).toEqual(expect.arrayContaining(['FILE_VIEWER', 'FILE_ADMIN']));
+    });
+  });
+
   describe('novel translate roles', () => {
     it('NOVEL_TRANSLATE_VIEWER grants only NOVEL_TRANSLATE_READ', () => {
       expect(APP_ROLE_PERMISSIONS.NOVEL_TRANSLATE_VIEWER).toEqual(['ADMIN_OVERVIEW_READ', 'NOVEL_TRANSLATE_READ']);
