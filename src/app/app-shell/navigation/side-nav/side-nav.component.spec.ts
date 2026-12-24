@@ -33,7 +33,7 @@ describe('SideNavComponent', () => {
   it('xổ sẵn module đang đứng; bấm module khác thì chuyển, bấm lại thì đóng', () => {
     const { f, el } = setup({ activeId: 'novelTranslate' });
     expect(heads(el)).toHaveLength(APP_MODULES.length);
-    expect(heads(el).map((h) => h.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'true', 'false']);
+    expect(heads(el).map((h) => h.getAttribute('aria-expanded'))).toEqual(APP_MODULES.map((m) => String(m.id === 'novelTranslate')));
     heads(el)[0].click();
     f.detectChanges();
     expect(heads(el)[0].getAttribute('aria-expanded')).toBe('true');

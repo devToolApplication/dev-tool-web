@@ -1,0 +1,16 @@
+.upload {
+  display: grid;
+  gap: var(--app-space-4);
+  padding-top: var(--app-space-2);
+}
+.upload__hint {
+  margin: 0;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-text-muted);
+}
+.upload__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-2);
+}

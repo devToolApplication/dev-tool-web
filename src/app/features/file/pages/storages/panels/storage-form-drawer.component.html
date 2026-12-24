@@ -1,0 +1,106 @@
+<app-drawer
+  [open]="storage() !== undefined"
+  [title]="title()"
+  size="wide"
+  (openChange)="!$event && closed.emit()"
+>
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off">
+    @if (serverError(); as message) {
+      <app-alert variant="danger" [message]="message"></app-alert>
+    }
+    <app-input-text
+      label="file.storages.field.name"
+      formControlName="name"
+      [required]="true"
+      [invalid]="form.controls.name.invalid && form.controls.name.touched"
+      [errorMessage]="'file.required' | translateContent"
+    ></app-input-text>
+    <app-input-text label="file.description" formControlName="description"></app-input-text>
+    <div class="form__row">
+      <app-input-text
+        label="file.storages.field.apiDomain"
+        formControlName="apiDomain"
+        [required]="true"
+        [invalid]="form.controls.apiDomain.invalid && form.controls.apiDomain.touched"
+        [errorMessage]="'file.required' | translateContent"
+      ></app-input-text>
+      <app-input-text
+        label="file.storages.field.apiPath"
+        formControlName="apiPath"
+        [required]="true"
+        [invalid]="form.controls.apiPath.invalid && form.controls.apiPath.touched"
+        [errorMessage]="'file.required' | translateContent"
+      ></app-input-text>
+    </div>
+    <app-toggle-switch label="file.status.active" formControlName="active"></app-toggle-switch>
+    <app-toggle-switch
+      label="file.storages.field.default"
+      formControlName="defaultActive"
+    ></app-toggle-switch>
+
+    <fieldset class="meta" formArrayName="metadata">
+      <legend>{{ 'file.storages.metadata' | translateContent }}</legend>
+      @for (row of form.controls.metadata.controls; track row; let i = $index) {
+        <div class="meta__row" [formGroupName]="i">
+          <app-input-text
+            label="file.storages.meta.key"
+            formControlName="key"
+            [invalid]="row.controls.key.invalid && row.controls.key.touched"
+            [errorMessage]="'file.required' | translateContent"
+          ></app-input-text>
+          <app-select
+            label="file.storages.meta.type"
+            formControlName="type"
+            [options]="types"
+          ></app-select>
+          @if (isAdvanced(typeAt(i))) {
+            <p class="meta__keep">{{ 'file.storages.meta.advanced' | translateContent }}</p>
+          } @else if (typeAt(i) === 'SECRET' && secrets()) {
+            <app-select
+              label="file.storages.meta.secret"
+              formControlName="value"
+              [options]="secretOptions()"
+            ></app-select>
+          } @else {
+            <app-input-text
+              label="file.storages.meta.value"
+              formControlName="value"
+            ></app-input-text>
+          }
+          @if (!readOnly()) {
+            <app-button
+              class="meta__remove"
+              icon="pi pi-times"
+              variant="ghost"
+              [iconOnly]="true"
+              ariaLabel="file.storages.meta.remove"
+              (buttonClick)="removeRow(i)"
+            ></app-button>
+          }
+        </div>
+      }
+      @if (!readOnly()) {
+        <app-button
+          variant="secondary"
+          size="sm"
+          icon="pi pi-plus"
+          label="file.storages.meta.add"
+          (buttonClick)="addRow()"
+        ></app-button>
+      }
+    </fieldset>
+  </form>
+
+  <div drawer-footer class="footer">
+    <app-button variant="secondary" label="close" (buttonClick)="closed.emit()"></app-button>
+    @if (!readOnly()) {
+      <app-button
+        label="file.save"
+        [loading]="saving()"
+        [disabled]="saving()"
+        (buttonClick)="save()"
+        data-testid="fl-storage-save"
+      ></app-button>
+    }
+  </div>
+</app-drawer>

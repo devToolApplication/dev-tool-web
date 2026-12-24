@@ -35,6 +35,8 @@ const READ: readonly AppPermission[] = ['TRADE_BOT_READ'];
 const TOOL_READ: readonly AppPermission[] = ['TOOL_READ'];
 const TOOL_VAULT_READ: readonly AppPermission[] = ['TOOL_VAULT_READ'];
 
+const FILE_READ: readonly AppPermission[] = ['FILE_READ'];
+const FILE_WRITE: readonly AppPermission[] = ['FILE_WRITE'];
 const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
 const NOVEL_READ: readonly AppPermission[] = ['NOVEL_TRANSLATE_READ'];
 
@@ -107,6 +109,24 @@ export const APP_MODULES: readonly AppModule[] = [
         items: [
           { id: 'novelTranslate.novels', label: 'novelTranslate.nav.novels', icon: 'book', route: '/novel-translate/novels', permissions: NOVEL_READ },
           { id: 'novelTranslate.sourceSearch', label: 'novelTranslate.sourceSearch.title', icon: 'search', route: '/novel-translate/source-search', permissions: NOVEL_READ },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'file',
+    label: 'file.nav.module',
+    icon: 'file',
+    rootRoute: '/file',
+    groups: [
+      {
+        id: 'storage',
+        label: 'file.nav.group',
+        collapsible: false,
+        items: [
+          { id: 'file.files', label: 'file.nav.files', icon: 'file', route: '/file/files', permissions: FILE_READ },
+          { id: 'file.storages', label: 'file.nav.storages', icon: 'panel', route: '/file/storages', permissions: FILE_READ },
+          { id: 'file.secrets', label: 'file.nav.secrets', icon: 'gear', route: '/file/secrets', permissions: FILE_WRITE },
         ],
       },
     ],
