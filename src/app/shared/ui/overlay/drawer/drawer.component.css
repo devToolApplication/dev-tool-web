@@ -30,6 +30,8 @@
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Không có dòng này thì tiêu đề dài (không xuống dòng) đẩy ngăn rộng hơn màn hình. */
+  grid-template-columns: minmax(0, 1fr);
   width: min(100vw, 42rem);
   height: 100%;
   min-width: 0;

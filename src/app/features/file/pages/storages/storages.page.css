@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+.store-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+}

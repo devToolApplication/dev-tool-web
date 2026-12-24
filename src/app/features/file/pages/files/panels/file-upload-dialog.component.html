@@ -1,0 +1,49 @@
+<app-dialog
+  [visible]="open()"
+  header="file.upload.title"
+  width="min(32rem, 94vw)"
+  (visibleChange)="!$event && onClose()"
+>
+  @if (open()) {
+    <div class="upload">
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <app-fileupload
+        chooseLabel="file.upload.choose"
+        [customUpload]="false"
+        [disabled]="percent() !== null"
+        (fileSelect)="onSelect($event)"
+      ></app-fileupload>
+      <p class="upload__hint">{{ 'file.upload.limit' | translateContent }}</p>
+      <app-select
+        label="file.files.col.storage"
+        placeholder="file.upload.defaultStorage"
+        [options]="options()"
+        [value]="storageId()"
+        [showClear]="true"
+        (valueChange)="storageId.set($any($event))"
+      ></app-select>
+      @if (percent() !== null) {
+        <app-progress-meter
+          [value]="percent() ?? 0"
+          label="file.upload.progress"
+        ></app-progress-meter>
+      }
+      <div class="upload__footer">
+        <app-button
+          variant="secondary"
+          [label]="percent() === null ? 'close' : 'file.upload.cancel'"
+          (buttonClick)="onClose()"
+        ></app-button>
+        <app-button
+          label="file.upload.start"
+          [loading]="percent() !== null"
+          [disabled]="!file() || percent() !== null"
+          (buttonClick)="onUpload()"
+          data-testid="fl-upload-start"
+        ></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>

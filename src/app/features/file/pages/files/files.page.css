@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+.file-name {
+  display: grid;
+  gap: var(--app-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file-name__type {
+  font-size: var(--app-font-size-xs);
+  color: var(--app-text-muted);
+}
+@media (min-width: 768px) {
+  .file-name__date {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .file-name__narrow {
+    display: none;
+  }
+}
+.file-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--app-space-2);
+}

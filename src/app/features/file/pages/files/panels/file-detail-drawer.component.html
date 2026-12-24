@@ -1,0 +1,47 @@
+<app-drawer
+  [open]="file() !== null"
+  [title]="file()?.name ?? ''"
+  size="comfortable"
+  (openChange)="!$event && closed.emit()"
+>
+  @if (view(); as view) {
+    <div class="detail">
+      @if (view.preview === 'image') {
+        <img class="detail__image" [src]="view.url" [alt]="view.file.name" />
+      } @else if (view.preview === 'audio') {
+        <audio class="detail__audio" controls preload="none" [src]="view.url"></audio>
+      }
+      <dl class="detail__list">
+        <dt>{{ 'file.files.detail.type' | translateContent }}</dt>
+        <dd>{{ view.file.mimeType ?? '—' }}</dd>
+        <dt>{{ 'file.files.col.size' | translateContent }}</dt>
+        <dd>{{ view.size }}</dd>
+        <dt>{{ 'file.files.col.storage' | translateContent }}</dt>
+        <dd>{{ storageName() ?? '—' }}</dd>
+        <dt>{{ 'file.files.col.createdAt' | translateContent }}</dt>
+        <dd>{{ createdLabel() }}</dd>
+        <dt>{{ 'file.files.detail.id' | translateContent }}</dt>
+        <dd>{{ view.file.id }}</dd>
+      </dl>
+      <p class="detail__hint">{{ 'file.files.detail.publicHint' | translateContent }}</p>
+      <app-copyable-text [value]="view.url"></app-copyable-text>
+    </div>
+  }
+  <div drawer-footer class="footer">
+    @if (file(); as file) {
+      @if (canDelete()) {
+        <app-button
+          variant="destructive-outline"
+          label="file.files.delete"
+          (buttonClick)="remove.emit(file)"
+        ></app-button>
+      }
+      <app-button
+        variant="secondary"
+        label="file.files.copy"
+        (buttonClick)="copyLink.emit(file)"
+      ></app-button>
+      <app-button label="file.files.download" (buttonClick)="download.emit(file)"></app-button>
+    }
+  </div>
+</app-drawer>
