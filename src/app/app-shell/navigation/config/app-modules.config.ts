@@ -157,6 +157,13 @@ export const APP_MODULES: readonly AppModule[] = [
             permissions: TOOL_READ,
           },
           {
+            id: 'toolMcrs.ttsProfiles',
+            label: 'toolMcrs.nav.ttsProfiles',
+            icon: 'gear',
+            route: '/tool-mcrs/tts-profiles',
+            permissions: TOOL_READ,
+          },
+          {
             id: 'toolMcrs.tokenAudit',
             label: 'toolMcrs.nav.tokenAudit',
             icon: 'clock',

@@ -28,7 +28,10 @@ const rows = [
   },
 ];
 
+const rentals = [{ id: 'r1', llmType: 'vieneu-v3', status: 'READY', instanceId: 101, reason: null, createdAt: '2026-12-24T00:00:00Z', readyAt: null }];
+
 async function mockApi(page: Page, sent: string[]): Promise<void> {
+  await page.route('**/tool-mcrs/v1/admin/rentals', (route) => route.fulfill({ json: envelope(rentals) }));
   await page.route(`${API}**`, (route) => {
     const method = route.request().method();
     if (method !== 'GET')
@@ -52,6 +55,7 @@ for (const vp of [
 
     await expect(page.getByText('novel-tts (#101)').first()).toBeVisible();
     await expect(page.getByTestId('tm-machine-total')).toContainText('$0.420');
+    await expect(page.getByText('vieneu-v3').first()).toBeVisible();
     await expect(page.getByTestId('tm-machine-stop-102')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

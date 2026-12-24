@@ -1,0 +1,45 @@
+<app-list-page
+  title="toolMcrs.ttsProfiles.title"
+  subtitle="toolMcrs.ttsProfiles.subtitle"
+  [breadcrumb]="breadcrumb"
+  [config]="config()"
+  [rows]="store.profiles()"
+  [loading]="store.loading()"
+  [error]="store.error()"
+  (retry)="store.load()"
+>
+  <div page-actions>
+    @if (canWrite) {
+      <app-button icon="pi pi-plus" label="toolMcrs.ttsProfiles.add" (buttonClick)="openAdd()" data-testid="tm-tts-add"></app-button>
+    }
+  </div>
+
+  <ng-template appTableCell="name" let-row>
+    <div class="cell-name">
+      <strong>{{ row.name }}</strong>
+      <span class="cell-name__sub">{{ row.llmType }}</span>
+    </div>
+  </ng-template>
+  <ng-template appTableCell="enabled" let-row>
+    <app-chip
+      [label]="row.enabled ? 'toolMcrs.ttsProfiles.enabled' : 'toolMcrs.ttsProfiles.disabled'"
+      [variant]="row.enabled ? 'success' : 'muted'"
+      [dot]="true"
+    ></app-chip>
+  </ng-template>
+  <ng-template appTableCell="actions" let-row>
+    <div class="actions">
+      <app-button variant="secondary" size="sm" label="toolMcrs.ttsProfiles.edit" (buttonClick)="openEdit(row)" [attr.data-testid]="'tm-tts-edit-' + row.llmType"></app-button>
+      <app-button variant="destructive-outline" size="sm" label="toolMcrs.ttsProfiles.delete" (buttonClick)="onDelete(row)" [attr.data-testid]="'tm-tts-delete-' + row.llmType"></app-button>
+    </div>
+  </ng-template>
+
+  @if (canWrite) {
+    <tm-tts-profile-form-drawer
+      [open]="editing() !== undefined"
+      [profile]="editing() ?? null"
+      (saved)="onSaved()"
+      (closed)="editing.set(undefined)"
+    ></tm-tts-profile-form-drawer>
+  }
+</app-list-page>

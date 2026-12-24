@@ -22,7 +22,8 @@
     "notification.view": "Xem",
     "notification.openOffline": "Mở thông báo (mất kết nối)",
     "notification.translation.reviewFinished": "Đã soát xong {chapters} chương, mời duyệt đề xuất",
-    "notification.translation.reviewFailed": "Soát ngữ cảnh {chapters} chương chưa xong"
+    "notification.translation.reviewFailed": "Soát ngữ cảnh {chapters} chương chưa xong",
+    "notification.tool.rentalDestroyFailed": "Không huỷ được máy thuê {llmType}. Máy vẫn đang tính tiền, hãy huỷ tay ở trang Máy thuê."
   },
   "en": {
     "notification.open": "Open notifications",
@@ -47,6 +48,7 @@
     "notification.view": "View",
     "notification.openOffline": "Open notifications (connection lost)",
     "notification.translation.reviewFinished": "Reviewed {chapters} chapters, proposals await you",
-    "notification.translation.reviewFailed": "The review of {chapters} chapters did not finish"
+    "notification.translation.reviewFailed": "The review of {chapters} chapters did not finish",
+    "notification.tool.rentalDestroyFailed": "Could not destroy the rented machine for {llmType}. It is still billing; destroy it on the Rented machines page."
   }
 }

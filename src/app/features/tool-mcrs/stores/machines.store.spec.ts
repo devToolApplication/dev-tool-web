@@ -6,6 +6,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MachinesApiService } from '../api/machines-api.service';
 import type { Machine, MachineStatus } from '../models/machine.model';
+import { TtsProfilesApiService } from '../api/tts-profiles-api.service';
 import { MachinesStore } from './machines.store';
 
 const machine = (id: number, status: MachineStatus, pricePerHour: number): Machine => ({
@@ -24,6 +25,7 @@ const httpError = (errorCode: string) =>
 describe('MachinesStore', () => {
   let api: Record<'list' | 'stop' | 'destroy', ReturnType<typeof vi.fn>>;
   let toast: Record<'success' | 'error', ReturnType<typeof vi.fn>>;
+  let rentals: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     api = {
@@ -34,10 +36,12 @@ describe('MachinesStore', () => {
       destroy: vi.fn(() => of(undefined)),
     };
     toast = { success: vi.fn(), error: vi.fn() };
+    rentals = vi.fn(() => of([]));
     TestBed.configureTestingModule({
       providers: [
         MachinesStore,
         { provide: MachinesApiService, useValue: api },
+        { provide: TtsProfilesApiService, useValue: { rentals } },
         { provide: ToastService, useValue: toast },
         { provide: I18nService, useValue: { t: (key: string) => key } },
       ],
@@ -92,5 +96,33 @@ describe('MachinesStore', () => {
     pending.next();
     pending.complete();
     await expect(first).resolves.toBe(true);
+  });
+
+  const rental = (patch: object) => ({
+    id: 'r', llmType: 'vieneu-v3', status: 'READY', instanceId: 1, reason: null,
+    createdAt: '2026-12-24T01:00:00Z', readyAt: null, ...patch,
+  });
+
+  it('rentalByMachine: lượt thuê mới nhất của từng máy', () => {
+    rentals.mockReturnValue(
+      of([
+        rental({ id: 'cu', status: 'RELEASED', createdAt: '2026-12-23T01:00:00Z' }),
+        rental({ id: 'moi' }),
+        rental({ id: 'chua-co-may', instanceId: null }),
+      ]),
+    );
+    const store = TestBed.inject(MachinesStore);
+    store.load();
+    expect([...store.rentalByMachine().keys()]).toEqual([1]);
+    expect(store.rentalByMachine().get(1)?.id).toBe('moi');
+  });
+
+  it('không đọc được lượt thuê thì vẫn có danh sách máy và báo lỗi', () => {
+    rentals.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    const store = TestBed.inject(MachinesStore);
+    store.load();
+    expect(store.machines()).toHaveLength(3);
+    expect(store.rentalByMachine().size).toBe(0);
+    expect(toast.error).toHaveBeenCalledWith('toolMcrs.machines.error.rentals');
   });
 });

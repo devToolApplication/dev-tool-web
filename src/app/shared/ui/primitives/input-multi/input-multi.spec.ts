@@ -65,4 +65,14 @@ describe('InputMulti', () => {
 
     expect(component.suggestions).toEqual([{ label: 'Beta', value: 'beta' }]);
   });
+
+  it('hiện sẵn giá trị khi form nạp qua writeValue', () => {
+    component.writeValue(['alpha', 'beta']);
+
+    expect(component.model).toEqual(['alpha', 'beta']);
+    expect(component.selectedOptions.map((option) => option.value)).toEqual(['alpha', 'beta']);
+
+    component.writeValue(null);
+    expect(component.selectedOptions).toEqual([]);
+  });
 });

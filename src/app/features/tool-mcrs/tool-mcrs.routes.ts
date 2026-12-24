@@ -3,6 +3,7 @@ import { permissionGuard } from '@core/auth/permission.guard';
 import { ConnectionPage } from './pages/connection/connection.page';
 import { CredentialsPage } from './pages/credentials/credentials.page';
 
+import { TtsProfilesPage } from './pages/tts-profiles/tts-profiles.page';
 import { MachinesPage } from './pages/machines/machines.page';
 
 export const toolMcrsRoutes: Routes = [
@@ -18,6 +19,12 @@ export const toolMcrsRoutes: Routes = [
     component: MachinesPage,
     canActivate: [permissionGuard],
     data: { permissions: ['TOOL_READ'], title: 'toolMcrs.machines.title' },
+  },
+  {
+    path: 'tts-profiles',
+    component: TtsProfilesPage,
+    canActivate: [permissionGuard],
+    data: { permissions: ['TOOL_READ'], title: 'toolMcrs.ttsProfiles.title' },
   },
   {
     path: 'credentials',

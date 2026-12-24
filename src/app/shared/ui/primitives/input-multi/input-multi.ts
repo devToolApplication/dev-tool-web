@@ -20,11 +20,13 @@ export class InputMulti extends BaseInput<string[]> implements OnChanges {
   suggestionsOpen = false;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['value']) {
-      this.model = this.normalizeItems(Array.isArray(this.value) ? this.value : []);
-      this.selectedOptions = this.model.map((item) => this.toOption(item));
-      this.syncSuggestions();
-    }
+    if (changes['value']) this.syncModel();
+  }
+
+  /** `formControlName` nạp giá trị qua đây, không đi qua `ngOnChanges`. */
+  override writeValue(value: string[] | null): void {
+    super.writeValue(value);
+    this.syncModel();
   }
 
   onSearch(query: string): void {
@@ -72,6 +74,12 @@ export class InputMulti extends BaseInput<string[]> implements OnChanges {
 
   isInModel(value: unknown): boolean {
     return this.model.includes(String(value ?? ''));
+  }
+
+  private syncModel(): void {
+    this.model = this.normalizeItems(Array.isArray(this.value) ? this.value : []);
+    this.selectedOptions = this.model.map((item) => this.toOption(item));
+    this.syncSuggestions();
   }
 
   private commitCurrentQuery(): void {

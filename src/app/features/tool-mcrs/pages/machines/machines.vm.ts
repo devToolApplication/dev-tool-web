@@ -47,6 +47,13 @@ export function buildMachinesTableConfig(withActions: boolean): TableConfig<Mach
         mobilePriority: 1,
         width: '150px',
       },
+      {
+        key: 'rental',
+        header: 'toolMcrs.machines.col.rental',
+        type: 'custom',
+        customTemplateKey: 'rental',
+        mobilePriority: 3,
+      },
       ...(withActions
         ? [
             {

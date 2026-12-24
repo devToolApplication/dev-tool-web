@@ -10,6 +10,8 @@ import { CredentialFormDrawerComponent } from './components/credential/credentia
 import { ConnectionPage } from './pages/connection/connection.page';
 import { MachinesPage } from './pages/machines/machines.page';
 import { CredentialsPage } from './pages/credentials/credentials.page';
+import { TtsProfilesPage } from './pages/tts-profiles/tts-profiles.page';
+import { TtsProfileFormDrawerComponent } from './components/tts-profile/tts-profile-form-drawer.component';
 import { toolMcrsRoutes } from './tool-mcrs.routes';
 
 // Selector prefix of this feature: `tm-`.
@@ -19,6 +21,8 @@ import { toolMcrsRoutes } from './tool-mcrs.routes';
     ConnectionPage,
     CredentialsPage,
     MachinesPage,
+    TtsProfilesPage,
+    TtsProfileFormDrawerComponent,
     TokenClientCardComponent,
     TokenBoxComponent,
     CredentialDetailDrawerComponent,

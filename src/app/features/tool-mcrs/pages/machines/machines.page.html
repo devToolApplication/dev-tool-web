@@ -30,6 +30,19 @@
       [dot]="true"
     ></app-chip>
   </ng-template>
+  <ng-template appTableCell="rental" let-row>
+    @if (store.rentalByMachine().get(row.id); as rental) {
+      <div class="rental">
+        <strong>{{ rental.llmType }}</strong>
+        <span>{{ 'toolMcrs.machines.rental.status.' + rental.status | translateContent }}</span>
+        @if (rental.reason) {
+          <span>{{ 'toolMcrs.machines.rental.reason.' + rental.reason | translateContent }}</span>
+        }
+      </div>
+    } @else {
+      —
+    }
+  </ng-template>
   <ng-template appTableCell="actions" let-row>
     <div class="actions">
       @if (canStop(row)) {

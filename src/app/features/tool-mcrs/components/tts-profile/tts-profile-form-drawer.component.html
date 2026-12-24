@@ -1,0 +1,42 @@
+<app-drawer
+  [open]="open()"
+  [title]="profile() ? 'toolMcrs.ttsProfiles.form.editTitle' : 'toolMcrs.ttsProfiles.form.addTitle'"
+  size="wide"
+  (openChange)="!$event && closed.emit()"
+>
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off">
+    @if (serverError(); as err) {
+      <app-alert variant="danger" [message]="err" data-testid="tm-tts-form-error"></app-alert>
+    }
+
+    <app-input-text label="toolMcrs.ttsProfiles.form.llmType" formControlName="llmType" [required]="true" placeholder="vieneu-v3" [invalid]="invalid('llmType')" [errorMessage]="'toolMcrs.ttsProfiles.form.llmTypeInvalid' | translateContent"></app-input-text>
+    <app-input-text label="toolMcrs.ttsProfiles.form.name" formControlName="name" [required]="true" [invalid]="invalid('name')" [errorMessage]="'toolMcrs.ttsProfiles.form.required' | translateContent"></app-input-text>
+    <app-input-multi label="toolMcrs.ttsProfiles.form.voices" formControlName="voices" helpText="toolMcrs.ttsProfiles.form.tagsHelp" [invalid]="invalid('voices')" [errorMessage]="'toolMcrs.ttsProfiles.form.required' | translateContent"></app-input-multi>
+    <app-toggle-switch label="toolMcrs.ttsProfiles.form.enabled" formControlName="enabled"></app-toggle-switch>
+    <app-input-multi label="toolMcrs.ttsProfiles.form.gpuNames" formControlName="gpuNames" helpText="toolMcrs.ttsProfiles.form.tagsHelp" [invalid]="invalid('gpuNames')" [errorMessage]="'toolMcrs.ttsProfiles.form.required' | translateContent"></app-input-multi>
+    <div class="form__row">
+      <app-input-number label="toolMcrs.ttsProfiles.form.maxPricePerHour" formControlName="maxPricePerHour" [step]="0.01" [minFractionDigits]="2" [maxFractionDigits]="3" [invalid]="invalid('maxPricePerHour')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+      <app-input-number label="toolMcrs.ttsProfiles.form.diskGb" formControlName="diskGb" [invalid]="invalid('diskGb')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+    </div>
+    <app-input-text label="toolMcrs.ttsProfiles.form.image" formControlName="image" [required]="true" [invalid]="invalid('image')" [errorMessage]="'toolMcrs.ttsProfiles.form.required' | translateContent"></app-input-text>
+    <app-input-area label="toolMcrs.ttsProfiles.form.installScript" formControlName="installScript" [rows]="6" [required]="true" [invalid]="invalid('installScript')" [errorMessage]="'toolMcrs.ttsProfiles.form.required' | translateContent"></app-input-area>
+    <app-input-area label="toolMcrs.ttsProfiles.form.env" formControlName="env" [rows]="3" helpText="toolMcrs.ttsProfiles.form.envHelp" [invalid]="invalid('env')" [errorMessage]="envError() | translateContent"></app-input-area>
+    <div class="form__row">
+      <app-input-number label="toolMcrs.ttsProfiles.form.port" formControlName="port" [invalid]="invalid('port')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+      <app-input-number label="toolMcrs.ttsProfiles.form.installMinutes" formControlName="installMinutes" [invalid]="invalid('installMinutes')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+    </div>
+    <div class="form__row">
+      <app-input-number label="toolMcrs.ttsProfiles.form.idleMinutes" formControlName="idleMinutes" [invalid]="invalid('idleMinutes')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+      <app-input-number label="toolMcrs.ttsProfiles.form.maxLifetimeMinutes" formControlName="maxLifetimeMinutes" [invalid]="invalid('maxLifetimeMinutes')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+    </div>
+    <div class="form__row">
+      <app-input-number label="toolMcrs.ttsProfiles.form.batchSize" formControlName="batchSize" [invalid]="invalid('batchSize')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+      <app-input-number label="toolMcrs.ttsProfiles.form.gpuBatch" formControlName="gpuBatch" [invalid]="invalid('gpuBatch')" [errorMessage]="'toolMcrs.ttsProfiles.form.range' | translateContent"></app-input-number>
+    </div>
+  </form>
+
+  <div drawer-footer class="footer">
+    <app-button type="button" variant="secondary" label="toolMcrs.ttsProfiles.cancel" (buttonClick)="closed.emit()"></app-button>
+    <app-button type="button" label="toolMcrs.ttsProfiles.save" [loading]="saving()" [disabled]="saving()" (buttonClick)="save()" data-testid="tm-tts-save"></app-button>
+  </div>
+</app-drawer>

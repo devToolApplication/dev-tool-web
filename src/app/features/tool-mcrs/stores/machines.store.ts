@@ -7,6 +7,8 @@ import { ToastService } from '@core/notifications/toast.service';
 import type { Observable } from 'rxjs';
 import { MachinesApiService } from '../api/machines-api.service';
 import type { Machine } from '../models/machine.model';
+import type { Rental } from '../models/rental.model';
+import { TtsProfilesApiService } from '../api/tts-profiles-api.service';
 
 const ERROR_KEYS: Readonly<Record<string, string>> = {
   TOOL_13: 'toolMcrs.machines.error.notConfigured',
@@ -18,6 +20,7 @@ const ERROR_KEYS: Readonly<Record<string, string>> = {
 @Injectable()
 export class MachinesStore {
   private readonly api = inject(MachinesApiService);
+  private readonly rentalApi = inject(TtsProfilesApiService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
@@ -32,6 +35,15 @@ export class MachinesStore {
   private readonly _busyId = signal<number | null>(null);
   readonly busyId = this._busyId.asReadonly();
 
+  private readonly _rentals = signal<readonly Rental[]>([]);
+  /** Lượt thuê mới nhất của mỗi máy, theo số máy ở Vast. */
+  readonly rentalByMachine = computed(() => {
+    const oldestFirst = [...this._rentals()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return new Map(
+      oldestFirst.flatMap((rental) => (rental.instanceId === null ? [] : [[rental.instanceId, rental] as const])),
+    );
+  });
+
   /** Giá mỗi giờ của các máy đang tính tiền giờ (đang chạy, đang khởi động). */
   readonly hourlyTotal = computed(() =>
     this._machines()
@@ -43,6 +55,7 @@ export class MachinesStore {
     const seq = ++this.seq;
     this._loading.set(true);
     this._error.set(null);
+    this.loadRentals(seq);
     this.api
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -57,6 +70,23 @@ export class MachinesStore {
           this._machines.set([]);
           this._error.set(this.message(error, 'toolMcrs.machines.error.load'));
           this._loading.set(false);
+        },
+      });
+  }
+
+  /** Lượt thuê chỉ là thông tin thêm: lỗi ở đây không che danh sách máy, nhưng phải báo. */
+  private loadRentals(seq: number): void {
+    this.rentalApi
+      .rentals()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rentals) => {
+          if (seq === this.seq) this._rentals.set(rentals);
+        },
+        error: () => {
+          if (seq !== this.seq) return;
+          this._rentals.set([]);
+          this.toast.error(this.i18n.t('toolMcrs.machines.error.rentals'));
         },
       });
   }
