@@ -52,6 +52,8 @@ describe('chapter-reading.vm', () => {
   it('does not count followed notes as issues', () => {
     const finishedOnly = {
       ...reading,
+      segments: [],
+      otherIssues: [],
       notes: [{ id: 'n1', segmentId: 'gone', text: 'đã làm', followed: true }],
     } as unknown as ChapterReading;
 

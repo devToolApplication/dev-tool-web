@@ -1,4 +1,14 @@
-@for (note of notes(); track note.id) {
+@if (finishedNotes().length > 0) {
+  <app-button
+    size="sm"
+    variant="secondary"
+    [label]="finishedLabel()"
+    [pressed]="isFinishedExpanded()"
+    (buttonClick)="toggleFinished()"
+  ></app-button>
+}
+
+@for (note of visibleNotes(); track note.id) {
   <div class="nt-note">
     @if (note.quote) {
       <q class="nt-note__quote">{{ note.quote }}</q>
@@ -19,6 +29,15 @@
     @if (editable() && note.status === 'UNSENT') {
       <app-button size="sm" variant="secondary" label="novelTranslate.notes.edit" (buttonClick)="edit(note)"></app-button>
       <app-button size="sm" variant="secondary" label="novelTranslate.notes.delete" [disabled]="saving()" (buttonClick)="remove(note)"></app-button>
+    }
+    @if (editable() && !isOpenNote(note)) {
+      <app-button
+        size="sm"
+        variant="secondary"
+        label="novelTranslate.notes.dismiss"
+        [disabled]="saving()"
+        (buttonClick)="dismiss(note)"
+      ></app-button>
     }
   </div>
 }

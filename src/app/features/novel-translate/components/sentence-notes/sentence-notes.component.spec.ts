@@ -81,10 +81,11 @@ describe('SentenceNotesComponent', () => {
   });
 
   it('does not offer dismissal without edit permission', () => {
-    const { host, button } = setup([note('n2', 'done note', true)], false);
+    const { fixture, host, button } = setup([note('n2', 'done note', true)], false);
 
     expect(button('1 ghi chú đã xong')).toBeDefined();
     button('1 ghi chú đã xong')?.click();
+    fixture.detectChanges();
     expect(host.textContent).toContain('done note');
     expect(button('Bỏ')).toBeUndefined();
   });

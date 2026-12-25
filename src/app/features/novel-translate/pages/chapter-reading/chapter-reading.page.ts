@@ -26,7 +26,7 @@ import type {
 } from '../../models/reading.model';
 import { NOVEL_TRANSLATE_ROUTES } from '../../novel-translate.constants';
 import { retryReload } from '@core/notifications/retry-reload';
-import { hasTranslation, markedSegments, notesFor } from './chapter-reading.vm';
+import { hasOpenNotes, hasTranslation, markedSegments, notesFor } from './chapter-reading.vm';
 
 @Component({
   selector: 'nt-chapter-reading-page',
@@ -143,6 +143,7 @@ export class ChapterReadingPage {
   }
 
   protected readonly hasTranslation = hasTranslation;
+  protected readonly hasOpenNotes = hasOpenNotes;
   protected readonly notesFor = notesFor;
 
   protected markOf(reading: ChapterReading, segmentId: string): number | null {

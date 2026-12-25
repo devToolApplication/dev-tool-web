@@ -23,6 +23,10 @@ export interface ReviewNote {
   readonly qaComment?: string;
 }
 
+export function isOpenNote(note: ReviewNote): boolean {
+  return note.followed !== true;
+}
+
 export interface Approval {
   readonly approvedBy: string;
   readonly approvedAt: string;
