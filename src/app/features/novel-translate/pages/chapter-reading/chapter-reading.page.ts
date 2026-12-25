@@ -19,6 +19,7 @@ import { ResourceRefreshService } from '@core/notifications/resource-refresh.ser
 import { ReadingApiService } from '../../api/reading-api.service';
 import { ReviewApiService } from '../../api/review-api.service';
 import { markQuotes } from '../../models/quote';
+import { ProposalStore } from '../../stores/proposal.store';
 import type {
   ChapterReading,
   ReadingIssue,
@@ -32,6 +33,7 @@ import { hasTranslation, markedSegments, notesFor } from './chapter-reading.vm';
   selector: 'nt-chapter-reading-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ProposalStore],
   templateUrl: './chapter-reading.page.html',
   styleUrl: './chapter-reading.page.css',
 })
@@ -42,6 +44,7 @@ export class ChapterReadingPage {
   private readonly permissions = inject(PermissionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly socket = inject(NOTIFICATION_SOCKET);
+  protected readonly proposals = inject(ProposalStore);
   private request: Subscription | null = null;
   /** Tăng khi đổi chương hoặc rời trang, để kết quả đến muộn của thao tác cũ bị bỏ qua. */
   private visit = 0;
@@ -49,6 +52,7 @@ export class ChapterReadingPage {
 
   protected novelId = '';
   protected chapterId = '';
+  private readonly chapterNumber = signal<number | null>(null);
   protected readonly reading = signal<ChapterReading | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -65,6 +69,13 @@ export class ChapterReadingPage {
   );
   protected readonly acting = signal(false);
   protected readonly actionError = signal<string | null>(null);
+  protected readonly hasChapterProposal = computed(() => {
+    const chapterNumber = this.chapterNumber();
+    return (
+      chapterNumber !== null &&
+      this.proposals.pending().some((proposal) => proposal.fromChapter === chapterNumber)
+    );
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -77,6 +88,8 @@ export class ChapterReadingPage {
       .subscribe((params) => {
         this.novelId = params.get('novelId') ?? '';
         this.chapterId = params.get('chapterId') ?? '';
+        const chapterNumber = Number(this.chapterId);
+        this.chapterNumber.set(Number.isSafeInteger(chapterNumber) ? chapterNumber : null);
         this.reading.set(null);
         this.selected.set(null);
         this.active.set(null);
@@ -85,6 +98,7 @@ export class ChapterReadingPage {
         this.acting.set(false);
         this.visit++;
         this.load();
+        this.proposals.load(this.novelId);
       });
     const document = inject(DOCUMENT);
     fromEvent(document, 'selectionchange')
@@ -230,5 +244,11 @@ export class ChapterReadingPage {
 
   protected back(): void {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.novelDetail(this.novelId)]);
+  }
+
+  protected viewProposals(): void {
+    void this.router.navigate([NOVEL_TRANSLATE_ROUTES.novelDetail(this.novelId)], {
+      queryParams: { tab: 'proposals' },
+    });
   }
 }

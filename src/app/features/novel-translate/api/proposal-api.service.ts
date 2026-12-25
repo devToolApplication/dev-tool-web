@@ -59,16 +59,27 @@ export class ProposalApiService {
       );
   }
 
-  decide(novelId: string, ids: readonly string[], decision: Decision): Observable<Decided> {
-    return this.http.post<BaseResponse<unknown>>(`${base(novelId)}/decide`, { ids, decision }).pipe(
-      map((r) => {
-        const d = dto(unwrapData(r));
-        const skipped = Array.isArray(d['skipped']) ? d['skipped'] : [];
-        return {
-          done: typeof d['done'] === 'number' ? d['done'] : 0,
-          skipped: skipped.map((s) => ({ id: str(dto(s)['id']), reason: str(dto(s)['reason']) })),
-        };
-      }),
-    );
+  decide(
+    novelId: string,
+    ids: readonly string[],
+    decision: Decision,
+    values?: Readonly<Record<string, ProposalValue>>,
+  ): Observable<Decided> {
+    return this.http
+      .post<BaseResponse<unknown>>(`${base(novelId)}/decide`, {
+        ids,
+        decision,
+        ...(decision === 'APPLY' && values && { values }),
+      })
+      .pipe(
+        map((r) => {
+          const d = dto(unwrapData(r));
+          const skipped = Array.isArray(d['skipped']) ? d['skipped'] : [];
+          return {
+            done: typeof d['done'] === 'number' ? d['done'] : 0,
+            skipped: skipped.map((s) => ({ id: str(dto(s)['id']), reason: str(dto(s)['reason']) })),
+          };
+        }),
+      );
   }
 }

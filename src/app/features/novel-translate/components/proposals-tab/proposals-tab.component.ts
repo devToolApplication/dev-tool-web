@@ -7,7 +7,13 @@ import type { ChipVariant } from '@shared/ui/data-display/chip/chip.component';
 import { GenreApiService } from '../../api/genre-api.service';
 import { Decision, ProposalApiService } from '../../api/proposal-api.service';
 import { chapterRange } from '../../models/batch.model';
-import { PROPOSAL_TYPES, describeProposal, type ProposalRow, type ProposalType } from '../../models/proposal.model';
+import {
+  PROPOSAL_TYPES,
+  describeProposal,
+  type ProposalRow,
+  type ProposalType,
+  type ProposalValue,
+} from '../../models/proposal.model';
 import { ProposalStore } from '../../stores/proposal.store';
 
 /** Số đề xuất một lần gọi service nhận. */
@@ -86,6 +92,10 @@ export class ProposalsTabComponent {
     const picked = new Set(this.picked());
     return this.rows().filter((r) => picked.has(r.id));
   });
+  protected readonly canEditSelected = computed(() => {
+    const selected = this.selected();
+    return selected.length === 1 && selected[0] !== undefined && this.canEdit(selected[0]);
+  });
   protected readonly selectedKeys = computed(() => this.selected().map((r) => r.id));
   protected readonly selectionTitle = computed(
     () =>
@@ -94,6 +104,8 @@ export class ProposalsTabComponent {
   protected readonly working = signal<Decision | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly failure = signal<string | null>(null);
+  protected readonly editing = signal<ProposalRow | null>(null);
+  protected readonly editedValue = signal('');
 
   protected readonly config = computed<TableConfig<Shown>>(() => ({
     rowKey: (row) => row.id,
@@ -135,6 +147,34 @@ export class ProposalsTabComponent {
   protected select(keys: string[]): void {
     this.notice.set(null);
     this.picked.set(keys);
+    this.editing.set(null);
+  }
+
+  protected canEdit(row: ProposalRow): boolean {
+    return row.action === 'UPDATE' && (row.type === 'TERM' || row.type === 'STYLE');
+  }
+
+  protected edit(): void {
+    const row = this.selected()[0];
+    if (!row || !this.canEdit(row)) return;
+    this.editing.set(row);
+    this.editedValue.set(
+      row.type === 'TERM' ? (row.value['translated'] ?? '') : (row.value['content'] ?? ''),
+    );
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(null);
+  }
+
+  protected acceptEdit(): void {
+    const row = this.editing();
+    if (!row || !this.editedValue().trim()) return;
+    const field = row.type === 'TERM' ? 'translated' : 'content';
+    const values: Readonly<Record<string, ProposalValue>> = {
+      [row.id]: { [field]: this.editedValue() },
+    };
+    this.decide('APPLY', values);
   }
 
   protected reload(): void {
@@ -142,16 +182,20 @@ export class ProposalsTabComponent {
     if (this.view() === 'HANDLED') this.store.loadHandled();
   }
 
-  protected decide(decision: Decision): void {
+  protected decide(decision: Decision, values?: Readonly<Record<string, ProposalValue>>): void {
     const ids = this.selected().map((r) => r.id);
     if (!ids.length || this.working()) return;
     this.working.set(decision);
     this.notice.set(null);
     this.failure.set(null);
-    this.api.decide(this.novelId(), ids.slice(0, DECIDE_LIMIT), decision).subscribe({
+    const request = values
+      ? this.api.decide(this.novelId(), ids.slice(0, DECIDE_LIMIT), decision, values)
+      : this.api.decide(this.novelId(), ids.slice(0, DECIDE_LIMIT), decision);
+    request.subscribe({
       next: ({ done, skipped }) => {
         this.working.set(null);
         this.picked.set([]);
+        this.editing.set(null);
         const t = (key: string) => this.i18n.t(`novelTranslate.proposals.${key}`);
         const reasons = [...new Set(skipped.map((s) => s.reason))]
           .map((reason) => `${skipped.filter((s) => s.reason === reason).length} ${t(`skip.${reason}`)}`)
