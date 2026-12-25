@@ -18,4 +18,8 @@ export class InputText extends BaseInput<string> {
     super();
     this.value = '';
   }
+
+  onInput(event: Event): void {
+    this.onChange((event.currentTarget as HTMLInputElement).value);
+  }
 }

@@ -4,11 +4,9 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
+import type { StyleAuthor, StyleChangeDraft, StyleItem, StyleItemDraft } from '../models/style.model';
 
-export const STYLE_FIELDS = ['hanViet', 'narratorAddress', 'innerVoice', 'systemMessage', 'units', 'tone'] as const;
-export type StyleField = (typeof STYLE_FIELDS)[number];
-export type ContextAuthor = 'AI' | 'PERSON';
-export type StyleGuide = Partial<Record<StyleField, { readonly value: string; readonly by: ContextAuthor }>>;
+export type ContextAuthor = StyleAuthor;
 
 export interface StyleSample {
   readonly segmentId: string;
@@ -21,13 +19,13 @@ export interface StyleSuggestion {
   readonly id?: string;
   readonly status?: 'RUNNING' | 'READY' | 'FAILED';
   readonly guide?: string;
-  readonly styleGuide?: Partial<Record<StyleField, string>>;
+  readonly items?: readonly StyleItemDraft[];
   readonly samples?: readonly StyleSample[];
   readonly error?: string;
 }
 export interface StyleApplication {
   readonly guide: string;
-  readonly styleGuide: Partial<Record<StyleField, string>>;
+  readonly items: readonly StyleItemDraft[];
   readonly samples: readonly { readonly source: string; readonly translation: string }[];
 }
 
@@ -37,12 +35,28 @@ const base = (novelId: string) => `${environment.apiUrl.novelTranslateUrl}/novel
 export class StyleGuideApiService {
   private readonly http = inject(HttpClient);
 
-  get(novelId: string): Observable<StyleGuide> {
-    return this.http.get<BaseResponse<{ fields?: StyleGuide }>>(base(novelId)).pipe(map((r) => unwrapData(r).fields ?? {}));
+  get(novelId: string): Observable<StyleItem[]> {
+    return this.http.get<BaseResponse<{ items: StyleItem[] }>>(base(novelId)).pipe(map((r) => unwrapData(r).items));
   }
 
-  set(novelId: string, field: StyleField, value: string): Observable<void> {
-    return this.http.put(`${base(novelId)}/${field}`, { value }).pipe(map(() => undefined));
+  add(novelId: string, input: StyleItemDraft): Observable<void> {
+    return this.http.post(`${base(novelId)}/items`, input).pipe(map(() => undefined));
+  }
+
+  edit(novelId: string, id: string, input: StyleItemDraft): Observable<void> {
+    return this.http.put(`${base(novelId)}/items/${encodeURIComponent(id)}`, input).pipe(map(() => undefined));
+  }
+
+  remove(novelId: string, id: string): Observable<void> {
+    return this.http.delete(`${base(novelId)}/items/${encodeURIComponent(id)}`).pipe(map(() => undefined));
+  }
+
+  addChange(novelId: string, id: string, input: StyleChangeDraft): Observable<void> {
+    return this.http.post(`${base(novelId)}/items/${encodeURIComponent(id)}/changes`, input).pipe(map(() => undefined));
+  }
+
+  removeChange(novelId: string, id: string, changeId: string): Observable<void> {
+    return this.http.delete(`${base(novelId)}/items/${encodeURIComponent(id)}/changes/${encodeURIComponent(changeId)}`).pipe(map(() => undefined));
   }
 
   /** The voice a person has applied to the novel. */

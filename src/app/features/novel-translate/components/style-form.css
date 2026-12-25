@@ -1,0 +1,73 @@
+/* Bố cục chung của hai màn văn phong: tự đủ, không dựa vào CSS của trang cha. */
+:host {
+  display: grid;
+  gap: var(--app-space-3);
+  min-width: 0;
+}
+
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-card {
+  display: grid;
+  gap: var(--app-space-3);
+  min-width: 0;
+}
+
+/* Chừa chỗ cho nhãn nổi nằm trên viền ô nhập. */
+.sf-card > app-input-text,
+.sf-card > app-input-area,
+.sf-row > app-input-text,
+:host > app-input-text,
+:host > app-input-area {
+  margin-top: var(--app-space-2);
+}
+
+.sf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.sf-grow {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.sf-end {
+  margin-left: auto;
+}
+
+.sf-change {
+  border-top: 1px solid var(--app-border-soft);
+  padding-top: var(--app-space-3);
+}
+
+.sf-change > app-input-number {
+  margin-top: var(--app-space-2);
+}
+
+.sf-history {
+  border-top: 1px solid var(--app-border-soft);
+  padding-top: var(--app-space-2);
+}
+
+.sf-history summary {
+  color: var(--app-text-muted);
+  cursor: pointer;
+  font-size: var(--app-font-size-sm);
+}
+
+.sf-history > .sf-card {
+  padding-top: var(--app-space-3);
+}
+
+.nt-muted,
+.nt-fact__meta {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}

@@ -18,7 +18,7 @@ export interface ProposalRow {
 /** Tên dòng đang bị đổi và giá trị của nó, để hiện "cũ → mới". */
 export function describeProposal(
   p: ProposalRow,
-  names: { genre: (id: string) => string; styleField: (field: string) => string; event: string },
+  names: { genre: (id: string) => string; event: string },
 ): { title: string; before: string; after: string } {
   const text = (v: ProposalValue | undefined): string => {
     if (!v) return '';
@@ -29,6 +29,8 @@ export function describeProposal(
         return [v['selfTerm'], v['addressTerm']].filter(Boolean).join(' – ');
       case 'RELATION':
         return [v['type'], v['note']].filter(Boolean).join(', ');
+      case 'STYLE':
+        return v['content'] ?? '';
       case 'GENRE':
         return names.genre(v['genreId'] ?? '');
       default:
@@ -42,7 +44,7 @@ export function describeProposal(
     RELATION: () => `${v['characterA']} – ${v['characterB']}`,
     FACT: () => (v['field']?.startsWith('event:') ? `${names.event} · ${v['entityId']}` : `${v['entityId']} · ${v['field']}`),
     GENRE: () => names.genre(v['genreId'] ?? ''),
-    STYLE: () => names.styleField(v['field'] ?? ''),
+    STYLE: () => v['name'] ?? '',
   }[p.type]();
   return {
     title,

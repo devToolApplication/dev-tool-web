@@ -65,5 +65,7 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     SentenceNotesComponent,
   ],
   imports: [FormsModule, CommonModule, SharedModule, RouterModule.forChild(novelTranslateRoutes)],
+  // Storybook dựng hai component này từ ngoài module.
+  exports: [StyleTabComponent, StyleSuggestionComponent],
 })
 export class NovelTranslateModule {}

@@ -2,21 +2,33 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
-import { StyleGuideApiService, StyleSuggestion } from '../../api/style-guide-api.service';
+import { StyleGuideApiService } from '../../api/style-guide-api.service';
 import { NovelTranslateModule } from '../../novel-translate.module';
 import { dom } from '../../testing/dom';
 import { StyleSuggestionComponent } from './style-suggestion.component';
 
-const ready: StyleSuggestion = {
+type SuggestionState = {
+  id?: string;
+  status?: 'RUNNING' | 'READY' | 'FAILED';
+  guide?: string;
+  items?: { name: string; content: string }[];
+  samples?: { segmentId: string; source: string; current?: string; translation: string }[];
+  error?: string;
+  translatedChapters: number;
+};
+
+const ready: SuggestionState = {
   id: 'd1',
   status: 'READY',
   guide: 'Giọng cổ.',
-  styleGuide: { tone: 'trầm' },
-  samples: [{ segmentId: 's1', source: '他走了。', current: 'Anh đi rồi.', translation: 'Hắn đi.' }],
+  items: [{ name: 'Thông báo trò chơi', content: 'Thông báo ngắn và rõ.' }],
+  samples: [
+    { segmentId: 's1', source: '他走了。', current: 'Anh đi rồi.', translation: 'Hắn đi.' },
+  ],
   translatedChapters: 32,
 };
 
-function setup(options: { write?: boolean; states?: StyleSuggestion[]; failApply?: boolean } = {}) {
+function setup(options: { write?: boolean; states?: SuggestionState[]; failApply?: boolean } = {}) {
   const states = [...(options.states ?? [{ translatedChapters: 32 }])];
   const api = {
     suggestion: vi.fn(() => of(states.length > 1 ? states.shift()! : states[0]!)),
@@ -38,7 +50,10 @@ function setup(options: { write?: boolean; states?: StyleSuggestion[]; failApply
   fixture.componentInstance.applied.subscribe(applied);
   const view = dom(fixture);
   view.settle();
-  const values = () => Array.from(document.body.querySelectorAll<HTMLInputElement>('input, textarea')).map((f) => f.value);
+  const values = () =>
+    Array.from(document.body.querySelectorAll<HTMLInputElement>('input, textarea')).map(
+      (f) => f.value,
+    );
   return { api, fixture, applied, values, ...view };
 }
 
@@ -65,7 +80,9 @@ describe('StyleSuggestionComponent', () => {
 
   it('polls while running and stops when the draft is ready', async () => {
     vi.useFakeTimers();
-    const { api, text, settle, values } = setup({ states: [{ status: 'RUNNING', translatedChapters: 32 }, ready] });
+    const { api, text, settle, values } = setup({
+      states: [{ status: 'RUNNING', translatedChapters: 32 }, ready],
+    });
     expect(text()).toContain('AI đang đọc');
     await vi.advanceTimersByTimeAsync(5000);
     settle();
@@ -87,12 +104,14 @@ describe('StyleSuggestionComponent', () => {
 
   it('applies what the person edited and keeps the text after reloading', () => {
     const { type, click, api, applied, values } = setup({ states: [ready] });
+    expect(values()).toContain('Thông báo trò chơi');
     type('Hướng dẫn giọng văn', 'Giọng hiện đại.');
+    type('Nội dung', 'Thông báo dễ hiểu.');
     type('Đề xuất', 'Hắn bỏ đi.');
     click('Áp dụng');
     expect(api.apply).toHaveBeenCalledWith('n1', {
       guide: 'Giọng hiện đại.',
-      styleGuide: { tone: 'trầm' },
+      items: [{ name: 'Thông báo trò chơi', content: 'Thông báo dễ hiểu.' }],
       samples: [{ source: '他走了。', translation: 'Hắn bỏ đi.' }],
     });
     expect(applied).toHaveBeenCalled();
@@ -107,7 +126,9 @@ describe('StyleSuggestionComponent', () => {
   });
 
   it('shows a failed run and lets it be started again', () => {
-    const { text, buttons } = setup({ states: [{ status: 'FAILED', error: 'agent task failed', translatedChapters: 3 }] });
+    const { text, buttons } = setup({
+      states: [{ status: 'FAILED', error: 'agent task failed', translatedChapters: 3 }],
+    });
     expect(text()).toContain('agent task failed');
     expect(buttons('AI gợi ý văn phong')[0]!.disabled).toBe(false);
   });
@@ -122,7 +143,7 @@ describe('StyleSuggestionComponent', () => {
 
   it('keeps polling after one failed request', async () => {
     vi.useFakeTimers();
-    const running: StyleSuggestion = { status: 'RUNNING', translatedChapters: 1 };
+    const running: SuggestionState = { status: 'RUNNING', translatedChapters: 1 };
     const { api, text, settle } = setup({ states: [running, ready] });
     api.suggestion.mockImplementationOnce(() => throwError(() => new Error('502')));
     await vi.advanceTimersByTimeAsync(5000);
@@ -136,12 +157,5 @@ describe('StyleSuggestionComponent', () => {
     type('Hướng dẫn giọng văn', 'x'.repeat(4001));
     expect(buttons('Áp dụng')[0]!.disabled).toBe(true);
     expect(text()).toContain('4000');
-  });
-
-  it('takes a field saved on the tab into the draft', () => {
-    const { fixture, click, api } = setup({ states: [ready] });
-    fixture.componentInstance.adopt('tone', 'hài');
-    click('Áp dụng');
-    expect(api.apply).toHaveBeenCalledWith('n1', expect.objectContaining({ styleGuide: { tone: 'hài' } }));
   });
 });

@@ -24,6 +24,9 @@
     @if (actionError(); as message) {
       <app-alert variant="danger" [message]="message"></app-alert>
     }
+    @if (proposals.error(); as message) {
+      <app-alert variant="danger" [message]="message | translateContent"></app-alert>
+    }
     @if (r.running) {
       <app-alert
         variant="info"
@@ -73,6 +76,14 @@
     <div class="nt-reading">
       <article class="nt-text-column">
         <h1>{{ r.title }}</h1>
+        @if (hasChapterProposal()) {
+          <app-button
+            size="sm"
+            variant="secondary"
+            label="novelTranslate.reading.viewProposals"
+            (buttonClick)="viewProposals()"
+          ></app-button>
+        }
         @if (!hasTranslation(r)) {
           <app-empty-state title="novelTranslate.reading.noTranslation"></app-empty-state>
         }

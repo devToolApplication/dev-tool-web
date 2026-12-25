@@ -92,7 +92,9 @@ export class NovelDetailPage {
     return counts ? progressOf(counts) : null;
   });
   protected readonly canRead = computed(() => this.permissions.has('NOVEL_TRANSLATE_READ'));
-  protected readonly tab = signal('chapters');
+  protected readonly tab = signal(
+    this.route.snapshot.queryParamMap?.get('tab') === 'proposals' ? 'proposals' : 'chapters',
+  );
   protected readonly tabs = computed(() => toDetailTabs(this.canRead(), this.proposals.pendingCount()));
 
   constructor() {

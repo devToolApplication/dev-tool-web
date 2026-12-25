@@ -34,6 +34,14 @@ describe('InputText', () => {
     expect(input.getAttribute('aria-describedby')).toBe('test-input-hint');
   });
 
+  it('renders the bound value on the native input immediately', () => {
+    component.value = 'Initial value';
+    fixture.detectChanges();
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+    expect(input.value).toBe('Initial value');
+  });
+
   it('updates model and emits valueChange on text entry', () => {
     const valueSpy = vi.spyOn(component.valueChange, 'emit');
     fixture.detectChanges();

@@ -50,8 +50,48 @@
   </ng-template>
 </app-table>
 
+@if (editing(); as row) {
+  <app-dialog [visible]="true" header="novelTranslate.proposals.editValue" (hide)="cancelEdit()">
+    @if (row.type === 'TERM') {
+      <app-input-text
+        label="novelTranslate.proposals.editValue"
+        [ngModel]="editedValue()"
+        (ngModelChange)="editedValue.set($event)"
+      ></app-input-text>
+    } @else {
+      <app-input-area
+        label="novelTranslate.proposals.editValue"
+        [rows]="4"
+        [ngModel]="editedValue()"
+        (ngModelChange)="editedValue.set($event)"
+      ></app-input-area>
+    }
+    <div dialog-footer class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <app-button
+        variant="secondary"
+        label="common.cancel"
+        (buttonClick)="cancelEdit()"
+      ></app-button>
+      <app-button
+        label="novelTranslate.proposals.accept"
+        [disabled]="!editedValue().trim()"
+        [loading]="working() === 'APPLY'"
+        (buttonClick)="acceptEdit()"
+      ></app-button>
+    </div>
+  </app-dialog>
+}
+
 @if (selected().length) {
   <nt-selection-bar [title]="selectionTitle()" (cleared)="select([])">
+    @if (canEditSelected()) {
+      <app-button
+        variant="secondary"
+        label="novelTranslate.proposals.edit"
+        [disabled]="working() !== null"
+        (buttonClick)="edit()"
+      ></app-button>
+    }
     <app-button
       variant="secondary"
       [label]="('novelTranslate.proposals.reject' | translateContent) + ' ' + selected().length + ' ' + ('novelTranslate.proposals.items' | translateContent)"
