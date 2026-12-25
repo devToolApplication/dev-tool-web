@@ -43,6 +43,17 @@ export const WithData: Story = {};
 export const Empty: Story = { args: { rows: [] } };
 export const Loading: Story = { args: { loading: true } };
 export const ErrorState: Story = { args: { error: 'Không tải được danh sách' } };
+export const WithRowActions: Story = {
+  args: {
+    config: {
+      ...config,
+      rowActions: [
+        { id: 'edit', icon: 'pi pi-pencil', label: 'Edit', testId: (row: DemoRow) => `edit-${row.code}` },
+        { id: 'delete', icon: 'pi pi-trash', label: 'Delete', danger: true },
+      ],
+    },
+  },
+};
 /** Chọn nhiều dòng, có ô chọn cả trang ở đầu bảng (bố cục điện thoại chỉ có ô từng dòng). */
 export const SelectionWithHeader: Story = {
   args: { config: { ...config, selection: { header: true } }, selectedKeys: ['MR_RSI_V1'], clickableRows: false },

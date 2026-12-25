@@ -56,6 +56,13 @@ describe('PageHeaderComponent', () => {
     expect(hostFixture.nativeElement.querySelector('.page-header__actions')).toBeTruthy();
   });
 
+  it('page-header không hiện link Home trong breadcrumb', () => {
+    const hostFixture = TestBed.createComponent(PageHeaderTestHostComponent);
+    hostFixture.detectChanges();
+    expect(hostFixture.nativeElement.querySelector('app-breadcrumb')?.textContent).not.toContain('Home');
+    expect(hostFixture.nativeElement.querySelectorAll('app-breadcrumb .pi-chevron-right')).toHaveLength(1);
+  });
+
   it('emits back action when enabled', () => {
     const back = vi.spyOn(component.back, 'emit');
     component.title = 'Detail';

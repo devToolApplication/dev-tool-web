@@ -24,10 +24,22 @@ export interface TableColumn<T> {
   readonly headerTooltip?: string;
 }
 
+export interface TableRowAction<T> {
+  readonly id: string;
+  readonly icon: string | ((row: T) => string);
+  readonly label: string | ((row: T) => string);
+  readonly danger?: boolean;
+  readonly visible?: (row: T) => boolean;
+  readonly disabled?: (row: T) => boolean;
+  readonly loading?: (row: T) => boolean;
+  readonly testId?: (row: T) => string;
+}
+
 export interface TableConfig<T> {
   readonly columns: readonly TableColumn<T>[];
   readonly rowKey: (row: T) => string;
   readonly rowAriaLabel?: (row: T) => string;
+  readonly rowActions?: readonly TableRowAction<T>[];
   readonly rowClass?: (row: T) => 'is-highlight' | 'is-danger' | 'is-warning' | 'is-new' | null;
   /** `header`: thêm ô ở đầu cột để chọn hoặc bỏ mọi dòng đang hiện. */
   readonly selection?: { readonly max?: number; readonly header?: boolean };

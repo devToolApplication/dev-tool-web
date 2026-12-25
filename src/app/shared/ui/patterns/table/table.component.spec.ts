@@ -58,6 +58,81 @@ beforeEach(async () => {
 });
 
 describe('TableComponent', () => {
+  const actionConfig: TableConfig<Row> & { rowActions: NonNullable<TableConfig<Row>['rowActions']> } = {
+    ...config,
+    rowActions: [
+      { id: 'edit', icon: 'pi pi-pencil', label: 'Edit', testId: (row: Row) => `edit-${row.id}` },
+      { id: 'delete', icon: 'pi pi-trash', label: 'Delete', danger: true, visible: (row: Row) => row.id === 'a', disabled: (row: Row) => row.id === 'b' },
+    ],
+  };
+
+  it('bấm nút phát rowAction {id, row} và không phát rowClick', () => {
+    const f = create({ config: actionConfig, clickableRows: true });
+    const rowClicks: Row[] = [];
+    const actions: Array<{ id: string; row: Row }> = [];
+    f.componentInstance.rowClick.subscribe((row) => rowClicks.push(row));
+    f.componentInstance.rowAction.subscribe((action) => actions.push(action));
+    (f.nativeElement.querySelector('[data-testid="edit-a"] button') as HTMLButtonElement).click();
+    expect(actions).toEqual([{ id: 'edit', row: rows[0] }]);
+    expect(rowClicks).toEqual([]);
+  });
+
+  it('bấm vào ô chứa nút ngoài nút không phát rowClick', () => {
+    const f = create({ config: actionConfig, clickableRows: true });
+    const clicked: Row[] = [];
+    f.componentInstance.rowClick.subscribe((row) => clicked.push(row));
+    (f.nativeElement.querySelector('.tbl__cell--actions') as HTMLElement).click();
+    expect(clicked).toEqual([]);
+  });
+
+  it('disabled(row) true thì nút disabled và không phát rowAction', () => {
+    const fixture = create({ config: actionConfig });
+    const actions: Array<{ id: string; row: Row }> = [];
+    fixture.componentInstance.rowAction.subscribe((action) => actions.push(action));
+    const disabledConfig: TableConfig<Row> = {
+      ...actionConfig,
+      rowActions: actionConfig.rowActions.map((action) => ({ ...action, disabled: (row: Row) => row.id === 'b' })),
+    };
+    fixture.componentRef.setInput('config', disabledConfig);
+    fixture.detectChanges();
+    const disabledButton = fixture.nativeElement.querySelector('[data-testid="edit-b"] button') as HTMLButtonElement;
+    expect(disabledButton.disabled).toBe(true);
+    disabledButton.click();
+    expect(actions).toEqual([]);
+  });
+
+  it('loading(row) true thì nút disabled và không phát rowAction', () => {
+    const fixture = create({
+      config: {
+        ...actionConfig,
+        rowActions: actionConfig.rowActions.map((action) => ({ ...action, loading: (row: Row) => row.id === 'a' })),
+      },
+    });
+    const actions: Array<{ id: string; row: Row }> = [];
+    fixture.componentInstance.rowAction.subscribe((action) => actions.push(action));
+    const loadingButton = fixture.nativeElement.querySelector('[data-testid="edit-a"] button') as HTMLButtonElement;
+    expect(loadingButton.disabled).toBe(true);
+    loadingButton.click();
+    expect(actions).toEqual([]);
+  });
+
+  it('visible(row) false thì không có nút đó', () => {
+    const fixture = create({ config: actionConfig });
+    expect(fixture.nativeElement.querySelector('[data-testid="delete-b"]')).toBeNull();
+  });
+
+  it('chế độ thẻ mobile vẫn hiện nút', () => {
+    const f = create({ config: { ...actionConfig, mobileLayout: 'cards' }, clickableRows: true });
+    narrow();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.tbl--cards [data-testid="edit-a"]')).not.toBeNull();
+  });
+
+  it('không khai báo rowActions thì không có cột Thao tác', () => {
+    const f = create();
+    expect(f.nativeElement.querySelector('.tbl__head .tbl__cell--actions')).toBeNull();
+  });
+
   it('render dòng và giá trị; cột mono có lớp num', () => {
     const f = create();
     const el = f.nativeElement as HTMLElement;

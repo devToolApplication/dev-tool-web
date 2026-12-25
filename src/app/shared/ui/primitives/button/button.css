@@ -113,6 +113,15 @@
   color: var(--app-text);
 }
 
+.app-button--ghost-danger {
+  color: var(--app-bad-text);
+}
+
+.app-button--ghost-danger:hover:not(:disabled) {
+  background: var(--app-bad-bg);
+  color: var(--app-bad-text);
+}
+
 .app-button--destructive {
   background: var(--app-control-danger-bg);
   color: var(--app-control-danger-text);

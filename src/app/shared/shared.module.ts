@@ -63,6 +63,7 @@ import { ConfirmDialogHostComponent } from './ui/overlay/confirm-dialog/confirm-
 import { DrawerComponent } from './ui/overlay/drawer/drawer.component';
 import { PageHeaderComponent } from './ui/layout/page-header/page-header.component';
 import { PageShellComponent } from './ui/layout/page-shell/page-shell.component';
+import { ListToolbarComponent } from './ui/layout/list-toolbar/list-toolbar.component';
 import { SectionPanelComponent } from './ui/layout/section-panel/section-panel.component';
 import { FilterPanelComponent } from './ui/layout/filter-panel/filter-panel.component';
 import { StatStripComponent } from './ui/data-display/stat-strip/stat-strip.component';
@@ -171,6 +172,7 @@ const PAGE_COMPONENTS = [
   CardComponent,
   PageHeaderComponent,
   PageShellComponent,
+  ListToolbarComponent,
   SectionPanelComponent,
   FilterPanelComponent,
   ActionToolbarComponent,

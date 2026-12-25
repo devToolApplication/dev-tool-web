@@ -10,8 +10,10 @@
       }
     </a>
   }
-  @for (item of items; track item.label) {
-    <i class="pi pi-chevron-right text-[0.6rem] text-[var(--app-text-muted)]"></i>
+  @for (item of items; track item.label; let first = $first) {
+    @if (home || !first) {
+      <i class="pi pi-chevron-right text-[0.6rem] text-[var(--app-text-muted)]"></i>
+    }
     @if (item.routerLink) {
       <a
         class="text-[var(--app-text-muted)] hover:text-[var(--app-primary)] transition-colors"

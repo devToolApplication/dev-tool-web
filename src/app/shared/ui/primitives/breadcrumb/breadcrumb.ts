@@ -8,6 +8,6 @@ import type { AppMenuItem } from '../button-split/button-split';
   styleUrl: './breadcrumb.css',
 })
 export class Breadcrumb {
-  @Input() home: AppMenuItem = { icon: 'pi pi-home', label: 'Home' };
+  @Input() home: AppMenuItem | null = { icon: 'pi pi-home', label: 'Home' };
   @Input() items: AppMenuItem[] = [];
 }

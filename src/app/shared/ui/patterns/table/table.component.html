@@ -44,6 +44,9 @@
             }
           </div>
         }
+        @if (rowActions().length > 0) {
+          <div class="tbl__cell tbl__cell--actions tbl__th" role="columnheader">{{ 'shared.table.actions' | translateContent }}</div>
+        }
       </div>
     }
 
@@ -88,6 +91,27 @@
                 }
               } @else {
                 {{ textOf(col, row) }}
+              }
+            </div>
+          }
+          @if (rowActions().length > 0) {
+            <div class="tbl__cell tbl__cell--actions" role="cell">
+              @for (action of rowActions(); track action.id) {
+                @if (isActionVisible(action, row)) {
+                  <app-button
+                    [icon]="actionIcon(action, row)"
+                    [ariaLabel]="actionLabel(action, row)"
+                    [tooltip]="actionLabel(action, row)"
+                    variant="ghost"
+                    size="sm"
+                    [iconOnly]="true"
+                    [disabled]="isActionDisabled(action, row)"
+                    [loading]="isActionLoading(action, row)"
+                    [styleClass]="action.danger ? 'app-button--ghost-danger' : undefined"
+                    [attr.data-testid]="actionTestId(action, row)"
+                    (buttonClick)="emitRowAction(action, row)"
+                  ></app-button>
+                }
               }
             </div>
           }

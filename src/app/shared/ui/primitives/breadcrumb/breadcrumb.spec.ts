@@ -23,4 +23,12 @@ describe('Breadcrumb', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('không hiện Home hoặc dấu phân cách trước mục đầu khi home null', () => {
+    fixture.componentRef.setInput('home', null);
+    component.items = [{ label: 'Current' }];
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Home');
+    expect(fixture.nativeElement.querySelector('.pi-chevron-right')).toBeNull();
+  });
 });

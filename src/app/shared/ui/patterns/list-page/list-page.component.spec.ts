@@ -80,6 +80,22 @@ describe('ListPageComponent', () => {
     expect(host.clicked?.id).toBe('1');
   });
 
+  it('rowAction của bảng được chuyển tiếp', () => {
+    const listFixture = TestBed.createComponent(ListPageComponent<Row>);
+    listFixture.componentRef.setInput('title', 'Accounts');
+    listFixture.componentRef.setInput('config', {
+      rowKey: (row: Row) => row.id,
+      columns: [{ key: 'name', header: 'Name', type: 'text', value: (row: Row) => row.name }],
+      rowActions: [{ id: 'edit', icon: 'pi pi-pencil', label: 'Edit' }],
+    });
+    listFixture.componentRef.setInput('rows', host.rows);
+    listFixture.detectChanges();
+    let action: { id: string; row: Row } | null = null;
+    listFixture.componentInstance.rowAction.subscribe((value) => (action = value));
+    (listFixture.nativeElement.querySelector('.tbl__cell--actions button') as HTMLButtonElement).click();
+    expect(action).toEqual({ id: 'edit', row: host.rows[0] });
+  });
+
   it('không có bộ lọc thì không dựng thanh lọc', () => {
     fixture = TestBed.createComponent(ListPageTestHostComponent);
     fixture.componentInstance.filters = [];

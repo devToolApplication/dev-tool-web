@@ -59,6 +59,21 @@
   padding: 0;
 }
 
+.tbl__cell--actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.125rem;
+  padding-inline: 0.375rem;
+  overflow: visible;
+}
+
+.tbl__th.tbl__cell--actions {
+  display: block;
+  text-align: end;
+  white-space: nowrap;
+}
+
 .tbl__row--clickable {
   cursor: pointer;
 }
@@ -162,6 +177,13 @@
   text-align: start;
 }
 
+.tbl--cards .tbl__cell--actions {
+  grid-column: 1;
+  justify-content: flex-end;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--app-border-soft);
+}
+
 .tbl--cards .tbl__row--aside {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -169,6 +191,10 @@
 
 .tbl--cards .tbl__row--aside .tbl__cell {
   grid-column: 1;
+}
+
+.tbl--cards .tbl__row--aside .tbl__cell--actions {
+  grid-column: 1 / -1;
 }
 
 .tbl--cards .tbl__row--aside .tbl__cell--aside {

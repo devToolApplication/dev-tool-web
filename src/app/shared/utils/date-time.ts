@@ -7,23 +7,29 @@ export type DateLocale = 'vi' | 'en';
 
 const DASH = '—';
 
-function parse(iso: string | null | undefined, zone: TimeZoneMode = 'local'): DateTime | null {
-  if (!iso) {
+type DateTimeValue = string | Date | null | undefined;
+
+function parse(value: DateTimeValue, zone: TimeZoneMode = 'local'): DateTime | null {
+  if (!value) {
     return null;
   }
-  const dt = DateTime.fromISO(iso, { setZone: false });
+  const dt = value instanceof Date ? DateTime.fromJSDate(value) : DateTime.fromISO(value, { setZone: false });
   if (!dt.isValid) {
     return null;
   }
   return zone === 'utc' ? dt.toUTC() : dt.toLocal();
 }
 
-export function formatDateTime(iso: string | null | undefined, zone: TimeZoneMode = 'local'): string {
-  return parse(iso, zone)?.toFormat('dd/MM/yyyy HH:mm') ?? DASH;
+export function formatDateTime(value: DateTimeValue, zone: TimeZoneMode = 'local'): string {
+  return parse(value, zone)?.toFormat('dd/MM/yyyy HH:mm') ?? DASH;
 }
 
-export function formatDate(iso: string | null | undefined, zone: TimeZoneMode = 'local'): string {
-  return parse(iso, zone)?.toFormat('dd/MM/yyyy') ?? DASH;
+export function formatDateTimeSeconds(value: DateTimeValue, zone: TimeZoneMode = 'local'): string {
+  return parse(value, zone)?.toFormat('dd/MM/yyyy HH:mm:ss') ?? DASH;
+}
+
+export function formatDate(value: DateTimeValue, zone: TimeZoneMode = 'local'): string {
+  return parse(value, zone)?.toFormat('dd/MM/yyyy') ?? DASH;
 }
 
 const RELATIVE: Record<DateLocale, Record<string, (n: number) => string>> = {

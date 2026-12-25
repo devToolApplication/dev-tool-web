@@ -19,6 +19,7 @@ import type {
   TableColumn,
   TableConfig,
   TablePage,
+  TableRowAction,
   TableSort,
 } from './table-config.model';
 
@@ -49,6 +50,7 @@ export class TableComponent<T = Row> {
   readonly extraCells = input<readonly TableCellDirective[]>([]);
 
   readonly rowClick = output<T>();
+  readonly rowAction = output<{ id: string; row: T }>();
   readonly pageChange = output<TablePage>();
   readonly sortChange = output<TableSort>();
   readonly selectionChange = output<string[]>();
@@ -98,8 +100,46 @@ export class TableComponent<T = Row> {
   protected readonly hasAside = computed(() => this.visibleColumns().some((c) => c.cardAside));
   readonly gridTemplate = computed(() => {
     const parts = this.visibleColumns().map((c) => c.width ?? 'minmax(0, 1fr)');
+    const actions = this.config().rowActions ?? [];
+    if (actions.length > 0) {
+      // Tối thiểu 6rem để tiêu đề "Thao tác" không tràn khi chỉ có một nút.
+      parts.push(`max(6rem, calc(${actions.length} * 2.75rem))`);
+    }
     return (this.hasSelection() && !this.cardMode() ? ['2.5rem', ...parts] : parts).join(' ');
   });
+
+  readonly rowActions = computed(() => this.config().rowActions ?? []);
+
+  actionIcon(action: TableRowAction<T>, row: T): string {
+    return typeof action.icon === 'function' ? action.icon(row) : action.icon;
+  }
+
+  actionLabel(action: TableRowAction<T>, row: T): string {
+    return typeof action.label === 'function' ? action.label(row) : action.label;
+  }
+
+  isActionVisible(action: TableRowAction<T>, row: T): boolean {
+    return action.visible?.(row) ?? true;
+  }
+
+  isActionDisabled(action: TableRowAction<T>, row: T): boolean {
+    return action.disabled?.(row) ?? false;
+  }
+
+  isActionLoading(action: TableRowAction<T>, row: T): boolean {
+    return action.loading?.(row) ?? false;
+  }
+
+  actionTestId(action: TableRowAction<T>, row: T): string | null {
+    return action.testId?.(row) ?? null;
+  }
+
+  emitRowAction(action: TableRowAction<T>, row: T): void {
+    if (this.isActionDisabled(action, row) || this.isActionLoading(action, row)) {
+      return;
+    }
+    this.rowAction.emit({ id: action.id, row });
+  }
 
   readonly selectionFull = computed(() => {
     const max = this.config().selection?.max;
@@ -152,7 +192,7 @@ export class TableComponent<T = Row> {
       return;
     }
     const target = event.target;
-    if (target instanceof Element && target.closest('a, button, input, [role=switch]')) {
+    if (target instanceof Element && target.closest('a, button, input, [role=switch], .tbl__cell--actions')) {
       return;
     }
     this.rowClick.emit(row);
