@@ -1,10 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ReviewApiService } from '../../api/review-api.service';
-import type { ReviewNote } from '../../models/reading.model';
+import { isOpenNote, type ReviewNote } from '../../models/reading.model';
 
 /** Ghi chú của một câu: xem, thêm, sửa, xoá. */
 @Component({
@@ -18,6 +28,7 @@ export class SentenceNotesComponent {
   private readonly api = inject(ReviewApiService);
   private readonly i18n = inject(I18nService);
   private readonly permissions = inject(PermissionService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly novelId = input.required<string>();
   readonly chapterId = input.required<string>();
@@ -37,6 +48,17 @@ export class SentenceNotesComponent {
   protected readonly canApplyToNovel = computed(() => this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'));
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly isFinishedExpanded = signal(false);
+  protected readonly finishedNotes = computed(() => this.notes().filter((note) => !isOpenNote(note)));
+  protected readonly visibleNotes = computed(() =>
+    this.isFinishedExpanded() ? this.notes() : this.notes().filter(isOpenNote),
+  );
+  protected readonly isOpenNote = isOpenNote;
+  protected readonly finishedLabel = computed(() =>
+    this.i18n
+      .t('novelTranslate.notes.done')
+      .replace('{count}', String(this.finishedNotes().length)),
+  );
 
   protected add(): void {
     this.open('', '', this.quote());
@@ -71,6 +93,15 @@ export class SentenceNotesComponent {
     this.run(this.api.deleteNote(this.novelId(), this.chapterId(), note.id));
   }
 
+  protected dismiss(note: ReviewNote): void {
+    if (!this.editable() || this.saving()) return;
+    this.run(this.api.dismissNote(this.novelId(), this.chapterId(), note.id));
+  }
+
+  protected toggleFinished(): void {
+    this.isFinishedExpanded.update((expanded) => !expanded);
+  }
+
   private open(id: string, text: string, quote: string | null): void {
     this.editing.set(id);
     this.draft.set(text);
@@ -83,7 +114,7 @@ export class SentenceNotesComponent {
   private run(request: Observable<void>, onDone?: () => void): void {
     this.saving.set(true);
     this.error.set(null);
-    request.subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
         onDone?.();

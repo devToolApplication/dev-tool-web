@@ -34,6 +34,10 @@ export class ReviewApiService {
     return this.http.delete(noteUrl(novelId, chapterId, noteId)).pipe(done);
   }
 
+  dismissNote(novelId: string, chapterId: string, noteId: string): Observable<void> {
+    return this.http.post(`${noteUrl(novelId, chapterId, noteId)}/dismiss`, {}).pipe(done);
+  }
+
   sendNotes(novelId: string, chapterId: string): Observable<void> {
     return this.http.post(`${chapterUrl(novelId, chapterId)}/actions/send-notes`, {}).pipe(done);
   }

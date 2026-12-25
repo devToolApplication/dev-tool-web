@@ -4,6 +4,9 @@ import type {
   ReadingSegment,
   ReviewNote,
 } from '../../models/reading.model';
+import { isOpenNote } from '../../models/reading.model';
+
+export { isOpenNote } from '../../models/reading.model';
 
 export const SEVERITY_FILTERS = ['ALL', 'SERIOUS', 'MINOR'] as const;
 export type SeverityFilter = (typeof SEVERITY_FILTERS)[number];
@@ -17,6 +20,10 @@ export interface MarkedSegment {
 
 export function notesFor(reading: ChapterReading, segmentId: string): ReviewNote[] {
   return reading.notes.filter((note) => note.segmentId === segmentId);
+}
+
+export function hasOpenNotes(reading: ChapterReading, segmentId: string): boolean {
+  return notesFor(reading, segmentId).some(isOpenNote);
 }
 
 /** Ghi chú cho câu không còn trong chương vẫn phải thấy được. */
@@ -34,7 +41,8 @@ export function markedSegments(reading: ChapterReading, activeId: string | null)
       notes: notesFor(reading, segment.id),
     }))
     .filter(
-      (entry) => entry.segment.issues.length || entry.notes.length || entry.segment.id === activeId,
+      (entry) =>
+        entry.segment.issues.length || entry.notes.some(isOpenNote) || entry.segment.id === activeId,
     )
     .map((entry, index) => ({ ...entry, mark: index + 1 }));
 }
@@ -52,7 +60,7 @@ export function issueCount(reading: ChapterReading): number {
   return (
     reading.segments.reduce((total, segment) => total + segment.issues.length, 0) +
     reading.otherIssues.length +
-    reading.notes.length
+    reading.notes.filter(isOpenNote).length
   );
 }
 

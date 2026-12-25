@@ -100,7 +100,7 @@
                     [attr.data-segment]="segment.id"
                     [class.nt-flagged]="segment.issues.length > 0"
                     [class.nt-flagged--serious]="serious(segment.issues)"
-                    [class.nt-noted]="notesFor(r, segment.id).length > 0"
+                    [class.nt-noted]="hasOpenNotes(r, segment.id)"
                     [class.nt-active]="active() === segment.id"
                     tabindex="0"
                     (click)="active.set(segment.id)"

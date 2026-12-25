@@ -1,4 +1,6 @@
 import type { ChapterReading } from '../../models/reading.model';
+import type { ReviewNote } from '../../models/reading.model';
+import * as chapterReadingVm from './chapter-reading.vm';
 import {
   issueCount,
   markedSegments,
@@ -30,5 +32,43 @@ describe('chapter-reading.vm', () => {
     expect(issueCount(reading)).toBe(2);
     expect(visibleIssues(reading.segments[1].issues, 'SERIOUS')).toHaveLength(0);
     expect(shortTitle('Chương 1: Tên')).toBe('Chương 1');
+  });
+
+  it('does not mark or count sentences with only followed notes', () => {
+    const finishedOnly = {
+      ...reading,
+      segments: [{ id: 'done', source: 'a', translated: 'một', issues: [] }],
+      notes: [
+        { id: 'n1', segmentId: 'done', text: 'đã làm', followed: true },
+        { id: 'n2', segmentId: 'done', text: 'cũng đã làm', followed: true },
+      ],
+    } as unknown as ChapterReading;
+
+    expect(markedSegments(finishedOnly, null)).toEqual([]);
+    expect(markedSegments(finishedOnly, 'done').map((entry) => entry.segment.id)).toEqual(['done']);
+    expect(issueCount(finishedOnly)).toBe(0);
+  });
+
+  it('does not count followed notes as issues', () => {
+    const finishedOnly = {
+      ...reading,
+      segments: [],
+      otherIssues: [],
+      notes: [{ id: 'n1', segmentId: 'gone', text: 'đã làm', followed: true }],
+    } as unknown as ChapterReading;
+
+    expect(issueCount(finishedOnly)).toBe(0);
+  });
+
+  it('treats notes as open unless followed is true', () => {
+    const candidate = Reflect.get(chapterReadingVm, 'isOpenNote') as unknown;
+    expect(candidate).toBeTypeOf('function');
+    if (typeof candidate !== 'function') return;
+    const isOpenNote = candidate as (note: ReviewNote) => boolean;
+
+    const note = { id: 'n1', segmentId: 's1', text: 'note' } as ReviewNote;
+    expect(isOpenNote({ ...note, followed: true })).toBe(false);
+    expect(isOpenNote({ ...note, followed: false })).toBe(true);
+    expect(isOpenNote(note)).toBe(true);
   });
 });
