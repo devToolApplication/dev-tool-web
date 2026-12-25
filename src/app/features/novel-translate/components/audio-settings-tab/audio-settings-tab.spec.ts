@@ -2,14 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { PermissionService } from '@core/auth/permission.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioApiService } from '../../api/audio-api.service';
 import { GlossaryApiService } from '../../api/glossary-api.service';
 import { AudioSettingsTabComponent, SAME_AS_DIALOGUE } from './audio-settings-tab.component';
 
 const profiles = [
-  { llmType: 'v', name: 'VieNeu', voices: ['Binh', 'Lan'], enabled: true },
+  { llmType: 'v', name: 'VieNeu', voices: ['Binh', 'Lan', 'Moi'], voiceSamples: { Binh: 'f-binh', Lan: 'f-lan' }, enabled: true },
   { llmType: 'off', name: 'Tắt', voices: ['Z'], enabled: false },
 ];
 
@@ -24,13 +24,18 @@ type Tab = {
   save(): void;
   persons(): { id: string }[];
   pickCharacter(id: string, voice: string): void;
+  preview(voice: string): void;
+  playing(): string;
+  hasSample(voice: string): boolean;
 };
 
 describe('AudioSettingsTabComponent', () => {
-  const api = { profiles: vi.fn(), settings: vi.fn(), saveSettings: vi.fn() };
+  const api = { profiles: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), download: vi.fn() };
   const glossary = { list: vi.fn() };
   const term = (id: string, type: string, status = 'APPROVED') => ({ id, type, status, translated: id, original: id, aliases: [] });
   let canWrite = true;
+  const toast = { success: vi.fn(), error: vi.fn() };
+  let players: { src: string; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn>; onended?: () => void }[] = [];
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -38,12 +43,22 @@ describe('AudioSettingsTabComponent', () => {
     api.profiles.mockReturnValue(of(profiles));
     api.settings.mockReturnValue(of(null));
     api.saveSettings.mockReturnValue(of(undefined));
+    api.download.mockImplementation((id: string) => of(new Blob([id])));
+    players = [];
+    vi.stubGlobal('Audio', class {
+      play = vi.fn(() => Promise.resolve());
+      pause = vi.fn();
+      constructor(readonly src: string) { players.push(this); }
+    });
+    let n = 0;
+    URL.createObjectURL = vi.fn(() => `blob:${++n}`);
+    URL.revokeObjectURL = vi.fn();
     glossary.list.mockReturnValue(of([term('nang', 'person'), term('kiem', 'item'), term('cu', 'person', 'DEPRECATED')]));
     TestBed.configureTestingModule({
       providers: [
         { provide: AudioApiService, useValue: api },
         { provide: GlossaryApiService, useValue: glossary },
-        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+        { provide: ToastService, useValue: toast },
         { provide: I18nService, useValue: { t: (key: string) => key, language: () => 'vi' } },
         { provide: PermissionService, useValue: { has: () => canWrite } },
       ],
@@ -63,7 +78,7 @@ describe('AudioSettingsTabComponent', () => {
     expect(tab.profileOptions().map((o) => o.value)).toEqual(['v']);
     expect(tab.canSave()).toBe(false);
     tab.pickProfile('v');
-    expect(tab.voices().map((o) => o.value)).toEqual(['Binh', 'Lan']);
+    expect(tab.voices().map((o) => o.value)).toEqual(['Binh', 'Lan', 'Moi']);
     tab.narrator.set('Binh');
     expect(tab.canSave()).toBe(true);
     tab.save();
@@ -84,7 +99,7 @@ describe('AudioSettingsTabComponent', () => {
     canWrite = false;
     api.settings.mockReturnValue(of({ llmType: 'v', mode: 'DIALOGUE', narratorVoice: 'Binh', dialogueVoice: 'Lan', characterVoices: {} }));
     const tab = create();
-    expect(tab.voices()).toHaveLength(2);
+    expect(tab.voices()).toHaveLength(3);
     expect(tab.canSave()).toBe(false);
   });
 
@@ -103,5 +118,61 @@ describe('AudioSettingsTabComponent', () => {
     tab.pickCharacter('nang', SAME_AS_DIALOGUE);
     tab.save();
     expect(api.saveSettings).toHaveBeenLastCalledWith('n1', expect.objectContaining({ characterVoices: {} }));
+  });
+
+  it('nghe thử: tải đúng file của giọng rồi phát; bấm lại thì dừng; giọng khác dừng giọng cũ', () => {
+    const tab = create();
+    tab.pickProfile('v');
+    tab.preview('Binh');
+    expect(api.download).toHaveBeenLastCalledWith('f-binh');
+    expect([tab.playing(), players[0]!.play.mock.calls.length]).toEqual(['Binh', 1]);
+    tab.preview('Lan');
+    expect(players[0]!.pause).toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+    expect(tab.playing()).toBe('Lan');
+    tab.preview('Lan');
+    expect([tab.playing(), players[1]!.pause.mock.calls.length]).toEqual(['', 1]);
+  });
+
+  it('nghe thử: đọc xong thì về trạng thái chờ; giọng chưa có mẫu thì không tải', () => {
+    const tab = create();
+    tab.pickProfile('v');
+    tab.preview('Binh');
+    players[0]!.onended!();
+    expect(tab.playing()).toBe('');
+    expect([tab.hasSample('Binh'), tab.hasSample('Moi'), tab.hasSample('')]).toEqual([true, false, false]);
+    tab.preview('Moi');
+    expect(api.download).toHaveBeenCalledTimes(1);
+  });
+
+  it('nghe thử: bấm giọng khác khi giọng trước còn đang tải thì chỉ phát giọng sau', () => {
+    const slow = new Subject<Blob>();
+    api.download.mockReturnValueOnce(slow);
+    const tab = create();
+    tab.pickProfile('v');
+    tab.preview('Binh');
+    tab.preview('Lan');
+    slow.next(new Blob(['muộn']));
+    expect([players.length, tab.playing()]).toEqual([1, 'Lan']);
+  });
+
+  it('nghe thử: tải lỗi thì báo và trở lại trạng thái chờ', () => {
+    api.download.mockReturnValue(throwError(() => new Error('x')));
+    const tab = create();
+    tab.pickProfile('v');
+    tab.preview('Binh');
+    expect(toast.error).toHaveBeenCalledWith('novelTranslate.audio.listenFailed');
+    expect(tab.playing()).toBe('');
+  });
+
+  it('nghe thử: rời trang thì tắt tiếng', () => {
+    const fixture = TestBed.createComponent(AudioSettingsTabComponent);
+    fixture.componentRef.setInput('novelId', 'n1');
+    fixture.detectChanges();
+    const tab = fixture.componentInstance as unknown as Tab;
+    tab.pickProfile('v');
+    tab.preview('Binh');
+    fixture.destroy();
+    expect(players[0]!.pause).toHaveBeenCalled();
   });
 });

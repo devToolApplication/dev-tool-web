@@ -5,6 +5,8 @@ export interface VoiceProfile {
   readonly llmType: string;
   readonly name: string;
   readonly voices: readonly string[];
+  /** Tên giọng → fileId của đoạn đọc mẫu. */
+  readonly voiceSamples?: Readonly<Record<string, string>>;
   readonly enabled: boolean;
 }
 

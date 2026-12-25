@@ -8,16 +8,16 @@
   <div class="audio-settings">
     <app-select label="novelTranslate.audio.profile" [options]="profileOptions()" [value]="llmType()" [disabled]="!canWrite" (valueChange)="pickProfile($any($event) ?? '')"></app-select>
     <app-select label="novelTranslate.audio.modeLabel" [options]="modeOptions()" [value]="mode()" [disabled]="!canWrite" (valueChange)="mode.set($any($event) ?? 'SINGLE')"></app-select>
-    <app-select label="novelTranslate.audio.narrator" [options]="voices()" [value]="narrator()" [disabled]="!canWrite || !llmType()" (valueChange)="narrator.set($any($event) ?? '')"></app-select>
+    <div class="audio-settings__voice"><app-select label="novelTranslate.audio.narrator" [options]="voices()" [value]="narrator()" [disabled]="!canWrite || !llmType()" (valueChange)="narrator.set($any($event) ?? '')"></app-select><ng-container [ngTemplateOutlet]="sampleButton" [ngTemplateOutletContext]="{ $implicit: narrator() }"></ng-container></div>
     @if (mode() !== 'SINGLE') {
-      <app-select label="novelTranslate.audio.dialogue" [options]="voices()" [value]="dialogue()" [disabled]="!canWrite || !llmType()" (valueChange)="dialogue.set($any($event) ?? '')"></app-select>
+      <div class="audio-settings__voice"><app-select label="novelTranslate.audio.dialogue" [options]="voices()" [value]="dialogue()" [disabled]="!canWrite || !llmType()" (valueChange)="dialogue.set($any($event) ?? '')"></app-select><ng-container [ngTemplateOutlet]="sampleButton" [ngTemplateOutletContext]="{ $implicit: dialogue() }"></ng-container></div>
     }
     @if (mode() === 'CHARACTER') {
       @if (persons().length) {
         <fieldset class="audio-settings__cast">
           <legend>{{ 'novelTranslate.audio.characters' | translateContent }}</legend>
           @for (person of persons(); track person.id) {
-            <app-select [label]="person.translated" [options]="characterOptions()" [value]="voiceOf(person.id)" [disabled]="!canWrite || !llmType()" (valueChange)="pickCharacter(person.id, $any($event) ?? '')"></app-select>
+            <div class="audio-settings__voice"><app-select [label]="person.translated" [options]="characterOptions()" [value]="voiceOf(person.id)" [disabled]="!canWrite || !llmType()" (valueChange)="pickCharacter(person.id, $any($event) ?? '')"></app-select><ng-container [ngTemplateOutlet]="sampleButton" [ngTemplateOutletContext]="{ $implicit: voiceOf(person.id) === sameAsDialogue ? dialogue() : voiceOf(person.id) }"></ng-container></div>
           }
         </fieldset>
       } @else {
@@ -29,3 +29,7 @@
     }
   </div>
 }
+
+<ng-template #sampleButton let-voice>
+  <app-button [label]="playing() && playing() === voice ? 'novelTranslate.audio.stopSample' : 'novelTranslate.audio.listenSample'" severity="secondary" [disabled]="!hasSample(voice)" (buttonClick)="preview(voice)" data-testid="nt-voice-preview"></app-button>
+</ng-template>

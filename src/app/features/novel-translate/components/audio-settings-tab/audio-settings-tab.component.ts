@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
-import { forkJoin } from 'rxjs';
+import { forkJoin, type Subscription } from 'rxjs';
 import { AudioApiService } from '../../api/audio-api.service';
 import { GlossaryApiService } from '../../api/glossary-api.service';
 import type { GlossaryEntryRow } from '../../models/glossary-entry.model';
@@ -28,6 +28,16 @@ export class AudioSettingsTabComponent implements OnInit {
 
   readonly novelId = input.required<string>();
 
+  /** Giọng đang nghe thử; rỗng là không phát. */
+  protected readonly playing = signal('');
+  private sample: { audio: HTMLAudioElement; src: string } | null = null;
+  private loadingSample: Subscription | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopSample());
+  }
+
+  protected readonly sameAsDialogue = SAME_AS_DIALOGUE;
   protected readonly canWrite = inject(PermissionService).has('NOVEL_TRANSLATE_CONFIG_WRITE');
   private readonly profiles = signal<readonly VoiceProfile[]>([]);
   protected readonly loading = signal(true);
@@ -102,8 +112,52 @@ export class AudioSettingsTabComponent implements OnInit {
     });
   }
 
+  protected hasSample(voice: string): boolean {
+    return !!this.sampleOf(voice);
+  }
+
+  /** Bấm giọng đang phát thì dừng; bấm giọng khác thì dừng cái cũ rồi phát. */
+  protected preview(voice: string): void {
+    const again = this.playing() === voice;
+    this.stopSample();
+    const fileId = this.sampleOf(voice);
+    if (again || !fileId) return;
+    this.playing.set(voice);
+    this.loadingSample = this.api.download(fileId).subscribe({
+      next: (blob) => {
+        const src = URL.createObjectURL(blob);
+        const audio = new Audio(src);
+        this.sample = { audio, src };
+        audio.onended = () => this.stopSample();
+        audio.play()?.catch(() => this.sampleFailed());
+      },
+      error: () => this.sampleFailed(),
+    });
+  }
+
+  private sampleOf(voice: string): string | undefined {
+    return this.profiles().find((p) => p.llmType === this.llmType())?.voiceSamples?.[voice];
+  }
+
+  private sampleFailed(): void {
+    this.stopSample();
+    this.toast.error(this.i18n.t('novelTranslate.audio.listenFailed'));
+  }
+
+  private stopSample(): void {
+    this.loadingSample?.unsubscribe();
+    this.loadingSample = null;
+    if (this.sample) {
+      this.sample.audio.pause();
+      URL.revokeObjectURL(this.sample.src);
+      this.sample = null;
+    }
+    this.playing.set('');
+  }
+
   /** Giọng thuộc về cấu hình máy, đổi cấu hình thì chọn lại giọng. */
   protected pickProfile(llmType: string): void {
+    this.stopSample();
     this.llmType.set(llmType);
     this.narrator.set('');
     this.dialogue.set('');
