@@ -30,6 +30,8 @@ export class AudioSettingsTabComponent implements OnInit {
 
   /** Giọng đang nghe thử; rỗng là không phát. */
   protected readonly playing = signal('');
+  /** Giọng đang tải mẫu, chưa có tiếng. */
+  protected readonly fetching = signal('');
   private sample: { audio: HTMLAudioElement; src: string } | null = null;
   private loadingSample: Subscription | null = null;
 
@@ -123,13 +125,19 @@ export class AudioSettingsTabComponent implements OnInit {
     const fileId = this.sampleOf(voice);
     if (again || !fileId) return;
     this.playing.set(voice);
+    this.fetching.set(voice);
     this.loadingSample = this.api.download(fileId).subscribe({
       next: (blob) => {
         const src = URL.createObjectURL(blob);
         const audio = new Audio(src);
         this.sample = { audio, src };
         audio.onended = () => this.stopSample();
-        audio.play()?.catch(() => this.sampleFailed());
+        // Đã đổi sang giọng khác thì kết quả của giọng cũ không còn ý nghĩa.
+        const current = () => this.sample?.audio === audio;
+        audio.play()?.then(
+          () => current() && this.fetching.set(''),
+          () => current() && this.sampleFailed(),
+        );
       },
       error: () => this.sampleFailed(),
     });
@@ -153,6 +161,7 @@ export class AudioSettingsTabComponent implements OnInit {
       this.sample = null;
     }
     this.playing.set('');
+    this.fetching.set('');
   }
 
   /** Giọng thuộc về cấu hình máy, đổi cấu hình thì chọn lại giọng. */

@@ -27,6 +27,7 @@ type Tab = {
   preview(voice: string): void;
   playing(): string;
   hasSample(voice: string): boolean;
+  fetching(): string;
 };
 
 describe('AudioSettingsTabComponent', () => {
@@ -156,13 +157,44 @@ describe('AudioSettingsTabComponent', () => {
     expect([players.length, tab.playing()]).toEqual([1, 'Lan']);
   });
 
+  it('nghe thử: đang tải cho tới khi có tiếng', async () => {
+    const slow = new Subject<Blob>();
+    api.download.mockReturnValueOnce(slow);
+    const tab = create();
+    tab.pickProfile('v');
+    tab.preview('Binh');
+    expect(tab.fetching()).toBe('Binh');
+    slow.next(new Blob(['a']));
+    await Promise.resolve();
+    expect([tab.fetching(), tab.playing()]).toEqual(['', 'Binh']);
+  });
+
+  it('nghe thử: đổi giọng khi giọng trước chưa kịp phát thì không báo lỗi giọng cũ', async () => {
+    const tab = create();
+    tab.pickProfile('v');
+    let abort!: (reason: Error) => void;
+    const slow = new Subject<Blob>();
+    api.download.mockReturnValueOnce(slow).mockReturnValueOnce(new Subject<Blob>());
+    tab.preview('Binh');
+    vi.stubGlobal('Audio', class {
+      play = () => new Promise<void>((_resolve, reject) => (abort = reject));
+      pause = vi.fn();
+    });
+    slow.next(new Blob(['a']));
+    tab.preview('Lan');
+    abort(new Error('AbortError'));
+    await new Promise((done) => setTimeout(done));
+    expect(toast.error).not.toHaveBeenCalled();
+    expect([tab.playing(), tab.fetching()]).toEqual(['Lan', 'Lan']);
+  });
+
   it('nghe thử: tải lỗi thì báo và trở lại trạng thái chờ', () => {
     api.download.mockReturnValue(throwError(() => new Error('x')));
     const tab = create();
     tab.pickProfile('v');
     tab.preview('Binh');
     expect(toast.error).toHaveBeenCalledWith('novelTranslate.audio.listenFailed');
-    expect(tab.playing()).toBe('');
+    expect([tab.playing(), tab.fetching()]).toEqual(['', '']);
   });
 
   it('nghe thử: rời trang thì tắt tiếng', () => {
