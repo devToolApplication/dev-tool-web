@@ -117,6 +117,25 @@ describe('ProposalsTabComponent', () => {
     expect(api.list).toHaveBeenCalledTimes(2);
   });
 
+  it('passes edited values when applying a proposal', () => {
+    const { api, view } = setup({ pending: [row('p1')] });
+    document.body.querySelector<HTMLInputElement>('.tbl__cell--select input')!.click();
+    view.settle();
+    expect(view.buttons('Sửa rồi nhận')).toHaveLength(1);
+    view.click('Sửa rồi nhận');
+
+    const input = document.body.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
+    expect(input).not.toBeNull();
+    input!.value = 'nơi trú ẩn an toàn';
+    input!.dispatchEvent(new Event('input'));
+    view.settle();
+    view.click('Nhận');
+
+    expect(api.decide).toHaveBeenCalledWith('n1', ['p1'], 'APPLY', {
+      p1: { translated: 'nơi trú ẩn an toàn' },
+    });
+  });
+
   it('keeps the selection when the call fails', () => {
     const { view, tickAll } = setup({ decide: () => throwError(() => new Error('x')) });
     tickAll();

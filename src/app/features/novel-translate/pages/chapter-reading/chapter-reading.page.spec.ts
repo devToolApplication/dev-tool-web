@@ -3,9 +3,11 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
+import { ProposalApiService } from '../../api/proposal-api.service';
 import { ReadingApiService } from '../../api/reading-api.service';
 import { ReviewApiService } from '../../api/review-api.service';
 import type { ChapterReading, ReviewNote } from '../../models/reading.model';
+import type { ProposalRow } from '../../models/proposal.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
 import { signal } from '@angular/core';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
@@ -59,7 +61,14 @@ function setup(
   {
     granted = ['NOVEL_TRANSLATE_EXECUTE'],
     review = {},
-  }: { granted?: string[]; review?: Record<string, unknown> } = {},
+    proposals = [],
+    chapterId = 'c1',
+  }: {
+    granted?: string[];
+    review?: Record<string, unknown>;
+    proposals?: ProposalRow[];
+    chapterId?: string;
+  } = {},
 ) {
   const reviewApi = {
     addNote: vi.fn(() => of(undefined)),
@@ -71,7 +80,8 @@ function setup(
     unqueue: vi.fn(() => of(undefined)),
     ...review,
   };
-  const params = new BehaviorSubject(convertToParamMap({ novelId: 'n1', chapterId: 'c1' }));
+  const proposalApi = { list: vi.fn(() => of(proposals)) };
+  const params = new BehaviorSubject(convertToParamMap({ novelId: 'n1', chapterId }));
   const api = { get: vi.fn(get) };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -81,6 +91,7 @@ function setup(
       { provide: ReadingApiService, useValue: api },
       { provide: NOTIFICATION_SOCKET, useValue: socket },
       { provide: ReviewApiService, useValue: reviewApi },
+      { provide: ProposalApiService, useValue: proposalApi },
       { provide: PermissionService, useValue: { has: (p: string) => granted.includes(p) } },
       { provide: ActivatedRoute, useValue: { paramMap: params } },
     ],
@@ -129,6 +140,7 @@ function setup(
     fixture,
     api,
     reviewApi,
+    proposalApi,
     params,
     host,
     button,
@@ -141,6 +153,40 @@ function setup(
 }
 
 describe('ChapterReadingPage', () => {
+  it('links to pending proposals for the current chapter and hides the link otherwise', () => {
+    const findShortcut = (host: HTMLElement) =>
+      Array.from(host.querySelectorAll('a, button')).find((element) =>
+        /đề xuất/i.test(element.textContent ?? ''),
+      );
+    const withoutProposal = setup();
+    expect(findShortcut(withoutProposal.host)).toBeUndefined();
+
+    const proposal: ProposalRow = {
+      id: 'p1',
+      type: 'TERM',
+      action: 'UPDATE',
+      fromChapter: 1,
+      value: { original: '庇护所', translated: 'hầm trú ẩn' },
+      before: { original: '庇护所', translated: 'nơi trú ẩn' },
+      reason: 'Chương này cần thống nhất cách dịch.',
+      chapters: [1],
+      status: 'PENDING',
+    };
+    const otherChapter = setup(() => of({ ...reading, chapterId: '1' }), {
+      proposals: [{ ...proposal, fromChapter: 2 }],
+      chapterId: '1',
+    });
+    expect(findShortcut(otherChapter.host)).toBeUndefined();
+
+    const { host } = setup(() => of({ ...reading, chapterId: '1' }), {
+      proposals: [proposal],
+      chapterId: '1',
+    });
+    const link = findShortcut(host);
+
+    expect(link).toBeDefined();
+  });
+
   it('highlights only the segments with issues and explains them beside the text', () => {
     const { host, text } = setup();
     const flagged = host.querySelectorAll<HTMLElement>('.nt-flagged');
@@ -153,7 +199,11 @@ describe('ChapterReadingPage', () => {
     expect(setup().text()).toContain('QA chưa đạt');
     const broken = setup(() => of({ ...reading, reason: 'TECHNICAL', reviewed: false }));
     expect(broken.host.querySelector('.nt-todo')?.textContent).toContain('bấm Dịch lại');
-    expect(setup(() => of({ ...reading, state: 'QA_PASSED', reason: undefined })).host.querySelector('.nt-todo')).toBeNull();
+    expect(
+      setup(() => of({ ...reading, state: 'QA_PASSED', reason: undefined })).host.querySelector(
+        '.nt-todo',
+      ),
+    ).toBeNull();
   });
 
   it('shows the source text on demand', () => {
@@ -231,7 +281,8 @@ describe('ChapterReadingPage', () => {
   });
 
   it('lets a note apply to the whole novel, only for someone who may change the context', () => {
-    const tick = () => document.body.querySelector<HTMLInputElement>('.nt-note-form input[type="checkbox"]');
+    const tick = () =>
+      document.body.querySelector<HTMLInputElement>('.nt-note-form input[type="checkbox"]');
     const without = setup();
     without.pick('s2');
     without.click('Ghi chú');
@@ -247,7 +298,11 @@ describe('ChapterReadingPage', () => {
     tick()!.click();
     fixture.detectChanges();
     click('Lưu');
-    expect(reviewApi.addNote).toHaveBeenCalledWith('n1', 'c1', expect.objectContaining({ text: 'xưng ta', applyToNovel: true }));
+    expect(reviewApi.addNote).toHaveBeenCalledWith(
+      'n1',
+      'c1',
+      expect.objectContaining({ text: 'xưng ta', applyToNovel: true }),
+    );
   });
 
   it('attaches the highlighted words to a new note and reloads', () => {
@@ -347,7 +402,10 @@ describe('ChapterReadingPage', () => {
   });
 
   const steps = (...statuses: ('DONE' | 'RUNNING' | 'FAILED' | 'WAITING')[]) =>
-    (['CONTEXT', 'SUMMARY', 'RELATIONS', 'EVENTS'] as const).map((step, i) => ({ step, status: statuses[i]! }));
+    (['CONTEXT', 'SUMMARY', 'RELATIONS', 'EVENTS'] as const).map((step, i) => ({
+      step,
+      status: statuses[i]!,
+    }));
 
   it('shows where the memory steps stand and runs the rest', () => {
     const { click, text, reviewApi } = setup(
@@ -355,14 +413,16 @@ describe('ChapterReadingPage', () => {
       { granted: ['NOVEL_TRANSLATE_EXECUTE'] },
     );
     const shown = text().replace(/\s+/g, ' ');
-    for (const part of ['✔ 1. Ngữ cảnh', '✖ 3. Quan hệ nhân vật', '○ 4. Sự kiện']) expect(shown).toContain(part);
+    for (const part of ['✔ 1. Ngữ cảnh', '✖ 3. Quan hệ nhân vật', '○ 4. Sự kiện'])
+      expect(shown).toContain(part);
     click('Chạy tiếp ghi nhớ');
     expect(reviewApi.resumeMemory).toHaveBeenCalledWith('n1', 'c1');
   });
 
   it('offers no run while the chapter is running, and a full rerun when all are done', () => {
     const granted = { granted: ['NOVEL_TRANSLATE_EXECUTE'] };
-    const busy = () => of({ ...reading, running: true, memory: steps('DONE', 'RUNNING', 'WAITING', 'WAITING') });
+    const busy = () =>
+      of({ ...reading, running: true, memory: steps('DONE', 'RUNNING', 'WAITING', 'WAITING') });
     expect(setup(busy, granted).button('Chạy tiếp ghi nhớ')).toBeUndefined();
     const finished = () => of({ ...reading, memory: steps('DONE', 'DONE', 'DONE', 'DONE') });
     expect(setup(finished, granted).button('Chạy lại ghi nhớ')).toBeDefined();
@@ -469,7 +529,11 @@ describe('ChapterReadingPage', () => {
       get.mockClear();
       socket.events$.next({
         source: 'novel-translate-service',
-        event: { eventId: 'e', type: 'translation.pipeline.changed', resource: { kind: 'translation.pipeline', id: 'p1' } },
+        event: {
+          eventId: 'e',
+          type: 'translation.pipeline.changed',
+          resource: { kind: 'translation.pipeline', id: 'p1' },
+        },
       });
       vi.advanceTimersByTime(500);
       expect(get).toHaveBeenCalledTimes(1);
