@@ -31,5 +31,5 @@
 }
 
 <ng-template #sampleButton let-voice>
-  <app-button [label]="playing() && playing() === voice ? 'novelTranslate.audio.stopSample' : 'novelTranslate.audio.listenSample'" severity="secondary" [disabled]="!hasSample(voice)" (buttonClick)="preview(voice)" data-testid="nt-voice-preview"></app-button>
+  <app-button [label]="playing() && playing() === voice ? 'novelTranslate.audio.stopSample' : 'novelTranslate.audio.listenSample'" variant="secondary" [disabled]="!hasSample(voice)" (buttonClick)="preview(voice)" data-testid="nt-voice-preview"></app-button>
 </ng-template>
