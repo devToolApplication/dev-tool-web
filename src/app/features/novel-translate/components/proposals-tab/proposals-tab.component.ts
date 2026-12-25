@@ -68,7 +68,6 @@ export class ProposalsTabComponent {
   protected readonly rows = computed<Shown[]>(() => {
     const names = {
       genre: (id: string) => this.genreNames().get(id) ?? id,
-      styleField: (field: string) => this.i18n.t(`novelTranslate.context.style.${field}`),
       event: this.i18n.t('novelTranslate.proposals.event'),
     };
     const type = this.type();
