@@ -19,13 +19,22 @@ const items: StyleItem[] = [
   {
     id: 'style-terms',
     name: 'Thuật ngữ game',
-    changes: [{ id: 'change-terms', fromChapter: 1, content: 'Dùng từ game thủ Việt quen dùng.', by: 'PERSON' }],
+    changes: [
+      {
+        id: 'change-terms',
+        fromChapter: 1,
+        content: 'Dùng từ game thủ Việt quen dùng.',
+        by: 'PERSON',
+      },
+    ],
   },
 ];
 
 const api = {
   get: (novelId: string) =>
-    novelId === 'failed' ? throwError(() => new Error('Could not load style items')) : of(novelId === 'empty' ? [] : items),
+    novelId === 'failed'
+      ? throwError(() => new Error('Could not load style items'))
+      : of(novelId === 'empty' ? [] : items),
   add: () => of(undefined),
   edit: () => of(undefined),
   remove: () => of(undefined),

@@ -1,3 +1,4 @@
+import { Component, NgModule } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -68,8 +69,8 @@ function setup(
 }
 
 describe('StyleTabComponent', () => {
-  it('shows free-form items, author chips, the active chapter and folded history', () => {
-    const { text } = setup({
+  it('shows free-form items, author chips, the active chapter and folded history', async () => {
+    const { text, fixture } = setup({
       items: [
         {
           id: 's1',
@@ -89,8 +90,19 @@ describe('StyleTabComponent', () => {
       ],
     });
 
-    expect(text()).toContain('Thông báo trò chơi');
-    expect(text()).toContain('Ngắn gọn, rõ luật chơi.');
+    // Người sửa được thấy tên và nội dung trong ô nhập, không lặp ở dòng chữ.
+    const fields = () =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
+          'input, textarea',
+        ),
+      )
+        .map((field) => field.value)
+        .join(' | ');
+    // Ô nhiều dòng nhận giá trị ban đầu sau một nhịp.
+    await fixture.whenStable();
+    expect(fields()).toContain('Thông báo trò chơi');
+    expect(fields()).toContain('Ngắn gọn, rõ luật chơi.');
     expect(text()).toContain('AI');
     expect(text()).toContain('Bạn');
     expect(text()).toContain('Từ chương 500');
@@ -180,5 +192,46 @@ describe('StyleTabComponent', () => {
 
   it('shows a failed load as an error', () => {
     expect(setup({ failLoad: true }).text()).toContain('Không tải được văn phong.');
+  });
+});
+
+@Component({ standalone: false, template: '<nt-style-tab novelId="n1"></nt-style-tab>' })
+class HostComponent {}
+
+@NgModule({ declarations: [HostComponent], imports: [NovelTranslateModule] })
+class HostModule {}
+
+describe('StyleTabComponent layout', () => {
+  it('shows a name and content once, in the fields, to someone who can edit', () => {
+    const { fixture } = setup();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('.nt-fact__entity')).toBeNull();
+    expect(host.querySelector('p.nt-fact__value')).toBeNull();
+  });
+});
+
+describe('NovelTranslateModule', () => {
+  it('exports the style tab so a host outside the module can render it', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [HostModule],
+      providers: [
+        {
+          provide: StyleGuideApiService,
+          useValue: {
+            get: () => of([]),
+            voice: () => of({}),
+            suggestion: () => of({ translatedChapters: 0 }),
+          },
+        },
+        { provide: PermissionService, useValue: { has: () => false } },
+      ],
+    });
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+
+    const tab = (fixture.nativeElement as HTMLElement).querySelector('nt-style-tab');
+    expect(tab?.childElementCount).toBeGreaterThan(0);
   });
 });

@@ -26,7 +26,7 @@ interface StyleRow {
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './style-tab.component.html',
-  styleUrl: './style-tab.component.css',
+  styleUrl: '../style-form.css',
 })
 export class StyleTabComponent extends ContextTab<StyleItem[]> {
   private readonly api = inject(StyleGuideApiService);
@@ -36,7 +36,10 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
   protected readonly drafts = signal<Record<string, StyleItemDraft>>({});
   protected readonly expandedHistory = signal<Record<string, boolean>>({});
   protected readonly newItem = signal<StyleItemDraft | null>(null);
-  protected readonly changeDraft = signal<{ readonly item: StyleItem; readonly value: StyleChangeDraft } | null>(null);
+  protected readonly changeDraft = signal<{
+    readonly item: StyleItem;
+    readonly value: StyleChangeDraft;
+  } | null>(null);
   protected readonly rows = computed<StyleRow[]>(() =>
     this.items().map((item) => {
       const changes = styleChangeHistory(item.changes);
@@ -79,7 +82,10 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
   protected saveNew(): void {
     const item = this.newItem();
     if (!item || !this.valid(item)) return;
-    this.run(this.api.add(this.novelId(), { name: item.name.trim(), content: item.content.trim() }), () => this.newItem.set(null));
+    this.run(
+      this.api.add(this.novelId(), { name: item.name.trim(), content: item.content.trim() }),
+      () => this.newItem.set(null),
+    );
   }
 
   protected setName(item: StyleItem, name: string | null): void {
@@ -93,7 +99,10 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
   protected save(row: StyleRow): void {
     if (!this.valid({ name: row.name, content: row.content }) || !row.changed) return;
     this.run(
-      this.api.edit(this.novelId(), row.item.id, { name: row.name.trim(), content: row.content.trim() }),
+      this.api.edit(this.novelId(), row.item.id, {
+        name: row.name.trim(),
+        content: row.content.trim(),
+      }),
       () => this.drafts.update(({ [row.item.id]: _saved, ...rest }) => rest),
     );
   }
@@ -110,11 +119,15 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
   }
 
   protected setChangeChapter(fromChapter: number | null): void {
-    this.changeDraft.update((draft) => draft && { ...draft, value: { ...draft.value, fromChapter: fromChapter ?? 0 } });
+    this.changeDraft.update(
+      (draft) => draft && { ...draft, value: { ...draft.value, fromChapter: fromChapter ?? 0 } },
+    );
   }
 
   protected setChangeContent(content: string | null): void {
-    this.changeDraft.update((draft) => draft && { ...draft, value: { ...draft.value, content: content ?? '' } });
+    this.changeDraft.update(
+      (draft) => draft && { ...draft, value: { ...draft.value, content: content ?? '' } },
+    );
   }
 
   protected saveChange(): void {
@@ -145,11 +158,19 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
   }
 
   protected valid(item: StyleItemDraft): boolean {
-    return !!item.name.trim() && item.name.length <= MAX_STYLE_NAME && item.content.length <= MAX_STYLE_CONTENT;
+    return (
+      !!item.name.trim() &&
+      item.name.length <= MAX_STYLE_NAME &&
+      item.content.length <= MAX_STYLE_CONTENT
+    );
   }
 
   protected validChange(change: StyleChangeDraft): boolean {
-    return Number.isInteger(change.fromChapter) && change.fromChapter >= 1 && change.content.length <= MAX_STYLE_CONTENT;
+    return (
+      Number.isInteger(change.fromChapter) &&
+      change.fromChapter >= 1 &&
+      change.content.length <= MAX_STYLE_CONTENT
+    );
   }
 
   private setDraft(item: StyleItem, patch: Partial<StyleItemDraft>): void {

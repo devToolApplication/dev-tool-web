@@ -18,51 +18,112 @@
       <app-alert variant="danger" [message]="data.suggestion.error ?? ''"></app-alert>
     }
     @if (data.suggestion.status && data.suggestion.status !== 'RUNNING') {
-      <app-input-text label="novelTranslate.context.suggestion.feedback" [value]="feedback()" (valueChange)="feedback.set($event ?? '')"></app-input-text>
+      <app-input-text
+        label="novelTranslate.context.suggestion.feedback"
+        [value]="feedback()"
+        (valueChange)="feedback.set($event ?? '')"
+      ></app-input-text>
     }
-    <div class="nt-context__actions">
+    <div class="sf-row">
       <app-button
         size="sm"
-        [label]="form() ? 'novelTranslate.context.suggestion.again' : 'novelTranslate.context.suggestion.ask'"
+        [label]="
+          form()
+            ? 'novelTranslate.context.suggestion.again'
+            : 'novelTranslate.context.suggestion.ask'
+        "
         [disabled]="data.suggestion.status === 'RUNNING' || saving()"
         (buttonClick)="suggest()"
       ></app-button>
-      <span class="nt-muted">{{ 'novelTranslate.context.suggestion.translated' | translateContent }}: {{ data.suggestion.translatedChapters }}</span>
+      <span class="nt-muted"
+        >{{ 'novelTranslate.context.suggestion.translated' | translateContent }}:
+        {{ data.suggestion.translatedChapters }}</span
+      >
     </div>
     @if (form(); as form) {
-      <app-input-area label="novelTranslate.context.suggestion.guide" [rows]="6" [maxRows]="16" [value]="form.guide" (valueChange)="setGuide($event)"></app-input-area>
-      <div class="nt-context__toolbar">
-        <strong>{{ 'novelTranslate.context.suggestion.items' | translateContent }}</strong>
-        <app-button size="sm" variant="secondary" label="novelTranslate.context.style.add" [disabled]="form.items.length >= 15" (buttonClick)="addItem()"></app-button>
+      <app-input-area
+        label="novelTranslate.context.suggestion.guide"
+        [rows]="6"
+        [maxRows]="16"
+        [value]="form.guide"
+        (valueChange)="setGuide($event)"
+      ></app-input-area>
+      <div class="sf-row">
+        <strong class="sf-grow">{{
+          'novelTranslate.context.suggestion.items' | translateContent
+        }}</strong>
+        <app-button
+          size="sm"
+          variant="secondary"
+          label="novelTranslate.context.style.add"
+          [disabled]="form.items.length >= 15"
+          (buttonClick)="addItem()"
+        ></app-button>
       </div>
       @for (item of form.items; track $index; let index = $index) {
         <app-card>
-          <div class="nt-context__form">
-            <div class="nt-context__toolbar">
-              <app-input-text class="nt-context__grow" label="novelTranslate.context.style.name" [value]="item.name" (valueChange)="setItemName(index, $event)"></app-input-text>
-              <app-button size="sm" variant="destructive-outline" label="novelTranslate.context.style.delete" (buttonClick)="removeItem(index)"></app-button>
+          <div class="sf-card">
+            <div class="sf-row">
+              <app-input-text
+                class="sf-grow"
+                label="novelTranslate.context.style.name"
+                [value]="item.name"
+                (valueChange)="setItemName(index, $event)"
+              ></app-input-text>
+              <app-button
+                size="sm"
+                variant="destructive-outline"
+                label="novelTranslate.context.style.delete"
+                (buttonClick)="removeItem(index)"
+              ></app-button>
             </div>
-            <app-input-area label="novelTranslate.context.style.content" [rows]="3" [maxRows]="12" [value]="item.content" (valueChange)="setItemContent(index, $event)"></app-input-area>
+            <app-input-area
+              label="novelTranslate.context.style.content"
+              [rows]="3"
+              [maxRows]="12"
+              [value]="item.content"
+              (valueChange)="setItemContent(index, $event)"
+            ></app-input-area>
           </div>
         </app-card>
       }
       @if (!itemsValid()) {
-        <app-alert variant="danger" [message]="'novelTranslate.context.suggestion.invalidItems' | translateContent"></app-alert>
+        <app-alert
+          variant="danger"
+          [message]="'novelTranslate.context.suggestion.invalidItems' | translateContent"
+        ></app-alert>
       }
       @for (sample of form.samples; track $index) {
-        <div>
+        <div class="sf-card">
           <p>{{ sample.source }}</p>
           @if (sample.current) {
-            <p class="nt-muted">{{ 'novelTranslate.context.suggestion.currentText' | translateContent }}: {{ sample.current }}</p>
+            <p class="nt-muted">
+              {{ 'novelTranslate.context.suggestion.currentText' | translateContent }}:
+              {{ sample.current }}
+            </p>
           }
-          <app-input-text label="novelTranslate.context.suggestion.proposed" [value]="sample.translation" (valueChange)="setSample($index, $event)"></app-input-text>
+          <app-input-text
+            label="novelTranslate.context.suggestion.proposed"
+            [value]="sample.translation"
+            (valueChange)="setSample($index, $event)"
+          ></app-input-text>
         </div>
       }
       @if (form.guide.length > guideMax) {
-        <app-alert variant="danger" [message]="('novelTranslate.context.suggestion.tooLong' | translateContent) + ' ' + guideMax"></app-alert>
+        <app-alert
+          variant="danger"
+          [message]="
+            ('novelTranslate.context.suggestion.tooLong' | translateContent) + ' ' + guideMax
+          "
+        ></app-alert>
       }
-      <div class="nt-context__actions">
-        <app-button size="sm" label="novelTranslate.context.suggestion.apply" [disabled]="saving() || form.guide.length > guideMax || !itemsValid()" (buttonClick)="apply()"></app-button>
+      <div class="sf-row">
+        <app-button
+          size="sm"
+          label="novelTranslate.context.suggestion.apply"
+          [disabled]="saving() || form.guide.length > guideMax || !itemsValid()"
+          (buttonClick)="apply()"
+        ></app-button>
       </div>
     }
   }
