@@ -12,7 +12,7 @@ describe('SecretsApiService', () => {
     const result = firstValueFrom(api.options());
     const req = http.expectOne(`${environment.apiUrl.jobSchedulerAdminUrl}/secrets/options`);
     expect(req.request.method).toBe('GET');
-    req.flush(envelope({ options: [{ code: 's1', name: 'Token', type: 'PLAINTEXT' }, { bad: true }] }));
+    req.flush(envelope([{ code: 's1', name: 'Token', type: 'PLAINTEXT' }, { bad: true }]));
     expect(await result).toEqual([{ code: 's1', name: 'Token', type: 'PLAINTEXT' }, { code: '', name: '', type: '' }]);
   });
 });
