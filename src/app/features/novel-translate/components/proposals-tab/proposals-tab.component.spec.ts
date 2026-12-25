@@ -24,13 +24,25 @@ const row = (id: string, extra: object = {}): ProposalRow =>
   })!;
 const rows = [
   row('p1'),
-  row('p2', { type: 'ADDRESS', action: 'ADD', fromChapter: 24, before: undefined, value: { speaker: 'Tô Ma', listener: 'Trần Mặc', selfTerm: 'tao', addressTerm: 'mày' } }),
+  row('p2', {
+    type: 'ADDRESS',
+    action: 'ADD',
+    fromChapter: 24,
+    before: undefined,
+    value: { speaker: 'Tô Ma', listener: 'Trần Mặc', selfTerm: 'tao', addressTerm: 'mày' },
+  }),
 ];
 
-function setup(options: { canWrite?: boolean; decide?: () => unknown } = {}) {
+function setup(
+  options: { canWrite?: boolean; decide?: () => unknown; pending?: ProposalRow[] } = {},
+) {
   const api = {
-    list: vi.fn((_novel: string, status: string) => of(status === 'PENDING' ? rows : [row('p3', { status: 'REJECTED' })])),
-    decide: vi.fn(options.decide ?? (() => of<Decided>({ done: 1, skipped: [{ id: 'p2', reason: 'STALE' }] }))),
+    list: vi.fn((_novel: string, status: string) =>
+      of(status === 'PENDING' ? (options.pending ?? rows) : [row('p3', { status: 'REJECTED' })]),
+    ),
+    decide: vi.fn(
+      options.decide ?? (() => of<Decided>({ done: 1, skipped: [{ id: 'p2', reason: 'STALE' }] })),
+    ),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -47,7 +59,8 @@ function setup(options: { canWrite?: boolean; decide?: () => unknown } = {}) {
   fixture.componentRef.setInput('novelId', 'n1');
   const view = dom(fixture);
   view.settle();
-  const boxes = () => Array.from(document.body.querySelectorAll<HTMLInputElement>('.tbl__cell--select input'));
+  const boxes = () =>
+    Array.from(document.body.querySelectorAll<HTMLInputElement>('.tbl__cell--select input'));
   // Bố cục điện thoại của bảng không có ô chọn cả trang: tick từng dòng như người dùng.
   const tickAll = () => {
     for (const id of rows.map((_, i) => i)) {
@@ -65,9 +78,33 @@ describe('ProposalsTabComponent', () => {
 
   it('shows before and after, the kind of change and the chapters', () => {
     const { view } = setup();
-    for (const text of ['庇护所', 'nơi trú ẩn', 'hầm trú ẩn', 'Sửa lỗi', 'Tô Ma → Trần Mặc', 'tao – mày', 'Đổi từ chương 24', 'Chương 17–18']) {
+    for (const text of [
+      '庇护所',
+      'nơi trú ẩn',
+      'hầm trú ẩn',
+      'Sửa lỗi',
+      'Tô Ma → Trần Mặc',
+      'tao – mày',
+      'Đổi từ chương 24',
+      'Chương 17–18',
+    ]) {
       expect(view.text()).toContain(text);
     }
+  });
+
+  it('shows a style proposal by the free-form item name', () => {
+    const style = row('p-style', {
+      type: 'STYLE',
+      action: 'UPDATE',
+      value: { name: 'Thông báo trò chơi', content: 'Câu ngắn và rõ.' },
+      before: { name: 'Thông báo trò chơi', content: 'Câu dài.' },
+      fromChapter: 500,
+    });
+    const { view } = setup({ pending: [style] });
+
+    expect(view.text()).toContain('Thông báo trò chơi');
+    expect(view.text()).toContain('Câu dài.');
+    expect(view.text()).toContain('Câu ngắn và rõ.');
   });
 
   it('applies the selected ones, reports the skipped ones and reloads', () => {
