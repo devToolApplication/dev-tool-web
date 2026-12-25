@@ -34,6 +34,7 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
   protected readonly loadFailed = 'novelTranslate.context.style.loadFailed';
   protected readonly items = signal<StyleItem[]>([]);
   protected readonly drafts = signal<Record<string, StyleItemDraft>>({});
+  protected readonly editingId = signal<string | null>(null);
   protected readonly expandedHistory = signal<Record<string, boolean>>({});
   protected readonly newItem = signal<StyleItemDraft | null>(null);
   protected readonly changeDraft = signal<{
@@ -88,6 +89,16 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
     );
   }
 
+  protected startEdit(id: string): void {
+    this.drafts.set({});
+    this.editingId.set(id);
+  }
+
+  protected cancelEdit(): void {
+    this.drafts.set({});
+    this.editingId.set(null);
+  }
+
   protected setName(item: StyleItem, name: string | null): void {
     this.setDraft(item, { name: name ?? '' });
   }
@@ -103,7 +114,7 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
         name: row.name.trim(),
         content: row.content.trim(),
       }),
-      () => this.drafts.update(({ [row.item.id]: _saved, ...rest }) => rest),
+      () => this.cancelEdit(),
     );
   }
 
