@@ -66,7 +66,13 @@ describe('SourceSearchPage', () => {
     fixture.componentInstance['reload']();
     fixture.detectChanges();
     expect(api.search).toHaveBeenCalledWith('title', '万');
-    expect(Array.from(host.querySelectorAll<HTMLButtonElement>('.nt-selects button[aria-expanded]'), (s) => s.disabled)).toEqual([true, true]);
+    expect(host.querySelector('app-list-toolbar app-button button')?.hasAttribute('disabled')).toBe(true);
+    const genreButton = host.querySelector('app-quick-filters button');
+    expect(genreButton?.getAttribute('aria-disabled')).toBe('true');
+    const browseCalls = api.browse.mock.calls.length;
+    fixture.componentInstance['onGenrePicked']('2');
+    fixture.componentInstance['onFilterChange']({ status: 'completed', sort: 'wordCount' });
+    expect(api.browse).toHaveBeenCalledTimes(browseCalls);
   });
 
   it('shows load-more action when the store has another browse page', () => {

@@ -64,8 +64,8 @@ export class NovelListPage {
     );
   });
   protected readonly views = computed(() => [
-    { value: false, label: 'novelTranslate.common.all', count: this.cards().length },
-    { value: true, label: 'novelTranslate.novels.onlyReview', count: this.needReview() },
+    { id: 'all', label: 'novelTranslate.common.all', count: this.cards().length },
+    { id: 'review', label: 'novelTranslate.novels.onlyReview', count: this.needReview() },
   ]);
   protected readonly totals = computed(() =>
     this.cards().reduce(
@@ -91,6 +91,10 @@ export class NovelListPage {
 
   protected onRowClick(row: NovelRow): void {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.novelDetail(row.id)]);
+  }
+
+  protected setReviewFilter(value: string): void {
+    this.onlyReview.set(value === 'review');
   }
 
   protected openSourceSearch(): void {

@@ -77,7 +77,7 @@ export function buildInstrumentsTableConfig(t: (key: string) => string = (k) => 
       { key: 'sync', header: 'tradeBot.instruments.col.sync', type: 'custom', customTemplateKey: 'sync', mobilePriority: 2, width: '1.2fr' },
       { key: 'backfill', header: 'tradeBot.instruments.col.backfill', type: 'text', value: historyText, align: 'end', mono: true, hideBelow: 'md', width: '1fr' },
       { key: 'last', header: 'tradeBot.instruments.col.lastCandle', type: 'text', value: (i) => candleAge(i, t), align: 'end', mono: true, hideBelow: 'md', width: '1.2fr' },
-      { key: 'actions', header: 'tradeBot.instruments.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '80px', align: 'end' },
     ],
+    rowActions: [{ id: 'open', icon: 'pi pi-chevron-right', label: (i) => interpolate(t('tradeBot.instruments.open'), { symbol: i.symbol }) }],
   };
 }

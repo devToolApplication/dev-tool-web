@@ -26,18 +26,21 @@ export class RulesPage {
   protected readonly narrow = toSignal(inject(BreakpointObserver).observe('(max-width: 1279.98px)').pipe(map((s) => s.matches)), { initialValue: false });
   protected readonly canWrite = computed(() => this.permissions.has('TRADE_BOT_CONFIG_WRITE'));
   protected readonly code = toSignal(this.route.paramMap.pipe(map((p) => p.get('code'))), { initialValue: null });
+  protected readonly detailBreadcrumb = computed(() => this.code() ? [{ label: 'tradeBot.nav.rules', routerLink: TRADE_BOT_ROUTES.rules }, { label: this.code() as string }] : []);
   protected readonly aiOpen = signal(false);
   protected readonly viewOptions = [
     { label: 'tradeBot.rules.viewRule', value: 'rule' },
     { label: 'tradeBot.rules.viewCatalog', value: 'catalog' },
   ];
+  protected readonly statusFilters = [
+    { id: 'ALL', label: 'tradeBot.common.all' },
+    ...RULE_STATUS.map((status) => ({ id: status, label: `tradeBot.rules.status.${status}` })),
+  ];
   protected readonly filters: FilterPanelField[] = [
     { key: 'q', label: 'tradeBot.rules.filter.q', type: 'text', placeholder: 'tradeBot.rules.filter.qPlaceholder' },
-    { key: 'status', label: 'tradeBot.rules.filter.status', type: 'select', placeholder: 'tradeBot.common.all', options: [{ label: 'tradeBot.common.all', value: null }, ...RULE_STATUS.map((s) => ({ label: `tradeBot.rules.status.${s}`, value: s }))] },
   ];
-  protected readonly initialFilterValues = { q: '', status: null };
+  protected readonly initialFilterValues = { q: '' };
   protected readonly filterValues = computed(() => ({ q: this.store.q(), status: this.store.status() }));
-  protected readonly breadcrumb = computed(() => (this.code() ? [{ label: 'tradeBot.nav.rules', routerLink: TRADE_BOT_ROUTES.rules }, { label: this.code() as string }] : []));
   /** Dưới 1280: danh sách và chi tiết là hai trang riêng. */
   protected readonly showList = computed(() => !this.narrow() || !this.code());
   protected readonly showDetail = computed(() => !!this.code() || !this.narrow());
@@ -61,13 +64,15 @@ export class RulesPage {
 
   protected onFilters(v: Record<string, unknown>): void {
     const q = (v['q'] as string) ?? '';
-    const status = (v['status'] as RuleStatus | null) || null;
     if (q !== this.store.q()) this.store.setQuery(q);
-    if (status !== this.store.status()) this.store.setStatus(status);
   }
 
   protected onReset(): void {
     this.store.resetFilters();
+  }
+
+  protected onStatusPicked(value: string): void {
+    this.store.setStatus(value === 'ALL' ? null : value as RuleStatus);
   }
 
   protected setView(v: unknown): void {

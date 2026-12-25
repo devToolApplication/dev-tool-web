@@ -8,7 +8,7 @@
     <tb-instrument-attention [rows]="attention()" [stats]="store.stats()" [error]="store.statsError()" [canResync]="canResync()" (resync)="openResync($event)"></tb-instrument-attention>
   </div>
   <div page-toolbar>
-    <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+    <app-list-toolbar [quickFilters]="syncFilters" [quickValue]="sync() ?? 'ALL'" [filters]="filters" [filterValues]="filterValues()" [initialFilterValues]="initialFilterValues" (quickPicked)="onSyncPicked($event)" (filterChange)="onFilters($event)" (filterReset)="onReset()"></app-list-toolbar>
   </div>
 
   <div class="split" [class.split--detail]="!narrow() && selected()">
@@ -21,6 +21,7 @@
       [activeRowKey]="selectedId()"
       [clickableRows]="true"
       (rowClick)="select($event)"
+      (rowAction)="select($event.row)"
       (pageChange)="onPage($event)"
       (retry)="store.load()"
     >
@@ -31,9 +32,6 @@
       </ng-template>
       <ng-template appTableCell="sync" let-row>
         <app-chip [label]="'tradeBot.instruments.sync.' + row.syncState | translateContent" [variant]="variant(row.syncState)" [dot]="true"></app-chip>
-      </ng-template>
-      <ng-template appTableCell="actions" let-row>
-        <app-button variant="ghost" size="sm" label="⋯" [ariaLabel]="openLabel(row)" (buttonClick)="select(row)"></app-button>
       </ng-template>
     </app-table>
 

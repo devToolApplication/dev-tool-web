@@ -85,6 +85,13 @@ describe('FilterPanelComponent', () => {
     expect(retry).toHaveBeenCalledWith(component.filters[2]);
   });
 
+  it('disables a select field without changing its value', () => {
+    component.filters = [{ key: 'status', label: 'Status', type: 'select', disabled: true, options: [{ label: 'Active', value: 'active' }] }];
+    component.values = { status: 'active' };
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('app-select button')?.disabled).toBe(true);
+  });
+
   it('debounces text and autocomplete value changes', () => {
     vi.useFakeTimers();
     const valueChange = vi.spyOn(component.valueChange, 'emit');

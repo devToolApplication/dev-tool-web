@@ -8,10 +8,7 @@
       <app-alert variant="warning" message="tradeBot.common.stale" actionLabel="retry" (action)="store.refresh()"></app-alert>
     }
     <tb-open-signals [signals]="store.open()" [error]="store.openError()" (pick)="openChart($event)" (retry)="store.loadOpen()"></tb-open-signals>
-    <div class="filters">
-      <app-quick-filters [items]="sideFilters" [value]="criteria().side ?? 'ALL'" (picked)="setFilter('side', $event)"></app-quick-filters>
-      <app-select label="tradeBot.signals.col.status" [options]="statusOptions" [value]="criteria().status ?? 'ALL'" (valueChange)="setFilter('status', $event)"></app-select>
-    </div>
+    <app-list-toolbar [quickFilters]="sideFilters" [quickValue]="criteria().side ?? 'ALL'" [filters]="filters" [filterValues]="filterValues()" [initialFilterValues]="initialFilterValues" (quickPicked)="setFilter('side', $event)" (filterChange)="onFilterChange($event)"></app-list-toolbar>
     <tb-signal-history
       [rows]="store.rows()"
       [page]="pageInfo()"

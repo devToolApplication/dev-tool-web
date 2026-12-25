@@ -1,5 +1,6 @@
 <app-page-shell
   title="novelTranslate.sourceSearch.title"
+  subtitle="novelTranslate.sourceSearch.subtitle"
 >
   <form class="nt-search" (submit)="$event.preventDefault(); reload()">
     <app-select-button
@@ -19,29 +20,6 @@
     />
     <app-button type="submit" label="novelTranslate.sourceSearch.submit"></app-button>
   </form>
-
-  <div class="nt-browse" [class.is-off]="searching()">
-    <div class="nt-pills">
-      <app-button
-        size="sm"
-        [variant]="genre() === null ? 'primary' : 'secondary'"
-        label="novelTranslate.common.all"
-        [pressed]="genre() === null"
-        [disabled]="searching()"
-        (buttonClick)="pickGenre(null)"
-      />
-      @for (id of genres; track id) {
-        <app-button
-          size="sm"
-          [variant]="genre() === id ? 'primary' : 'secondary'"
-          [label]="'novelTranslate.sourceSearch.genre.' + id"
-          [pressed]="genre() === id"
-          [disabled]="searching()"
-          (buttonClick)="pickGenre(id)"
-        />
-      }
-    </div>
-  </div>
 
   @if (store.trackError(); as message) {
     <app-alert
@@ -63,31 +41,7 @@
         {{ store.rows().length }} {{ 'novelTranslate.sourceSearch.results' | translateContent }}
       }
     </span>
-    <app-button
-      class="nt-filter-toggle"
-      size="sm"
-      variant="secondary"
-      icon="pi pi-filter"
-      label="novelTranslate.sourceSearch.filters"
-      [pressed]="filtersOpen()"
-      (buttonClick)="filtersOpen.set(!filtersOpen())"
-    />
-    <div class="nt-selects" [class.is-open]="filtersOpen()">
-      <app-select
-        label="novelTranslate.sourceSearch.filter.status"
-        [options]="statuses"
-        [disabled]="searching()"
-        [ngModel]="status() ?? 'all'"
-        (ngModelChange)="pickStatus($event)"
-      />
-      <app-select
-        label="novelTranslate.sourceSearch.filter.sort"
-        [options]="sorts"
-        [disabled]="searching()"
-        [ngModel]="sort() ?? 'all'"
-        (ngModelChange)="pickSort($event)"
-      />
-    </div>
+    <app-list-toolbar [quickFilters]="genreFilters" [quickValue]="genreValue()" [filters]="filters()" [filterValues]="filterValues()" [initialFilterValues]="initialFilterValues" [disabled]="searching()" (quickPicked)="onGenrePicked($event)" (filterChange)="onFilterChange($event)" (filterReset)="onFilterReset()"></app-list-toolbar>
   </div>
 
   @if (store.loading()) {

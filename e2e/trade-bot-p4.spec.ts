@@ -29,6 +29,11 @@ for (const vp of VIEWPORTS) {
         await page.getByRole('link', { name: 'SELL_RES_REJECT' }).first().click();
         await expect(page).toHaveURL(/\/trade-bot\/setups\/SELL_RES_REJECT/);
         await expect(page.getByText('v6').first()).toBeVisible();
+        const parent = page.locator('app-breadcrumb a').first();
+        await expect(parent).toContainText('Setup');
+        await expect(page.getByRole('link', { name: 'Home' })).toHaveCount(0);
+        await parent.click();
+        await expect(page).toHaveURL(/\/trade-bot\/setups(?:\?|$)/);
         expect(await noHScroll(page)).toBe(true);
       });
 

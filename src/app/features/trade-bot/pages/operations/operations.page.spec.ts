@@ -84,7 +84,7 @@ describe('OperationsPage', () => {
     const q = el.querySelector('tb-ops-backtest-queue') as HTMLElement;
     expect(q.textContent).toContain('Của AI 1');
     expect(q.textContent).toContain('Của tôi 1');
-    const cancel = [...q.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Huỷ') as HTMLButtonElement;
+    const cancel = q.querySelector<HTMLButtonElement>('button[aria-label="Huỷ"]')!;
     cancel.click();
     await f.whenStable();
     expect(confirm.confirm).toHaveBeenCalled();
@@ -93,14 +93,14 @@ describe('OperationsPage', () => {
 
   it('không xác nhận thì không gọi cancelRun', async () => {
     const { f, el, api } = setup(OPERATOR, overview(), false);
-    ([...el.querySelectorAll('tb-ops-backtest-queue button')].find((b) => b.textContent?.trim() === 'Huỷ') as HTMLButtonElement).click();
+    el.querySelector<HTMLButtonElement>('tb-ops-backtest-queue button[aria-label="Huỷ"]')!.click();
     await f.whenStable();
     expect(api.cancelRun).not.toHaveBeenCalled();
   });
 
   it('thiếu quyền vận hành: không có nút Huỷ', () => {
     const { el } = setup(VIEWER, overview());
-    expect([...el.querySelectorAll('tb-ops-backtest-queue button')].some((b) => b.textContent?.trim() === 'Huỷ')).toBe(false);
+    expect(el.querySelector('tb-ops-backtest-queue button[aria-label="Huỷ"]')).toBeNull();
   });
 
 });

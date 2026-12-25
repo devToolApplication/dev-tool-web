@@ -1,4 +1,4 @@
-<app-page-shell title="novelTranslate.novels.title">
+<app-page-shell title="novelTranslate.novels.title" subtitle="novelTranslate.novels.subtitle">
   <div page-actions>
     <app-button
       label="novelTranslate.sourceSearch.navButton"
@@ -14,13 +14,7 @@
     <app-empty-state title="novelTranslate.novels.empty"></app-empty-state>
   } @else {
     <div class="nt-tools">
-      <app-select-button
-        class="nt-seg"
-        [options]="views()"
-        [allowEmpty]="false"
-        [ngModel]="onlyReview()"
-        (ngModelChange)="onlyReview.set($event)"
-      />
+      <app-quick-filters [items]="views()" [value]="onlyReview() ? 'review' : 'all'" (picked)="setReviewFilter($event)"></app-quick-filters>
       <span class="nt-card__meta nt-tools__sum"
         >{{ totals().done }} / {{ totals().chapters }}
         {{ 'novelTranslate.novels.summary' | translateContent }}</span

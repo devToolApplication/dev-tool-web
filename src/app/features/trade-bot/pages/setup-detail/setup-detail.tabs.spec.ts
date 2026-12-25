@@ -8,12 +8,14 @@ import { NotesApiService } from '../../api/notes-api.service';
 import { RunsApiService } from '../../api/runs-api.service';
 import { SetupsApiService } from '../../api/setups-api.service';
 import { toRun } from '../../models/run/run.mapper';
+import { formatDateTime } from '../../../../shared/utils/date-time';
 import { toSetupDetail, toSetupVersion } from '../../models/setup/setup.mapper';
 import { SetupDetailStore } from '../../stores/setup-detail.store';
 import { FakeRealtime } from '../../testing/fake-realtime';
 import { TradeBotModule } from '../../trade-bot.module';
 import { SetupConfigTabComponent } from './tabs/config-tab.component';
 import { SetupNotesTabComponent } from './tabs/notes-tab.component';
+import { SetupOverviewTabComponent } from './tabs/overview-tab.component';
 import { SetupRunsTabComponent } from './tabs/runs-tab.component';
 
 const NOTES = [
@@ -24,7 +26,7 @@ const NOTES = [
 function configure(canWrite: boolean) {
   const api = {
     getSetup: () => of(toSetupDetail({ code: 'S', status: 'APPROVED', latestVersion: 2, approvedVersion: 1, spec: { a: 1 } })),
-    listVersions: () => of([toSetupVersion({ version: 2 }), toSetupVersion({ version: 1, status: 'APPROVED' })]),
+    listVersions: () => of([toSetupVersion({ version: 2 }), toSetupVersion({ version: 1, status: 'APPROVED', approvedRunId: 'r1' })]),
     getLiveVsBacktest: () => of(null),
     getVersion: vi.fn((_code: string, v: number) => of({ spec: { v } })),
     validateSetup: vi.fn(() => of([])),
@@ -36,7 +38,7 @@ function configure(canWrite: boolean) {
       { provide: PermissionService, useValue: { has: () => canWrite } },
       { provide: TRADE_BOT_REALTIME, useValue: new FakeRealtime() },
       { provide: SetupsApiService, useValue: api },
-      { provide: RunsApiService, useValue: { searchRuns: () => of({ items: [toRun({ runId: 'r1', status: 'DONE', mode: 'WALK_FORWARD', version: 1 })] }) } },
+      { provide: RunsApiService, useValue: { searchRuns: () => of({ items: [toRun({ runId: 'r1', status: 'DONE', mode: 'WALK_FORWARD', version: 1, summary: { cagrPct: 12, maxDrawdownPct: 10, profitableInstrumentsPct: 70, totalTrades: 5 } })] }) } },
       { provide: NotesApiService, useValue: { listNotes: () => of(NOTES), updateNote: vi.fn(), deleteNote: vi.fn() } },
       SetupDetailStore,
     ],
@@ -99,6 +101,24 @@ describe('SetupNotesTabComponent', () => {
     tab.editNoteText.set(' mới ');
     tab.saveNote();
     expect(update).toHaveBeenCalledWith('n1', 'mới');
+  });
+
+  it('ghi chú hiển thị ngày giờ theo chuẩn', () => {
+    configure(true);
+    const f = TestBed.createComponent(SetupNotesTabComponent);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).textContent).toContain(formatDateTime(NOTES[0]!.createdAt));
+  });
+});
+
+describe('SetupOverviewTabComponent', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+
+  it('hiện bốn chỉ số trong một stat strip', () => {
+    configure(true);
+    const f = TestBed.createComponent(SetupOverviewTabComponent);
+    f.detectChanges();
+    expect(f.nativeElement.querySelectorAll('app-stat-strip .stat')).toHaveLength(4);
   });
 });
 

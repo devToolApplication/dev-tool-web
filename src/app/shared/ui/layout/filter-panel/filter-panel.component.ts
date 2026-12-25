@@ -30,6 +30,7 @@ export interface FilterPanelField {
   loading?: boolean;
   error?: string | null;
   emptyMessage?: string;
+  disabled?: boolean;
 }
 
 export interface FilterPanelConfig {

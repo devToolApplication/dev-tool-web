@@ -6,7 +6,7 @@
         <app-button size="sm" label="tradeBot.common.save" (buttonClick)="saveNote()"></app-button>
       } @else {
         <p class="note__text">{{ n.conclusion }}</p>
-        <p class="muted note__meta"><span class="num">{{ n.createdAt | date: 'short' }}</span>
+        <p class="muted note__meta"><span class="num">{{ dateTime(n.createdAt) }}</span>
           @if (n.sourceThreadId) { · <a [routerLink]="routes.discussions">{{ n.sourceThreadId }}</a> }
         </p>
         @if (canEditNote(n)) {

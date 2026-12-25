@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { PermissionService } from '@core/auth/permission.service';
+import { formatDateTime } from '@shared/utils/date-time';
 import type { Note } from '../../../models/thread/thread.model';
 import { SetupDetailStore } from '../../../stores/setup-detail.store';
 import { TRADE_BOT_ROUTES } from '../../../trade-bot.constants';
@@ -17,6 +18,7 @@ export class SetupNotesTabComponent {
   private readonly permissions = inject(PermissionService);
 
   protected readonly routes = TRADE_BOT_ROUTES;
+  protected readonly dateTime = formatDateTime;
   protected readonly canWrite = computed(() => this.permissions.has('TRADE_BOT_CONFIG_WRITE'));
   protected readonly editNoteId = signal<string | null>(null);
   protected readonly editNoteText = signal('');

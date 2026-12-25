@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
@@ -19,7 +19,7 @@ function setup(fallback = false) {
   const rt = new FakeRealtime();
   rt.fallback.set(fallback);
   const api = {
-    searchSignals: vi.fn().mockReturnValue(pg([raw('a'), raw('b', 'TP')])),
+    searchSignals: vi.fn((criteria: { status?: string }) => pg(criteria.status === 'PENDING_ENTRY,ENTERED' ? [raw('a'), raw('b', 'ENTERED')] : [raw('a'), raw('b', 'TP')])),
     getLiveSummary: vi.fn().mockReturnValue(of([{ setupCode: 'S1', version: 1, liveWinRatePct: 30, oosWinRatePct: 50, liveAvgR: -0.1, oosAvgR: 0.2, signals: 8, totalR: -1 }])),
   };
   TestBed.configureTestingModule({
@@ -46,6 +46,17 @@ describe('SignalsPage', () => {
     expect(el.querySelector('tb-signal-history')).not.toBeNull();
     expect(el.querySelector('tb-live-warnings app-alert')).not.toBeNull();
     expect(el.querySelector('app-quick-filters')).not.toBeNull();
+    expect(el.querySelectorAll('tb-open-signals app-stat-strip .stat')).toHaveLength(2);
+    expect(el.querySelector('tb-open-signals')?.textContent).toContain('Đang mở');
+    expect(el.querySelector('tb-open-signals')?.textContent).toContain('Chờ vào lệnh');
+  });
+
+  it('chọn status giữ cách merge query param hiện có', () => {
+    const { f } = setup();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    (f.componentInstance as unknown as { setFilter(key: 'status', value: string): void }).setFilter('status', 'TP');
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { status: 'TP', page: null }, queryParamsHandling: 'merge' }));
   });
 
   it('setup kém hơn ngoài mẫu có chữ cảnh báo, không chỉ màu', () => {

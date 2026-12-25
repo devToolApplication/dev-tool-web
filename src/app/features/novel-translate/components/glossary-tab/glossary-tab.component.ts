@@ -105,6 +105,14 @@ export class GlossaryTabComponent implements OnInit {
     mobileLayout: 'cards',
     ...(this.canWrite() && { selection: { header: true } }),
     columns: this.columns,
+    rowActions: [
+      { id: 'history', icon: 'pi pi-history', label: 'novelTranslate.history.open' },
+      ...(this.canWrite() ? [
+        { id: 'edit', icon: 'pi pi-pencil', label: 'novelTranslate.context.edit' },
+        { id: 'approve', icon: 'pi pi-check', label: 'novelTranslate.glossary.approve', visible: (row: GlossaryEntryRow) => row.status === 'PROPOSED' },
+        { id: 'delete', icon: 'pi pi-trash', label: 'novelTranslate.context.delete', danger: true },
+      ] : []),
+    ],
   }));
 
   private readonly columns: TableConfig<GlossaryEntryRow>['columns'] = [
@@ -113,8 +121,14 @@ export class GlossaryTabComponent implements OnInit {
       { key: 'aliases', header: 'novelTranslate.context.terms.aliases', type: 'text', value: (r) => r.aliases.join(', '), mobilePriority: 3 },
       { key: 'type', header: 'novelTranslate.context.terms.type', type: 'text', value: (r) => this.i18n.t('novelTranslate.context.terms.types.' + r.type), mobilePriority: 3 },
       { key: 'status', header: 'novelTranslate.glossary.col.status', type: 'custom', customTemplateKey: 'status', mobilePriority: 3 },
-      { key: 'actions', header: 'novelTranslate.glossary.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3 },
   ];
+
+  protected onRowAction(id: string, row: GlossaryEntryRow): void {
+    if (id === 'history') this.historyOf.set(row);
+    if (id === 'edit' && this.canWrite()) this.edit(row);
+    if (id === 'approve' && this.canWrite() && row.status === 'PROPOSED') this.approve(row);
+    if (id === 'delete' && this.canWrite()) this.askRemove(row);
+  }
 
   ngOnInit(): void {
     this.reload();

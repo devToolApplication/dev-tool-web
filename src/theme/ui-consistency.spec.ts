@@ -7,19 +7,9 @@ const featureRoot = resolve(process.cwd(), 'src/app/features');
 const ALLOW: { dateTime: readonly string[]; breadcrumb: readonly string[]; rowActions: readonly string[] } = {
   dateTime: [
     'src/app/features/trade-bot/pages/ai-job-detail/panels/call-log.component.ts',
-    'src/app/features/trade-bot/pages/experiments-list/experiments-list.vm.ts',
-    'src/app/features/trade-bot/pages/setup-detail/tabs/notes-tab.component.html',
   ],
-  breadcrumb: [
-    'src/app/features/settings/pages/settings/settings.page.html',
-    'src/app/features/trade-bot/pages/rules/rules.page.html',
-  ],
-  rowActions: [
-    'src/app/features/novel-translate/components/glossary-tab/glossary-tab.component.html',
-    'src/app/features/trade-bot/pages/instruments/instruments.page.html',
-    'src/app/features/trade-bot/pages/operations/panels/ops-backtest-queue.component.ts',
-    'src/app/features/trade-bot/pages/run-report/tabs/loss-analysis-tab.component.ts',
-  ],
+  breadcrumb: [],
+  rowActions: [],
 } as const;
 
 const dateTimePattern = /\|\s*date\b|toLocale(Date|Time)String|Intl\.DateTimeFormat|formatDate\b[^;]*from '@angular\/common'|function formatDate|At\??\.slice\(/;

@@ -55,6 +55,14 @@ describe('instruments.vm', () => {
     expect(cfg.rowClass?.({ ...base, syncState: 'OK', stale: true })).toBe('is-warning');
     expect(cfg.rowClass?.({ ...base, syncState: 'OK' })).toBeNull();
   });
+  it('bảng mở chi tiết bằng icon có nhãn theo coin', () => {
+    const config = buildInstrumentsTableConfig((key) => key === 'tradeBot.instruments.open' ? 'Mở {symbol}' : key);
+    const instrument = { id: 'BTCUSDT', symbol: 'BTCUSDT' } as Instrument;
+    expect(config.rowActions?.map((action) => action.id)).toEqual(['open']);
+    expect(config.rowActions?.[0]?.icon).toBe('pi pi-chevron-right');
+    expect(config.rowActions?.[0]?.label).toEqual(expect.any(Function));
+    expect((config.rowActions?.[0]?.label as (row: Instrument) => string)(instrument)).toBe('Mở BTCUSDT');
+  });
 });
 
 describe('cột Lịch sử (tháng)', () => {

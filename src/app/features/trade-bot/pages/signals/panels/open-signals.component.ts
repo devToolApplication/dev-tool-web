@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import type { StatItem } from '@shared/ui/data-display/stat-strip/stat-strip.component';
 import type { Signal } from '../../../models/signal/signal.model';
 import { priceText } from '../../../utils/price-text';
 
@@ -31,7 +32,7 @@ import { priceText } from '../../../utils/price-text';
   `,
   template: `
     <section [attr.aria-label]="'tradeBot.signals.openAria' | translateContent">
-      <h3>{{ 'tradeBot.signals.openLabel' | translateContent }} {{ items().length }} · {{ 'tradeBot.signals.pendingLabel' | translateContent }} {{ pending() }}</h3>
+      <app-stat-strip [items]="stats()"></app-stat-strip>
       @if (error()) {
         <app-error-state [message]="error()!" [compact]="true" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
       } @else if (items().length === 0) {
@@ -73,4 +74,8 @@ export class OpenSignalsComponent {
     ],
   })));
   protected readonly pending = computed(() => this.signals().filter((s) => s.status === 'PENDING_ENTRY').length);
+  protected readonly stats = computed<readonly StatItem[]>(() => [
+    { label: 'tradeBot.signals.openLabel', value: this.signals().length },
+    { label: 'tradeBot.signals.pendingLabel', value: this.pending() },
+  ]);
 }

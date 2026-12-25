@@ -1,4 +1,4 @@
-<app-page-shell title="tradeBot.rules.title" subtitle="tradeBot.rules.subtitle" layout="wide" [breadcrumb]="breadcrumb()">
+<app-page-shell title="tradeBot.rules.title" subtitle="tradeBot.rules.subtitle" layout="wide">
   <div page-actions class="actions">
     <app-select-button [options]="viewOptions" [value]="store.view()" (valueChange)="setView($event)"></app-select-button>
     @if (canWrite()) {
@@ -12,7 +12,7 @@
     <div class="split" [class.split--one]="narrow()">
       @if (showList()) {
         <aside class="split__list">
-          <app-filter-panel layout="inline" mode="auto" [filters]="filters" [values]="filterValues()" [initialValues]="initialFilterValues" (valueChange)="onFilters($event)" (reset)="onReset()"></app-filter-panel>
+          <app-list-toolbar [quickFilters]="statusFilters" [quickValue]="store.status() ?? 'ALL'" [filters]="filters" [filterValues]="filterValues()" [initialFilterValues]="initialFilterValues" (quickPicked)="onStatusPicked($event)" (filterChange)="onFilters($event)" (filterReset)="onReset()"></app-list-toolbar>
           <tb-rule-list
             [rules]="store.rules()"
             [activeIndex]="store.activeIndex()"
@@ -27,6 +27,9 @@
       }
       @if (showDetail()) {
         <div class="split__detail">
+          @if (!narrow() && code()) {
+            <app-breadcrumb [home]="null" [items]="detailBreadcrumb()"></app-breadcrumb>
+          }
           @if (narrow() && code()) {
             <app-button variant="secondary" icon="pi pi-arrow-left" label="tradeBot.rules.back" (buttonClick)="back()"></app-button>
           }

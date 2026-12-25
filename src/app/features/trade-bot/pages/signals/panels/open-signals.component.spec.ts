@@ -9,7 +9,9 @@ describe('OpenSignalsComponent', () => {
   it('hiện số tín hiệu mở và số đang chờ vào lệnh', () => {
     const { el } = render(OpenSignalsComponent, { signals: [sig('a'), sig('b', 'OPEN')] });
     expect(el.querySelectorAll('.item').length).toBe(2);
-    expect(el.querySelector('h3')?.textContent).toMatch(/2.*1/);
+    expect(el.querySelectorAll('app-stat-strip .stat')).toHaveLength(2);
+    expect(el.querySelector('app-stat-strip')?.textContent).toContain('Đang mở2');
+    expect(el.querySelector('app-stat-strip')?.textContent).toContain('Chờ vào lệnh1');
   });
   it('thẻ ghi rõ giá vào, cắt lỗ, chốt lời', () => {
     const { el } = render(OpenSignalsComponent, { signals: [sig('a')] });

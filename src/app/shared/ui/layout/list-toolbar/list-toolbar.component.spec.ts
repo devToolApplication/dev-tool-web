@@ -32,4 +32,11 @@ describe('ListToolbarComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-filter-panel, app-quick-filters')).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent?.trim()).toBe('');
   });
+
+  it('disabled khoá chip và nút mở bộ lọc', async () => {
+    const fixture = await create({ filters: [{ key: 'q', label: 'Search', type: 'text' }], quickFilters: [{ id: 'all', label: 'All' }], disabled: true });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-quick-filters button')?.getAttribute('aria-disabled')).toBe('true');
+    expect(root.querySelector<HTMLButtonElement>('[data-action="toggle-filters"] button')?.disabled).toBe(true);
+  });
 });

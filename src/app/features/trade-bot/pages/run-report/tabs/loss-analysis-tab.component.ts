@@ -50,15 +50,7 @@ export function isDangerGroup(g: LossGroup): boolean {
       @for (d of a.dimensions; track d.dimension) {
         <section class="card" [attr.data-dimension]="d.dimension">
           <h3 class="card__h">{{ 'tradeBot.runReport.loss.dim.' + d.dimension | translateContent }}</h3>
-          <app-table [config]="config(d.dimension)" [rows]="d.groups">
-            <ng-template appTableCell="actions" let-row>
-              <span class="acts">
-                @if (filterable({ dimension: d.dimension, bucket: row.bucket })) {
-                  <app-button variant="ghost" size="sm" label="tradeBot.runReport.loss.viewTrades" (buttonClick)="viewTrades.emit({ dimension: d.dimension, bucket: row.bucket })"></app-button>
-                }
-                <app-button variant="ghost" size="sm" label="tradeBot.runReport.loss.comment" (buttonClick)="comment.emit({ dimension: d.dimension, bucket: row.bucket })"></app-button>
-              </span>
-            </ng-template>
+          <app-table [config]="config(d.dimension)" [rows]="d.groups" (rowAction)="onRowAction(d.dimension, $event.id, $event.row)">
           </app-table>
         </section>
       }
@@ -73,7 +65,6 @@ export function isDangerGroup(g: LossGroup): boolean {
     .card__h { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
     .find { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
     .find li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    .acts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
   `,
 })
 export class LossAnalysisTabComponent {
@@ -129,11 +120,20 @@ export class LossAnalysisTabComponent {
           { key: 'avgR', header: 'tradeBot.runReport.col.avgR', type: 'number', value: (r) => formatR(r.avgR), align: 'end', mono: true, width: '76px', hideBelow: 'xl' },
           { key: 'totalR', width: '96px', header: 'tradeBot.runReport.col.totalR', type: 'number', value: (r) => formatR(r.totalR), align: 'end', mono: true, mobilePriority: 2, tone: (r) => (r.totalR < 0 ? 'danger' : null) },
           { key: 'shareOfLossesPct', header: 'tradeBot.runReport.col.shareLoss', type: 'number', value: (r) => formatPercent(r.shareOfLossesPct), align: 'end', mono: true, width: '84px', hideBelow: 'xl' },
-          { key: 'actions', header: 'tradeBot.runReport.col.actions', type: 'custom', customTemplateKey: 'actions', align: 'end', width: '112px', mobilePriority: 3 },
+        ],
+        rowActions: [
+          { id: 'viewTrades', icon: 'pi pi-list', label: 'tradeBot.runReport.loss.viewTrades', visible: (row) => this.filterable({ dimension, bucket: row.bucket }) },
+          { id: 'comment', icon: 'pi pi-comment', label: 'tradeBot.runReport.loss.comment' },
         ],
       };
       this.configs.set(key, c);
     }
     return c;
+  }
+
+  protected onRowAction(dimension: string, id: string, row: LossGroup): void {
+    const ref = { dimension, bucket: row.bucket };
+    if (id === 'viewTrades' && this.filterable(ref)) this.viewTrades.emit(ref);
+    if (id === 'comment') this.comment.emit(ref);
   }
 }

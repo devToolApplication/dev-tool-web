@@ -70,4 +70,10 @@ describe('RulesPage', () => {
     expect(el.querySelector('tb-rule-list')).not.toBeNull();
     expect(el.querySelector('tb-rule-detail')).not.toBeNull();
   });
+
+  it('màn menu không breadcrumb; chi tiết vẫn có đường về thư viện rule', () => {
+    expect(setup({ write: true }).el.querySelector('app-breadcrumb')).toBeNull();
+    const parent = setup({ write: true, code: 'A' }).el.querySelector<HTMLAnchorElement>('app-breadcrumb a');
+    expect(parent?.getAttribute('href')).toBe('/trade-bot/rules');
+  });
 });

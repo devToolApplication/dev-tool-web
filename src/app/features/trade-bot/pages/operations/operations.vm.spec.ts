@@ -36,11 +36,17 @@ describe('operations.vm', () => {
 
   it('chưa có người tạo/ETA thì ẩn hai cột đó', () => {
     const keys = buildQueueTableConfig((k) => k, { by: false, eta: false }).columns.map((c) => c.key);
-    expect(keys).toEqual(['run', 'setup', 'status', 'actions']);
+    expect(keys).toEqual(['run', 'setup', 'status']);
   });
 
-  it('bảng hàng đợi có cột hành động hiện ở thẻ mobile', () => {
-    const cfg = buildQueueTableConfig();
-    expect(cfg.columns.find((c) => c.key === 'actions')?.mobilePriority).toBeDefined();
+  it('chỉ có row action huỷ khi có quyền, đang chạy được khoá', () => {
+    const queued = q({ runId: 'q1' });
+    const running = q({ runId: 'r1', status: 'RUNNING' });
+    const cfg = buildQueueTableConfig((key) => key, { by: true, eta: true }, true, new Set(['r1']));
+    expect(cfg.columns.some((column) => column.key === 'actions')).toBe(false);
+    expect(cfg.rowActions?.[0]?.id).toBe('cancel');
+    expect(cfg.rowActions?.[0]?.disabled?.(queued)).toBe(false);
+    expect(cfg.rowActions?.[0]?.disabled?.(running)).toBe(true);
+    expect(buildQueueTableConfig((key) => key, { by: true, eta: true }, false).rowActions).toEqual([]);
   });
 });

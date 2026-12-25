@@ -1,6 +1,7 @@
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import type { Experiment } from '../../models/experiment/experiment.model';
 import { EXPERIMENT_BUDGET_MAX, EXPERIMENT_BUDGET_MIN } from '../../models/experiment/experiment.model';
+import { formatDateTime } from '@shared/utils/date-time';
 
 export const EXPERIMENTS_PAGE_SIZE = 10;
 
@@ -26,7 +27,7 @@ export function buildExperimentsTableConfig(t: (key: string) => string = (k) => 
       { key: 'status', header: 'tradeBot.experiments.col.status', type: 'custom', customTemplateKey: 'status', value: (e) => t(`tradeBot.experiments.status.${e.status}`), mobilePriority: 2 },
       { key: 'budget', header: 'tradeBot.experiments.col.budget', type: 'custom', customTemplateKey: 'budget', mobilePriority: 2 },
       { key: 'pass', header: 'tradeBot.experiments.col.pass', type: 'text', value: (e) => (e.runsSummary ? `${e.runsSummary.pass} / ${e.runsSummary.total}` : '—'), align: 'end', mono: true, mobilePriority: 3, cardAside: true },
-      { key: 'createdAt', header: 'tradeBot.experiments.col.createdAt', type: 'text', value: (e) => `${e.createdAt.slice(8, 10)}/${e.createdAt.slice(5, 7)}`, align: 'end', mono: true, hideBelow: 'md' },
+      { key: 'createdAt', header: 'tradeBot.experiments.col.createdAt', type: 'text', value: (e) => formatDateTime(e.createdAt), align: 'end', mono: true, hideBelow: 'md' },
     ],
   };
 }

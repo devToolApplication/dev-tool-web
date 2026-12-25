@@ -26,13 +26,8 @@
     @if (approvedRun(); as run) {
       <section class="card">
         <h3 class="card__h">{{ 'tradeBot.setupDetail.approvedRun' | translateContent }} · <a [routerLink]="routes.run(run.runId).path">{{ run.runId }}</a></h3>
-        @if (approvedMetrics(); as m) {
-          <div class="mini">
-            <app-summary-metric-card label="CAGR" [value]="m.cagr" density="compact"></app-summary-metric-card>
-            <app-summary-metric-card label="tradeBot.check.maxDrawdownPct" [value]="m.maxDrawdown" density="compact"></app-summary-metric-card>
-            <app-summary-metric-card label="tradeBot.check.profitableInstrumentsPct" [value]="m.profitableInstruments" density="compact"></app-summary-metric-card>
-            <app-summary-metric-card label="tradeBot.check.totalTrades" [value]="m.totalTrades" density="compact"></app-summary-metric-card>
-          </div>
+        @if (stats().length) {
+          <app-stat-strip [items]="stats()"></app-stat-strip>
         }
       </section>
     }

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { PermissionService } from '@core/auth/permission.service';
+import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import type { SourceBookRow } from '../../models/source-book.model';
 import { SourceSearchStore } from '../../stores/source-search.store';
 
@@ -36,6 +37,10 @@ export class SourceSearchPage {
     'masterUpdate',
     'wordCount',
   ]);
+  protected readonly genreFilters = [
+    { id: 'all', label: 'novelTranslate.common.all' },
+    ...this.genres.map((id) => ({ id: String(id), label: `novelTranslate.sourceSearch.genre.${id}` })),
+  ];
 
   protected readonly searchType = signal<'title' | 'author'>('title');
   protected readonly keyword = signal('');
@@ -45,8 +50,13 @@ export class SourceSearchPage {
   /** Thể loại, trạng thái, sắp xếp chỉ dùng khi duyệt, không dùng khi tìm theo từ khoá. */
   protected readonly searching = computed(() => !!this.keyword().trim());
   protected readonly opened = signal<SourceBookRow | null>(null);
-  /** Trên điện thoại, trạng thái và sắp xếp nằm sau nút Lọc. */
-  protected readonly filtersOpen = signal(false);
+  protected readonly filters = computed<FilterPanelField[]>(() => [
+    { key: 'status', label: 'novelTranslate.sourceSearch.filter.status', type: 'select', options: this.statuses, disabled: this.searching() },
+    { key: 'sort', label: 'novelTranslate.sourceSearch.filter.sort', type: 'select', options: this.sorts, disabled: this.searching() },
+  ]);
+  protected readonly filterValues = computed(() => ({ status: this.status() ?? 'all', sort: this.sort() ?? 'all' }));
+  protected readonly initialFilterValues = { status: 'all', sort: 'all' };
+  protected readonly genreValue = computed(() => this.genre() === null ? 'all' : String(this.genre()));
 
   constructor() {
     this.store.loadTracked();
@@ -54,17 +64,28 @@ export class SourceSearchPage {
   }
 
   protected pickGenre(genre: number | null): void {
+    if (this.searching()) return;
     this.genre.set(genre);
     this.reload();
   }
 
-  protected pickStatus(value: string): void {
-    this.status.set((value === 'all' ? null : value) as 'ongoing' | 'completed' | null);
+  protected onGenrePicked(value: string): void {
+    this.pickGenre(value === 'all' ? null : Number(value));
+  }
+
+  protected onFilterChange(values: Record<string, unknown>): void {
+    if (this.searching()) return;
+    const status = String(values['status'] ?? 'all');
+    const sort = String(values['sort'] ?? 'all');
+    this.status.set(status === 'all' ? null : status as 'ongoing' | 'completed');
+    this.sort.set(sort === 'all' ? null : sort);
     this.reload();
   }
 
-  protected pickSort(value: string): void {
-    this.sort.set(value === 'all' ? null : value);
+  protected onFilterReset(): void {
+    if (this.searching()) return;
+    this.status.set(null);
+    this.sort.set(null);
     this.reload();
   }
 

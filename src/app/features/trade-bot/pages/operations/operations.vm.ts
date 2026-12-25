@@ -54,7 +54,7 @@ export function queueData(queue: readonly OpsQueueItem[]): { by: boolean; eta: b
   return { by: queue.some((q) => q.byAi || q.createdBy !== ''), eta: queue.some((q) => q.etaSec !== null) };
 }
 
-export function buildQueueTableConfig(t: (k: string) => string = (k) => k, has = { by: true, eta: true }): TableConfig<OpsQueueItem> {
+export function buildQueueTableConfig(t: (k: string) => string = (k) => k, has = { by: true, eta: true }, canOperate = false, cancelling: ReadonlySet<string> = new Set()): TableConfig<OpsQueueItem> {
   const config: TableConfig<OpsQueueItem> = {
     rowKey: (q) => q.runId,
     mobileLayout: 'cards',
@@ -65,8 +65,8 @@ export function buildQueueTableConfig(t: (k: string) => string = (k) => k, has =
       { key: 'status', header: 'tradeBot.operations.queue.col.status', type: 'text', value: (q) => t(RUN_STATUS_META[q.status].labelKey), mobilePriority: 2, width: '110px' },
       { key: 'by', header: 'tradeBot.operations.queue.col.by', type: 'text', value: (q) => (q.byAi ? `${q.createdBy} · AI` : q.createdBy), hideBelow: 'md', width: '140px' },
       { key: 'eta', header: 'tradeBot.operations.queue.col.eta', type: 'text', value: (q) => etaText(q.etaSec, t), mono: true, hideBelow: 'md', width: '120px' },
-      { key: 'actions', header: 'tradeBot.operations.queue.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '90px' },
     ],
+    rowActions: canOperate ? [{ id: 'cancel', icon: 'pi pi-times', label: 'tradeBot.operations.queue.cancel', disabled: (q) => !canCancel(q) || cancelling.has(q.runId) }] : [],
   };
   const hidden = new Set([...(has.by ? [] : ['by']), ...(has.eta ? [] : ['eta'])]);
   return { ...config, columns: config.columns.filter((c) => !hidden.has(c.key)) };

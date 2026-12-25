@@ -11,10 +11,10 @@ import type { QuickFilter } from '../quick-filters/quick-filters.component';
       <div class="list-toolbar">
         @if (quickFilters().length > 0) {
           <div class="list-toolbar__quick">
-            <app-quick-filters [items]="quickFilters()" [value]="quickValue()" (picked)="quickPicked.emit($event)"></app-quick-filters>
+            <app-quick-filters [items]="quickFilters()" [value]="quickValue()" [disabled]="disabled()" (picked)="quickPicked.emit($event)"></app-quick-filters>
             @if (filters().length > 0) {
               <span data-action="toggle-filters">
-                <app-button variant="secondary" size="sm" icon="pi pi-filter" label="filter" (buttonClick)="filtersOpen.set(!filtersOpen())"></app-button>
+                <app-button variant="secondary" size="sm" icon="pi pi-filter" label="filter" [disabled]="disabled()" (buttonClick)="filtersOpen.set(!filtersOpen())"></app-button>
               </span>
             }
           </div>
@@ -46,6 +46,7 @@ export class ListToolbarComponent {
   readonly filters = input<FilterPanelField[]>([]);
   readonly filterValues = input<Record<string, unknown>>({});
   readonly initialFilterValues = input<Record<string, unknown>>({});
+  readonly disabled = input(false);
 
   readonly quickPicked = output<string>();
   readonly filterChange = output<Record<string, unknown>>();

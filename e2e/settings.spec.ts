@@ -17,12 +17,14 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '375', wid
 
       await page.locator('st-language-setting').getByRole('button', { name: 'English', exact: true }).click();
       await page.locator('st-theme-setting').getByRole('button', { name: 'Dark', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Settings' }).first()).toBeVisible();
+      await expect(page.locator('app-page-header').getByRole('heading', { name: 'Settings', level: 1, exact: true }).first()).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
       await page.goto(`/settings?${BYPASS}`);
       await page.waitForLoadState('networkidle');
+      await expect(page.locator('app-page-header').getByRole('heading', { name: 'Settings', level: 1, exact: true })).toBeVisible();
+      await expect(page.locator('app-page-header app-breadcrumb')).toHaveCount(0);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.locator('st-language-setting').getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true');

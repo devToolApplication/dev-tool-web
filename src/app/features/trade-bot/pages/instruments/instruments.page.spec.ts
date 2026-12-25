@@ -77,6 +77,15 @@ describe('InstrumentsPage', () => {
     expect(el.querySelector('button[aria-label="Mở BTCUSDT"]')).not.toBeNull();
   });
 
+  it('chip đồng bộ tải lại page 0; nút dòng mở đúng coin', () => {
+    const { el, f, api } = setup(ADMIN);
+    (f.componentInstance as unknown as { onSyncPicked(value: string): void }).onSyncPicked('ERROR');
+    expect(api.searchInstruments.mock.calls.at(-1)?.[0]).toMatchObject({ syncState: 'ERROR', page: 0 });
+    el.querySelector<HTMLButtonElement>('button[aria-label="Mở BTCUSDT"]')?.click();
+    f.detectChanges();
+    expect(el.querySelector('aside tb-instrument-detail')).not.toBeNull();
+  });
+
   it('ADMIN: công tắc bật được, có nút Thêm coin; chi tiết có Sửa phí', () => {
     const { el, f } = setup(ADMIN);
     const sw = el.querySelector('button[role=switch]') as HTMLButtonElement;

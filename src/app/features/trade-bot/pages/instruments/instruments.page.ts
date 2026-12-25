@@ -47,12 +47,15 @@ export class InstrumentsPage {
     this.i18n.language();
     return buildInstrumentsTableConfig((k) => this.i18n.t(k));
   });
+  protected readonly syncFilters = [
+    { id: 'ALL', label: 'tradeBot.common.all' },
+    ...INSTRUMENT_SYNC.map((syncState) => ({ id: syncState, label: `tradeBot.instruments.sync.${syncState}` })),
+  ];
   protected readonly filters: FilterPanelField[] = [
     { key: 'q', label: 'tradeBot.instruments.filter.q', type: 'text', placeholder: 'tradeBot.instruments.filter.qPlaceholder' },
-    { key: 'syncState', label: 'tradeBot.instruments.filter.sync', type: 'select', placeholder: 'tradeBot.common.all', options: [{ label: 'tradeBot.common.all', value: null }, ...INSTRUMENT_SYNC.map((s) => ({ label: `tradeBot.instruments.sync.${s}`, value: s }))] },
   ];
-  protected readonly initialFilterValues = { q: '', syncState: null };
-  protected readonly filterValues = computed(() => ({ q: this.q(), syncState: this.sync() }));
+  protected readonly initialFilterValues = { q: '' };
+  protected readonly filterValues = computed(() => ({ q: this.q() }));
   protected readonly attention = computed(() => needsAttention(this.store.rows()));
   protected readonly summary = computed(() => {
     this.i18n.language();
@@ -63,10 +66,6 @@ export class InstrumentsPage {
 
   constructor() {
     this.reload(0);
-  }
-
-  protected openLabel(i: Instrument): string {
-    return interpolate(this.i18n.t('tradeBot.instruments.open'), { symbol: i.symbol });
   }
 
   protected toggleLabel(i: Instrument): string {
@@ -88,7 +87,11 @@ export class InstrumentsPage {
 
   protected onFilters(v: Record<string, unknown>): void {
     this.q.set(((v['q'] as string) ?? '').trim());
-    this.sync.set((v['syncState'] as InstrumentSync | null) || null);
+    this.reload(0);
+  }
+
+  protected onSyncPicked(value: string): void {
+    this.sync.set(value === 'ALL' ? null : value as InstrumentSync);
     this.reload(0);
   }
 

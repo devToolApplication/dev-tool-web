@@ -71,6 +71,39 @@ for (const vp of VIEWPORTS) {
         expect(await noHScroll(page)).toBe(true);
       });
 
+      test('Tín hiệu: dải đếm đúng và status tiếp tục ghi query param', async ({ page }) => {
+        await open(page, '/trade-bot/signals');
+        await expect(page.locator('app-page-header').getByRole('heading', { name: 'Tín hiệu', level: 1, exact: true })).toBeVisible();
+        const openStats = page.locator('tb-open-signals app-stat-strip');
+        await expect(openStats).toContainText('Đang mở');
+        await expect(openStats).toContainText('Chờ vào lệnh');
+        await page.getByRole('button', { name: 'Lọc' }).click();
+        await page.getByRole('button', { name: 'Trạng thái' }).click();
+        await page.getByRole('button', { name: 'Chạm TP', exact: true }).click();
+        await expect(page).toHaveURL(/[?&]status=TP/);
+      });
+
+      test('Coin: chip lọc đồng bộ và nút Mở giữ aria label động', async ({ page }) => {
+        await open(page, '/trade-bot/instruments');
+        await expect(page.locator('app-page-header').getByRole('heading', { name: 'Coin và dữ liệu', level: 1, exact: true })).toBeVisible();
+        const errorChip = page.getByRole('button', { name: 'Lỗi', exact: true });
+        await errorChip.click();
+        await expect(errorChip).toHaveAttribute('aria-pressed', 'true');
+        const openAction = page.locator('tb-instruments-page button[aria-label^="Mở "]').first();
+        await expect(openAction).toBeVisible();
+        await openAction.click();
+        await expect(page.locator('tb-instrument-detail').first()).toBeVisible();
+      });
+
+      test('Phiên thử nghiệm: ngày tạo theo dd/MM/yyyy HH:mm', async ({ page }) => {
+        await open(page, '/trade-bot/experiments');
+        await expect(page.locator('app-page-header').getByRole('heading', { name: 'Phiên thử nghiệm', level: 1, exact: true })).toBeVisible();
+        if (vp.width >= 768) {
+          await expect(page.locator('.tbl__row').first()).toContainText(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/);
+        }
+        expect(await noHScroll(page)).toBe(true);
+      });
+
       test('5. AI soạn rule từ mô tả → mở bản nháp; Tạo phiên từ ý tưởng → mở chi tiết phiên', async ({ page }) => {
         await open(page, '/trade-bot/rules');
         await page.getByRole('button', { name: 'AI soạn từ mô tả' }).first().click();

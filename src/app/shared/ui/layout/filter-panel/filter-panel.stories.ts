@@ -94,3 +94,10 @@ export const WithInitialValues: Story = {
     },
   },
 };
+
+export const DisabledStatus: Story = {
+  args: {
+    filters: [{ key: 'status', label: 'filter.status', type: 'select', disabled: true, options: [{ label: 'status.active', value: 'active' }] }],
+    values: { status: 'active' },
+  },
+};

@@ -166,7 +166,7 @@ describe('LossAnalysisTabComponent', () => {
     f.componentInstance.viewTrades.subscribe(trades);
     f.componentInstance.comment.subscribe(comment);
     const row = el.querySelector('.tbl__body .tbl__row.is-danger') as HTMLElement;
-    const button = (host: Element, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(text));
+    const button = (host: Element, label: string) => [...host.querySelectorAll('button')].find((element) => element.getAttribute('aria-label') === label);
     // BE không lọc được lệnh theo mức biến động nên không có nút "Xem lệnh".
     expect(button(row, 'Xem lệnh')).toBeUndefined();
     button(row, 'Comment')!.click();

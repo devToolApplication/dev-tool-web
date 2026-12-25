@@ -33,6 +33,7 @@
   [page]="page()"
   [selectedKeys]="selectedKeys()"
   (selectionChange)="select($event)"
+  (rowAction)="onRowAction($event.id, $event.row)"
   (pageChange)="onPage($event)"
   (retry)="reload()"
 >
@@ -44,18 +45,6 @@
     ></app-chip>
   </ng-template>
 
-  <ng-template appTableCell="actions" let-row>
-    <div class="nt-context__actions">
-      <app-button size="sm" variant="secondary" label="novelTranslate.history.open" (buttonClick)="historyOf.set(row)"></app-button>
-      @if (canWrite()) {
-        <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="edit(row)"></app-button>
-        @if (row.status === 'PROPOSED') {
-          <app-button size="sm" variant="secondary" label="novelTranslate.glossary.approve" (buttonClick)="approve(row)"></app-button>
-        }
-        <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(row)"></app-button>
-      }
-    </div>
-  </ng-template>
 </app-table>
 
 @if (selected().length) {

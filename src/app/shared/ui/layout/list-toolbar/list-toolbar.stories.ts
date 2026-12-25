@@ -20,3 +20,4 @@ type Story = StoryObj<ListToolbarComponent>;
 export const WithQuickFilters: Story = {};
 export const FiltersOnly: Story = { args: { quickFilters: [], filters: [{ key: 'q', label: 'Search', type: 'text' }] } };
 export const Empty: Story = { args: { quickFilters: [], filters: [] } };
+export const Disabled: Story = { args: { disabled: true } };

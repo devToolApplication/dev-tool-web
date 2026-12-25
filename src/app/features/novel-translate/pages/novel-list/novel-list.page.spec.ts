@@ -68,8 +68,10 @@ describe('NovelListPage', () => {
     type('hoang');
     expect(titles()).toEqual(['Bụi Hoang']);
     type('');
-    host.querySelectorAll<HTMLButtonElement>('.nt-seg button')[1].click();
+    host.querySelectorAll<HTMLButtonElement>('app-quick-filters button')[1].click();
     fixture.detectChanges();
     expect(titles()).toEqual(['T']);
+    expect(host.querySelector('app-quick-filters')?.textContent).toContain('Cần duyệt');
+    expect(host.querySelector('app-quick-filters')?.textContent).toContain('1');
   });
 });

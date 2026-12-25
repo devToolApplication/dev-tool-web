@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toExperiment } from '../../models/experiment/experiment.mapper';
+import { formatDateTime } from '../../../../shared/utils/date-time';
 import { budgetPct, buildExperimentsTableConfig, validateBudget } from './experiments-list.vm';
 
 describe('experiments-list.vm', () => {
@@ -22,5 +23,9 @@ describe('experiments-list.vm', () => {
     expect(cfg.columns.find((c) => c.key === 'pass')?.value?.(e)).toBe('3 / 9');
     expect(cfg.columns.find((c) => c.key === 'status')?.value?.(e)).toBe('T:tradeBot.experiments.status.CLOSED');
     expect(cfg.columns.find((c) => c.key === 'budget')?.customTemplateKey).toBe('budget');
+  });
+  it('ngày tạo theo chuẩn dd/MM/yyyy HH:mm', () => {
+    const e = toExperiment({ id: 'e', createdAt: '2026-03-04T05:06:00' });
+    expect(buildExperimentsTableConfig().columns.find((c) => c.key === 'createdAt')?.value?.(e)).toBe(formatDateTime(e.createdAt));
   });
 });

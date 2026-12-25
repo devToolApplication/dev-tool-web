@@ -9,5 +9,4 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   styleUrl: './settings.page.css',
 })
 export class SettingsPage {
-  protected readonly breadcrumb = [{ label: 'layout.settings' }];
 }

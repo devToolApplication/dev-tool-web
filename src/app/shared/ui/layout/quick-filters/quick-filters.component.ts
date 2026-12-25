@@ -15,7 +15,7 @@ export interface QuickFilter {
   template: `
     <div class="chips" role="group">
       @for (item of items(); track item.id) {
-        <app-chip [label]="item.label" [count]="item.count ?? null" [interactive]="true" [selected]="value() === item.id" (chipClick)="picked.emit(item.id)"></app-chip>
+          <app-chip [label]="item.label" [count]="item.count ?? null" [interactive]="true" [selected]="value() === item.id" [disabled]="disabled()" (chipClick)="picked.emit(item.id)"></app-chip>
       }
     </div>
   `,
@@ -29,5 +29,6 @@ export interface QuickFilter {
 export class QuickFiltersComponent {
   readonly items = input.required<readonly QuickFilter[]>();
   readonly value = input<string | null>(null);
+  readonly disabled = input(false);
   readonly picked = output<string>();
 }
