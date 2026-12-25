@@ -42,6 +42,15 @@ p {
   margin-left: auto;
 }
 
+.sf-change {
+  border-top: 1px solid var(--app-border-soft);
+  padding-top: var(--app-space-3);
+}
+
+.sf-change > app-input-number {
+  margin-top: var(--app-space-2);
+}
+
 .sf-history {
   border-top: 1px solid var(--app-border-soft);
   padding-top: var(--app-space-2);

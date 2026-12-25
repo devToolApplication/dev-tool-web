@@ -57,42 +57,12 @@
   @for (row of rows(); track row.item.id) {
     <app-card>
       <div class="sf-card">
-        <div class="sf-row">
-          @if (canWrite()) {
-            <app-input-text
-              class="sf-grow"
-              label="novelTranslate.context.style.name"
-              [value]="row.name"
-              (valueChange)="setName(row.item, $event)"
-            ></app-input-text>
-          } @else {
-            <strong>{{ row.name }}</strong>
-          }
-          @if (row.current) {
-            <app-chip
-              [label]="'novelTranslate.context.by.' + row.current.by | translateContent"
-              [variant]="row.current.by === 'PERSON' ? 'success' : 'default'"
-            ></app-chip>
-          }
-          @if (canWrite()) {
-            <span class="sf-row sf-end">
-              <app-button
-                size="sm"
-                label="novelTranslate.context.style.save"
-                [disabled]="!row.changed || !valid(row) || saving()"
-                (buttonClick)="save(row)"
-              ></app-button>
-              <app-button
-                size="sm"
-                variant="destructive-outline"
-                label="novelTranslate.context.style.delete"
-                [disabled]="saving()"
-                (buttonClick)="remove(row.item)"
-              ></app-button>
-            </span>
-          }
-        </div>
-        @if (canWrite()) {
+        @if (editingId() === row.item.id) {
+          <app-input-text
+            label="novelTranslate.context.style.name"
+            [value]="row.name"
+            (valueChange)="setName(row.item, $event)"
+          ></app-input-text>
           <app-input-area
             label="novelTranslate.context.style.content"
             [rows]="3"
@@ -100,25 +70,100 @@
             [value]="row.content"
             (valueChange)="setContent(row.item, $event)"
           ></app-input-area>
-        } @else {
-          <p class="nt-fact__value">{{ row.content || '—' }}</p>
-        }
-        @if (row.current) {
           <div class="sf-row">
-            <span class="nt-fact__meta"
-              >{{ 'novelTranslate.context.style.from' | translateContent }}
-              {{ row.current.fromChapter }}</span
-            >
-            @if (canWrite()) {
-              <app-button
-                size="sm"
-                variant="secondary"
-                label="novelTranslate.context.style.change"
-                [disabled]="saving()"
-                (buttonClick)="startChange(row)"
-              ></app-button>
+            <app-button
+              size="sm"
+              label="novelTranslate.context.style.save"
+              [disabled]="!row.changed || !valid(row) || saving()"
+              (buttonClick)="save(row)"
+            ></app-button>
+            <app-button
+              size="sm"
+              variant="secondary"
+              label="novelTranslate.notes.cancel"
+              [disabled]="saving()"
+              (buttonClick)="cancelEdit()"
+            ></app-button>
+          </div>
+        } @else {
+          <div class="sf-row">
+            <strong class="sf-grow">{{ row.item.name }}</strong>
+            @if (row.current) {
+              <app-chip
+                [label]="'novelTranslate.context.by.' + row.current.by | translateContent"
+                [variant]="row.current.by === 'PERSON' ? 'success' : 'default'"
+              ></app-chip>
             }
           </div>
+          <p>{{ row.current?.content || '—' }}</p>
+          <div class="sf-row">
+            @if (row.current) {
+              <span class="nt-fact__meta sf-grow"
+                >{{ 'novelTranslate.context.style.from' | translateContent }}
+                {{ row.current.fromChapter }}</span
+              >
+            }
+            @if (canWrite()) {
+              <span class="sf-row sf-end">
+                <app-button
+                  size="sm"
+                  variant="secondary"
+                  label="novelTranslate.context.edit"
+                  [disabled]="saving()"
+                  (buttonClick)="startEdit(row.item.id)"
+                ></app-button>
+                <app-button
+                  size="sm"
+                  variant="secondary"
+                  label="novelTranslate.context.style.change"
+                  [disabled]="saving()"
+                  (buttonClick)="startChange(row)"
+                ></app-button>
+                <app-button
+                  size="sm"
+                  variant="destructive-outline"
+                  label="novelTranslate.context.style.delete"
+                  [disabled]="saving()"
+                  (buttonClick)="remove(row.item)"
+                ></app-button>
+              </span>
+            }
+          </div>
+        }
+        @if (changeDraft()?.item?.id === row.item.id) {
+          @if (changeDraft(); as draft) {
+            <div class="sf-card sf-change">
+              <app-input-number
+                label="novelTranslate.context.style.from"
+                [min]="1"
+                [step]="1"
+                [value]="draft.value.fromChapter"
+                (valueChange)="setChangeChapter($event)"
+              ></app-input-number>
+              <app-input-area
+                label="novelTranslate.context.style.changeContent"
+                [rows]="3"
+                [maxRows]="12"
+                [value]="draft.value.content"
+                (valueChange)="setChangeContent($event)"
+              ></app-input-area>
+              <div class="sf-row">
+                <app-button
+                  size="sm"
+                  label="novelTranslate.context.style.saveChange"
+                  [disabled]="!validChange(draft.value) || saving()"
+                  (buttonClick)="saveChange()"
+                ></app-button>
+                <app-button
+                  size="sm"
+                  variant="secondary"
+                  label="novelTranslate.notes.cancel"
+                  [disabled]="saving()"
+                  (buttonClick)="cancelChange()"
+                ></app-button>
+              </div>
+            </div>
+          }
         }
         @if (row.history.length) {
           <details class="sf-history" (toggle)="setHistoryOpen(row.item.id, $event)">
@@ -152,40 +197,6 @@
             }
           </details>
         }
-      </div>
-    </app-card>
-  }
-
-  @if (changeDraft(); as draft) {
-    <app-card>
-      <div class="sf-card">
-        <app-input-number
-          label="novelTranslate.context.style.from"
-          [min]="1"
-          [step]="1"
-          [value]="draft.value.fromChapter"
-          (valueChange)="setChangeChapter($event)"
-        ></app-input-number>
-        <app-input-area
-          label="novelTranslate.context.style.changeContent"
-          [rows]="3"
-          [maxRows]="12"
-          [value]="draft.value.content"
-          (valueChange)="setChangeContent($event)"
-        ></app-input-area>
-        <div class="sf-row">
-          <app-button
-            label="novelTranslate.context.style.saveChange"
-            [disabled]="!validChange(draft.value) || saving()"
-            (buttonClick)="saveChange()"
-          ></app-button>
-          <app-button
-            variant="secondary"
-            label="novelTranslate.notes.cancel"
-            [disabled]="saving()"
-            (buttonClick)="cancelChange()"
-          ></app-button>
-        </div>
       </div>
     </app-card>
   }

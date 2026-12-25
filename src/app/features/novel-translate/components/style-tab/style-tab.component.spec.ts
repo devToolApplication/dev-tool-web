@@ -69,8 +69,8 @@ function setup(
 }
 
 describe('StyleTabComponent', () => {
-  it('shows free-form items, author chips, the active chapter and folded history', async () => {
-    const { text, fixture } = setup({
+  it('shows free-form items, author chips, the active chapter and folded history', () => {
+    const { text } = setup({
       items: [
         {
           id: 's1',
@@ -90,19 +90,10 @@ describe('StyleTabComponent', () => {
       ],
     });
 
-    // Người sửa được thấy tên và nội dung trong ô nhập, không lặp ở dòng chữ.
-    const fields = () =>
-      Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
-          'input, textarea',
-        ),
-      )
-        .map((field) => field.value)
-        .join(' | ');
-    // Ô nhiều dòng nhận giá trị ban đầu sau một nhịp.
-    await fixture.whenStable();
-    expect(fields()).toContain('Thông báo trò chơi');
-    expect(fields()).toContain('Ngắn gọn, rõ luật chơi.');
+    expect(text()).toContain('Thông báo trò chơi');
+    expect(text()).toContain('Ngắn gọn, rõ luật chơi.');
+    expect(text()).toContain('Thuật ngữ game');
+    expect(text()).toContain('Dùng từ game thủ Việt quen dùng.');
     expect(text()).toContain('AI');
     expect(text()).toContain('Bạn');
     expect(text()).toContain('Từ chương 500');
@@ -125,8 +116,24 @@ describe('StyleTabComponent', () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
+  it('shows items as text until one is edited, and cancel drops what was typed', () => {
+    const { api, click, fields, text, type, values } = setup();
+    expect(values()).toHaveLength(0);
+
+    click('Sửa');
+    expect(fields('Tên mục')).toHaveLength(1);
+    type('Tên mục', 'Gõ dở');
+    click('Huỷ');
+
+    expect(values()).toHaveLength(0);
+    expect(text()).toContain('Thông báo trò chơi');
+    expect(text()).not.toContain('Gõ dở');
+    expect(api.edit).not.toHaveBeenCalled();
+  });
+
   it('edits an item through the API and reloads', () => {
     const { api, click, fields, type } = setup();
+    click('Sửa');
     expect(fields('Tên mục')).toHaveLength(1);
     expect(fields('Nội dung')).toHaveLength(1);
     type('Tên mục', 'Thông báo trong game');
@@ -173,6 +180,7 @@ describe('StyleTabComponent', () => {
             new HttpErrorResponse({ status: 409, error: { errorMessage: 'Tên mục đã tồn tại.' } }),
         ),
     });
+    click('Sửa');
     expect(fields('Tên mục')).toHaveLength(1);
     type('Tên mục', 'Thuật ngữ game');
     click('Lưu');
@@ -185,7 +193,7 @@ describe('StyleTabComponent', () => {
   it('is read only without NOVEL_TRANSLATE_CONFIG_WRITE', () => {
     const { buttons, text } = setup({ write: false });
     expect(text()).toContain('Ngắn gọn, rõ luật chơi.');
-    for (const label of ['Thêm mục', 'Lưu', 'Xoá', 'Đổi từ chương']) {
+    for (const label of ['Thêm mục', 'Sửa', 'Lưu', 'Xoá', 'Đổi từ chương']) {
       expect(buttons(label)).toHaveLength(0);
     }
   });
@@ -202,12 +210,12 @@ class HostComponent {}
 class HostModule {}
 
 describe('StyleTabComponent layout', () => {
-  it('shows a name and content once, in the fields, to someone who can edit', () => {
-    const { fixture } = setup();
-    const host = fixture.nativeElement as HTMLElement;
+  it('opens the change form inside the card of the item it changes', () => {
+    const { click, fixture } = setup();
+    click('Đổi từ chương');
 
-    expect(host.querySelector('.nt-fact__entity')).toBeNull();
-    expect(host.querySelector('p.nt-fact__value')).toBeNull();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('app-card');
+    expect(card?.querySelector('app-input-number')).not.toBeNull();
   });
 });
 
