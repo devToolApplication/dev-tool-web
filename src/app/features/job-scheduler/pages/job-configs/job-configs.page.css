@@ -1,0 +1,20 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.cell-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cell-name__code {
+  color: var(--app-text-muted);
+  font-family: var(--app-font-mono);
+  font-size: var(--app-font-size-xs);
+  overflow-wrap: anywhere;
+}
+.cell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}

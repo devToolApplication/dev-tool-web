@@ -1,0 +1,251 @@
+<app-drawer
+  [open]="open()"
+  [title]="title()"
+  size="wide"
+  [loading]="loading()"
+  [error]="loadError()"
+  (openChange)="!$event && closed.emit()"
+  (retry)="reload()"
+>
+  <form class="form" [formGroup]="form" (ngSubmit)="save()">
+    @if (serverError(); as error) {
+      <app-alert variant="danger" [message]="error"></app-alert>
+    }
+    @if (optionError(); as error) {
+      <app-alert variant="warning" [message]="error"></app-alert>
+    }
+    @if (form.errors?.['legacyAuth']) {
+      <app-alert variant="warning" message="jobScheduler.jobs.drawer.legacyAuth"></app-alert>
+    }
+    @if (form.errors?.['maskedHeader']) {
+      <app-alert variant="warning" message="jobScheduler.jobs.drawer.maskedHeader"></app-alert>
+    }
+
+    <div class="form__row form__row--2">
+      <app-input-text
+        label="jobScheduler.jobs.drawer.code"
+        formControlName="code"
+        [required]="true"
+        [invalid]="form.controls.code.invalid && form.controls.code.touched"
+        errorMessage="jobScheduler.jobs.drawer.codeInvalid"
+      ></app-input-text>
+      <app-input-text
+        label="jobScheduler.jobs.drawer.name"
+        formControlName="name"
+        [required]="true"
+        [invalid]="form.controls.name.invalid && form.controls.name.touched"
+        errorMessage="jobScheduler.jobs.drawer.nameRequired"
+      ></app-input-text>
+    </div>
+    <app-input-area
+      label="jobScheduler.services.drawer.description"
+      formControlName="description"
+      [rows]="2"
+    ></app-input-area>
+    <div class="form__row form__row--2">
+      <app-input-text
+        label="jobScheduler.jobs.drawer.cron"
+        formControlName="cron"
+        [required]="true"
+        [invalid]="form.controls.cron.invalid && form.controls.cron.touched"
+        errorMessage="jobScheduler.jobs.drawer.cronRequired"
+      ></app-input-text>
+      <app-input-text
+        label="jobScheduler.jobs.drawer.timezone"
+        formControlName="timezone"
+        [required]="true"
+      ></app-input-text>
+    </div>
+    <app-toggle-switch
+      label="jobScheduler.jobs.drawer.enabled"
+      formControlName="enabled"
+    ></app-toggle-switch>
+    @if (!editing()) {
+      <p class="hint">{{ 'jobScheduler.jobs.drawer.enabledHint' | translateContent }}</p>
+    }
+
+    <app-select
+      label="jobScheduler.jobs.col.target"
+      formControlName="targetKind"
+      [options]="targetOptions"
+    ></app-select>
+    @if (form.controls.targetKind.value === 'SERVICE') {
+      <app-select
+        label="jobScheduler.jobs.target.service"
+        formControlName="serviceCode"
+        [options]="serviceSelectOptions()"
+        [invalid]="!!form.errors?.['serviceRequired'] && form.controls.serviceCode.touched"
+        errorMessage="jobScheduler.jobs.drawer.serviceRequired"
+      ></app-select>
+      <div class="form__row form__row--2">
+        <app-select
+          label="jobScheduler.jobs.drawer.method"
+          formControlName="method"
+          [options]="methodOptions"
+        ></app-select>
+        <app-input-text
+          label="jobScheduler.jobs.drawer.path"
+          formControlName="path"
+          [invalid]="!!form.errors?.['pathInvalid'] && form.controls.path.touched"
+          errorMessage="jobScheduler.jobs.drawer.pathRequired"
+        ></app-input-text>
+      </div>
+    } @else {
+      <app-input-text
+        label="jobScheduler.jobs.target.url"
+        formControlName="url"
+        [invalid]="!!form.errors?.['urlInvalid'] && form.controls.url.touched"
+        errorMessage="jobScheduler.jobs.drawer.urlRequired"
+      ></app-input-text>
+      <app-select
+        label="jobScheduler.jobs.drawer.method"
+        formControlName="method"
+        [options]="methodOptions"
+      ></app-select>
+    }
+    <app-input-area
+      label="jobScheduler.jobs.drawer.headers"
+      formControlName="headersText"
+      [rows]="4"
+      [invalid]="!!form.errors?.['headersJson'] && form.controls.headersText.touched"
+      errorMessage="jobScheduler.jobs.drawer.invalidJson"
+    ></app-input-area>
+    <app-input-area
+      label="jobScheduler.jobs.drawer.body"
+      formControlName="bodyText"
+      [rows]="4"
+      [invalid]="!!form.errors?.['bodyJson'] && form.controls.bodyText.touched"
+      errorMessage="jobScheduler.jobs.drawer.invalidJson"
+    ></app-input-area>
+    <div class="form__row form__row--2">
+      <app-input-number
+        label="jobScheduler.jobs.drawer.targetTimeout"
+        formControlName="targetTimeoutMs"
+        [min]="1000"
+        [max]="300000"
+        suffix=" ms"
+      ></app-input-number>
+      <app-toggle-switch
+        label="jobScheduler.jobs.drawer.injectContext"
+        formControlName="injectJobContext"
+      ></app-toggle-switch>
+    </div>
+
+    @if (form.controls.targetKind.value === 'URL') {
+      <div class="form__row form__row--2">
+        <app-select
+          label="jobScheduler.services.drawer.auth"
+          formControlName="authType"
+          [options]="authOptions"
+        ></app-select>
+        @if (form.controls.authType.value === 'SECRET_REF') {
+          <app-select
+            label="jobScheduler.services.drawer.secret"
+            formControlName="secretCode"
+            [options]="secretSelectOptions()"
+            [invalid]="!!form.errors?.['secretRequired'] && form.controls.secretCode.touched"
+            errorMessage="jobScheduler.jobs.drawer.secretRequired"
+          ></app-select>
+        }
+      </div>
+    }
+
+    <app-fieldset
+      class="advanced"
+      legend="jobScheduler.jobs.drawer.advanced"
+      [toggleable]="true"
+      [collapsed]="true"
+    >
+      <app-toggle-switch
+        label="jobScheduler.jobs.drawer.retryEnabled"
+        formControlName="retryEnabled"
+      ></app-toggle-switch>
+      <div class="form__row form__row--2">
+        <app-input-number
+          label="jobScheduler.jobs.drawer.maxAttempts"
+          formControlName="maxAttempts"
+          [min]="1"
+          [max]="10"
+        ></app-input-number>
+        <app-select
+          label="jobScheduler.jobs.drawer.backoffType"
+          formControlName="backoffType"
+          [options]="[
+            { label: 'FIXED', value: 'FIXED' },
+            { label: 'EXPONENTIAL', value: 'EXPONENTIAL' },
+          ]"
+        ></app-select>
+      </div>
+      <div class="form__row form__row--2">
+        <app-input-number
+          label="jobScheduler.jobs.drawer.connectTimeout"
+          formControlName="connectTimeoutMs"
+          suffix=" ms"
+        ></app-input-number>
+        <app-input-number
+          label="jobScheduler.jobs.drawer.requestTimeout"
+          formControlName="requestTimeoutMs"
+          suffix=" ms"
+        ></app-input-number>
+      </div>
+      <div class="form__row form__row--2">
+        <app-input-number
+          label="jobScheduler.jobs.drawer.totalTimeout"
+          formControlName="totalTimeoutMs"
+          suffix=" ms"
+        ></app-input-number>
+        <app-input-number
+          label="jobScheduler.jobs.drawer.initialDelay"
+          formControlName="initialDelayMs"
+          suffix=" ms"
+        ></app-input-number>
+      </div>
+      <app-input-number
+        label="jobScheduler.jobs.drawer.maxDelay"
+        formControlName="maxDelayMs"
+        suffix=" ms"
+      ></app-input-number>
+      <div class="form__row form__row--2">
+        <app-select
+          label="jobScheduler.jobs.drawer.concurrency"
+          formControlName="concurrencyPolicy"
+          [options]="[
+            { label: 'ALLOW', value: 'ALLOW' },
+            { label: 'SKIP_IF_RUNNING', value: 'SKIP_IF_RUNNING' },
+            { label: 'QUEUE', value: 'QUEUE' },
+          ]"
+        ></app-select>
+        <app-select
+          label="jobScheduler.jobs.drawer.misfire"
+          formControlName="misfirePolicy"
+          [options]="[
+            { label: 'SKIP', value: 'SKIP' },
+            { label: 'RUN_ONCE', value: 'RUN_ONCE' },
+            { label: 'RUN_ALL', value: 'RUN_ALL' },
+          ]"
+        ></app-select>
+      </div>
+      <app-input-number
+        label="jobScheduler.jobs.drawer.maxRunningInstances"
+        formControlName="maxRunningInstances"
+        [min]="1"
+        [max]="100"
+      ></app-input-number>
+    </app-fieldset>
+  </form>
+  <div drawer-footer class="footer">
+    <app-button
+      type="button"
+      variant="secondary"
+      label="jobScheduler.common.cancel"
+      (buttonClick)="closed.emit()"
+    ></app-button>
+    <app-button
+      type="button"
+      label="jobScheduler.common.save"
+      [loading]="saving()"
+      [disabled]="saving() || loading()"
+      (buttonClick)="save()"
+    ></app-button>
+  </div>
+</app-drawer>

@@ -1,0 +1,127 @@
+<app-list-page
+  title="jobScheduler.jobs.title"
+  subtitle="jobScheduler.jobs.subtitle"
+  [breadcrumb]="breadcrumb"
+  [filters]="filters"
+  [filterValues]="filterValues()"
+  [initialFilterValues]="initialFilterValues"
+  (filterChange)="applyFilters($event)"
+  (filterReset)="resetFilters()"
+  [config]="config()"
+  [rows]="store.rows()"
+  [loading]="store.loading()"
+  [error]="store.error()"
+  [page]="store.page()"
+  (pageChange)="onPage($event)"
+  (retry)="store.load()"
+>
+  <div page-actions>
+    @if (canWrite()) {
+      <app-button
+        icon="pi pi-plus"
+        label="jobScheduler.jobs.add"
+        (buttonClick)="openForm(null)"
+      ></app-button>
+    }
+  </div>
+
+  <ng-template appTableCell="job" let-row>
+    <div class="cell-name">
+      <strong>{{ row.name }}</strong><span class="cell-name__code">{{ row.code }}</span>
+    </div>
+  </ng-template>
+  <ng-template appTableCell="target" let-row>
+    <div class="cell-name">
+      <strong>{{
+        row.target.kind === 'SERVICE'
+          ? row.target.serviceCode
+          : ('jobScheduler.jobs.target.url' | translateContent)
+      }}</strong><span class="cell-name__code">{{
+        row.target.kind === 'SERVICE' ? row.target.path : row.target.url
+      }}</span>
+    </div>
+  </ng-template>
+  <ng-template appTableCell="schedule" let-row>
+    <div class="cell-name">
+      <code>{{ row.cron }}</code><span class="cell-name__code">{{ row.timezone }}</span>
+    </div>
+  </ng-template>
+  <ng-template appTableCell="enabled" let-row>
+    <app-chip
+      [label]="
+        (row.enabled ? 'jobScheduler.jobs.status.enabled' : 'jobScheduler.jobs.status.disabled')
+          | translateContent
+      "
+      [variant]="row.enabled ? 'success' : 'warning'"
+      [dot]="true"
+    ></app-chip>
+  </ng-template>
+  <ng-template appTableCell="lastRun" let-row>
+    <div class="cell-name">
+      <app-chip
+        [label]="statusLabel(row.lastStatus) | translateContent"
+        [variant]="
+          row.lastStatus === 'SUCCESS'
+            ? 'success'
+            : row.lastStatus === 'FAILED'
+              ? 'danger'
+              : 'default'
+        "
+      ></app-chip
+      ><span class="cell-name__code">{{
+        row.lastRunAt ? (row.lastRunAt | date: 'short') : '—'
+      }}</span>
+    </div>
+  </ng-template>
+  <ng-template appTableCell="actions" let-row>
+    <div class="cell-actions">
+      @if (canRun()) {
+        <app-button
+          size="sm"
+          variant="secondary"
+          label="jobScheduler.jobs.run"
+          [disabled]="store.pending().has(row.code)"
+          (buttonClick)="run(row)"
+        ></app-button>
+        <app-button
+          size="sm"
+          variant="secondary"
+          [label]="row.enabled ? 'jobScheduler.jobs.disable' : 'jobScheduler.jobs.enable'"
+          [disabled]="store.pending().has(row.code)"
+          (buttonClick)="store.toggle(row)"
+        ></app-button>
+      }
+      <app-button
+        size="sm"
+        variant="secondary"
+        label="jobScheduler.jobs.history"
+        (buttonClick)="historyCode.set(row.code)"
+      ></app-button>
+      @if (canWrite()) {
+        <app-button
+          size="sm"
+          variant="secondary"
+          label="jobScheduler.jobs.edit"
+          (buttonClick)="openForm(row.code)"
+        ></app-button>
+        <app-button
+          size="sm"
+          variant="secondary"
+          label="jobScheduler.jobs.delete"
+          [disabled]="store.pending().has(row.code)"
+          (buttonClick)="remove(row)"
+        ></app-button>
+      }
+    </div>
+  </ng-template>
+
+  @if (canWrite()) {
+    <js-job-config-drawer
+      [open]="formCode() !== undefined"
+      [code]="formCode() ?? null"
+      (saved)="onSaved()"
+      (closed)="formCode.set(undefined)"
+    ></js-job-config-drawer>
+  }
+  <js-job-runs-drawer [code]="historyCode()" (closed)="historyCode.set(null)"></js-job-runs-drawer>
+</app-list-page>
