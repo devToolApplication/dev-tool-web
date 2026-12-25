@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.run-error {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--app-bad-text);
+}

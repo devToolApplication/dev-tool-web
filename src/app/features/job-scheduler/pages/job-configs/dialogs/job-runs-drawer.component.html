@@ -1,0 +1,70 @@
+<app-drawer
+  [open]="code() !== null"
+  title="jobScheduler.jobs.history.title"
+  size="wide"
+  [loading]="loading()"
+  (openChange)="!$event && close()"
+>
+  @if (error(); as message) {
+    <app-alert variant="danger" [message]="message"></app-alert>
+    <app-button
+      type="button"
+      variant="secondary"
+      label="jobScheduler.jobs.history.retry"
+      (buttonClick)="retry()"
+    ></app-button>
+  } @else if (!loading() && rows().length === 0) {
+    <app-empty-state title="jobScheduler.jobs.history.empty"></app-empty-state>
+  } @else {
+    <app-select
+      label="jobScheduler.jobs.filter.lastStatus"
+      [value]="status()"
+      [options]="[
+        { label: 'jobScheduler.common.all', value: null },
+        { label: 'jobScheduler.jobs.status.PENDING', value: 'PENDING' },
+        { label: 'jobScheduler.jobs.status.RUNNING', value: 'RUNNING' },
+        { label: 'jobScheduler.jobs.status.SUCCESS', value: 'SUCCESS' },
+        { label: 'jobScheduler.jobs.status.FAILED', value: 'FAILED' },
+        { label: 'jobScheduler.jobs.status.SKIPPED', value: 'SKIPPED' },
+        { label: 'jobScheduler.jobs.status.TIMEOUT', value: 'TIMEOUT' },
+        { label: 'jobScheduler.jobs.status.CANCELED', value: 'CANCELED' },
+      ]"
+      (valueChange)="onStatusChange($event)"
+    ></app-select>
+    <app-table
+      [config]="tableConfig"
+      [rows]="rows()"
+      [loading]="loading()"
+      [page]="page()"
+      (pageChange)="onPage($event)"
+    >
+      <ng-template appTableCell="triggerType" let-row>
+        <app-chip
+          [label]="'jobScheduler.jobs.history.' + row.triggerType"
+          variant="default"
+        ></app-chip>
+      </ng-template>
+      <ng-template appTableCell="status" let-row>
+        <app-chip
+          [label]="'jobScheduler.jobs.status.' + row.status"
+          [variant]="
+            row.status === 'SUCCESS'
+              ? 'success'
+              : row.status === 'FAILED' || row.status === 'TIMEOUT'
+                ? 'danger'
+                : 'default'
+          "
+        ></app-chip>
+      </ng-template>
+      <ng-template appTableCell="details" let-row>
+        <span>{{ row.durationMs === null ? '—' : row.durationMs + ' ms' }}</span>
+        @if (row.httpStatus !== null) {
+          <span> · HTTP {{ row.httpStatus }}</span>
+        }
+        @if (row.error) {
+          <span class="run-error">{{ row.error }}</span>
+        }
+      </ng-template>
+    </app-table>
+  }
+</app-drawer>

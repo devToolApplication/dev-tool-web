@@ -1,0 +1,32 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.form {
+  display: grid;
+  gap: var(--app-space-4);
+}
+.form__row {
+  display: grid;
+  gap: var(--app-space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+.hint {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}
+.advanced {
+  display: block;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-2);
+}
+@media (min-width: 640px) {
+  .form__row--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
