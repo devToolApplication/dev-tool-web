@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { catchError, forkJoin, of, throwError } from 'rxjs';
 import { StyleGuideApiService, type StyleSuggestion } from '../../api/style-guide-api.service';
 import { validStyleItems, type StyleItemDraft } from '../../models/style.model';
@@ -16,7 +24,11 @@ interface Form {
   readonly id: string;
   readonly guide: string;
   readonly items: readonly StyleItemDraft[];
-  readonly samples: readonly { readonly source: string; readonly current?: string; readonly translation: string }[];
+  readonly samples: readonly {
+    readonly source: string;
+    readonly current?: string;
+    readonly translation: string;
+  }[];
 }
 
 /** AI gợi ý văn phong từ các chương đã dịch; người sửa rồi mới áp dụng. */
@@ -25,6 +37,7 @@ interface Form {
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './style-suggestion.component.html',
+  styleUrl: '../style-form.css',
   styles: '.guide { white-space: pre-line; }',
 })
 export class StyleSuggestionComponent extends ContextTab<Data> {
@@ -50,7 +63,10 @@ export class StyleSuggestionComponent extends ContextTab<Data> {
   }
 
   protected fetch() {
-    return forkJoin({ suggestion: this.api.suggestion(this.novelId()), voice: this.api.voice(this.novelId()) }).pipe(
+    return forkJoin({
+      suggestion: this.api.suggestion(this.novelId()),
+      voice: this.api.voice(this.novelId()),
+    }).pipe(
       catchError((e: unknown) => {
         const shown = this.data();
         return shown ? of(shown) : throwError(() => e);
@@ -67,7 +83,12 @@ export class StyleSuggestionComponent extends ContextTab<Data> {
     if (draft.status !== 'READY' || !draft.id) {
       this.form.set(null);
     } else if (this.form()?.id !== draft.id) {
-      this.form.set({ id: draft.id, guide: draft.guide ?? '', items: draft.items ?? [], samples: draft.samples ?? [] });
+      this.form.set({
+        id: draft.id,
+        guide: draft.guide ?? '',
+        items: draft.items ?? [],
+        samples: draft.samples ?? [],
+      });
     }
   }
 
@@ -91,12 +112,21 @@ export class StyleSuggestionComponent extends ContextTab<Data> {
   }
 
   protected removeItem(index: number): void {
-    this.form.update((form) => form && { ...form, items: form.items.filter((_, itemIndex) => itemIndex !== index) });
+    this.form.update(
+      (form) =>
+        form && { ...form, items: form.items.filter((_, itemIndex) => itemIndex !== index) },
+    );
   }
 
   protected setSample(index: number, value: string | null): void {
     this.form.update(
-      (form) => form && { ...form, samples: form.samples.map((sample, itemIndex) => (itemIndex === index ? { ...sample, translation: value ?? '' } : sample)) },
+      (form) =>
+        form && {
+          ...form,
+          samples: form.samples.map((sample, itemIndex) =>
+            itemIndex === index ? { ...sample, translation: value ?? '' } : sample,
+          ),
+        },
     );
   }
 
@@ -109,7 +139,10 @@ export class StyleSuggestionComponent extends ContextTab<Data> {
     if (!form || !this.itemsValid() || form.guide.length > GUIDE_MAX) return;
     const input = {
       guide: form.guide.trim(),
-      items: form.items.map(({ name, content }) => ({ name: name.trim(), content: content.trim() })),
+      items: form.items.map(({ name, content }) => ({
+        name: name.trim(),
+        content: content.trim(),
+      })),
       samples: form.samples.map(({ source, translation }) => ({ source, translation })),
     };
     this.run(this.api.apply(this.novelId(), input), () => this.applied.emit());
@@ -120,7 +153,9 @@ export class StyleSuggestionComponent extends ContextTab<Data> {
       (form) =>
         form && {
           ...form,
-          items: form.items.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+          items: form.items.map((item, itemIndex) =>
+            itemIndex === index ? { ...item, ...patch } : item,
+          ),
         },
     );
   }

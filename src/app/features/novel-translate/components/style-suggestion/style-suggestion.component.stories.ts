@@ -12,13 +12,25 @@ const api = {
       novelId === 'running'
         ? { id: 'draft-running', status: 'RUNNING' as const, translatedChapters: 32 }
         : novelId === 'failed'
-          ? { id: 'draft-failed', status: 'FAILED' as const, error: 'Agent task failed', translatedChapters: 32 }
+          ? {
+              id: 'draft-failed',
+              status: 'FAILED' as const,
+              error: 'Agent task failed',
+              translatedChapters: 32,
+            }
           : {
               id: 'draft-ready',
               status: 'READY' as const,
               guide: 'Giọng kể hiện đại, câu ngắn và rõ.',
               items: [{ name: 'Thông báo trò chơi', content: 'Ngắn gọn, rõ luật chơi.' }],
-              samples: [{ segmentId: 'segment-1', source: '他走了。', current: 'Anh đi rồi.', translation: 'Hắn đi.' }],
+              samples: [
+                {
+                  segmentId: 'segment-1',
+                  source: '他走了。',
+                  current: 'Anh đi rồi.',
+                  translation: 'Hắn đi.',
+                },
+              ],
               translatedChapters: 32,
             },
     ),
