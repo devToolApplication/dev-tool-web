@@ -1,3 +1,4 @@
+import { toJobConfigRow } from '../models/job-config.mapper';
 import { firstValueFrom } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
@@ -41,11 +42,11 @@ describe('JobConfigsApiService', () => {
     http.verify();
   });
 
-  it('unwraps jobConfig for get and sends run action', async () => {
+  it('reads the job straight from data for get and sends run action', async () => {
     const http = setupHttp();
     const api = TestBed.inject(JobConfigsApiService);
     const getResult = firstValueFrom(api.get('job-a'));
-    http.expectOne(`${base}/job-a`).flush(envelope({ jobConfig: job }));
+    http.expectOne(`${base}/job-a`).flush(envelope(job));
     expect((await getResult).name).toBe('Job A');
     const runResult = firstValueFrom(api.runNow('job-a'));
     const runRequest = http.expectOne(`${base}/job-a/actions/run`);
@@ -62,7 +63,7 @@ describe('JobConfigsApiService', () => {
     const request = http.expectOne(`${base}/job-a/actions/disable`);
     expect(request.request.method).toBe('POST');
     expect(request.request.headers.get('Idempotency-Key')).toBeTruthy();
-    request.flush(envelope({ jobConfig: { ...job, enabled: false } }));
+    request.flush(envelope({ ...job, enabled: false }));
     expect((await result).enabled).toBe(false);
   });
 
@@ -87,5 +88,14 @@ describe('JobConfigsApiService', () => {
     );
     expect((await result).items[0].id).toBe('r1');
     http.verify();
+  });
+
+  it('sends an Idempotency-Key when creating a job', () => {
+    const http = setupHttp();
+    const api = TestBed.inject(JobConfigsApiService);
+    api.create(toJobConfigRow(job) as never).subscribe();
+    const request = http.expectOne(base);
+    expect(request.request.headers.get('Idempotency-Key')).toBeTruthy();
+    request.flush(envelope(job));
   });
 });

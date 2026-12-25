@@ -18,9 +18,6 @@ import type {
 const base = () => `${environment.apiUrl.jobSchedulerAdminUrl}/job-configs`;
 const one = (code: string) => `${base()}/${encodeURIComponent(code)}`;
 
-interface JobConfigEnvelope {
-  jobConfig?: unknown;
-}
 interface JobRunSearchCriteria {
   readonly page: number;
   readonly size: number;
@@ -46,20 +43,22 @@ export class JobConfigsApiService {
 
   get(code: string): Observable<JobConfigRow> {
     return this.http
-      .get<BaseResponse<JobConfigEnvelope>>(one(code))
-      .pipe(map((response) => toJobConfigRow(unwrapData(response).jobConfig)));
+      .get<BaseResponse<unknown>>(one(code))
+      .pipe(map((response) => toJobConfigRow(unwrapData(response))));
   }
 
   create(input: JobConfigInput): Observable<JobConfigRow> {
     return this.http
-      .post<BaseResponse<JobConfigEnvelope>>(base(), toJobConfigBody(input))
-      .pipe(map((response) => toJobConfigRow(unwrapData(response).jobConfig)));
+      .post<BaseResponse<unknown>>(base(), toJobConfigBody(input), {
+        headers: this.idempotencyHeaders(),
+      })
+      .pipe(map((response) => toJobConfigRow(unwrapData(response))));
   }
 
   update(code: string, input: JobConfigInput): Observable<JobConfigRow> {
     return this.http
-      .put<BaseResponse<JobConfigEnvelope>>(one(code), toJobConfigBody(input))
-      .pipe(map((response) => toJobConfigRow(unwrapData(response).jobConfig)));
+      .put<BaseResponse<unknown>>(one(code), toJobConfigBody(input))
+      .pipe(map((response) => toJobConfigRow(unwrapData(response))));
   }
 
   remove(code: string): Observable<null> {
@@ -69,12 +68,12 @@ export class JobConfigsApiService {
   setEnabled(code: string, enabled: boolean): Observable<JobConfigRow> {
     const action = enabled ? 'enable' : 'disable';
     return this.http
-      .post<BaseResponse<JobConfigEnvelope>>(
+      .post<BaseResponse<unknown>>(
         `${one(code)}/actions/${action}`,
         {},
         { headers: this.idempotencyHeaders() },
       )
-      .pipe(map((response) => toJobConfigRow(unwrapData(response).jobConfig)));
+      .pipe(map((response) => toJobConfigRow(unwrapData(response))));
   }
 
   runNow(code: string): Observable<unknown> {

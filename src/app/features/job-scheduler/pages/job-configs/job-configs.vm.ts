@@ -86,7 +86,7 @@ export function buildJobConfigsTableConfig(): TableConfig<JobConfigRow> {
         type: 'custom',
         customTemplateKey: 'actions',
         mobilePriority: 3,
-        width: '300px',
+        width: '380px',
       },
     ],
   };

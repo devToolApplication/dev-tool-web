@@ -18,10 +18,6 @@ import type {
 const base = () => `${environment.apiUrl.jobSchedulerAdminUrl}/service-targets`;
 const one = (code: string) => `${base()}/${encodeURIComponent(code)}`;
 
-interface ServiceTargetEnvelope {
-  serviceTarget?: unknown;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ServiceTargetsApiService {
   private readonly http = inject(HttpClient);
@@ -34,19 +30,19 @@ export class ServiceTargetsApiService {
   }
 
   get(code: string): Observable<ServiceTargetRow> {
-    return this.http.get<BaseResponse<ServiceTargetEnvelope>>(one(code)).pipe(map((r) => toServiceTargetRow(unwrapData(r).serviceTarget)));
+    return this.http.get<BaseResponse<unknown>>(one(code)).pipe(map((r) => toServiceTargetRow(unwrapData(r))));
   }
 
   create(input: ServiceTargetInput): Observable<ServiceTargetRow> {
     return this.http
-      .post<BaseResponse<ServiceTargetEnvelope>>(base(), toServiceTargetBody(input))
-      .pipe(map((r) => toServiceTargetRow(unwrapData(r).serviceTarget)));
+      .post<BaseResponse<unknown>>(base(), toServiceTargetBody(input))
+      .pipe(map((r) => toServiceTargetRow(unwrapData(r))));
   }
 
   update(code: string, input: ServiceTargetInput): Observable<ServiceTargetRow> {
     return this.http
-      .put<BaseResponse<ServiceTargetEnvelope>>(one(code), toServiceTargetBody(input))
-      .pipe(map((r) => toServiceTargetRow(unwrapData(r).serviceTarget)));
+      .put<BaseResponse<unknown>>(one(code), toServiceTargetBody(input))
+      .pipe(map((r) => toServiceTargetRow(unwrapData(r))));
   }
 
   /** BE trả 204 không có body. */
@@ -60,7 +56,7 @@ export class ServiceTargetsApiService {
 
   options(): Observable<ServiceTargetOption[]> {
     return this.http
-      .get<BaseResponse<{ options?: unknown[] }>>(`${base()}/options`)
-      .pipe(map((r) => (unwrapData(r).options ?? []).map(toServiceTargetOption)));
+      .get<BaseResponse<unknown[]>>(`${base()}/options`)
+      .pipe(map((r) => (unwrapData(r) ?? []).map(toServiceTargetOption)));
   }
 }

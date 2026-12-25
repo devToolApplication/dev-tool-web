@@ -20,7 +20,7 @@ export class SecretsApiService {
 
   options(): Observable<SecretOption[]> {
     return this.http
-      .get<BaseResponse<{ options?: Record<string, unknown>[] }>>(`${environment.apiUrl.jobSchedulerAdminUrl}/secrets/options`)
-      .pipe(map((r) => (unwrapData(r).options ?? []).map((o) => ({ code: str(o?.['code']), name: str(o?.['name']), type: str(o?.['type']) }))));
+      .get<BaseResponse<Record<string, unknown>[]>>(`${environment.apiUrl.jobSchedulerAdminUrl}/secrets/options`)
+      .pipe(map((r) => (unwrapData(r) ?? []).map((o) => ({ code: str(o?.['code']), name: str(o?.['name']), type: str(o?.['type']) }))));
   }
 }

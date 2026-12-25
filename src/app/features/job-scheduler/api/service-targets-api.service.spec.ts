@@ -67,7 +67,7 @@ describe('ServiceTargetsApiService', () => {
     const result = firstValueFrom(api.get('a b'));
     const req = http.expectOne(`${base}/a%20b`);
     expect(req.request.method).toBe('GET');
-    req.flush(envelope({ serviceTarget: beService({ code: 'a b' }) }));
+    req.flush(envelope(beService({ code: 'a b' })));
     expect((await result).code).toBe('a b');
   });
 
@@ -78,7 +78,7 @@ describe('ServiceTargetsApiService', () => {
     const req = http.expectOne(base);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toMatchObject({ code: 'trade-bot', baseUrl: 'http://trade-bot:8080', auth: { type: 'NONE' } });
-    req.flush(envelope({ serviceTarget: beService() }));
+    req.flush(envelope(beService()));
     expect((await result).code).toBe('trade-bot');
   });
 
@@ -88,7 +88,7 @@ describe('ServiceTargetsApiService', () => {
     const result = firstValueFrom(api.update('trade-bot', input));
     const req = http.expectOne(`${base}/trade-bot`);
     expect(req.request.method).toBe('PUT');
-    req.flush(envelope({ serviceTarget: beService({ name: 'Mới' }) }));
+    req.flush(envelope(beService({ name: 'Mới' })));
     expect((await result).name).toBe('Mới');
   });
 
@@ -116,7 +116,7 @@ describe('ServiceTargetsApiService', () => {
     const http = setupHttp();
     const api = TestBed.inject(ServiceTargetsApiService);
     const result = firstValueFrom(api.options());
-    http.expectOne(`${base}/options`).flush(envelope({ options: [{ code: 'a', name: 'A', enabled: true }] }));
+    http.expectOne(`${base}/options`).flush(envelope([{ code: 'a', name: 'A', enabled: true }]));
     expect(await result).toEqual([{ code: 'a', name: 'A', enabled: true }]);
   });
 });
