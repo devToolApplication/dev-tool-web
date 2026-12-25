@@ -37,6 +37,7 @@ const TOOL_VAULT_READ: readonly AppPermission[] = ['TOOL_VAULT_READ'];
 
 const FILE_READ: readonly AppPermission[] = ['FILE_READ'];
 const FILE_WRITE: readonly AppPermission[] = ['FILE_WRITE'];
+const AI_AGENT_SECRET_WRITE: readonly AppPermission[] = ['AI_AGENT_SECRET_WRITE'];
 const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
 const NOVEL_READ: readonly AppPermission[] = ['NOVEL_TRANSLATE_READ'];
 
@@ -227,6 +228,28 @@ export const APP_MODULES: readonly AppModule[] = [
             icon: 'gear',
             route: '/file/secrets',
             permissions: FILE_WRITE,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'aiAgent',
+    label: 'aiAgent.nav.module',
+    icon: 'sparkle',
+    rootRoute: '/ai-agent',
+    groups: [
+      {
+        id: 'secrets',
+        label: 'aiAgent.nav.module',
+        collapsible: false,
+        items: [
+          {
+            id: 'aiAgent.secrets',
+            label: 'aiAgent.nav.secrets',
+            icon: 'gear',
+            route: '/ai-agent/secrets',
+            permissions: AI_AGENT_SECRET_WRITE,
           },
         ],
       },

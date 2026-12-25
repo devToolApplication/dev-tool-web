@@ -27,6 +27,10 @@ const FEATURE_ROUTES: Routes = [
     loadChildren: () => import('./file/file.module').then((m) => m.FileModule),
   },
   {
+    path: 'ai-agent',
+    loadChildren: () => import('./ai-agent/ai-agent.module').then((m) => m.AiAgentModule),
+  },
+  {
     path: 'novel-translate',
     loadChildren: () => import('./novel-translate/novel-translate.module').then((m) => m.NovelTranslateModule),
   },
