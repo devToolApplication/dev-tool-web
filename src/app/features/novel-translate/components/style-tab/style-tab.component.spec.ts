@@ -147,13 +147,49 @@ describe('StyleTabComponent', () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
-  it('removes an item through the API and reloads', () => {
+  it('asks before deleting an item, then removes it and reloads', () => {
     const { api, buttons, click } = setup();
     expect(buttons('Xoá')).toHaveLength(1);
     click('Xoá');
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('AI sẽ không tự thêm lại mục này.');
+    click('Xoá mục');
 
     expect(api.remove).toHaveBeenCalledWith('n1', 's1');
     expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the item when the delete is cancelled', () => {
+    const { api, buttons, click } = setup();
+    click('Xoá');
+    click('Huỷ');
+
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(buttons('Xoá mục')).toHaveLength(0);
+  });
+
+  it('asks before deleting an earlier change', () => {
+    const { api, click, fixture, settle } = setup({
+      items: [
+        {
+          id: 's1',
+          name: 'Thông báo',
+          changes: [
+            { id: 'c1', fromChapter: 1, content: 'Cách cũ.', by: 'AI' },
+            { id: 'c2', fromChapter: 500, content: 'Cách mới.', by: 'AI' },
+          ],
+        },
+      ],
+    });
+    const details = (fixture.nativeElement as HTMLElement).querySelector('details')!;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    settle();
+    click('Xoá lần đổi');
+    expect(api.removeChange).not.toHaveBeenCalled();
+    click('Xoá hẳn lần đổi');
+
+    expect(api.removeChange).toHaveBeenCalledWith('n1', 's1', 'c1');
   });
 
   it('adds a chapter change through the API and reloads', () => {

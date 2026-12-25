@@ -10,8 +10,8 @@
       <app-button label="novelTranslate.context.style.add" (buttonClick)="startAdd()"></app-button>
     }
   </div>
-  @if (error(); as message) {
-    <app-alert variant="danger" [message]="message"></app-alert>
+  @if (error() && !removing()) {
+    <app-alert variant="danger" [message]="error()!"></app-alert>
   }
 
   @if (newItem(); as item) {
@@ -124,7 +124,7 @@
                   variant="destructive-outline"
                   label="novelTranslate.context.style.delete"
                   [disabled]="saving()"
-                  (buttonClick)="remove(row.item)"
+                  (buttonClick)="askRemove(row.item)"
                 ></app-button>
               </span>
             }
@@ -189,7 +189,7 @@
                       variant="destructive-outline"
                       label="novelTranslate.context.style.deleteChange"
                       [disabled]="saving()"
-                      (buttonClick)="removeChange(row.item, change)"
+                      (buttonClick)="askRemove(row.item, change)"
                     ></app-button>
                   }
                 </div>
@@ -201,3 +201,50 @@
     </app-card>
   }
 }
+
+<app-dialog
+  [visible]="removing() !== null"
+  [header]="
+    removing()?.change
+      ? 'novelTranslate.context.style.deleteChangeTitle'
+      : 'novelTranslate.context.style.deleteTitle'
+  "
+  width="420px"
+  (visibleChange)="!$event && removing.set(null)"
+>
+  @if (removing(); as target) {
+    <div class="sf-card">
+      <strong>{{ target.item.name }}</strong>
+      @if (target.change; as change) {
+        <span class="nt-fact__meta"
+          >{{ 'novelTranslate.context.style.from' | translateContent }}
+          {{ change.fromChapter }}</span
+        >
+        <p>{{ change.content }}</p>
+      } @else {
+        <p>{{ 'novelTranslate.context.style.deleteHint' | translateContent }}</p>
+      }
+      @if (error(); as message) {
+        <app-alert variant="danger" [message]="message"></app-alert>
+      }
+      <div class="sf-row sf-end">
+        <app-button
+          variant="secondary"
+          label="novelTranslate.notes.cancel"
+          [disabled]="saving()"
+          (buttonClick)="removing.set(null)"
+        ></app-button>
+        <app-button
+          variant="destructive-outline"
+          [label]="
+            target.change
+              ? 'novelTranslate.context.style.deleteChangeOk'
+              : 'novelTranslate.context.style.deleteOk'
+          "
+          [loading]="saving()"
+          (buttonClick)="remove()"
+        ></app-button>
+      </div>
+    </div>
+  }
+</app-dialog>
