@@ -75,6 +75,12 @@
   padding: 0;
 }
 
+.nt-load-more {
+  display: flex;
+  justify-content: center;
+  padding-block: 1rem;
+}
+
 .nt-book {
   display: flex;
   gap: 0.625rem;

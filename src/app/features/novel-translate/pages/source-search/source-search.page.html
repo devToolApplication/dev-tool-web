@@ -50,6 +50,12 @@
       [dismissible]="true"
     ></app-alert>
   }
+  @if (store.moreError(); as message) {
+    <app-alert variant="danger" [message]="message | translateContent"></app-alert>
+  }
+  @if (searching() && !store.loading() && store.rows().length === 30) {
+    <app-alert variant="info" message="novelTranslate.sourceSearch.searchLimit"></app-alert>
+  }
 
   <div class="nt-bar2">
     <span class="nt-muted">
@@ -147,6 +153,18 @@
         </li>
       }
     </ul>
+    @if (store.hasMore() && !searching()) {
+      <div class="nt-load-more">
+        <app-button
+          data-testid="nt-load-more"
+          variant="secondary"
+          label="novelTranslate.sourceSearch.loadMore"
+          [loading]="store.loadingMore()"
+          [disabled]="store.loadingMore()"
+          (buttonClick)="store.loadMore()"
+        ></app-button>
+      </div>
+    }
   }
 
   <app-dialog

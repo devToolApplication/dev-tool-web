@@ -25,3 +25,15 @@ export function toSourceBookDetail(raw: unknown): SourceBookDetail {
   const d = dto(raw);
   return { category: str(d['category']), intro: str(d['intro']) };
 }
+
+export function toSourceBookDetailLine(
+  raw: unknown,
+): { bookPath: string; detail: SourceBookDetail | null } | null {
+  const line = dto(raw);
+  const bookPath = str(line['bookPath']);
+  if (!bookPath) return null;
+  return {
+    bookPath,
+    detail: line['error'] === true ? null : toSourceBookDetail(line['detail']),
+  };
+}
