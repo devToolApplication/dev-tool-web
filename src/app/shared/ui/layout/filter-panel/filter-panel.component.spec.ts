@@ -105,4 +105,10 @@ describe('FilterPanelComponent', () => {
     expect(valueChange).toHaveBeenCalledWith({ q: 'abc' });
     vi.useRealTimers();
   });
+
+  it('không đếm lựa chọn "Tất cả" là bộ lọc đang dùng', () => {
+    component.values = { status: 'all', side: 'ALL', q: 'btc' };
+
+    expect(component.activeCount).toBe(1);
+  });
 });

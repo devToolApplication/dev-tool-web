@@ -234,7 +234,8 @@ export class FilterPanelComponent implements OnChanges, OnDestroy {
   }
 
   private hasValue(value: unknown): boolean {
-    return value !== null && value !== undefined && value !== '';
+    // 'all'/'ALL' là lựa chọn "Tất cả", không phải đang lọc.
+    return value !== null && value !== undefined && value !== '' && value !== 'all' && value !== 'ALL';
   }
 
   private isRangeValue(value: unknown): value is Record<'from' | 'to', unknown> {
