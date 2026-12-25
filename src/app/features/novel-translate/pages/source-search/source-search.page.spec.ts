@@ -19,11 +19,12 @@ const book = {
   status: 'ongoing',
 };
 
-function setup() {
+function setup(browseRows = [book]) {
   const api = {
-    browse: vi.fn(() => of([book])),
+    browse: vi.fn(() => of(browseRows)),
     search: vi.fn(() => of([book])),
     detail: vi.fn(() => of({ category: 'Huyền huyễn', intro: 'Một câu chuyện.' })),
+    details: vi.fn(() => of({ bookPath: '1/2', detail: { category: 'Huyền huyễn', intro: 'Một câu chuyện.' } })),
     attach: vi.fn(() => of({ novelId: 'n' })),
   };
   TestBed.resetTestingModule();
@@ -44,7 +45,7 @@ function setup() {
 describe('SourceSearchPage', () => {
   it('shows each book with its category and introduction', () => {
     const { host, api } = setup();
-    expect(api.detail).toHaveBeenCalledWith('1/2');
+    expect(api.details).toHaveBeenCalledWith(['1/2']);
     expect(host.textContent).toContain('Vạn Cổ');
     expect(host.textContent).toContain('Huyền huyễn');
     expect(host.textContent).toContain('Một câu chuyện.');
@@ -66,5 +67,27 @@ describe('SourceSearchPage', () => {
     fixture.detectChanges();
     expect(api.search).toHaveBeenCalledWith('title', '万');
     expect(Array.from(host.querySelectorAll<HTMLButtonElement>('.nt-selects button[aria-expanded]'), (s) => s.disabled)).toEqual([true, true]);
+  });
+
+  it('shows load-more action when the store has another browse page', () => {
+    const { fixture, host, api } = setup(Array.from({ length: 30 }, (_, i) => ({ ...book, bookPath: `1/${i}` })));
+    const store = fixture.componentInstance['store'];
+    const loadMore = vi.spyOn(store, 'loadMore');
+    fixture.detectChanges();
+    const button = host.querySelector<HTMLButtonElement>('[data-testid="nt-load-more"] button');
+    expect(button).toBeTruthy();
+    button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(loadMore).toHaveBeenCalledOnce();
+    expect(api.browse).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows search limit guidance for 30 keyword results and hides load-more', () => {
+    const { fixture, host, api } = setup();
+    api.search.mockReturnValue(of(Array.from({ length: 30 }, (_, i) => ({ ...book, bookPath: `1/${i}` }))));
+    fixture.componentInstance['keyword'].set('万');
+    fixture.componentInstance['reload']();
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Chỉ xem được 30 kết quả đầu, hãy gõ tên cụ thể hơn');
+    expect(host.querySelector('[data-testid="nt-load-more"]')).toBeNull();
   });
 });

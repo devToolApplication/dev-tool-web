@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -47,6 +47,43 @@ describe('SourceDiscoveryApiService', () => {
     req.flush(envelope([row({ status: 'completed' })]));
     const rows = await result;
     expect(rows[0].status).toBe('completed');
+    http.verify();
+  });
+
+  it('details() posts once and emits complete NDJSON lines as chunks arrive', () => {
+    const http = setupHttp();
+    const api = TestBed.inject(SourceDiscoveryApiService);
+    const received: unknown[] = [];
+    api.details(['10/10527', '10/10528']).subscribe((line) => received.push(line));
+    const request = http.expectOne(`${base}/books/details`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ bookPaths: ['10/10527', '10/10528'] });
+    expect(request.request.reportProgress).toBe(true);
+    expect(request.request.responseType).toBe('text');
+    request.event({
+      type: HttpEventType.DownloadProgress,
+      loaded: 50,
+      partialText: '{"bookPath":"10/10527","detail":{"category":"C","intro":"Mô tả"}}\n{"bookPath":"10',
+    });
+    expect(received).toEqual([{ bookPath: '10/10527', detail: { category: 'C', intro: 'Mô tả' } }]);
+    request.flush('{"bookPath":"10/10527","detail":{"category":"C","intro":"Mô tả"}}\n{"bookPath":"10/10528","error":true}\n');
+    expect(received).toEqual([
+      { bookPath: '10/10527', detail: { category: 'C', intro: 'Mô tả' } },
+      { bookPath: '10/10528', detail: null },
+    ]);
+    http.verify();
+  });
+
+  it('details() emits a valid final line without a trailing newline', () => {
+    const http = setupHttp();
+    const api = TestBed.inject(SourceDiscoveryApiService);
+    const received: unknown[] = [];
+    api.details(['10/10527']).subscribe((line) => received.push(line));
+    const request = http.expectOne(`${base}/books/details`);
+    request.flush('{"bookPath":"10/10527","detail":{"category":"C","intro":"complete"}}');
+    expect(received).toEqual([
+      { bookPath: '10/10527', detail: { category: 'C', intro: 'complete' } },
+    ]);
     http.verify();
   });
 
