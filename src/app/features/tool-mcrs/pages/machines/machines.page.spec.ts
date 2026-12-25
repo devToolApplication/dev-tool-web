@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Machine } from '../../models/machine.model';
 import { MachinesStore } from '../../stores/machines.store';
 import { MachinesPage } from './machines.page';
+import { buildMachinesTableConfig } from './machines.vm';
 
 const machine: Machine = {
   id: 7,
@@ -63,6 +64,17 @@ describe('MachinesPage', () => {
     const page = create();
     expect(page.canStop(machine)).toBe(true);
     expect(page.canStop({ ...machine, status: 'STOPPED' })).toBe(false);
+  });
+
+  it('rowActions ẩn nút dừng cho STOPPED và khóa toàn bộ khi đang busy', () => {
+    const config = buildMachinesTableConfig(true, 7);
+    const [stop, destroy] = config.rowActions ?? [];
+    expect(stop?.visible?.({ ...machine, status: 'STOPPED' })).toBe(false);
+    expect(stop?.disabled?.(machine)).toBe(true);
+    expect(destroy?.disabled?.(machine)).toBe(true);
+    expect(stop?.testId?.(machine)).toBe('tm-machine-stop-7');
+    expect(destroy?.testId?.(machine)).toBe('tm-machine-destroy-7');
+    expect(buildMachinesTableConfig(false).rowActions).toEqual([]);
   });
 
   it.each([

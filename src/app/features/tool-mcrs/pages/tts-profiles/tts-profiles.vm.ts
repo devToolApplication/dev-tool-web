@@ -22,18 +22,10 @@ export function buildTtsProfilesTableConfig(withActions: boolean): TableConfig<T
       },
       { key: 'voices', header: `${col}voices`, type: 'text', value: (row) => String(row.voices.length), mobilePriority: 3, width: '110px' },
       { key: 'enabled', header: `${col}status`, type: 'custom', customTemplateKey: 'enabled', mobilePriority: 1, width: '130px' },
-      ...(withActions
-        ? [
-            {
-              key: 'actions',
-              header: `${col}actions`,
-              type: 'custom' as const,
-              customTemplateKey: 'actions',
-              mobilePriority: 3 as const,
-              width: '180px',
-            },
-          ]
-        : []),
     ],
+    rowActions: withActions ? [
+      { id: 'edit', icon: 'pi pi-pencil', label: 'toolMcrs.ttsProfiles.edit', testId: (row) => `tm-tts-edit-${row.llmType}` },
+      { id: 'delete', icon: 'pi pi-trash', label: 'toolMcrs.ttsProfiles.delete', danger: true, testId: (row) => `tm-tts-delete-${row.llmType}` },
+    ] : [],
   };
 }

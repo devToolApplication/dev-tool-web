@@ -48,13 +48,7 @@ export function formatBytes(size: number | null): string {
   return `${Number(value.toFixed(1))} ${units[unit]}`;
 }
 
-export function formatDate(value: Date | null, locale: string): string {
-  return value
-    ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(value)
-    : '—';
-}
-
-export function buildFilesTableConfig(): TableConfig<StoredFile> {
+export function buildFilesTableConfig(canWrite: boolean): TableConfig<StoredFile> {
   return {
     rowKey: (row) => row.id,
     mobileLayout: 'cards',
@@ -92,15 +86,13 @@ export function buildFilesTableConfig(): TableConfig<StoredFile> {
         hideBelow: 'md',
         width: '150px',
       },
-      {
-        key: 'actions',
-        header: 'file.files.col.actions',
-        type: 'custom',
-        customTemplateKey: 'actions',
-        mobilePriority: 3,
-        width: '150px',
-        align: 'end',
-      },
+    ],
+    rowActions: [
+      { id: 'copy', icon: 'pi pi-copy', label: 'file.files.copy' },
+      { id: 'download', icon: 'pi pi-download', label: 'file.files.download' },
+      ...(canWrite
+        ? [{ id: 'delete', icon: 'pi pi-trash', label: 'file.files.delete', danger: true }]
+        : []),
     ],
   };
 }

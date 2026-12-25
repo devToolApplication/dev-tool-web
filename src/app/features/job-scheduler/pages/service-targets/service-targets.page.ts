@@ -3,10 +3,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PermissionService } from '@core/auth/permission.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
+import type { QuickFilter } from '@shared/ui/layout/quick-filters/quick-filters.component';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import { interpolate } from '../../utils/interpolate';
-import { JOB_SCHEDULER_ROUTES } from '../../job-scheduler.constants';
 import type { ServiceCheckResult, ServiceTargetRow, ServiceTargetSearchCriteria } from '../../models/service-target.model';
 import { ServiceTargetsStore } from '../../stores/service-targets.store';
 import { buildServiceTargetsTableConfig, connectionVariant, criteriaFromQuery, criteriaToQuery } from './service-targets.vm';
@@ -36,25 +36,33 @@ export class ServiceTargetsPage {
   protected readonly variant = connectionVariant;
   protected readonly config = computed(() => {
     this.i18n.language();
-    return buildServiceTargetsTableConfig();
+    const checks = this.store.checks();
+    const removing = this.store.removing();
+    return buildServiceTargetsTableConfig(
+      this.canWrite(),
+      this.canRun(),
+      (code) => checks[code]?.state === 'checking',
+      (code) => removing.has(code),
+    );
   });
+  protected readonly enabledFilters: readonly QuickFilter[] = [
+    { id: 'all', label: 'jobScheduler.common.all' },
+    { id: 'on', label: 'jobScheduler.services.status.enabled' },
+    { id: 'off', label: 'jobScheduler.services.status.disabled' },
+  ];
+  protected readonly enabledValue = computed(() =>
+    this.criteria().enabled === true ? 'on' : this.criteria().enabled === false ? 'off' : 'all',
+  );
   protected readonly filters: FilterPanelField[] = [
     { key: 'keyword', label: 'jobScheduler.services.filter.keyword', type: 'text', placeholder: 'jobScheduler.services.filter.keywordPlaceholder' },
-    {
-      key: 'enabled',
-      label: 'jobScheduler.services.filter.status',
-      type: 'select',
-      placeholder: 'jobScheduler.common.all',
-      options: [
-        { label: 'jobScheduler.common.all', value: null },
-        { label: 'jobScheduler.services.status.enabled', value: true },
-        { label: 'jobScheduler.services.status.disabled', value: false },
-      ],
-    },
   ];
-  protected readonly initialFilterValues = { keyword: '', enabled: null };
-  protected readonly filterValues = computed(() => ({ keyword: this.criteria().keyword ?? '', enabled: this.criteria().enabled ?? null }));
-  protected readonly breadcrumb = [{ label: 'jobScheduler.nav.module', routerLink: JOB_SCHEDULER_ROUTES.root }, { label: 'jobScheduler.nav.services' }];
+  protected readonly initialFilterValues = { keyword: '' };
+  protected readonly filterValues = computed(() => ({ keyword: this.criteria().keyword ?? '' }));
+  protected readonly stats = computed(() => [
+    { label: 'jobScheduler.services.kpi.total', value: this.store.page().totalElements },
+    { label: 'jobScheduler.services.kpi.enabled', value: this.store.enabledCount() },
+    { label: 'jobScheduler.services.kpi.issues', value: this.store.issueCount(), tone: this.store.issueCount() > 0 ? 'danger' as const : 'default' as const },
+  ]);
 
   constructor() {
     this.store.load(this.criteria());
@@ -67,12 +75,15 @@ export class ServiceTargetsPage {
   }
 
   protected onFilters(v: Record<string, unknown>): void {
-    const enabled = v['enabled'];
-    this.apply({ ...this.criteria(), keyword: ((v['keyword'] as string) ?? '').trim() || null, enabled: typeof enabled === 'boolean' ? enabled : null, page: 0 });
+    this.apply({ ...this.criteria(), keyword: ((v['keyword'] as string) ?? '').trim() || null, page: 0 });
   }
 
   protected onReset(): void {
-    this.apply({ ...this.criteria(), keyword: null, enabled: null, page: 0 });
+    this.apply({ ...this.criteria(), keyword: null, page: 0 });
+  }
+
+  protected onEnabledFilter(value: string): void {
+    this.apply({ ...this.criteria(), enabled: value === 'on' ? true : value === 'off' ? false : null, page: 0 });
   }
 
   protected onPage(p: TablePage): void {
@@ -96,6 +107,12 @@ export class ServiceTargetsPage {
       variant: 'danger',
     });
     if (ok) await this.store.remove(row.code);
+  }
+
+  protected onRowAction(event: { id: string; row: ServiceTargetRow }): void {
+    if (event.id === 'check' && this.canRun()) this.store.check(event.row.code);
+    if (event.id === 'edit' && this.canWrite()) this.openForm(event.row.code);
+    if (event.id === 'delete' && this.canWrite()) void this.onDelete(event.row);
   }
 
   private apply(c: ServiceTargetSearchCriteria): void {

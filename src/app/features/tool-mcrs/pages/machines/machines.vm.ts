@@ -9,7 +9,7 @@ export const gpuText = (row: Machine): string =>
 
 export const usd = (value: number): string => `$${value.toFixed(3)}`;
 
-export function buildMachinesTableConfig(withActions: boolean): TableConfig<Machine> {
+export function buildMachinesTableConfig(withActions: boolean, busyId: number | null = null): TableConfig<Machine> {
   return {
     rowKey: (row) => String(row.id),
     mobileLayout: 'cards',
@@ -54,18 +54,10 @@ export function buildMachinesTableConfig(withActions: boolean): TableConfig<Mach
         customTemplateKey: 'rental',
         mobilePriority: 3,
       },
-      ...(withActions
-        ? [
-            {
-              key: 'actions',
-              header: 'toolMcrs.machines.col.actions',
-              type: 'custom' as const,
-              customTemplateKey: 'actions',
-              mobilePriority: 3 as const,
-              width: '210px',
-            },
-          ]
-        : []),
     ],
+    rowActions: withActions ? [
+      { id: 'stop', icon: 'pi pi-stop', label: 'toolMcrs.machines.stop', visible: (row) => row.status !== 'STOPPED', disabled: () => busyId !== null, loading: (row) => busyId === row.id, testId: (row) => `tm-machine-stop-${row.id}` },
+      { id: 'destroy', icon: 'pi pi-trash', label: 'toolMcrs.machines.destroy', danger: true, disabled: () => busyId !== null, testId: (row) => `tm-machine-destroy-${row.id}` },
+    ] : [],
   };
 }

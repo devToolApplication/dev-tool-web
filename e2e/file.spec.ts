@@ -101,6 +101,8 @@ for (const vp of [
     test('danh sách file, lọc, chi tiết, tải lên, xoá', async ({ page }) => {
       await open(page, 'files');
       await expect(page.getByText('chuong-012-audio.mp3')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Chép link', exact: true })).toHaveCount(3);
+      await expect(page.getByRole('button', { name: 'Tải về', exact: true })).toHaveCount(3);
       expect(await noOverflow(page)).toBe(true);
       await shot(page, `files-${vp.name}`);
 
@@ -123,7 +125,7 @@ for (const vp of [
       await expect.poll(() => calls.some((c) => c.startsWith('POST /upload'))).toBe(true);
       await expect(page.getByText('Đã tải lên a.txt')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Xoá', exact: true }).first().click();
+      await page.getByRole('row', { name: /chuong-012-audio\.mp3/ }).getByRole('button', { name: 'Xoá', exact: true }).click();
       await shot(page, `file-delete-${vp.name}`);
       await page
         .locator('app-confirm-dialog-host')
@@ -142,9 +144,24 @@ for (const vp of [
       await shot(page, `storage-form-${vp.name}`);
       await page.getByRole('button', { name: 'Lưu', exact: true }).click();
       await expect.poll(() => calls.includes('PUT /admin/upload-storages/s1')).toBe(true);
+      await page.keyboard.press('Escape');
+      await page.getByRole('row', { name: /Pinata chính/ }).getByRole('button', { name: 'Xoá', exact: true }).click();
+      await expect(page.locator('app-confirm-dialog-host')).toContainText('Xoá kho?');
+      await page
+        .locator('app-confirm-dialog-host')
+        .getByRole('button', { name: 'Giữ lại', exact: true })
+        .click();
+      expect(calls).not.toContain('DELETE /admin/upload-storages/s1');
 
       await open(page, 'secrets');
       await expect(page.getByText('Pinata API key')).toBeVisible();
+      await page.getByRole('row', { name: /Pinata API key/ }).getByRole('button', { name: 'Xoá', exact: true }).click();
+      await expect(page.locator('app-confirm-dialog-host')).toContainText('Xoá secret?');
+      await page
+        .locator('app-confirm-dialog-host')
+        .getByRole('button', { name: 'Giữ lại', exact: true })
+        .click();
+      expect(calls).not.toContain('DELETE /admin/storage-secrets/k1');
       expect(await noOverflow(page)).toBe(true);
       await shot(page, `secrets-${vp.name}`);
       await page.getByText('Pinata API key').click();

@@ -9,7 +9,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { formatDate } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { extractErrorMessage } from '@core/http/error-message';
 import { JobConfigsApiService } from '../../../api/job-configs-api.service';
@@ -17,10 +16,8 @@ import type { JobRunRow, JobRunStatus } from '../../../models/job-config.model';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import type { SelectValue } from '@shared/ui/primitives/select/select';
+import { formatDateTimeSeconds } from '@shared/utils/date-time';
 import { isCurrentJobRunsResponse, queryForStatusChange } from './job-runs-drawer.vm';
-
-const formatStartedAt = (value: string): string =>
-  value ? formatDate(value, 'dd/MM/yyyy HH:mm:ss', 'en-US') : '—';
 
 @Component({
   selector: 'js-job-runs-drawer',
@@ -49,7 +46,7 @@ export class JobRunsDrawerComponent {
         key: 'startedAt',
         header: 'jobScheduler.jobs.history.when',
         type: 'text',
-        value: (row) => formatStartedAt(row.startedAt),
+        value: (row) => formatDateTimeSeconds(row.startedAt),
         mobilePriority: 1,
       },
       {

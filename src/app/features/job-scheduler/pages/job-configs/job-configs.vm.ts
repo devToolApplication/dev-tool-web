@@ -4,6 +4,9 @@ import type { JobConfigRow, JobConfigSearchCriteria } from '../../models/job-con
 
 export const JOB_CONFIGS_PAGE_SIZE = 10;
 
+export const enabledFilterValue = (enabled: boolean | null | undefined): 'all' | 'on' | 'off' =>
+  enabled === true ? 'on' : enabled === false ? 'off' : 'all';
+
 const integer = (raw: string | null, minimum: number, fallback: number): number => {
   if (raw === null || !/^\d+$/.test(raw)) return fallback;
   const parsed = Number(raw);
@@ -36,7 +39,11 @@ export function criteriaToQuery(
   };
 }
 
-export function buildJobConfigsTableConfig(): TableConfig<JobConfigRow> {
+export function buildJobConfigsTableConfig(
+  canWrite = true,
+  canRun = true,
+  isPending: (code: string) => boolean = () => false,
+): TableConfig<JobConfigRow> {
   return {
     rowKey: (row) => row.code,
     mobileLayout: 'cards',
@@ -80,14 +87,19 @@ export function buildJobConfigsTableConfig(): TableConfig<JobConfigRow> {
         customTemplateKey: 'lastRun',
         mobilePriority: 3,
       },
+    ],
+    rowActions: [
+      { id: 'run', icon: 'pi pi-play', label: 'jobScheduler.jobs.run', visible: () => canRun, disabled: (row) => isPending(row.code), loading: (row) => isPending(row.code) },
       {
-        key: 'actions',
-        header: 'jobScheduler.jobs.col.actions',
-        type: 'custom',
-        customTemplateKey: 'actions',
-        mobilePriority: 3,
-        width: '380px',
+        id: 'toggle',
+        icon: (row) => (row.enabled ? 'pi pi-pause' : 'pi pi-check-circle'),
+        label: (row) => (row.enabled ? 'jobScheduler.jobs.disable' : 'jobScheduler.jobs.enable'),
+        disabled: (row) => isPending(row.code),
+        visible: () => canRun,
       },
+      { id: 'history', icon: 'pi pi-history', label: 'jobScheduler.jobs.history' },
+      { id: 'edit', icon: 'pi pi-pencil', label: 'jobScheduler.jobs.edit', visible: () => canWrite },
+      { id: 'delete', icon: 'pi pi-trash', label: 'jobScheduler.jobs.delete', danger: true, visible: () => canWrite, disabled: (row) => isPending(row.code) },
     ],
   };
 }

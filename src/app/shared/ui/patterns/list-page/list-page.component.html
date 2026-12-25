@@ -1,17 +1,19 @@
 <app-page-shell [title]="title()" [subtitle]="subtitle()" [breadcrumb]="breadcrumb()" [layout]="layout()">
   <div page-actions><ng-content select="[page-actions]"></ng-content></div>
   <div page-summary><ng-content select="[page-summary]"></ng-content></div>
-  <app-list-toolbar
-    page-toolbar
-    [quickFilters]="quickFilters()"
-    [quickValue]="quickValue()"
-    [filters]="filters()"
-    [filterValues]="filterValues()"
-    [initialFilterValues]="initialFilterValues()"
-    (quickPicked)="quickPicked.emit($event)"
-    (filterChange)="filterChange.emit($event)"
-    (filterReset)="filterReset.emit()"
-  ></app-list-toolbar>
+  @if (filters().length > 0 || quickFilters().length > 0) {
+    <app-list-toolbar
+      page-toolbar
+      [quickFilters]="quickFilters()"
+      [quickValue]="quickValue()"
+      [filters]="filters()"
+      [filterValues]="filterValues()"
+      [initialFilterValues]="initialFilterValues()"
+      (quickPicked)="quickPicked.emit($event)"
+      (filterChange)="filterChange.emit($event)"
+      (filterReset)="filterReset.emit()"
+    ></app-list-toolbar>
+  }
 
   @if (showTable()) {
     <app-table

@@ -1,7 +1,9 @@
 <app-list-page
   title="jobScheduler.jobs.title"
   subtitle="jobScheduler.jobs.subtitle"
-  [breadcrumb]="breadcrumb"
+  [quickFilters]="enabledFilters"
+  [quickValue]="enabledValue()"
+  (quickPicked)="onEnabledFilter($event)"
   [filters]="filters"
   [filterValues]="filterValues()"
   [initialFilterValues]="initialFilterValues"
@@ -12,6 +14,7 @@
   [loading]="store.loading()"
   [error]="store.error()"
   [page]="store.page()"
+  (rowAction)="onRowAction($event)"
   (pageChange)="onPage($event)"
   (retry)="store.load()"
 >
@@ -69,49 +72,8 @@
         "
       ></app-chip
       ><span class="cell-name__code">{{
-        row.lastRunAt ? (row.lastRunAt | date: 'short') : '—'
+        row.lastRunAt ? dateTime(row.lastRunAt) : '—'
       }}</span>
-    </div>
-  </ng-template>
-  <ng-template appTableCell="actions" let-row>
-    <div class="cell-actions">
-      @if (canRun()) {
-        <app-button
-          size="sm"
-          variant="secondary"
-          label="jobScheduler.jobs.run"
-          [disabled]="store.pending().has(row.code)"
-          (buttonClick)="run(row)"
-        ></app-button>
-        <app-button
-          size="sm"
-          variant="secondary"
-          [label]="row.enabled ? 'jobScheduler.jobs.disable' : 'jobScheduler.jobs.enable'"
-          [disabled]="store.pending().has(row.code)"
-          (buttonClick)="store.toggle(row)"
-        ></app-button>
-      }
-      <app-button
-        size="sm"
-        variant="secondary"
-        label="jobScheduler.jobs.history"
-        (buttonClick)="historyCode.set(row.code)"
-      ></app-button>
-      @if (canWrite()) {
-        <app-button
-          size="sm"
-          variant="secondary"
-          label="jobScheduler.jobs.edit"
-          (buttonClick)="openForm(row.code)"
-        ></app-button>
-        <app-button
-          size="sm"
-          variant="secondary"
-          label="jobScheduler.jobs.delete"
-          [disabled]="store.pending().has(row.code)"
-          (buttonClick)="remove(row)"
-        ></app-button>
-      }
     </div>
   </ng-template>
 

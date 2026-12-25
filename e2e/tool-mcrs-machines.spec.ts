@@ -56,6 +56,7 @@ for (const vp of [
     await expect(page.getByText('novel-tts (#101)').first()).toBeVisible();
     await expect(page.getByTestId('tm-machine-total')).toContainText('$0.420');
     await expect(page.getByText('vieneu-v3').first()).toBeVisible();
+    await expect(page.getByTestId('tm-machine-stop-101')).toBeVisible();
     await expect(page.getByTestId('tm-machine-stop-102')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

@@ -2,6 +2,7 @@ import type { AppLanguage } from '@core/i18n/i18n.service';
 import type { BadgeVariant } from '@shared/ui/data-display/badge/badge.component';
 import type { KeyValueItem } from '@shared/ui/data-display/key-value-list/key-value-list.component';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
+import { formatDateTime as formatAppDateTime } from '@shared/utils/date-time';
 import type { RevealedToken, TokenClient, TokenClientBusyAction, TokenClientConfig } from '../../models/token-client.model';
 import { TOKEN_CLIENT_LABEL_KEYS, TOKEN_CLIENT_STATUS_BADGES } from '../../models/token-client-status';
 import { TOKEN_ERROR_STATE_BADGES } from '../../models/token-error.model';
@@ -54,14 +55,6 @@ function formatCountdown(expiresAt: Date | null, now: number): string {
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds % 60)}`;
 }
 
-function formatDateTime(value: Date | null, language: AppLanguage): string {
-  if (!value) {
-    return 'toolMcrs.connection.common.notReported';
-  }
-  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium' }).format(value);
-}
-
 export function toOverallStatus(clients: readonly TokenClient[]): OverallStatusVm {
   if (clients.some((client) => client.status === 'ERROR')) {
     return {
@@ -90,7 +83,7 @@ export function toTokenClientCardVm(
   busy: TokenClientBusyAction | undefined,
   tokenError: string | null | undefined,
   now: number,
-  language: AppLanguage,
+  _language: AppLanguage,
 ): TokenClientCardVm {
   const status = TOKEN_CLIENT_STATUS_BADGES[client.status];
   const clientLabels = TOKEN_CLIENT_LABEL_KEYS[client.clientId];
@@ -101,7 +94,9 @@ export function toTokenClientCardVm(
     purpose: client.purposeKey || clientLabels.purpose,
     statusLabel: status.label,
     statusVariant: status.variant,
-    lastSuccessAt: formatDateTime(client.lastSuccessAt, language),
+    lastSuccessAt: client.lastSuccessAt
+      ? formatAppDateTime(client.lastSuccessAt)
+      : 'toolMcrs.connection.common.notReported',
     expiresIn: formatCountdown(client.expiresAt, now),
     retryCount: client.retryCount,
     roles: client.roles,
@@ -151,13 +146,13 @@ export interface TokenErrorRow extends TokenError {
 
 export function toTokenErrorRows(
   errors: readonly TokenError[],
-  language: AppLanguage,
+  _language: AppLanguage,
 ): readonly TokenErrorRow[] {
   return errors.map((error) => {
     const stateBadge = error.state ? TOKEN_ERROR_STATE_BADGES[error.state] : null;
     return {
       ...error,
-      atLabel: formatDateTime(error.at, language),
+      atLabel: formatAppDateTime(error.at),
       clientLabel: TOKEN_CLIENT_LABEL_KEYS[error.clientId].title,
       stateLabel: stateBadge?.label ?? null,
       stateVariant: stateBadge?.variant ?? null,

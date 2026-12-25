@@ -13,9 +13,10 @@ import { ToastService } from '@core/notifications/toast.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
+import { formatDateTime } from '@shared/utils/date-time';
 import { FileApiService } from '../../api/file-api.service';
 import { StorageApiService } from '../../api/storage-api.service';
-import { FILE_LOOKUP_SIZE, FILE_PAGE_SIZE, FILE_ROUTES } from '../../file.constants';
+import { FILE_LOOKUP_SIZE, FILE_PAGE_SIZE } from '../../file.constants';
 import type { FileSearchCriteria, StoredFile } from '../../models/file.model';
 import type { Storage } from '../../models/storage.model';
 import { FilesStore } from '../../stores/files.store';
@@ -23,7 +24,6 @@ import {
   FILE_KIND_FILTERS,
   buildFilesTableConfig,
   formatBytes,
-  formatDate,
   mimeOfKind,
 } from './files.vm';
 import { fileErrorMessage } from '../../file-error';
@@ -60,7 +60,7 @@ export class FilesPage {
   protected readonly uploadOpen = signal(false);
   protected readonly config = computed(() => {
     this.i18n.language();
-    return buildFilesTableConfig();
+    return buildFilesTableConfig(this.canWrite);
   });
   protected readonly filters = computed<FilterPanelField[]>(() => [
     {
@@ -84,10 +84,6 @@ export class FilesPage {
   protected readonly storageNames = computed(
     () => new Map(this.storages().map((s) => [s.id, s.name])),
   );
-  protected readonly breadcrumb = [
-    { label: 'file.nav.module', routerLink: FILE_ROUTES.root },
-    { label: 'file.nav.files' },
-  ];
   protected readonly bytes = formatBytes;
 
   constructor() {
@@ -96,7 +92,7 @@ export class FilesPage {
   }
 
   protected date(value: Date | null): string {
-    return formatDate(value, this.i18n.language() === 'vi' ? 'vi-VN' : 'en-US');
+    return formatDateTime(value);
   }
 
   protected onKind(kind: string): void {
@@ -124,6 +120,12 @@ export class FilesPage {
     } catch {
       this.toast.error(this.i18n.t('file.files.copyFailed'));
     }
+  }
+
+  protected onRowAction(event: { id: string; row: StoredFile }): void {
+    if (event.id === 'copy') void this.onCopy(event.row);
+    if (event.id === 'download') this.onDownload(event.row);
+    if (event.id === 'delete' && this.canWrite) void this.onDelete(event.row);
   }
 
   protected onDownload(file: StoredFile): void {

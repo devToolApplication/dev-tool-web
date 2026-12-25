@@ -42,52 +42,77 @@ const ADMIN = ['JOB_SCHEDULER_READ', 'JOB_SCHEDULER_RUN', 'JOB_SCHEDULER_WRITE']
 describe('ServiceTargetsPage', () => {
   it('hiện 3 thẻ KPI: tổng, đang bật, lỗi kết nối', () => {
     const { el } = setup(ADMIN);
-    const cards = el.querySelectorAll('js-service-targets-kpis [role=listitem]');
+    const cards = el.querySelectorAll('app-stat-strip .stat');
     expect(cards).toHaveLength(3);
     expect(cards[0].textContent).toContain('2');
     expect(cards[1].textContent).toContain('1');
     expect(cards[2].textContent).toContain('0');
   });
 
+  it('lọc trạng thái bằng chip và giữ keyword trong bộ lọc đầy đủ', () => {
+    const { el, f, api } = setup(ADMIN);
+    const root = el.querySelector('app-list-page') as HTMLElement;
+    expect(root.querySelector('app-quick-filters')).not.toBeNull();
+    expect(root.querySelector('app-filter-panel')).toBeNull();
+    expect(root.textContent).toContain('Tất cả');
+    expect(root.textContent).toContain('Đang bật');
+    expect(root.textContent).toContain('Đã tắt');
+
+    const component = f.componentInstance as unknown as {
+      filters: Array<{ key: string }>;
+      enabledValue(): string;
+      onEnabledFilter(value: string): void;
+      criteria(): { enabled: boolean | null };
+    };
+    expect(component.filters.map((filter) => filter.key)).toEqual(['keyword']);
+    expect(component.enabledValue()).toBe('all');
+    component.onEnabledFilter('off');
+    f.detectChanges();
+    expect(component.enabledValue()).toBe('off');
+    expect(component.criteria().enabled).toBe(false);
+    expect(api.search).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
+  });
+
+  it('dải số liệu đánh dấu lỗi bằng tone danger', () => {
+    const { f, api } = setup(ADMIN);
+    api.check.mockReturnValueOnce(of({ ok: false, status: null, latencyMs: 0, error: 'offline' }));
+    const component = f.componentInstance as unknown as { onRowAction(event: { id: string; row: ServiceTargetRow }): void };
+    component.onRowAction({ id: 'check', row: row('a') });
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.stat__value--danger')).not.toBeNull();
+  });
+
   it('ADMIN thấy Thêm, Sửa, Xóa và Kiểm tra', () => {
     const { el } = setup(ADMIN);
-    const text = labels(el).join('|');
-    expect(text).toContain('Thêm service');
-    expect(text).toContain('Sửa');
-    expect(text).toContain('Xóa');
-    expect(text).toContain('Kiểm tra');
+    expect(labels(el).join('|')).toContain('Thêm service');
+    expect(el.querySelectorAll('app-table button[aria-label]')).toHaveLength(6);
   });
 
   it('thiếu JOB_SCHEDULER_WRITE thì ẩn Thêm/Sửa/Xóa', () => {
     const { el } = setup(['JOB_SCHEDULER_READ', 'JOB_SCHEDULER_RUN']);
-    const text = labels(el).join('|');
-    expect(text).not.toContain('Thêm service');
-    expect(text).not.toContain('Sửa');
-    expect(text).not.toContain('Xóa');
-    expect(text).toContain('Kiểm tra');
+    expect(labels(el).join('|')).not.toContain('Thêm service');
+    expect(el.querySelectorAll('app-table button[aria-label]')).toHaveLength(2);
   });
 
   it('thiếu JOB_SCHEDULER_RUN thì ẩn Kiểm tra', () => {
     const { el } = setup(['JOB_SCHEDULER_READ']);
-    expect(labels(el).join('|')).not.toContain('Kiểm tra');
+    expect(el.querySelectorAll('app-table button[aria-label]')).toHaveLength(0);
   });
 
+
+
   it('bấm Xóa mở confirm dialog rồi gọi remove', async () => {
-    const { el, api, confirm } = setup(ADMIN);
-    const del = Array.from(el.querySelectorAll('app-button')).find((b) => (b.textContent ?? '').includes('Xóa')) as HTMLElement;
-    (del.querySelector('button') as HTMLButtonElement).click();
-    await Promise.resolve();
-    await Promise.resolve();
+    const { f, api, confirm } = setup(ADMIN);
+    const component = f.componentInstance as unknown as { onDelete(value: ServiceTargetRow): Promise<void> };
+    await component.onDelete(row('a'));
     expect(confirm.confirm).toHaveBeenCalledOnce();
     expect(api.remove).toHaveBeenCalledWith('a');
   });
 
   it('huỷ confirm thì không xóa', async () => {
-    const { el, api } = setup(ADMIN, false);
-    const del = Array.from(el.querySelectorAll('app-button')).find((b) => (b.textContent ?? '').includes('Xóa')) as HTMLElement;
-    (del.querySelector('button') as HTMLButtonElement).click();
-    await Promise.resolve();
-    await Promise.resolve();
+    const { f, api } = setup(ADMIN, false);
+    const component = f.componentInstance as unknown as { onDelete(value: ServiceTargetRow): Promise<void> };
+    await component.onDelete(row('a'));
     expect(api.remove).not.toHaveBeenCalled();
   });
 });

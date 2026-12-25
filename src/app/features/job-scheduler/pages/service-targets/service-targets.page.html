@@ -1,7 +1,9 @@
 <app-list-page
   title="jobScheduler.services.title"
   subtitle="jobScheduler.services.subtitle"
-  [breadcrumb]="breadcrumb"
+  [quickFilters]="enabledFilters"
+  [quickValue]="enabledValue()"
+  (quickPicked)="onEnabledFilter($event)"
   [filters]="filters"
   [filterValues]="filterValues()"
   [initialFilterValues]="initialFilterValues"
@@ -12,6 +14,7 @@
   [loading]="store.loading()"
   [error]="store.error()"
   [page]="store.page()"
+  (rowAction)="onRowAction($event)"
   (pageChange)="onPage($event)"
   (retry)="store.load()"
 >
@@ -21,7 +24,7 @@
     }
   </div>
   <div page-summary>
-    <js-service-targets-kpis [total]="store.page().totalElements" [enabled]="store.enabledCount()" [issues]="store.issueCount()"></js-service-targets-kpis>
+    <app-stat-strip [items]="stats()"></app-stat-strip>
   </div>
 
   <ng-template appTableCell="service" let-row>
@@ -47,17 +50,6 @@
         }
       } @else {
         <span class="cell-conn__meta">{{ 'jobScheduler.services.conn.unchecked' | translateContent }}</span>
-      }
-    </div>
-  </ng-template>
-  <ng-template appTableCell="actions" let-row>
-    <div class="cell-actions">
-      @if (canRun()) {
-        <app-button size="sm" variant="secondary" label="jobScheduler.services.check" [loading]="store.checks()[row.code]?.state === 'checking'" (buttonClick)="store.check(row.code)"></app-button>
-      }
-      @if (canWrite()) {
-        <app-button size="sm" variant="secondary" label="jobScheduler.services.edit" (buttonClick)="openForm(row.code)"></app-button>
-        <app-button size="sm" variant="secondary" label="jobScheduler.services.delete" [disabled]="store.removing().has(row.code)" (buttonClick)="onDelete(row)"></app-button>
       }
     </div>
   </ng-template>

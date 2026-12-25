@@ -4,7 +4,6 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TtsProfile } from '../../models/tts-profile.model';
 import { TtsProfilesStore } from '../../stores/tts-profiles.store';
-import { TOOL_MCRS_ROUTES } from '../../tool-mcrs.constants';
 import { buildTtsProfilesTableConfig } from './tts-profiles.vm';
 
 @Component({
@@ -27,10 +26,6 @@ export class TtsProfilesPage {
     this.i18n.language();
     return buildTtsProfilesTableConfig(this.canWrite);
   });
-  protected readonly breadcrumb = [
-    { label: 'toolMcrs.nav.module', routerLink: TOOL_MCRS_ROUTES.root },
-    { label: 'toolMcrs.nav.ttsProfiles' },
-  ];
 
   constructor() {
     this.store.load();
@@ -57,5 +52,10 @@ export class TtsProfilesPage {
       variant: 'danger',
     });
     if (ok) await this.store.remove(row.llmType);
+  }
+
+  protected onRowAction(event: { id: string; row: TtsProfile }): void {
+    if (event.id === 'edit' && this.canWrite) this.openEdit(event.row);
+    if (event.id === 'delete' && this.canWrite) void this.onDelete(event.row);
   }
 }

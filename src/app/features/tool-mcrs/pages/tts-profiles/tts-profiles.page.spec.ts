@@ -62,9 +62,13 @@ describe('TtsProfilesPage', () => {
     expect(store.remove).toHaveBeenCalledWith('vieneu-v3');
   });
 
-  it('không có quyền ghi thì bảng không có cột thao tác', () => {
-    const keys = (actions: boolean) => buildTtsProfilesTableConfig(actions).columns.map((c) => c.key);
-    expect(keys(true)).toContain('actions');
-    expect(keys(false)).not.toContain('actions');
+  it('giữ đúng test ID của edit/delete và ẩn actions thiếu quyền', () => {
+    const config = buildTtsProfilesTableConfig(true);
+    const profile = aTtsProfile();
+    expect(config.rowActions?.map((action) => action.testId?.(profile))).toEqual([
+      `tm-tts-edit-${profile.llmType}`,
+      `tm-tts-delete-${profile.llmType}`,
+    ]);
+    expect(buildTtsProfilesTableConfig(false).rowActions).toEqual([]);
   });
 });

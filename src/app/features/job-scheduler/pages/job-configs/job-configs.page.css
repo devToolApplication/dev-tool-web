@@ -13,8 +13,3 @@
   font-size: var(--app-font-size-xs);
   overflow-wrap: anywhere;
 }
-.cell-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--app-space-2);
-}

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { I18nService } from '@core/i18n/i18n.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TableConfig, TablePage } from '@shared/ui/patterns/table/table-config.model';
-import { FILE_PAGE_SIZE, FILE_ROUTES } from '../../file.constants';
+import { FILE_PAGE_SIZE } from '../../file.constants';
 import type { Secret } from '../../models/secret.model';
 import { SecretsStore } from '../../stores/secrets.store';
 
@@ -20,10 +20,6 @@ export class SecretsPage {
   private readonly confirm = inject(ConfirmDialogService);
 
   protected readonly selected = signal<Secret | null | undefined>(undefined);
-  protected readonly breadcrumb = [
-    { label: 'file.nav.module', routerLink: FILE_ROUTES.root },
-    { label: 'file.nav.secrets' },
-  ];
   protected readonly config = computed<TableConfig<Secret>>(() => {
     this.i18n.language();
     return {
@@ -61,15 +57,8 @@ export class SecretsPage {
           width: '130px',
           mobilePriority: 3,
         },
-        {
-          key: 'actions',
-          header: 'file.files.col.actions',
-          type: 'custom',
-          customTemplateKey: 'actions',
-          width: '90px',
-          align: 'end',
-        },
       ],
+      rowActions: [{ id: 'delete', icon: 'pi pi-trash', label: 'file.files.delete', danger: true }],
     };
   });
 
@@ -97,5 +86,9 @@ export class SecretsPage {
     if (ok) {
       await this.store.remove(secret.id);
     }
+  }
+
+  protected onRowAction(event: { id: string; row: Secret }): void {
+    if (event.id === 'delete') void this.onDelete(event.row);
   }
 }

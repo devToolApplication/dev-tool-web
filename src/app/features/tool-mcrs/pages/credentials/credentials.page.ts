@@ -4,14 +4,13 @@ import { I18nService } from '@core/i18n/i18n.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
-import { TOOL_MCRS_ROUTES } from '../../tool-mcrs.constants';
+import { formatDateTime } from '@shared/utils/date-time';
 import type { CredentialDetail, CredentialSearchCriteria } from '../../models/credential.model';
 import { CredentialsStore } from '../../stores/credentials.store';
 import {
   buildCredentialsTableConfig,
   criteriaFromQuery,
   criteriaToQuery,
-  formatUpdatedAt,
 } from './credentials.vm';
 
 @Component({
@@ -45,17 +44,10 @@ export class CredentialsPage {
   ];
   protected readonly initialFilterValues = { q: '' };
   protected readonly filterValues = computed(() => ({ q: this.criteria().q ?? '' }));
-  protected readonly breadcrumb = [
-    { label: 'toolMcrs.nav.module', routerLink: TOOL_MCRS_ROUTES.root },
-    { label: 'toolMcrs.nav.credentials' },
-  ];
+  protected readonly dateTime = formatDateTime;
 
   constructor() {
     this.store.load(this.criteria());
-  }
-
-  protected updatedAt(value: Date | null): string {
-    return formatUpdatedAt(value, this.i18n.language() === 'vi' ? 'vi-VN' : 'en-US');
   }
 
   protected onFilters(values: Record<string, unknown>): void {

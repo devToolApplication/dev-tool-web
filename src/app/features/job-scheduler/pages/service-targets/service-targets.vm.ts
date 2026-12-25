@@ -39,7 +39,12 @@ export function connectionVariant(state: ServiceCheckState | undefined): ChipVar
   return state.result.ok ? 'success' : 'danger';
 }
 
-export function buildServiceTargetsTableConfig(): TableConfig<ServiceTargetRow> {
+export function buildServiceTargetsTableConfig(
+  canWrite = true,
+  canRun = true,
+  isChecking: (code: string) => boolean = () => false,
+  isRemoving: (code: string) => boolean = () => false,
+): TableConfig<ServiceTargetRow> {
   return {
     rowKey: (r) => r.code,
     mobileLayout: 'cards',
@@ -52,7 +57,11 @@ export function buildServiceTargetsTableConfig(): TableConfig<ServiceTargetRow> 
       { key: 'auth', header: 'jobScheduler.services.col.auth', type: 'custom', customTemplateKey: 'auth', hideBelow: 'lg', width: '170px' },
       { key: 'status', header: 'jobScheduler.services.col.status', type: 'custom', customTemplateKey: 'status', mobilePriority: 2, width: '120px' },
       { key: 'connection', header: 'jobScheduler.services.col.connection', type: 'custom', customTemplateKey: 'connection', mobilePriority: 3, width: '170px' },
-      { key: 'actions', header: 'jobScheduler.services.col.actions', type: 'custom', customTemplateKey: 'actions', mobilePriority: 3, width: '240px' },
+    ],
+    rowActions: [
+      { id: 'check', icon: 'pi pi-bolt', label: 'jobScheduler.services.check', visible: () => canRun, loading: (row) => isChecking(row.code), disabled: (row) => isChecking(row.code) },
+      { id: 'edit', icon: 'pi pi-pencil', label: 'jobScheduler.services.edit', visible: () => canWrite },
+      { id: 'delete', icon: 'pi pi-trash', label: 'jobScheduler.services.delete', danger: true, visible: () => canWrite, disabled: (row) => isRemoving(row.code), loading: (row) => isRemoving(row.code) },
     ],
   };
 }

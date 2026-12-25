@@ -21,8 +21,3 @@
     display: none;
   }
 }
-.file-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--app-space-2);
-}

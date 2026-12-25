@@ -1,7 +1,6 @@
 <app-list-page
   title="file.storages.title"
   subtitle="file.storages.subtitle"
-  [breadcrumb]="breadcrumb"
   [config]="config()"
   [rows]="store.rows()"
   [loading]="store.loading()"
@@ -9,6 +8,7 @@
   [page]="store.page()"
   [clickableRows]="true"
   (rowClick)="selected.set($event)"
+  (rowAction)="onRowAction($event)"
   (pageChange)="onPage($event)"
   (retry)="store.load()"
 >
@@ -35,17 +35,6 @@
       [variant]="row.status === 'ACTIVE' ? 'success' : 'muted'"
       [dot]="true"
     ></app-chip>
-  </ng-template>
-  <ng-template appTableCell="actions" let-row>
-    <div role="group" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
-      <app-button
-        icon="pi pi-trash"
-        variant="ghost"
-        [iconOnly]="true"
-        ariaLabel="file.files.delete"
-        (buttonClick)="onDelete(row)"
-      ></app-button>
-    </div>
   </ng-template>
   <fl-storage-form-drawer
     [storage]="selected()"

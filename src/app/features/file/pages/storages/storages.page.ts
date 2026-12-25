@@ -13,7 +13,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TableConfig, TablePage } from '@shared/ui/patterns/table/table-config.model';
 import { SecretApiService } from '../../api/secret-api.service';
-import { FILE_LOOKUP_SIZE, FILE_PAGE_SIZE, FILE_ROUTES } from '../../file.constants';
+import { FILE_LOOKUP_SIZE, FILE_PAGE_SIZE } from '../../file.constants';
 import type { Secret } from '../../models/secret.model';
 import type { Storage } from '../../models/storage.model';
 import { StoragesStore } from '../../stores/storages.store';
@@ -39,10 +39,6 @@ export class StoragesPage {
   /** `undefined`: ngăn đóng; `null`: thêm mới; có giá trị: xem hoặc sửa. */
   protected readonly selected = signal<Storage | null | undefined>(undefined);
   protected readonly secrets = signal<readonly Secret[] | null>(null);
-  protected readonly breadcrumb = [
-    { label: 'file.nav.module', routerLink: FILE_ROUTES.root },
-    { label: 'file.nav.storages' },
-  ];
   protected readonly config = computed<TableConfig<Storage>>(() => {
     this.i18n.language();
     return {
@@ -80,19 +76,10 @@ export class StoragesPage {
           width: '130px',
           mobilePriority: 3,
         },
-        ...(this.canWrite
-          ? [
-              {
-                key: 'actions',
-                header: 'file.files.col.actions',
-                type: 'custom' as const,
-                customTemplateKey: 'actions',
-                width: '90px',
-                align: 'end' as const,
-              },
-            ]
-          : []),
       ],
+      rowActions: this.canWrite
+        ? [{ id: 'delete', icon: 'pi pi-trash', label: 'file.files.delete', danger: true }]
+        : [],
     };
   });
 
@@ -123,6 +110,10 @@ export class StoragesPage {
     if (ok) {
       await this.store.remove(storage.id);
     }
+  }
+
+  protected onRowAction(event: { id: string; row: Storage }): void {
+    if (event.id === 'delete' && this.canWrite) void this.onDelete(event.row);
   }
 
   private loadSecrets(): void {

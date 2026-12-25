@@ -27,12 +27,6 @@ export function criteriaToQuery(criteria: CredentialSearchCriteria): Record<stri
   };
 }
 
-export function formatUpdatedAt(value: Date | null, locale: string): string {
-  return value
-    ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(value)
-    : '';
-}
-
 export function buildCredentialsTableConfig(): TableConfig<CredentialSummary> {
   return {
     rowKey: (row) => row.id,

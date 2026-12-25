@@ -3,17 +3,18 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PermissionService } from '@core/auth/permission.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
+import type { QuickFilter } from '@shared/ui/layout/quick-filters/quick-filters.component';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
+import { formatDateTime } from '@shared/utils/date-time';
 import { interpolate } from '../../utils/interpolate';
-import { JOB_SCHEDULER_ROUTES } from '../../job-scheduler.constants';
 import type {
   JobConfigRow,
   JobConfigSearchCriteria,
   JobRunStatus,
 } from '../../models/job-config.model';
 import { JobConfigsStore } from '../../stores/job-configs.store';
-import { buildJobConfigsTableConfig, criteriaFromQuery, criteriaToQuery } from './job-configs.vm';
+import { buildJobConfigsTableConfig, criteriaFromQuery, criteriaToQuery, enabledFilterValue } from './job-configs.vm';
 
 @Component({
   selector: 'js-job-configs-page',
@@ -37,25 +38,25 @@ export class JobConfigsPage {
   protected readonly criteria = signal(criteriaFromQuery(this.route.snapshot.queryParamMap));
   protected readonly config = computed(() => {
     this.i18n.language();
-    return buildJobConfigsTableConfig();
+    return buildJobConfigsTableConfig(
+      this.canWrite(),
+      this.canRun(),
+      (code) => this.store.pending().has(code),
+    );
   });
+  protected readonly enabledFilters: readonly QuickFilter[] = [
+    { id: 'all', label: 'jobScheduler.common.all' },
+    { id: 'on', label: 'jobScheduler.jobs.status.enabled' },
+    { id: 'off', label: 'jobScheduler.jobs.status.disabled' },
+  ];
+  protected readonly enabledValue = computed(() => enabledFilterValue(this.criteria().enabled));
+  protected readonly dateTime = formatDateTime;
   protected readonly filters: FilterPanelField[] = [
     {
       key: 'keyword',
       label: 'jobScheduler.jobs.filter.keyword',
       type: 'text',
       placeholder: 'jobScheduler.jobs.filter.keywordPlaceholder',
-    },
-    {
-      key: 'enabled',
-      label: 'jobScheduler.jobs.filter.enabled',
-      type: 'select',
-      placeholder: 'jobScheduler.common.all',
-      options: [
-        { label: 'jobScheduler.common.all', value: null },
-        { label: 'jobScheduler.jobs.status.enabled', value: true },
-        { label: 'jobScheduler.jobs.status.disabled', value: false },
-      ],
     },
     {
       key: 'lastStatus',
@@ -70,16 +71,11 @@ export class JobConfigsPage {
       ],
     },
   ];
-  protected readonly initialFilterValues = { keyword: '', enabled: null, lastStatus: null };
+  protected readonly initialFilterValues = { keyword: '', lastStatus: null };
   protected readonly filterValues = computed(() => ({
     keyword: this.criteria().keyword ?? '',
-    enabled: this.criteria().enabled ?? null,
     lastStatus: this.criteria().lastStatus ?? null,
   }));
-  protected readonly breadcrumb = [
-    { label: 'jobScheduler.nav.module', routerLink: JOB_SCHEDULER_ROUTES.root },
-    { label: 'jobScheduler.nav.jobs' },
-  ];
 
   constructor() {
     this.store.load(this.criteria());
@@ -90,7 +86,6 @@ export class JobConfigsPage {
   }
 
   protected applyFilters(values: Record<string, unknown>): void {
-    const enabled = values['enabled'];
     const rawStatus = values['lastStatus'];
     const lastStatus =
       rawStatus === 'SUCCESS' || rawStatus === 'FAILED' || rawStatus === 'SKIPPED'
@@ -99,18 +94,20 @@ export class JobConfigsPage {
     this.apply({
       ...this.criteria(),
       keyword: String(values['keyword'] ?? '').trim() || null,
-      enabled: typeof enabled === 'boolean' ? enabled : null,
       lastStatus,
       page: 0,
     });
   }
 
   protected resetFilters(): void {
-    this.apply({ ...this.criteria(), keyword: null, enabled: null, lastStatus: null, page: 0 });
+    this.apply({ ...this.criteria(), keyword: null, lastStatus: null, page: 0 });
   }
 
   protected onPage(page: TablePage): void {
     this.apply({ ...this.criteria(), page: page.page, size: page.size });
+  }
+  protected onEnabledFilter(value: string): void {
+    this.apply({ ...this.criteria(), enabled: value === 'on' ? true : value === 'off' ? false : null, page: 0 });
   }
   protected openForm(code: string | null): void {
     this.formCode.set(code);
@@ -140,6 +137,14 @@ export class JobConfigsPage {
       variant: 'danger',
     });
     if (confirmed) await this.store.remove(row.code);
+  }
+
+  protected onRowAction(event: { id: string; row: JobConfigRow }): void {
+    if (event.id === 'run') void this.run(event.row);
+    if (event.id === 'toggle' && this.canRun()) this.store.toggle(event.row);
+    if (event.id === 'history') this.historyCode.set(event.row.code);
+    if (event.id === 'edit' && this.canWrite()) this.openForm(event.row.code);
+    if (event.id === 'delete' && this.canWrite()) void this.remove(event.row);
   }
 
   private apply(

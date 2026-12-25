@@ -100,7 +100,9 @@ describe('ListPageComponent', () => {
     fixture = TestBed.createComponent(ListPageTestHostComponent);
     fixture.componentInstance.filters = [];
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-filter-panel')).toBeNull();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-filter-panel')).toBeNull();
+    expect(root.querySelector('.page-shell__toolbar app-list-toolbar')).toBeNull();
   });
 
   it('showTable=false hiện vùng list-empty thay cho bảng, nội dung còn lại vẫn hiện', () => {
@@ -121,6 +123,7 @@ describe('ListPageComponent', () => {
     f.componentRef.setInput('quickFilters', [{ id: 'all', label: 'All' }]);
     f.detectChanges();
     const root = f.nativeElement as HTMLElement;
+    expect(root.querySelector('.page-shell__toolbar app-list-toolbar')).not.toBeNull();
     expect(root.querySelector('app-quick-filters')).not.toBeNull();
     expect(root.querySelector('app-filter-panel')).toBeNull();
     (root.querySelector('[data-action="toggle-filters"] button') as HTMLButtonElement).click();

@@ -83,12 +83,11 @@ function setup(permissions: string[], confirmed = true) {
 
 describe('JobConfigsPage', () => {
   it('hides write and run actions without the matching permissions', () => {
-    const { text } = setup(['JOB_SCHEDULER_READ']);
+    const { fixture, text } = setup(['JOB_SCHEDULER_READ']);
     expect(text()).not.toContain('Thêm job');
-    expect(text()).not.toContain('Sửa');
-    expect(text()).not.toContain('Xóa');
-    expect(text()).not.toContain('Chạy ngay');
-    expect(text()).toContain('Lịch sử');
+    const component = fixture.componentInstance as unknown as { config(): { rowActions?: readonly { id: string; visible?: (row: JobConfigRow) => boolean }[] } };
+    const actions = component.config().rowActions ?? [];
+    expect(actions.filter((action) => action.visible?.(row) ?? true).map((action) => action.id)).toEqual(['history']);
   });
 
   it('confirms run before calling the API and does nothing on cancel', async () => {
@@ -123,12 +122,13 @@ describe('JobConfigsPage', () => {
 
   it('keeps filters in query parameters and requests only the page', () => {
     const { fixture, api } = setup(['JOB_SCHEDULER_READ']);
-    const component = fixture.componentInstance as unknown as Record<
-      string,
-      (criteria: Record<string, unknown>) => void
-    >;
-    component['applyFilters']({ keyword: 'job', enabled: false, lastStatus: 'FAILED' });
-    expect(api.search).toHaveBeenCalledTimes(2);
+    const component = fixture.componentInstance as unknown as {
+      onEnabledFilter(value: string): void;
+      applyFilters(criteria: Record<string, unknown>): void;
+    };
+    component.onEnabledFilter('off');
+    component.applyFilters({ keyword: 'job', lastStatus: 'FAILED' });
+    expect(api.search).toHaveBeenCalledTimes(3);
     expect(api.search).toHaveBeenLastCalledWith({
       page: 0,
       size: 10,
@@ -136,5 +136,12 @@ describe('JobConfigsPage', () => {
       enabled: false,
       lastStatus: 'FAILED',
     });
+  });
+
+  it('selects enabled and resets pagination when the ON chip is chosen', () => {
+    const { fixture, api } = setup(['JOB_SCHEDULER_READ']);
+    const component = fixture.componentInstance as unknown as { onEnabledFilter(value: string): void };
+    component.onEnabledFilter('on');
+    expect(api.search).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, page: 0 }));
   });
 });

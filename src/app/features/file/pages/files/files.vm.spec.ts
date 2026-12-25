@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDate, mimeOfKind, previewKind } from './files.vm';
+import { formatDateTime } from '@shared/utils/date-time';
+import { buildFilesTableConfig, formatBytes, mimeOfKind, previewKind } from './files.vm';
 
 describe('files vm', () => {
   it('đổi dung lượng sang đơn vị đọc được', () => {
@@ -21,8 +22,23 @@ describe('files vm', () => {
     expect(previewKind(null)).toBe('none');
   });
 
-  it('ngày thiếu hiện gạch', () => {
-    expect(formatDate(null, 'vi-VN')).toBe('—');
+  it('định dạng ngày theo chuẩn chung', () => {
+    expect(formatDateTime('2026-12-24T02:00:00Z')).toMatch(/^24\/12\/2026 \d{2}:00$/);
+  });
+
+  it('ẩn xóa khi thiếu FILE_WRITE nhưng vẫn giữ copy và download', () => {
+    expect(buildFilesTableConfig(false).rowActions?.map((action) => action.id)).toEqual([
+      'copy',
+      'download',
+    ]);
+  });
+
+  it('thêm xóa khi có FILE_WRITE', () => {
+    expect(buildFilesTableConfig(true).rowActions?.map((action) => action.id)).toEqual([
+      'copy',
+      'download',
+      'delete',
+    ]);
   });
 
   it('SVG không xem trước được vì BE chỉ cho tải', () => {

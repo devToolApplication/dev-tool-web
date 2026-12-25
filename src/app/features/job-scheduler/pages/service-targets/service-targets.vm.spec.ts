@@ -19,9 +19,19 @@ describe('criteriaFromQuery', () => {
 });
 
 describe('buildServiceTargetsTableConfig', () => {
-  it('có cột service, base URL, xác thực, trạng thái, kết nối, thao tác', () => {
+  it('có các cột dữ liệu và rowActions riêng', () => {
     const config = buildServiceTargetsTableConfig();
-    expect(config.columns.map((c) => c.key)).toEqual(['service', 'baseUrl', 'auth', 'status', 'connection', 'actions']);
+    expect(config.columns.map((c) => c.key)).toEqual(['service', 'baseUrl', 'auth', 'status', 'connection']);
+    expect(config.rowActions?.map((action) => action.id)).toEqual(['check', 'edit', 'delete']);
     expect(config.rowKey({ code: 'x' } as never)).toBe('x');
+  });
+
+  it('ẩn action theo quyền và đánh dấu issue loading/delete', () => {
+    const config = buildServiceTargetsTableConfig(false, false, () => true, () => true);
+    const row = { code: 'x' } as never;
+    expect(config.rowActions?.map((action) => action.visible?.(row))).toEqual([false, false, false]);
+    const all = buildServiceTargetsTableConfig(true, true, () => true, () => true);
+    expect(all.rowActions?.[0]?.loading?.(row)).toBe(true);
+    expect(all.rowActions?.[2]?.disabled?.(row)).toBe(true);
   });
 });

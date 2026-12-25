@@ -4,7 +4,6 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { Machine, MachineStatus } from '../../models/machine.model';
 import { MachinesStore } from '../../stores/machines.store';
-import { TOOL_MCRS_ROUTES } from '../../tool-mcrs.constants';
 import { buildMachinesTableConfig, machineName, usd } from './machines.vm';
 
 const STATUS_VARIANT = {
@@ -30,13 +29,12 @@ export class MachinesPage {
   protected readonly canWrite = inject(PermissionService).has('TOOL_MACHINE_WRITE');
   protected readonly config = computed(() => {
     this.i18n.language();
-    return buildMachinesTableConfig(this.canWrite);
+    return buildMachinesTableConfig(this.canWrite, this.store.busyId());
   });
-  protected readonly total = computed(() => usd(this.store.hourlyTotal()));
-  protected readonly breadcrumb = [
-    { label: 'toolMcrs.nav.module', routerLink: TOOL_MCRS_ROUTES.root },
-    { label: 'toolMcrs.nav.machines' },
-  ];
+  protected readonly stats = computed(() => [{
+    label: 'toolMcrs.machines.hourlyTotal',
+    value: this.store.loading() || this.store.error() ? '—' : usd(this.store.hourlyTotal()),
+  }]);
 
   constructor() {
     this.store.load();
@@ -56,6 +54,11 @@ export class MachinesPage {
 
   protected async onDestroy(row: Machine): Promise<void> {
     if (await this.ask(row, 'destroy')) await this.store.destroy(row.id);
+  }
+
+  protected onRowAction(event: { id: string; row: Machine }): void {
+    if (event.id === 'stop' && this.canWrite && this.canStop(event.row)) void this.onStop(event.row);
+    if (event.id === 'destroy' && this.canWrite) void this.onDestroy(event.row);
   }
 
   private ask(row: Machine, action: 'stop' | 'destroy'): Promise<boolean> {
