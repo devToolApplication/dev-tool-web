@@ -35,6 +35,11 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
   protected readonly items = signal<StyleItem[]>([]);
   protected readonly drafts = signal<Record<string, StyleItemDraft>>({});
   protected readonly editingId = signal<string | null>(null);
+  /** Mục (hoặc một lần đổi của mục) đang chờ xác nhận xoá. */
+  protected readonly removing = signal<{
+    readonly item: StyleItem;
+    readonly change?: StyleChange;
+  } | null>(null);
   protected readonly expandedHistory = signal<Record<string, boolean>>({});
   protected readonly newItem = signal<StyleItemDraft | null>(null);
   protected readonly changeDraft = signal<{
@@ -118,8 +123,21 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
     );
   }
 
-  protected remove(item: StyleItem): void {
-    this.run(this.api.remove(this.novelId(), item.id));
+  protected askRemove(item: StyleItem, change?: StyleChange): void {
+    this.error.set(null);
+    this.removing.set({ item, change });
+  }
+
+  protected remove(): void {
+    const target = this.removing();
+    if (!target) return;
+    const { item, change } = target;
+    this.run(
+      change
+        ? this.api.removeChange(this.novelId(), item.id, change.id)
+        : this.api.remove(this.novelId(), item.id),
+      () => this.removing.set(null),
+    );
   }
 
   protected startChange(row: StyleRow): void {
@@ -155,10 +173,6 @@ export class StyleTabComponent extends ContextTab<StyleItem[]> {
 
   protected cancelChange(): void {
     this.changeDraft.set(null);
-  }
-
-  protected removeChange(item: StyleItem, change: StyleChange): void {
-    this.run(this.api.removeChange(this.novelId(), item.id, change.id));
   }
 
   protected setHistoryOpen(id: string, event: Event): void {
