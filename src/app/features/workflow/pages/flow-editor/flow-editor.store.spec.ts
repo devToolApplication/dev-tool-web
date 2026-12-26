@@ -1,0 +1,351 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { Subject, of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { WorkflowApi } from '../../api/workflow-api';
+import type { FlowGraph } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
+import type {
+  BlockDto,
+  FlowDetailDto,
+  ModelRoleDto,
+} from '../../models/workflow.dto';
+import { FlowEditorStore } from './flow-editor.store';
+
+const flow: FlowDetailDto = {
+  key: 'translation.chapter',
+  name: 'Dịch một chương',
+  xml: '<definitions id="original" />',
+  publishedVersion: 1,
+  hasDraft: true,
+  revision: 1,
+  startGives: [],
+  endNeeds: [],
+};
+
+const block: BlockDto = {
+  key: 'translate',
+  service: 'translation',
+  group: { vi: 'Dịch', en: 'Translate' },
+  name: { vi: 'Dịch', en: 'Translate' },
+  description: { vi: 'Dịch văn bản', en: 'Translate text' },
+  kind: 'service',
+  needs: [],
+  gives: [],
+  revokes: [],
+  outcomes: [],
+  usesAi: false,
+  defaultModelRole: null,
+};
+
+const role: ModelRoleDto = {
+  key: 'translator',
+  name: { vi: 'Người dịch', en: 'Translator' },
+  hint: { vi: 'Dịch văn bản', en: 'Translate text' },
+};
+
+const graph: FlowGraph = {
+  nodes: [
+    { id: 'start', kind: 'start', name: 'Bắt đầu', block: null, modelRole: null, retry: null, maxRounds: null },
+    { id: 'done', kind: 'end', name: 'Xong', block: 'done', modelRole: null, retry: null, maxRounds: null },
+  ],
+  edges: [{ id: 'to-done', source: 'start', target: 'done', name: '', when: null }],
+};
+
+const editedGraph: FlowGraph = {
+  ...graph,
+  nodes: [graph.nodes[0], { ...graph.nodes[1], name: 'Đã sửa' }],
+};
+
+function setup(api: Partial<Record<keyof WorkflowApi, unknown>> = {}) {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      FlowEditorStore,
+      {
+        provide: WorkflowApi,
+        useValue: {
+          isDemo: false,
+          listBlocks: () => of([block]),
+          listModelRoles: () => of([role]),
+          getFlow: () => of(flow),
+          saveDraft: () => of({ revision: 2 }),
+          discardDraft: () => of(undefined),
+          publishFlow: () => of({ version: 2 }),
+          ...api,
+        },
+      },
+    ],
+  });
+  return TestBed.inject(FlowEditorStore);
+}
+
+function loadEditor(store: FlowEditorStore): void {
+  store.load(flow.key);
+  store.graphLoaded(graph);
+}
+
+describe('FlowEditorStore', () => {
+  it('loads flow, blocks, and roles together and stops loading only after all three succeed', () => {
+    const flowResponse = new Subject<FlowDetailDto>();
+    const blocksResponse = new Subject<readonly BlockDto[]>();
+    const rolesResponse = new Subject<readonly ModelRoleDto[]>();
+    const getFlow = vi.fn(() => flowResponse);
+    const listBlocks = vi.fn(() => blocksResponse);
+    const listModelRoles = vi.fn(() => rolesResponse);
+    const store = setup({ getFlow, listBlocks, listModelRoles });
+
+    store.load(flow.key);
+
+    expect(getFlow).toHaveBeenCalledWith(flow.key);
+    expect(listBlocks).toHaveBeenCalledOnce();
+    expect(listModelRoles).toHaveBeenCalledOnce();
+    expect(store.isLoading()).toBe(true);
+    flowResponse.next(flow);
+    flowResponse.complete();
+    blocksResponse.next([block]);
+    blocksResponse.complete();
+    expect(store.isLoading()).toBe(true);
+    rolesResponse.next([role]);
+    rolesResponse.complete();
+
+    expect(store.isLoading()).toBe(false);
+    expect(store.detail()).toEqual(flow);
+    expect(store.blocks()).toEqual([block]);
+    expect(store.roles()).toEqual([role]);
+    expect(store.xml()).toBe(flow.xml);
+    expect(store.diagramKey()).toBe(1);
+  });
+
+  it('stores the load error when any required API call fails', () => {
+    const error = new HttpErrorResponse({
+      status: 503,
+      error: { errorMessage: 'Flow service unavailable' },
+    });
+    const store = setup({ listBlocks: () => throwError(() => error) });
+
+    store.load(flow.key);
+
+    expect(store.isLoading()).toBe(false);
+    expect(store.loadError()).toBe('Flow service unavailable');
+  });
+
+  it('drops an earlier load response when a newer load has started', () => {
+    const firstResponse = new Subject<FlowDetailDto>();
+    const latestFlow = { ...flow, name: 'Luồng mới', xml: '<definitions id="latest" />' };
+    const latestResponse = new Subject<FlowDetailDto>();
+    const getFlow = vi.fn().mockReturnValueOnce(firstResponse).mockReturnValueOnce(latestResponse);
+    const store = setup({ getFlow });
+
+    store.load('first');
+    store.load('latest');
+    latestResponse.next(latestFlow);
+    latestResponse.complete();
+    firstResponse.next(flow);
+    firstResponse.complete();
+
+    expect(store.detail()).toEqual(latestFlow);
+    expect(store.xml()).toBe(latestFlow.xml);
+    expect(store.diagramKey()).toBe(1);
+    expect(store.isLoading()).toBe(false);
+  });
+
+  it('marks graph edits dirty and saves a new revision without changing the loaded XML', () => {
+    const saveDraft = vi.fn(() => of({ revision: 2 }));
+    const store = setup({ saveDraft });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    expect(store.isDirty()).toBe(true);
+    expect(store.canSave()).toBe(true);
+    store.save('<definitions id="edited" />');
+
+    expect(saveDraft).toHaveBeenCalledWith(flow.key, {
+      xml: '<definitions id="edited" />',
+      revision: 1,
+    });
+    expect(store.detail()?.revision).toBe(2);
+    expect(store.isDirty()).toBe(false);
+    expect(store.xml()).toBe(flow.xml);
+  });
+
+  it('ignores a second save while the first save is in flight', () => {
+    const saveResponse = new Subject<{ readonly revision: number }>();
+    const saveDraft = vi.fn(() => saveResponse);
+    const store = setup({ saveDraft });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.save('<definitions id="edited" />');
+    store.save('<definitions id="edited-again" />');
+
+    expect(store.isSaving()).toBe(true);
+    expect(saveDraft).toHaveBeenCalledOnce();
+    saveResponse.next({ revision: 2 });
+    saveResponse.complete();
+    expect(store.isSaving()).toBe(false);
+  });
+
+  it('keeps edits made during a save dirty after the save succeeds', () => {
+    const saveResponse = new Subject<{ readonly revision: number }>();
+    const store = setup({ saveDraft: () => saveResponse });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.save('<definitions id="edited" />');
+    store.graphEdited(graph);
+    saveResponse.next({ revision: 2 });
+    saveResponse.complete();
+
+    expect(store.detail()?.revision).toBe(2);
+    expect(store.isDirty()).toBe(true);
+  });
+
+  it('preserves the graph and dirty state after a revision conflict', () => {
+    const error = new HttpErrorResponse({
+      status: 409,
+      error: { errorMessage: 'Draft changed elsewhere' },
+    });
+    const store = setup({ saveDraft: () => throwError(() => error) });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.save('<definitions id="edited" />');
+
+    expect(store.hasConflict()).toBe(true);
+    expect(store.isDirty()).toBe(true);
+    expect(store.graph()).toBe(editedGraph);
+    expect(store.actionError()).toBe('Draft changed elsewhere');
+  });
+
+  it('saves dirty XML before publishing with the returned revision', () => {
+    const calls: string[] = [];
+    const saveDraft = vi.fn(() => {
+      calls.push('save');
+      return of({ revision: 2 });
+    });
+    const publishFlow = vi.fn((_key: string, request: { readonly revision: number }) => {
+      calls.push(`publish:${request.revision}`);
+      return of({ version: 2 });
+    });
+    const store = setup({ saveDraft, publishFlow });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.publish('<definitions id="edited" />');
+
+    expect(calls).toEqual(['save', 'publish:2']);
+    expect(saveDraft).toHaveBeenCalledWith(flow.key, {
+      xml: '<definitions id="edited" />',
+      revision: 1,
+    });
+    expect(publishFlow).toHaveBeenCalledWith(flow.key, { revision: 2 });
+    expect(store.detail()?.publishedVersion).toBe(2);
+    expect(store.detail()?.hasDraft).toBe(false);
+    expect(store.isDirty()).toBe(false);
+  });
+
+  it('does not publish when saving the edited XML fails', () => {
+    const error = new HttpErrorResponse({ status: 503, error: { errorMessage: 'Save failed' } });
+    const publishFlow = vi.fn(() => of({ version: 2 }));
+    const store = setup({ saveDraft: () => throwError(() => error), publishFlow });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.publish('<definitions id="edited" />');
+
+    expect(publishFlow).not.toHaveBeenCalled();
+    expect(store.isDirty()).toBe(true);
+    expect(store.actionError()).toBe('Save failed');
+  });
+
+  it('does not expose publish validation errors when saving the draft fails', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: {
+        errorMessage: 'Draft rejected',
+        data: { errors: [{ elementId: 'draft', message: 'Draft rejected' }] },
+      },
+    });
+    const publishFlow = vi.fn(() => of({ version: 2 }));
+    const store = setup({ saveDraft: () => throwError(() => error), publishFlow });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.publish('<definitions id="edited" />');
+
+    expect(publishFlow).not.toHaveBeenCalled();
+    expect(store.publishErrors()).toEqual([]);
+  });
+
+  it('exposes element errors returned by a failed publish', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: {
+        errorMessage: 'Invalid workflow',
+        data: { errors: [{ elementId: 'done', message: 'Missing required data' }] },
+      },
+    });
+    const store = setup({ publishFlow: () => throwError(() => error) });
+    loadEditor(store);
+
+    store.publish(flow.xml);
+
+    expect(store.publishErrors()).toEqual([{ elementId: 'done', message: 'Missing required data' }]);
+  });
+
+  it('marks a failed import broken and disables save and publish', () => {
+    const store = setup();
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.importFailed();
+
+    expect(store.isBroken()).toBe(true);
+    expect(store.canSave()).toBe(false);
+    expect(store.canPublish()).toBe(false);
+  });
+
+  it('clears XML before reloading on discard and advances diagramKey for identical XML', () => {
+    const reloadResponse = new Subject<FlowDetailDto>();
+    const getFlow = vi.fn().mockReturnValueOnce(of(flow)).mockReturnValueOnce(reloadResponse);
+    const store = setup({ getFlow });
+    loadEditor(store);
+    const initialDiagramKey = store.diagramKey();
+
+    store.discard();
+
+    expect(store.xml()).toBe('');
+    expect(store.diagramKey()).toBe(initialDiagramKey);
+    reloadResponse.next(flow);
+    reloadResponse.complete();
+
+    expect(store.xml()).toBe(flow.xml);
+    expect(store.diagramKey()).toBe(initialDiagramKey + 1);
+    expect(store.isDirty()).toBe(false);
+  });
+
+  it('keeps the loaded XML and the unsaved edits when discarding fails', () => {
+    const response = new Subject<void>();
+    const store = setup({ discardDraft: () => response });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.discard();
+    expect(store.xml()).toBe(flow.xml);
+
+    response.error(new HttpErrorResponse({ status: 503, error: { errorMessage: 'Discard failed' } }));
+
+    expect(store.xml()).toBe(flow.xml);
+    expect(store.graph()).toBe(editedGraph);
+    expect(store.isDirty()).toBe(true);
+    expect(store.actionError()).toBe('Discard failed');
+  });
+
+  it('never allows publish in demo mode', () => {
+    const store = setup({ isDemo: true });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    expect(store.canPublish()).toBe(false);
+  });
+});
