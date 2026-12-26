@@ -1,0 +1,22 @@
+<app-drawer [open]="account !== null" [title]="'aiAgent.drawer.title'" size="md" (closed)="closed.emit()">
+  @if (account; as row) {
+    <div class="aa-drawer-content">
+      <section class="aa-quota">
+        <h3>{{ 'aiAgent.drawer.quota' | translateContent }}</h3>
+        @if (row.windows.length) {
+          @for (window of row.windows; track window.windowMinutes) {
+            <div class="aa-window"><strong>{{ window.usedPercent }}%</strong><span>{{ windowLabel(window.windowMinutes) | translateContent }}</span><span>{{ dateTime(window.resetsAt) }}</span></div>
+          }
+        } @else { <p>{{ 'aiAgent.drawer.noQuota' | translateContent }}</p> }
+      </section>
+      <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label"></app-input-text>
+      <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number>
+      <app-toggle-switch [label]="'aiAgent.field.enabled'" [(value)]="enabled"></app-toggle-switch>
+      <div class="aa-drawer-actions">
+        @if (row.authType === 'LOGIN') { <app-button data-testid="aa-account-relogin" variant="secondary" [label]="'aiAgent.action.relogin'" (buttonClick)="reloginRequested.emit()"></app-button> }
+        <app-button variant="destructive-outline" [label]="'aiAgent.action.delete'" (buttonClick)="deleteRequested.emit()"></app-button>
+        <app-button data-testid="aa-account-save" [label]="'aiAgent.action.save'" [loading]="saving" (buttonClick)="save()"></app-button>
+      </div>
+    </div>
+  }
+</app-drawer>

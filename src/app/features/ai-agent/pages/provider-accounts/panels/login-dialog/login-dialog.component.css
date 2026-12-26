@@ -1,0 +1,8 @@
+.aa-form, .aa-waiting { display: grid; gap: 1rem; }
+.aa-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.aa-done-content { display: grid; gap: 1rem; }
+.aa-vault-step { display: grid; gap: .5rem; min-width: 0; }
+.aa-vault-step h3 { font-weight: 600; }
+.aa-vault-step h3, .aa-vault-step p { margin: 0; }
+.aa-waiting a { color: var(--app-link); text-decoration: underline; overflow-wrap: anywhere; min-height: 44px; display: inline-flex; align-items: center; }
+.aa-countdown { margin: 0; color: var(--app-text); font-size: 1.5rem; font-variant-numeric: tabular-nums; }

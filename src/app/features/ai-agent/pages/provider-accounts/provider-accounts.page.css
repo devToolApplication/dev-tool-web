@@ -1,0 +1,7 @@
+:host { display: block; min-width: 0; }
+.aa-page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.aa-account-name { display: grid; min-width: 0; gap: 0.2rem; }
+.aa-account-name strong { overflow-wrap: anywhere; }
+.aa-account-name span, .aa-reset { color: var(--app-text-muted); font-size: 0.75rem; }
+.aa-card-label { display: none; color: var(--app-text-muted); }
+@media (max-width: 767px) { .aa-card-label { display: inline; } }

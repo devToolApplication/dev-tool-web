@@ -19,6 +19,7 @@ export const environment = {
   apiUrl: {
     adminAiGenerator: 'http://localhost:31001/ai-agent-mcrs/v1/admin',
     aiGenerator: 'http://localhost:31001/ai-agent-mcrs/v1',
+    aiSdkAdminUrl: 'https://api.169.58.153.62.nip.io/ai-agent-sdk-service/v1/admin',
     fileServiceUrl: 'http://localhost:31005/file-mcrs/v1',
     tradeBotAdminUrl: 'http://localhost:31002/trade-bot-mcrs/v1/admin',
     tradeBotUrl: 'http://localhost:31002/trade-bot-mcrs/v1',

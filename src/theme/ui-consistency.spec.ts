@@ -18,7 +18,7 @@ const rowActionsPattern = /appTableCell=["']actions["']/;
 const menuScreens = [
   'setups-list', 'discussions', 'signals', 'experiments-list', 'rules', 'chart', 'ai-jobs-list', 'instruments', 'operations',
   'job-configs', 'service-targets', 'novel-list', 'source-search', 'files', 'storages', 'secrets', 'connection', 'machines',
-  'tts-profiles', 'credentials', 'settings',
+  'tts-profiles', 'credentials', 'settings', 'provider-accounts',
 ];
 
 function featureFiles(directory: string): string[] {

@@ -10,6 +10,7 @@ export type AppPermission =
   | 'AI_AGENT_EXECUTE'
   | 'AI_AGENT_WORKFLOW_WRITE'
   | 'AI_AGENT_WORKFLOW_REVIEW'
+  | 'AI_SDK_ACCOUNT_MANAGE'
   | 'TRADE_BOT_READ'
   | 'TRADE_BOT_CONFIG_WRITE'
   | 'TRADE_BOT_RUNTIME_OPERATE'
@@ -38,6 +39,7 @@ export type AppRole =
   | 'AI_AGENT_VIEWER'
   | 'AI_AGENT_OPERATOR'
   | 'AI_AGENT_ADMIN'
+  | 'AI_SDK_ADMIN'
   | 'TRADE_BOT_VIEWER'
   | 'TRADE_BOT_OPERATOR'
   | 'TRADE_BOT_ADMIN'
@@ -72,6 +74,7 @@ export const APP_ROLE_PERMISSIONS: Record<AppRole, readonly AppPermission[]> = {
     'AI_AGENT_SECRET_WRITE',
     'AI_AGENT_WORKFLOW_WRITE',
   ],
+  AI_SDK_ADMIN: ['ADMIN_OVERVIEW_READ', 'AI_SDK_ACCOUNT_MANAGE'],
   TRADE_BOT_VIEWER: ['ADMIN_OVERVIEW_READ', 'TRADE_BOT_READ'],
   TRADE_BOT_OPERATOR: ['ADMIN_OVERVIEW_READ', 'TRADE_BOT_READ', 'TRADE_BOT_RUNTIME_OPERATE'],
   TRADE_BOT_ADMIN: [
@@ -172,6 +175,10 @@ export class PermissionService {
 
     if (this.hasBypassFlag()) {
       return true;
+    }
+
+    if (permission === 'AI_SDK_ACCOUNT_MANAGE') {
+      return this.hasPermissionViaRole(permission);
     }
 
     if (this.keycloakService.hasRole(permission)) {

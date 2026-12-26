@@ -45,6 +45,18 @@ describe('PermissionService', () => {
     expect(service.hasAll(['TOOL_READ', 'TOOL_TOKEN_READ', 'TOOL_VAULT_READ'])).toBe(true);
   });
 
+  it('only AI_SDK_ADMIN may manage accounts', () => {
+    expect((APP_ROLE_PERMISSIONS as Record<string, readonly string[]>)['AI_SDK_ADMIN']).toEqual([
+      'ADMIN_OVERVIEW_READ', 'AI_SDK_ACCOUNT_MANAGE',
+    ]);
+    keycloakService.hasRole.mockImplementation((role: string) => role === 'AI_SDK_ADMIN');
+    expect(service.has('AI_SDK_ACCOUNT_MANAGE')).toBe(true);
+    keycloakService.hasRole.mockImplementation((role: string) => role === 'AI_AGENT_ADMIN');
+    expect(service.has('AI_SDK_ACCOUNT_MANAGE')).toBe(false);
+    keycloakService.hasRole.mockImplementation((role: string) => role === 'AI_SDK_ACCOUNT_MANAGE');
+    expect(service.has('AI_SDK_ACCOUNT_MANAGE')).toBe(false);
+  });
+
   it('cờ bỏ qua quyền không mở được bí mật của tool-mcrs', () => {
     localStorage.setItem('dangerously-skip-permissions', 'true');
     expect(service.has('TOOL_VAULT_READ')).toBe(false);

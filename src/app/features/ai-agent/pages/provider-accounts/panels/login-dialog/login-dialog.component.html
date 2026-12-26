@@ -1,0 +1,63 @@
+<app-dialog [visible]="open" [appendTo]="null" [header]="'aiAgent.login.title'" [width]="'min(92vw, 34rem)'" (hide)="close()">
+  @if (state.step === 'FORM' || state.step === 'FAILED' || state.step === 'EXPIRED') {
+    @if (state.step === 'FAILED') { <app-alert variant="danger" [title]="'aiAgent.login.failed'" [message]="state.message || 'aiAgent.login.failedDescription'"></app-alert> }
+    @if (state.step === 'EXPIRED') { <app-alert variant="warning" [title]="'aiAgent.login.expired'"></app-alert> }
+    <div class="aa-form">
+      <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label" [required]="true"></app-input-text>
+      @if (!initialLabel) { <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number> }
+      <app-select-button [label]="'aiAgent.login.method'" [options]="[{ label: 'aiAgent.login.methodCallback', value: 'CALLBACK' }, { label: 'aiAgent.login.methodDevice', value: 'DEVICE' }]" [allowEmpty]="false" [(value)]="method"></app-select-button>
+    </div>
+  } @else if (state.step === 'WAITING') {
+    @if (state.login.method === 'CALLBACK') {
+      <div class="aa-waiting">
+        <p>{{ 'aiAgent.login.callbackInstructions' | translateContent }}</p>
+        @if (state.login.authUrl) { <a [href]="state.login.authUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openSignIn' | translateContent }}</a> }
+        <p>{{ 'aiAgent.login.callbackNotice' | translateContent }}</p>
+        <app-input-text name="callbackUrl" [label]="'aiAgent.login.callbackField'" [(value)]="callbackUrl"></app-input-text>
+        @if (state.callbackError) { <app-alert variant="danger" [message]="state.callbackError"></app-alert> }
+        <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
+      </div>
+    } @else {
+      <div class="aa-waiting">
+        <p>{{ 'aiAgent.login.instructions' | translateContent }}</p>
+        @if (state.login.verificationUrl) { <a [href]="state.login.verificationUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openVerification' | translateContent }}</a> }
+        @if (state.login.userCode) { <app-copyable-text [value]="state.login.userCode"></app-copyable-text> }
+        <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
+      </div>
+    }
+  } @else if (state.step === 'DONE') {
+    <div class="aa-done-content">
+      <app-alert variant="success" [title]="'aiAgent.login.completed'"></app-alert>
+      @if (vault.step === 'CHECKING') { <app-progress-spinner></app-progress-spinner> }
+      @if (vault.step === 'FORM') {
+        <section class="aa-vault-step">
+          <h3>{{ 'aiAgent.vault.title' | translateContent }}</h3>
+          <p>{{ 'aiAgent.vault.hint' | translateContent }}</p>
+          @if (vault.error) { <app-alert variant="danger" [message]="vault.error"></app-alert> }
+          <aa-vault-fields data-testid="aa-vault-fields" [email]="vault.email" [totpError]="vault.totpError" [(password)]="vaultPassword" [(totp)]="vaultTotp"></aa-vault-fields>
+        </section>
+      }
+      @if (vault.step === 'LINKED') { <app-alert variant="success" [message]="vault.existed ? 'aiAgent.vault.linkedExisting' : 'aiAgent.vault.linkedNew'"></app-alert> }
+      @if (vault.step === 'FAILED') { <app-alert variant="danger" [message]="vault.message"></app-alert> }
+    </div>
+  }
+  <!-- Chân hộp thoại phải là con trực tiếp của app-dialog thì mới được chiếu đúng chỗ. -->
+  <div dialog-footer class="aa-actions">
+    @if (state.step === 'WAITING') {
+      @if (state.login.method === 'CALLBACK') { <app-button [label]="'aiAgent.action.finishLogin'" [loading]="!!state.submitting" [attr.data-testid]="'aa-login-finish'" (buttonClick)="submitCallback()"></app-button> }
+      <app-button variant="secondary" [label]="'aiAgent.action.cancel'" (buttonClick)="close()"></app-button>
+    } @else if (state.step === 'DONE') {
+      @if (vault.step === 'FORM') {
+        <app-button size="lg" variant="secondary" [label]="'aiAgent.action.skip'" (buttonClick)="close()"></app-button>
+        <app-button size="lg" [label]="'aiAgent.action.saveToVault'" [disabled]="!vaultPassword || vault.saving" [loading]="vault.saving" data-testid="aa-vault-save" (buttonClick)="onVaultSaved({ password: vaultPassword, totp: vaultTotp })"></app-button>
+      } @else if (vault.step === 'FAILED' && vault.retryable) {
+        <app-button [label]="'aiAgent.action.retry'" data-testid="aa-vault-retry" (buttonClick)="vaultRetried.emit()"></app-button>
+        <app-button variant="secondary" [label]="'aiAgent.action.close'" (buttonClick)="close()"></app-button>
+      } @else {
+        <app-button [label]="'aiAgent.action.close'" (buttonClick)="close()"></app-button>
+      }
+    } @else {
+      <app-button [label]="state.step === 'FORM' ? (initialLabel ? 'aiAgent.action.reloginStart' : 'aiAgent.action.loginStart') : 'aiAgent.action.retry'" [attr.data-testid]="state.step === 'FORM' ? 'aa-login-start' : 'aa-login-retry'" (buttonClick)="start()"></app-button>
+    }
+  </div>
+</app-dialog>

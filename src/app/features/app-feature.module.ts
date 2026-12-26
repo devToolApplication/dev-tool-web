@@ -23,6 +23,10 @@ const FEATURE_ROUTES: Routes = [
     loadChildren: () => import('./tool-mcrs/tool-mcrs.module').then((m) => m.ToolMcrsModule),
   },
   {
+    path: 'ai-agent',
+    loadChildren: () => import('./ai-agent/ai-agent.module').then((m) => m.AiAgentModule),
+  },
+  {
     path: 'file',
     loadChildren: () => import('./file/file.module').then((m) => m.FileModule),
   },
