@@ -95,7 +95,9 @@
         }
       </section>
 
-      <wf-check-bar class="wf-editor__check" [lines]="problemLines()" (focus)="focusElement($event)"></wf-check-bar>
+      @if (store.graph() !== null) {
+        <wf-check-bar class="wf-editor__check" [lines]="problemLines()" (focus)="focusElement($event)"></wf-check-bar>
+      }
 
       <ng-template #panelContent>
         @for (panelKey of [panelRenderKey()]; track panelKey) {

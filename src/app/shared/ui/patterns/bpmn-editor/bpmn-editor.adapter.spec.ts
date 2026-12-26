@@ -11,25 +11,34 @@ interface TestElement {
   readonly y?: number;
   readonly width?: number;
   readonly height?: number;
+  readonly waypoints?: readonly { readonly x: number; readonly y: number }[];
   readonly businessObject: { readonly $parent?: ModdleDefinitions };
   readonly source?: TestElement;
   readonly target?: TestElement;
+}
+
+interface TestBpmnEvent {
+  readonly newSelection?: readonly TestElement[];
+  readonly context?: { readonly target?: Pick<TestElement, 'waypoints'> };
+  x?: number;
+  y?: number;
 }
 
 function createInstance(definitions: ModdleDefinitions = {
   $type: 'bpmn:Definitions',
   rootElements: [],
 }) {
-  const listeners = new Map<string, (event: { readonly newSelection?: readonly TestElement[] }) => void>();
+  const listeners = new Map<string, (event: TestBpmnEvent) => void>();
   const elements = new Map<string, TestElement>();
   const markers = new Map<string, Set<string>>();
-  const dispatch = (name: string, event: { readonly newSelection?: readonly TestElement[] } = {}) => {
+  const dispatch = (name: string, event: TestBpmnEvent = {}) => {
     if (name === 'commandStack.changed') markers.clear();
     listeners.get(name)?.(event);
   };
   const eventBus = {
-    on: vi.fn((name: string, listener: (event: { readonly newSelection?: readonly TestElement[] }) => void) => {
-      listeners.set(name, listener);
+    on: vi.fn((name: string, priorityOrListener: number | ((event: TestBpmnEvent) => void), listener?: (event: TestBpmnEvent) => void) => {
+      const callback = typeof priorityOrListener === 'number' ? listener : priorityOrListener;
+      if (callback) listeners.set(name, callback);
     }),
     fire: vi.fn((name: string) => dispatch(name)),
   };
@@ -212,19 +221,42 @@ describe('BpmnEditorAdapter', () => {
     expect(businessObject.set).toHaveBeenCalledWith('dt:maxRounds', 5);
   });
 
-  it('creates a block at the viewport center on keyboard activation', () => {
+  it('moves a palette drop to the middle of the longest target wire segment', () => {
+    const { instance, services } = createInstance();
+    const { lib } = createLib(instance);
+    createAdapter(lib);
+    const createEndHandler = services.eventBus.on.mock.calls.find((call) => call[0] === 'create.end')?.[2];
+    const event: TestBpmnEvent = {
+      context: { target: { waypoints: [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 80 }, { x: 120, y: 80 }] } },
+      x: 12,
+      y: 14,
+    };
+
+    expect(services.eventBus.on).toHaveBeenCalledWith('create.end', 1500, expect.any(Function));
+    createEndHandler?.(event);
+
+    expect(event).toMatchObject({ x: 60, y: 40 });
+  });
+
+  it('creates a block below the canvas content on keyboard activation, refits, and selects it', () => {
     const { instance, services } = createInstance();
     const { lib } = createLib(instance);
     const { adapter } = createAdapter(lib);
     const event = new MouseEvent('click', { detail: 0 });
+    const created: TestElement = {
+      id: 'created-1', type: 'bpmn:EndEvent', x: 700, y: 930, width: 36, height: 36, businessObject: {},
+    };
+    services.modeling.createShape.mockReturnValueOnce(created);
 
     adapter.startCreate({ kind: 'end', block: 'done', name: 'Xong' }, event);
 
     expect(services.modeling.createShape).toHaveBeenCalledWith(
       expect.anything(),
-      { x: 250, y: 150 },
+      { x: 700, y: 930 },
       expect.objectContaining({ id: 'root' }),
     );
+    expect(services.canvas.viewbox).toHaveBeenCalledWith(false);
+    expect(services.selection.select).toHaveBeenCalledWith(created);
     expect(services.create.start).not.toHaveBeenCalled();
   });
 

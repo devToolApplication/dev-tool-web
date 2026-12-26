@@ -7,13 +7,11 @@
   } @else {
     <app-alert
       variant="danger"
-      title="workflow.check.invalidTitle"
-      message="workflow.check.invalidDescription"
+      message="workflow.check.invalidTitle"
     ></app-alert>
     <div class="check-bar__lines">
       @for (line of displayLines(); track $index) {
         <app-button
-          [block]="true"
           size="lg"
           variant="secondary"
           [label]="line.text"

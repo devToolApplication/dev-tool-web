@@ -59,4 +59,27 @@ describe('CheckBarComponent', () => {
     (fixture.nativeElement as HTMLElement).querySelector('app-button button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(focused).toEqual(['done']);
   });
+
+  it('keeps problem actions compact, wrapped, and at least 44px high', () => {
+    fixture.componentRef.setInput('lines', [
+      { key: 'first', params: { name: '', item: '' }, elementId: 'first', message: 'First problem.' },
+      { key: 'second', params: { name: '', item: '' }, elementId: 'second', message: 'Second problem.' },
+    ]);
+    fixture.detectChanges();
+
+    const alert = fixture.debugElement.query(By.css('app-alert')).componentInstance as { message: string; title: string | undefined };
+    const lines = (fixture.nativeElement as HTMLElement).querySelector('.check-bar__lines');
+    const buttons = fixture.debugElement.queryAll(By.css('app-button'));
+    expect(fixture.debugElement.queryAll(By.css('app-alert'))).toHaveLength(1);
+    expect(alert.message).toBe('workflow.check.invalidTitle');
+    expect(alert.title).toBeUndefined();
+    expect(lines).not.toBeNull();
+    expect(getComputedStyle(lines as HTMLElement).display).toBe('flex');
+    expect(getComputedStyle(lines as HTMLElement).flexWrap).toBe('wrap');
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect(button.componentInstance.block).toBe(false);
+      expect(button.componentInstance.styleClass).toContain('min-h-11');
+    }
+  });
 });

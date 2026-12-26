@@ -47,6 +47,7 @@ async function setup(options: {
   readonly discardDraft?: WorkflowApi['discardDraft'];
   readonly publishFlow?: WorkflowApi['publishFlow'];
   readonly waitForEditor?: boolean;
+  readonly importXml?: () => Promise<FlowGraph>;
 } = {}) {
   TestBed.resetTestingModule();
   const routeParams = new BehaviorSubject(convertToParamMap({ key: 'flow-a' }));
@@ -69,7 +70,7 @@ async function setup(options: {
   const reconnect = vi.fn().mockReturnValue(true);
   const startCreate = vi.fn();
   const adapter = {
-    importXml: vi.fn().mockResolvedValue(graph),
+    importXml: vi.fn(options.importXml ?? (async () => graph)),
     exportXml: vi.fn().mockResolvedValue('<definitions id="edited" />'),
     setMarkers: vi.fn(),
     startCreate,
@@ -125,6 +126,16 @@ describe('FlowEditorPage', () => {
     const loaded = await setup();
     expect((loaded.fixture.nativeElement as HTMLElement).textContent).toContain('Luồng A');
     expect((loaded.fixture.nativeElement as HTMLElement).querySelector('app-bpmn-editor')).not.toBeNull();
+  });
+
+  it('does not render the check bar before the diagram graph loads', async () => {
+    const { fixture, store } = await setup({
+      waitForEditor: false,
+      importXml: () => Promise.reject(new Error('Import failed')),
+    });
+
+    expect(store.graph()).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('wf-check-bar')).toBeNull();
   });
 
   it('uses read-only editor and removes edit controls without write permission', async () => {

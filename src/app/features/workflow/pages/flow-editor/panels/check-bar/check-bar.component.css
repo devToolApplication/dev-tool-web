@@ -1,7 +1,13 @@
 :host,
-.check-bar,
-.check-bar__lines {
+.check-bar {
   display: grid;
   min-width: 0;
+  gap: var(--app-space-2);
+}
+
+.check-bar__lines {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   gap: var(--app-space-2);
 }

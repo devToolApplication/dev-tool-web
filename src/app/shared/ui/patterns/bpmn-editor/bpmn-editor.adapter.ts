@@ -12,6 +12,7 @@ interface BpmnElement {
   readonly y?: number;
   readonly width?: number;
   readonly height?: number;
+  readonly waypoints?: readonly { readonly x: number; readonly y: number }[];
   readonly source?: BpmnElement;
   readonly target?: BpmnElement;
   readonly businessObject: { set(name: string, value: string | number): void };
@@ -120,12 +121,34 @@ export class BpmnEditorAdapter {
         defaultLabelColor: 'var(--app-text)',
       },
     });
-    const eventBus = this.service<{ on(name: string, listener: (event: BpmnEvent) => void): void }>('eventBus');
+    const eventBus = this.service<{
+      on(name: string, priorityOrListener: number | ((event: BpmnEvent) => void), listener?: (event: BpmnEvent) => void): void;
+    }>('eventBus');
     eventBus.on('commandStack.changed', () => {
       this.applyMarkers();
       this.events.changed(toFlowGraph(this.instance.getDefinitions()));
     });
     eventBus.on('selection.changed', (event) => this.events.selected(event.newSelection?.[0]?.id ?? null));
+    eventBus.on('create.end', 1500, (event) => {
+      const waypoints = event.context?.target?.waypoints;
+      if (!waypoints || waypoints.length < 2) return;
+      let longestLength = -1;
+      let midpoint: { readonly x: number; readonly y: number } | null = null;
+      for (let index = 1; index < waypoints.length; index += 1) {
+        const start = waypoints[index - 1];
+        const end = waypoints[index];
+        if (!start || !end) continue;
+        const length = Math.hypot(end.x - start.x, end.y - start.y);
+        if (length > longestLength) {
+          longestLength = length;
+          midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+        }
+      }
+      if (midpoint) {
+        event.x = midpoint.x;
+        event.y = midpoint.y;
+      }
+    });
   }
 
   async importXml(xml: string): Promise<FlowGraph> {
@@ -243,15 +266,19 @@ export class BpmnEditorAdapter {
     if (event instanceof MouseEvent && event.type === 'click' && event.detail === 0) {
       const canvas = this.service<{
         getRootElement(): BpmnElement;
-        viewbox(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+        viewbox(): {
+          readonly inner: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+        };
       }>('canvas');
       const viewbox = canvas.viewbox();
-      this.service<{
-        createShape(shape: unknown, position: { readonly x: number; readonly y: number }, parent: BpmnElement): void;
+      const created = this.service<{
+        createShape(shape: unknown, position: { readonly x: number; readonly y: number }, parent: BpmnElement): BpmnElement;
       }>('modeling').createShape(shape, {
-        x: viewbox.x + viewbox.width / 2,
-        y: viewbox.y + viewbox.height / 2,
+        x: viewbox.inner.x + viewbox.inner.width / 2,
+        y: viewbox.inner.y + viewbox.inner.height + 80,
       }, canvas.getRootElement());
+      this.fitCanvas();
+      this.service<{ select(element: BpmnElement): void }>('selection').select(created);
       return;
     }
     this.service<{ start(event: Event, shape: unknown): void }>('create').start(event, shape);
@@ -344,6 +371,9 @@ export class BpmnEditorAdapter {
 
 interface BpmnEvent {
   readonly newSelection?: readonly BpmnElement[];
+  readonly context?: { readonly target?: BpmnElement };
+  x?: number;
+  y?: number;
 }
 
 function hasBounds(element: BpmnElement): element is BpmnElement & {
