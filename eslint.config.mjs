@@ -23,7 +23,10 @@ export default tseslint.config(
       '@angular-eslint/component-selector': 'off',
       '@angular-eslint/directive-selector': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      ...restrict([{ group: ['primeng', 'primeng/*'], message: 'Dùng app-* shared component.' }]),
+      ...restrict([
+        { group: ['primeng', 'primeng/*'], message: 'Dùng app-* shared component.' },
+        { group: ['bpmn-js*'], message: 'Chỉ import bpmn-js qua bpmn-editor.adapter.ts.' },
+      ]),
     },
   },
   {
@@ -48,6 +51,7 @@ export default tseslint.config(
     ignores: ['**/*.spec.ts', '**/*.stories.ts'],
     rules: restrict([
       { group: ['primeng', 'primeng/*'], message: 'Dùng app-* shared component.' },
+      { group: ['bpmn-js*'], message: 'Chỉ import bpmn-js qua bpmn-editor.adapter.ts.' },
       { group: ['@features/*', '@app/features/*'], message: 'Shared không import feature.' },
     ]),
   },
@@ -56,15 +60,23 @@ export default tseslint.config(
     ignores: [
       'src/app/shared/ui/patterns/price-chart/*.adapter.ts',
       'src/app/shared/ui/patterns/line-chart/*.adapter.ts',
+      'src/app/shared/ui/patterns/bpmn-editor/bpmn-editor.adapter.ts',
       'src/app/core/integrations/stomp/**',
       'src/app/shared/utils/date-time.ts',
       '**/*.spec.ts',
     ],
     rules: restrict([
       { group: ['primeng', 'primeng/*'], message: 'Dùng app-* shared component.' },
+      { group: ['bpmn-js*'], message: 'Chỉ import bpmn-js qua bpmn-editor.adapter.ts.' },
       { group: ['lightweight-charts'], message: 'Chỉ qua adapter chart.' },
       { group: ['@stomp/stompjs'], message: 'Chỉ qua core/integrations/stomp.' },
       { group: ['luxon'], message: 'Chỉ qua shared/utils/date-time.ts.' },
+    ]),
+  },
+  {
+    files: ['src/app/shared/ui/patterns/bpmn-editor/bpmn-editor.adapter.ts'],
+    rules: restrict([
+      { group: ['primeng', 'primeng/*'], message: 'Dùng app-* shared component.' },
     ]),
   },
 );
