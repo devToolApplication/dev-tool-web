@@ -18,6 +18,7 @@ export const environment = {
   apiUrl: {
     adminAiGenerator: 'https://api.169.58.153.62.nip.io/ai-agent-mcrs/v1/admin',
     aiGenerator: 'https://api.169.58.153.62.nip.io/ai-agent-mcrs/v1',
+    aiSdkAdminUrl: 'https://api.169.58.153.62.nip.io/ai-agent-sdk-service/v1/admin',
     fileServiceUrl: 'https://api.169.58.153.62.nip.io/file-mcrs/v1',
     tradeBotAdminUrl: 'https://api.169.58.153.62.nip.io/trade-bot-mcrs/v1/admin',
     tradeBotUrl: 'https://api.169.58.153.62.nip.io/trade-bot-mcrs/v1',
@@ -34,4 +35,3 @@ export const environment = {
     toolMcrsWs: 'wss://api.169.58.153.62.nip.io/tool-mcrs/v1/ws',
   },
 };
-

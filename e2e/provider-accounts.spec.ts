@@ -1,0 +1,75 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const BYPASS = 'dangerously-skip-permissions';
+const API = '**/ai-agent-sdk-service/v1/admin/provider-accounts**';
+const envelope = (data: unknown) => ({ traceId: 'provider-accounts-test', path: '/', status: 200, data });
+
+const account = (id: string, label: string, status: string, authType = 'LOGIN', cooldownUntil: string | null = null) => ({
+  id, provider: 'CODEX', authType, label, status, maxConcurrent: 3, running: 0,
+  cooldownUntil, plan: 'Plus',
+  windows: [{ usedPercent: 35, windowMinutes: 300, resetsAt: '2026-12-26T13:00:00.000Z' },
+    { usedPercent: 61, windowMinutes: 10080, resetsAt: '2027-01-02T00:00:00.000Z' }],
+  quotaReadAt: '2026-12-26T12:00:00.000Z', lastUsedAt: '2026-12-26T11:00:00.000Z',
+  createdAt: '2026-12-25T12:00:00.000Z', updatedAt: '2026-12-26T12:00:00.000Z',
+});
+
+async function mockApi(page: Page, loginCompleted = false): Promise<void> {
+  let loginChecks = 0;
+  let completed = false;
+  await page.route(API, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/logins') && request.method() === 'POST') {
+      await route.fulfill({ json: envelope({ loginId: 'login-1', status: 'PENDING', verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null }) });
+      return;
+    }
+    if (path.endsWith('/logins/login-1')) {
+      loginChecks += 1;
+      completed = loginCompleted && loginChecks > 0;
+      await route.fulfill({ json: envelope(loginCompleted && loginChecks > 0
+        ? { loginId: 'login-1', status: 'COMPLETED', verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: 'acct-new', errorMessage: null }
+        : { loginId: 'login-1', status: 'PENDING', verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null }) });
+      return;
+    }
+    if (request.method() === 'GET') {
+      await route.fulfill({ json: envelope({ data: [
+        account('acct-ready', 'Ready account', 'ACTIVE'), account('acct-cooling', 'Cooling account', 'ACTIVE', 'LOGIN', '2026-12-26T13:00:00.000Z'),
+        account('acct-login', 'Needs login account', 'NEEDS_LOGIN'), account('acct-disabled', 'Disabled account', 'DISABLED'),
+        ...(completed ? [account('acct-new', 'New Codex account', 'ACTIVE')] : []),
+      ], metadata: { currentPage: 0, size: 200, totalElements: completed ? 5 : 4, totalPages: 1 } }) });
+      return;
+    }
+    await route.fulfill({ json: envelope({ id: 'acct-new' }) });
+  });
+}
+
+for (const viewport of [
+  { name: '375', width: 375, height: 800 },
+  { name: '1440', width: 1440, height: 900 },
+]) {
+  test(`provider accounts list and state filters at ${viewport.name}px`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockApi(page);
+    await page.goto(`/ai-agent/provider-accounts?${BYPASS}`);
+    await expect(page.getByText('Ready account')).toBeVisible();
+    await expect(page.getByText('Cooling account')).toBeVisible();
+    await expect(page.getByText('Needs login account')).toBeVisible();
+    await expect(page.getByText('Disabled account')).toBeVisible();
+    await page.getByRole('button', { name: /Sẵn sàng/ }).click();
+    await expect(page.getByText('Ready account')).toBeVisible();
+    await expect(page.getByText('Needs login account')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test(`provider login completes at ${viewport.name}px`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockApi(page, true);
+    await page.goto(`/ai-agent/provider-accounts?${BYPASS}`);
+    await page.getByRole('button', { name: 'Đăng nhập tài khoản' }).click();
+    await page.getByLabel('Tên tài khoản').fill('New Codex account');
+    await page.getByRole('button', { name: /Bắt đầu đăng nhập/ }).click();
+    await expect(page.getByText('ABCD-EFGH')).toBeVisible();
+    await expect(page.getByText('New Codex account')).toBeVisible({ timeout: 10_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}

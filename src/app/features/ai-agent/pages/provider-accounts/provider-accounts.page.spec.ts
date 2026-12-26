@@ -1,0 +1,68 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import type { ProviderAccount } from '../../models/provider-account.model';
+import { AccountLoginStore } from '../../stores/account-login.store';
+import { ProviderAccountsStore } from '../../stores/provider-accounts.store';
+import { beforeEach } from 'vitest';
+import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
+import { ToastService } from '@core/notifications/toast.service';
+import { I18nService } from '@core/i18n/i18n.service';
+import { ProviderAccountsPage } from './provider-accounts.page';
+
+const row: ProviderAccount = {
+  id: 'acct-1', provider: 'CODEX', authType: 'LOGIN', label: 'Work', status: 'ACTIVE',
+  maxConcurrent: 3, running: 0, cooldownUntil: null, plan: null, windows: [], quotaReadAt: null,
+  lastUsedAt: null, createdAt: '2026-12-26T00:00:00.000Z', updatedAt: '2026-12-26T00:00:00.000Z',
+};
+
+describe('ProviderAccountsPage', () => {
+  const store = { load: vi.fn(), remove: vi.fn() };
+  const loginStore = { start: vi.fn() };
+  const confirm = { confirm: vi.fn() };
+  const toast = { info: vi.fn(), error: vi.fn() };
+  beforeEach(() => { vi.clearAllMocks(); });
+  const create = () => {
+    TestBed.configureTestingModule({ providers: [
+      { provide: ProviderAccountsStore, useValue: store }, { provide: AccountLoginStore, useValue: loginStore },
+      { provide: ConfirmDialogService, useValue: confirm }, { provide: ToastService, useValue: toast },
+      { provide: I18nService, useValue: { t: (key: string) => key, language: () => 'vi' } },
+    ] });
+    TestBed.overrideComponent(ProviderAccountsPage, { set: { template: '' } });
+    return TestBed.createComponent(ProviderAccountsPage).componentInstance as unknown as {
+      onRowAction(event: { id: string; row: ProviderAccount }): void;
+      onEdit(account: ProviderAccount): void;
+    };
+  };
+
+  it('loads on open', () => {
+    create();
+    expect(store.load).toHaveBeenCalled();
+  });
+  it('opens the drawer for the edited row', () => {
+    const page = create();
+    page.onEdit(row);
+    expect((page as unknown as { editing: ProviderAccount | null }).editing).toEqual(row);
+  });
+  it('a re-login row action starts the login dialog with that account', () => {
+    const page = create();
+    page.onRowAction({ id: 'relogin', row });
+    expect((page as unknown as { initialLabel: string }).initialLabel).toBe('Work');
+  });
+
+  it('warns when re-login created a different account', () => {
+    const page = create() as unknown as { onLoginDone(expected: string, created: string): void };
+    page.onLoginDone('acct-1', 'acct-2');
+    expect(toast.info).toHaveBeenCalledWith('aiAgent.login.otherAccount');
+  });
+
+  it('deletes only after confirmation', async () => {
+    const page = create() as unknown as { onDelete(account: ProviderAccount): Promise<void> };
+    confirm.confirm.mockResolvedValueOnce(false);
+    await page.onDelete(row);
+    expect(store.remove).not.toHaveBeenCalled();
+    expect(confirm.confirm.mock.calls[0]?.[0]).toMatchObject({ variant: 'danger' });
+    confirm.confirm.mockResolvedValueOnce(true);
+    await page.onDelete(row);
+    expect(store.remove).toHaveBeenCalledWith('acct-1');
+  });
+});

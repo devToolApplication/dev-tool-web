@@ -53,4 +53,14 @@ describe('APP_MODULES', () => {
       ]);
     });
   });
+
+  describe('aiAgent', () => {
+    it('provider accounts menu item requires AI_SDK_ACCOUNT_MANAGE', () => {
+      const aiAgent = APP_MODULES.find((module) => module.id === 'aiAgent');
+      const accountItem = aiAgent?.groups.flatMap((group) => group.items).find((item) => item.id === 'aiAgent.providerAccounts');
+      expect(accountItem).toMatchObject({
+        label: 'aiAgent.nav.providerAccounts', route: '/ai-agent/provider-accounts', permissions: ['AI_SDK_ACCOUNT_MANAGE'],
+      });
+    });
+  });
 });

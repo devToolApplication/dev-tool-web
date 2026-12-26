@@ -1,0 +1,27 @@
+import type { LoginDto, ProviderAccountDto, QuotaWindowDto } from './provider-account.dto';
+
+export type AccountProvider = 'CODEX' | 'CLAUDE' | 'AGY';
+export type AuthType = 'LOGIN' | 'API_KEY' | 'TOKEN';
+export type AccountStatus = 'ACTIVE' | 'DISABLED' | 'NEEDS_LOGIN';
+export type LoginStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
+
+export type QuotaWindow = Readonly<QuotaWindowDto>;
+export type ProviderAccount = Readonly<ProviderAccountDto>;
+export type DeviceLogin = Readonly<LoginDto>;
+
+export interface NewApiKeyAccount {
+  readonly label: string;
+  readonly apiKey: string;
+  readonly maxConcurrent: number;
+}
+
+export interface NewLogin {
+  readonly label: string;
+  readonly maxConcurrent?: number;
+}
+
+export interface AccountChanges {
+  readonly label?: string;
+  readonly enabled?: boolean;
+  readonly maxConcurrent?: number;
+}

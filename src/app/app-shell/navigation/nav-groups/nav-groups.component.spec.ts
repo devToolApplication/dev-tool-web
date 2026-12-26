@@ -6,6 +6,7 @@ import { AppShellModule } from '../../app-shell.module';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AppModule } from '../config/app-modules.config';
+import { APP_MODULES } from '../config/app-modules.config';
 import { MenuBadgeService } from '../menu-badge.service';
 import { NAV_COLLAPSED_KEY, NavGroupsComponent } from './nav-groups.component';
 
@@ -30,7 +31,7 @@ const module: AppModule = {
   ],
 };
 
-function setup(allowed: string[]) {
+function setup(allowed: string[], selectedModule: AppModule = module) {
   localStorage.removeItem(NAV_COLLAPSED_KEY);
   TestBed.configureTestingModule({
     imports: [AppShellModule],
@@ -41,7 +42,7 @@ function setup(allowed: string[]) {
     ],
   });
   const f = TestBed.createComponent(NavGroupsComponent);
-  f.componentRef.setInput('module', module);
+  f.componentRef.setInput('module', selectedModule);
   f.detectChanges();
   return f;
 }
@@ -100,6 +101,17 @@ describe('NavGroupsComponent', () => {
     count.set(0);
     f.detectChanges();
     expect(f.nativeElement.querySelector('.nav__badge')).toBeNull();
+  });
+
+  it('provider accounts appears only with AI_SDK_ACCOUNT_MANAGE', () => {
+    const aiAgent = APP_MODULES.find((entry) => entry.id === 'aiAgent');
+    expect(aiAgent).toBeDefined();
+    if (!aiAgent) return;
+    const granted = setup(['AI_SDK_ACCOUNT_MANAGE'], aiAgent);
+    expect(labels(granted.nativeElement)).toContain('aiAgent.nav.providerAccounts');
+    TestBed.resetTestingModule();
+    const denied = setup([], aiAgent);
+    expect(labels(denied.nativeElement)).not.toContain('aiAgent.nav.providerAccounts');
   });
 
   it('nhóm gập sẵn: ẩn mục, hiện tổng badge trên tiêu đề; mở ra thì nhớ lại', () => {
