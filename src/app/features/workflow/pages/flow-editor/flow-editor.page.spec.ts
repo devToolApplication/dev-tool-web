@@ -138,6 +138,85 @@ describe('FlowEditorPage', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('wf-check-bar')).toBeNull();
   });
 
+  it('explains a broken draft and clears the alert after discarding it', async () => {
+    let hasDraft = true;
+    let importCount = 0;
+    const { fixture, page, store, api } = await setup({
+      waitForEditor: false,
+      getFlow: () => of({ ...flow, hasDraft }),
+      discardDraft: () => {
+        hasDraft = false;
+        return of(undefined);
+      },
+      importXml: () => {
+        importCount += 1;
+        return importCount === 1 ? Promise.reject(new Error('Invalid BPMN')) : Promise.resolve(graph);
+      },
+    });
+    await vi.waitFor(() => expect(store.isBroken()).toBe(true));
+    fixture.detectChanges();
+    const notices = (fixture.nativeElement as HTMLElement).querySelector('.wf-editor__notices');
+
+    expect(store.isBroken()).toBe(true);
+    expect(notices?.querySelectorAll('app-alert')).toHaveLength(1);
+    expect(notices?.textContent).toContain('Không mở được sơ đồ này');
+    expect(notices?.textContent).toContain('Bản nháp bị hỏng. Bấm Bỏ nháp để quay về bản đang chạy.');
+
+    await page.discardDraft();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.discardDraft).toHaveBeenCalledWith(flow.key);
+    expect(store.isBroken()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.wf-editor__notices app-alert')).toBeNull();
+  });
+
+  it('tells phone users to open a computer to discard a broken draft', async () => {
+    const { fixture } = await setup({
+      tablet: false,
+      desktop: false,
+      waitForEditor: false,
+      importXml: () => Promise.reject(new Error('Invalid BPMN')),
+    });
+    await vi.waitFor(() => expect(fixture.debugElement.injector.get(FlowEditorStore).isBroken()).toBe(true));
+    fixture.detectChanges();
+    const notices = (fixture.nativeElement as HTMLElement).querySelector('.wf-editor__notices');
+
+    expect(notices?.textContent).toContain('Hãy mở luồng trên máy tính để bỏ nháp');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[aria-label="Bỏ nháp"]')).toBeNull();
+  });
+
+  it('shows reload and BPMN-file guidance when the published diagram cannot be opened', async () => {
+    const { fixture } = await setup({
+      getFlow: () => of({ ...flow, hasDraft: false }),
+      waitForEditor: false,
+      importXml: () => Promise.reject(new Error('Invalid BPMN')),
+    });
+    await vi.waitFor(() => expect(fixture.debugElement.injector.get(FlowEditorStore).isBroken()).toBe(true));
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.wf-editor__notices')?.textContent)
+      .toContain('Tải lại trang; nếu vẫn lỗi thì xem file BPMN để kiểm tra.');
+  });
+
+  it('shows only the conflict alert after a save revision conflict', async () => {
+    const saveDraft = vi.fn(() => throwError(() => new HttpErrorResponse({
+      status: 409,
+      error: { errorMessage: 'Draft changed elsewhere' },
+    })));
+    const { fixture, page, store } = await setup({ saveDraft });
+    store.graphEdited(graph);
+
+    await page.saveDraft();
+    fixture.detectChanges();
+
+    const notices = (fixture.nativeElement as HTMLElement).querySelector('.wf-editor__notices');
+    expect(store.hasConflict()).toBe(true);
+    expect(notices?.querySelectorAll('app-alert')).toHaveLength(1);
+    expect(notices?.textContent).toContain('Bản nháp đã được thay đổi nơi khác');
+    expect(notices?.textContent).not.toContain('Draft changed elsewhere');
+  });
+
   it('uses read-only editor and removes edit controls without write permission', async () => {
     const { fixture } = await setup({ permission: false });
 

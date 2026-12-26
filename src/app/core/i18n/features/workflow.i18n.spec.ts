@@ -30,4 +30,17 @@ describe('workflow translations', () => {
     expect(translations.vi['workflow.nav.flows']).toBe('Luồng');
     expect(translations.vi['workflow.demo.notice']).toBe('Bản thử, chưa chạy thật');
   });
+
+  it('includes localized diagram import recovery messages', () => {
+    expect(translations.vi['workflow.editor.importFailed.title']).toBe('Không mở được sơ đồ này');
+    expect(translations.vi['workflow.editor.importFailed.draft']).toBe('Bản nháp bị hỏng. Bấm Bỏ nháp để quay về bản đang chạy.');
+    expect(translations.vi['workflow.editor.importFailed.phoneDraft'])
+      .toBe('Bản nháp bị hỏng. Hãy mở luồng trên máy tính để bỏ nháp và quay về bản đang chạy.');
+    expect(translations.vi['workflow.editor.importFailed.published'])
+      .toBe('Tải lại trang; nếu vẫn lỗi thì xem file BPMN để kiểm tra.');
+    expect(translations.en['workflow.editor.importFailed.title']).toBe('Could not open this diagram');
+    expect(translations.en['workflow.editor.importFailed.draft']).toBeTruthy();
+    expect(translations.en['workflow.editor.importFailed.phoneDraft']).toBeTruthy();
+    expect(translations.en['workflow.editor.importFailed.published']).toBeTruthy();
+  });
 });

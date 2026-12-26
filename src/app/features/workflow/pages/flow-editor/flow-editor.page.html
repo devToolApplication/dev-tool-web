@@ -43,7 +43,16 @@
             (action)="reloadConflict()"
           ></app-alert>
         }
-        @if (store.actionError(); as actionError) {
+        @if (store.isBroken()) {
+          <app-alert
+            variant="danger"
+            title="workflow.editor.importFailed.title"
+            [message]="detail.hasDraft
+              ? (isTabletUp() ? 'workflow.editor.importFailed.draft' : 'workflow.editor.importFailed.phoneDraft')
+              : 'workflow.editor.importFailed.published'"
+          ></app-alert>
+        }
+        @if (!store.hasConflict() && store.actionError(); as actionError) {
           <app-alert variant="danger" [message]="actionError"></app-alert>
         }
         @if (editable() && !isDesktop()) {
