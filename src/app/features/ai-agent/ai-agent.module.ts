@@ -11,6 +11,7 @@ import { AccountDrawerComponent } from './pages/provider-accounts/panels/account
 import { ProviderAccountsStore } from './stores/provider-accounts.store';
 import { AccountLoginStore } from './stores/account-login.store';
 import { VaultLinkStore } from './stores/vault-link.store';
+import { VaultFieldsComponent } from './pages/provider-accounts/panels/vault-fields/vault-fields.component';
 
-@NgModule({ declarations: [ProviderAccountsPage, LoginDialogComponent, ApiKeyDialogComponent, AccountDrawerComponent], imports: [CommonModule, FormsModule, SharedModule, RouterModule.forChild(aiAgentRoutes)], providers: [ProviderAccountsStore, AccountLoginStore, VaultLinkStore] })
+@NgModule({ declarations: [ProviderAccountsPage, LoginDialogComponent, VaultFieldsComponent, ApiKeyDialogComponent, AccountDrawerComponent], imports: [CommonModule, FormsModule, SharedModule, RouterModule.forChild(aiAgentRoutes)], providers: [ProviderAccountsStore, AccountLoginStore, VaultLinkStore] })
 export class AiAgentModule {}

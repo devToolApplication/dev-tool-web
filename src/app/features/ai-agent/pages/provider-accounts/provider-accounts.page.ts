@@ -5,6 +5,9 @@ import { I18nService } from '@core/i18n/i18n.service';
 import type { AccountChanges, NewApiKeyAccount, NewLogin, ProviderAccount } from '../../models/provider-account.model';
 import { AccountLoginStore } from '../../stores/account-login.store';
 import { ProviderAccountsStore } from '../../stores/provider-accounts.store';
+import { VaultLinkStore } from '../../stores/vault-link.store';
+import { AI_AGENT_ROUTES } from '../../ai-agent.constants';
+import { Router } from '@angular/router';
 import type { AccountFilter } from './provider-accounts.vm';
 import { ACCOUNT_STATE_LABEL, buildAccountsTableConfig, codexSummary, filterAccounts, longWindow, quickFilters, shortWindow } from './provider-accounts.vm';
 import { ACCOUNT_STATE_VARIANT, accountState } from '../../models/account-state';
@@ -14,6 +17,8 @@ import { formatDateTime, formatRelativeTime } from '@shared/utils/date-time';
 export class ProviderAccountsPage {
   protected readonly store = inject(ProviderAccountsStore);
   protected readonly loginStore = inject(AccountLoginStore);
+  protected readonly vault = inject(VaultLinkStore);
+  private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmDialogService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
@@ -24,6 +29,7 @@ export class ProviderAccountsPage {
   readonly apiKeyOpen = signal(false);
   readonly selectedFilter = signal<AccountFilter>('ALL');
   private expectedAccountId: string | null = null;
+  private loginLabel = '';
   // "Đang chờ reset" được tính lại khi dữ liệu đổi (tải lại, đổi bộ lọc), không chạy đồng hồ riêng.
   readonly rows = computed(() => filterAccounts(this.store.accounts(), this.selectedFilter(), new Date()));
   readonly filters = computed(() => quickFilters(this.store.accounts(), new Date()));
@@ -41,13 +47,17 @@ export class ProviderAccountsPage {
     this.store.load();
     effect(() => {
       const state = this.loginStore.state();
-      if (state.step === 'DONE' && this.loginOpen()) untracked(() => this.onLoginDone(this.expectedAccountId, state.accountId));
+      if (state.step === 'DONE' && this.loginOpen()) untracked(() => this.onLoginDone(this.expectedAccountId, state.accountId, state.accountEmail));
     });
-    this.destroyRef.onDestroy(() => this.loginStore.cancel());
+    this.destroyRef.onDestroy(() => {
+      this.vault.reset();
+      this.loginStore.cancel();
+    });
   }
 
   onRowAction(event: { id: string; row: ProviderAccount }): void {
     if (event.id === 'edit') this.onEdit(event.row);
+    if (event.id === 'vault' && event.row.credentialId) void this.router.navigate([AI_AGENT_ROUTES.vault], { queryParams: { view: event.row.credentialId } });
     if (event.id === 'relogin') {
       this.expectedAccountId = event.row.id;
       this.initialLabel.set(event.row.label);
@@ -55,21 +65,28 @@ export class ProviderAccountsPage {
     }
   }
   onEdit(account: ProviderAccount): void { this.editing.set(account); }
-  async onLoginStarted(input: NewLogin): Promise<void> { await this.loginStore.start(input); }
+  async onLoginStarted(input: NewLogin): Promise<void> { this.loginLabel = input.label; await this.loginStore.start(input); }
   onLoginClosed(): void {
-    const state = this.loginStore.state();
-    if (state.step === 'DONE') this.onLoginDone(this.expectedAccountId, state.accountId);
-    this.loginStore.cancel();
-    this.loginOpen.set(false);
-    this.expectedAccountId = null;
-  }
-  onLoginDone(expected: string | null, created: string | null): void {
-    if (expected && created && expected !== created) this.toast.info('aiAgent.login.otherAccount');
+    this.vault.reset();
     this.loginStore.cancel();
     this.loginOpen.set(false);
     this.expectedAccountId = null;
     this.store.load();
   }
+  onLoginDone(expected: string | null, created: string | null, email: string | null = null): void {
+    if (expected && created && expected !== created) this.toast.info('aiAgent.login.otherAccount');
+    if (created && email) {
+      void this.vault.begin({ accountId: created, label: this.loginLabel || this.initialLabel(), email });
+      return;
+    }
+    this.vault.reset();
+    this.loginStore.cancel();
+    this.loginOpen.set(false);
+    this.expectedAccountId = null;
+    this.store.load();
+  }
+  onVaultSaved(secret: { password: string; totp: string }): void { void this.vault.save(secret); }
+  onVaultRetried(): void { void this.vault.retry(); }
   async onApiKeySaved(input: NewApiKeyAccount): Promise<void> { if (await this.store.createApiKey(input)) this.apiKeyOpen.set(false); }
   async onAccountSaved(changes: AccountChanges): Promise<void> {
     const account = this.editing();

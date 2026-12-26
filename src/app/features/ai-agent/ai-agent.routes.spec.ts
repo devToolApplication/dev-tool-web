@@ -6,7 +6,7 @@ import { ProviderAccountsPage } from './pages/provider-accounts/provider-account
 
 describe('aiAgentRoutes', () => {
   it('uses the planned path and AI_SDK_ACCOUNT_MANAGE permission', () => {
-    expect(AI_AGENT_ROUTES).toEqual({ root: '/ai-agent', providerAccounts: '/ai-agent/provider-accounts' });
+    expect(AI_AGENT_ROUTES).toEqual({ root: '/ai-agent', providerAccounts: '/ai-agent/provider-accounts', vault: '/tool-mcrs/credentials' });
     const route = aiAgentRoutes.find((item) => item.path === 'provider-accounts');
     expect(route?.component).toBe(ProviderAccountsPage);
     expect(route?.canActivate).toEqual([permissionGuard]);

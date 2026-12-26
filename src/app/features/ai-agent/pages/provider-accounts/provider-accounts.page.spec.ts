@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProviderAccount } from '../../models/provider-account.model';
 import { AccountLoginStore } from '../../stores/account-login.store';
@@ -7,6 +8,7 @@ import { beforeEach } from 'vitest';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { I18nService } from '@core/i18n/i18n.service';
+import { VaultLinkStore } from '../../stores/vault-link.store';
 import { ProviderAccountsPage } from './provider-accounts.page';
 
 const row: ProviderAccount = {
@@ -18,13 +20,16 @@ const row: ProviderAccount = {
 
 describe('ProviderAccountsPage', () => {
   const store = { load: vi.fn(), remove: vi.fn() };
-  const loginStore = { start: vi.fn(), cancel: vi.fn(), state: vi.fn(() => ({ step: 'FORM' })) };
+  const loginStore = { start: vi.fn(), cancel: vi.fn(), state: vi.fn((): { step: string; accountId?: string | null; accountEmail?: string | null } => ({ step: 'FORM' })) };
+  const vault = { begin: vi.fn(), reset: vi.fn(), save: vi.fn(), retry: vi.fn(), state: vi.fn(() => ({ step: 'IDLE' })) };
+  const router = { navigate: vi.fn() };
   const confirm = { confirm: vi.fn() };
   const toast = { info: vi.fn(), error: vi.fn() };
   beforeEach(() => { vi.clearAllMocks(); });
   const create = () => {
     TestBed.configureTestingModule({ providers: [
       { provide: ProviderAccountsStore, useValue: store }, { provide: AccountLoginStore, useValue: loginStore },
+      { provide: VaultLinkStore, useValue: vault }, { provide: Router, useValue: router },
       { provide: ConfirmDialogService, useValue: confirm }, { provide: ToastService, useValue: toast },
       { provide: I18nService, useValue: { t: (key: string) => key, language: () => 'vi' } },
     ] });
@@ -54,6 +59,51 @@ describe('ProviderAccountsPage', () => {
     const page = create() as unknown as { onLoginDone(expected: string, created: string): void };
     page.onLoginDone('acct-1', 'acct-2');
     expect(toast.info).toHaveBeenCalledWith('aiAgent.login.otherAccount');
+  });
+
+  it('a completed login starts the vault step and keeps the dialog open', () => {
+    loginStore.state.mockReturnValue({ step: 'DONE', accountId: 'acct-new', accountEmail: 'user@example.com' });
+    const page = create() as unknown as { onLoginDone(expected: string | null, created: string | null, email: string | null): void; loginOpen: (() => boolean) & { set(value: boolean): void } };
+    page.loginOpen.set(true);
+    page.onLoginDone(null, 'acct-new', 'user@example.com');
+    expect(vault.begin).toHaveBeenCalledWith({ accountId: 'acct-new', label: '', email: 'user@example.com' });
+    expect(page.loginOpen()).toBe(true);
+  });
+
+  it('without an email the dialog closes as before', () => {
+    loginStore.state.mockReturnValue({ step: 'DONE', accountId: 'acct-new', accountEmail: null });
+    const page = create() as unknown as { onLoginDone(expected: string | null, created: string | null, email: string | null): void; loginOpen(): boolean };
+    page.onLoginDone(null, 'acct-new', null);
+    expect(page.loginOpen()).toBe(false);
+    expect(vault.begin).not.toHaveBeenCalled();
+  });
+
+  it('closing resets the vault step', () => {
+    const page = create() as unknown as { onLoginClosed(): void };
+    page.onLoginClosed();
+    expect(vault.reset).toHaveBeenCalledOnce();
+    expect(loginStore.cancel).toHaveBeenCalledOnce();
+    expect(store.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('resets the vault step when the page is destroyed', () => {
+    TestBed.configureTestingModule({ providers: [
+      { provide: ProviderAccountsStore, useValue: store }, { provide: AccountLoginStore, useValue: loginStore },
+      { provide: VaultLinkStore, useValue: vault }, { provide: Router, useValue: router },
+      { provide: ConfirmDialogService, useValue: confirm }, { provide: ToastService, useValue: toast },
+      { provide: I18nService, useValue: { t: (key: string) => key, language: () => 'vi' } },
+    ] });
+    TestBed.overrideComponent(ProviderAccountsPage, { set: { template: '' } });
+    const fixture = TestBed.createComponent(ProviderAccountsPage);
+    fixture.destroy();
+    expect(vault.reset).toHaveBeenCalledOnce();
+    expect(loginStore.cancel).toHaveBeenCalledOnce();
+  });
+
+  it('the vault action opens the entry', () => {
+    const page = create();
+    page.onRowAction({ id: 'vault', row: { ...row, credentialId: 'cred-1' } });
+    expect(router.navigate).toHaveBeenCalledWith(['/tool-mcrs/credentials'], { queryParams: { view: 'cred-1' } });
   });
 
   it('deletes only after confirmation', async () => {

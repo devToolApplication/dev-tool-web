@@ -25,15 +25,38 @@
         <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
       </div>
     }
-  } @else {
-    <app-alert variant="success" [title]="'aiAgent.login.completed'"></app-alert>
+  } @else if (state.step === 'DONE') {
+    <div class="aa-done-content">
+      <app-alert variant="success" [title]="'aiAgent.login.completed'"></app-alert>
+      @if (vault.step === 'CHECKING') { <app-progress-spinner></app-progress-spinner> }
+      @if (vault.step === 'FORM') {
+        <section class="aa-vault-step">
+          <h3>{{ 'aiAgent.vault.title' | translateContent }}</h3>
+          <p>{{ 'aiAgent.vault.hint' | translateContent }}</p>
+          @if (vault.error) { <app-alert variant="danger" [message]="vault.error"></app-alert> }
+          <aa-vault-fields data-testid="aa-vault-fields" [email]="vault.email" [totpError]="vault.totpError" [(password)]="vaultPassword" [(totp)]="vaultTotp"></aa-vault-fields>
+        </section>
+      }
+      @if (vault.step === 'LINKED') { <app-alert variant="success" [message]="vault.existed ? 'aiAgent.vault.linkedExisting' : 'aiAgent.vault.linkedNew'"></app-alert> }
+      @if (vault.step === 'FAILED') { <app-alert variant="danger" [message]="vault.message"></app-alert> }
+    </div>
   }
   <!-- Chân hộp thoại phải là con trực tiếp của app-dialog thì mới được chiếu đúng chỗ. -->
   <div dialog-footer class="aa-actions">
     @if (state.step === 'WAITING') {
       @if (state.login.method === 'CALLBACK') { <app-button [label]="'aiAgent.action.finishLogin'" [loading]="!!state.submitting" [attr.data-testid]="'aa-login-finish'" (buttonClick)="submitCallback()"></app-button> }
       <app-button variant="secondary" [label]="'aiAgent.action.cancel'" (buttonClick)="close()"></app-button>
-    } @else if (state.step !== 'DONE') {
+    } @else if (state.step === 'DONE') {
+      @if (vault.step === 'FORM') {
+        <app-button size="lg" variant="secondary" [label]="'aiAgent.action.skip'" (buttonClick)="close()"></app-button>
+        <app-button size="lg" [label]="'aiAgent.action.saveToVault'" [disabled]="!vaultPassword || vault.saving" [loading]="vault.saving" data-testid="aa-vault-save" (buttonClick)="onVaultSaved({ password: vaultPassword, totp: vaultTotp })"></app-button>
+      } @else if (vault.step === 'FAILED' && vault.retryable) {
+        <app-button [label]="'aiAgent.action.retry'" data-testid="aa-vault-retry" (buttonClick)="vaultRetried.emit()"></app-button>
+        <app-button variant="secondary" [label]="'aiAgent.action.close'" (buttonClick)="close()"></app-button>
+      } @else {
+        <app-button [label]="'aiAgent.action.close'" (buttonClick)="close()"></app-button>
+      }
+    } @else {
       <app-button [label]="state.step === 'FORM' ? (initialLabel ? 'aiAgent.action.reloginStart' : 'aiAgent.action.loginStart') : 'aiAgent.action.retry'" [attr.data-testid]="state.step === 'FORM' ? 'aa-login-start' : 'aa-login-retry'" (buttonClick)="start()"></app-button>
     }
   </div>

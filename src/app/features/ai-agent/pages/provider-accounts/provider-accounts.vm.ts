@@ -32,6 +32,7 @@ export function buildAccountsTableConfig(now: Date, busyId: string | null): Tabl
     rowActions: [
       { id: 'edit', icon: 'pi pi-pencil', label: 'aiAgent.action.edit', disabled: (row) => busyId === row.id },
       { id: 'relogin', icon: 'pi pi-refresh', label: 'aiAgent.action.relogin', visible: (row) => row.authType === 'LOGIN', disabled: (row) => busyId === row.id },
+      { id: 'vault', icon: 'pi pi-lock', label: 'aiAgent.action.openVault', visible: (row) => !!row.credentialId },
     ],
   };
 }

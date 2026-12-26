@@ -1,19 +1,25 @@
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import type { LoginState } from '../../../../stores/account-login.store';
 import type { LoginMethod, NewLogin } from '../../../../models/provider-account.model';
+import type { VaultLinkState } from '../../../../stores/vault-link.store';
 
 @Component({ selector: 'aa-login-dialog', standalone: false, templateUrl: './login-dialog.component.html', styleUrl: './login-dialog.component.css' })
 export class LoginDialogComponent implements OnChanges, OnDestroy {
   @Input() open = false;
   @Input() state: LoginState = { step: 'FORM' };
   @Input() initialLabel = '';
+  @Input() vault: VaultLinkState = { step: 'IDLE' };
   @Output() readonly started = new EventEmitter<NewLogin>();
   @Output() readonly callbackSubmitted = new EventEmitter<string>();
   @Output() readonly closed = new EventEmitter<void>();
+  @Output() readonly vaultSaved = new EventEmitter<{ password: string; totp: string }>();
+  @Output() readonly vaultRetried = new EventEmitter<void>();
   label = '';
   maxConcurrent = 3;
   method: LoginMethod = 'CALLBACK';
   callbackUrl = '';
+  vaultPassword = '';
+  vaultTotp = '';
   remaining = '05:00';
   private countdown?: ReturnType<typeof setInterval>;
   private previousOpen = false;
@@ -24,7 +30,9 @@ export class LoginDialogComponent implements OnChanges, OnDestroy {
       this.label = this.initialLabel;
       this.method = 'CALLBACK';
       this.callbackUrl = '';
+      this.clearVaultFields();
     }
+    if (!this.open) this.clearVaultFields();
     this.previousOpen = this.open;
     if (this.state.step === 'WAITING' && this.previousLogin !== this.state.login.loginId) {
       this.previousLogin = this.state.login.loginId;
@@ -47,7 +55,9 @@ export class LoginDialogComponent implements OnChanges, OnDestroy {
     if (callbackUrl) this.callbackSubmitted.emit(callbackUrl);
   }
 
-  close(): void { this.stopCountdown(); this.closed.emit(); }
+  close(): void { this.stopCountdown(); this.clearVaultFields(); this.closed.emit(); }
+  onVaultSaved(secret: { password: string; totp: string }): void { if (secret.password) this.vaultSaved.emit(secret); }
+  private clearVaultFields(): void { this.vaultPassword = ''; this.vaultTotp = ''; }
   ngOnDestroy(): void { this.stopCountdown(); }
 
   private updateCountdown(): void {

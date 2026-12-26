@@ -32,7 +32,7 @@ export class CredentialsPage {
     criteriaFromQuery(this.route.snapshot.queryParamMap),
   );
   /** Tài khoản đang xem chi tiết. */
-  protected readonly viewId = signal<string | null>(null);
+  protected readonly viewId = signal<string | null>(this.route.snapshot.queryParamMap.get('view'));
   /** `undefined`: form đóng; `null`: thêm mới; có giá trị: sửa. */
   protected readonly formDetail = signal<CredentialDetail | null | undefined>(undefined);
   protected readonly config = computed(() => {
@@ -77,6 +77,16 @@ export class CredentialsPage {
     this.store.load();
   }
 
+  protected closeView(): void {
+    this.viewId.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   /** Hộp xác nhận nằm dưới drawer nên đóng drawer trước, mở lại nếu người dùng hủy hoặc xóa lỗi. */
   protected async onDelete(detail: CredentialDetail): Promise<void> {
     const name = detail.title || detail.site;
@@ -102,4 +112,5 @@ export class CredentialsPage {
     });
     this.store.load(criteria);
   }
+
 }

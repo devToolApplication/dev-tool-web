@@ -69,12 +69,62 @@ for (const viewport of [
   test(`provider login completes at ${viewport.name}px`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await mockApi(page, true);
+    await page.route('**/tool-mcrs/v1/admin/credentials**', async (route) => {
+      await route.fulfill({ json: envelope({ data: [], metadata: { currentPage: 0, size: 100, totalElements: 0, totalPages: 0 } }) });
+    });
+    await page.goto(`/ai-agent/provider-accounts?${BYPASS}`);
+    await page.getByRole('button', { name: 'Đăng nhập tài khoản' }).click();
+    await page.getByLabel('Tên tài khoản').fill('New Codex account');
+    await page.getByRole('button', { name: 'Mã thiết bị' }).click();
+    await page.getByRole('button', { name: /Bắt đầu đăng nhập/ }).click();
+    await expect(page.getByText('ABCD-EFGH')).toBeVisible();
+    await expect(page.getByLabel('Mật khẩu')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Bỏ qua' }).click();
+    await expect(page.locator('app-table').getByText('New Codex account')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test(`callback login saves the password to the vault at ${viewport.name}px`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    let linked = false;
+    let createdBody: Record<string, unknown> | undefined;
+    await page.route(API, async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (request.method() === 'GET') {
+        await route.fulfill({ json: envelope({ data: linked ? [account('acct-new', 'Saved account', 'ACTIVE')] : [], metadata: { currentPage: 0, size: 100, totalElements: linked ? 1 : 0, totalPages: 1 } }) });
+      } else if (path.endsWith('/logins') && request.method() === 'POST') {
+        await route.fulfill({ json: envelope({ loginId: 'callback-1', status: 'PENDING', method: 'CALLBACK', authUrl: 'https://auth.example/sign-in', accountEmail: null, verificationUrl: null, userCode: null, expiresAt: '2026-12-26T12:15:00.000Z', accountId: null, errorMessage: null }) });
+      } else if (path.endsWith('/callback') && request.method() === 'POST') {
+        await route.fulfill({ json: envelope({ loginId: 'callback-1', status: 'COMPLETED', method: 'CALLBACK', authUrl: 'https://auth.example/sign-in', accountEmail: 'user@example.com', verificationUrl: null, userCode: null, expiresAt: '2026-12-26T12:15:00.000Z', accountId: 'acct-new', errorMessage: null }) });
+      } else {
+        linked = true;
+        await route.fulfill({ json: envelope({ id: 'acct-new', provider: 'CODEX', authType: 'LOGIN', label: 'New Codex account', status: 'ACTIVE', credentialId: 'credential-1', maxConcurrent: 3, running: 0, createdAt: '2026-12-26T12:00:00.000Z', updatedAt: '2026-12-26T12:00:00.000Z' }) });
+      }
+    });
+    await page.route('**/tool-mcrs/v1/admin/credentials**', async (route) => {
+      if (route.request().method() === 'GET') {
+        await route.fulfill({ json: envelope({ data: [], metadata: { currentPage: 0, size: 100, totalElements: 0, totalPages: 0 } }) });
+      } else {
+        createdBody = route.request().postDataJSON() as Record<string, unknown>;
+        await route.fulfill({ json: envelope({ id: 'credential-1', site: 'chatgpt.com', username: 'user@example.com' }) });
+      }
+    });
     await page.goto(`/ai-agent/provider-accounts?${BYPASS}`);
     await page.getByRole('button', { name: 'Đăng nhập tài khoản' }).click();
     await page.getByLabel('Tên tài khoản').fill('New Codex account');
     await page.getByRole('button', { name: /Bắt đầu đăng nhập/ }).click();
-    await expect(page.getByText('ABCD-EFGH')).toBeVisible();
-    await expect(page.getByText('New Codex account')).toBeVisible({ timeout: 10_000 });
+    await page.getByLabel('Link sau khi đăng nhập').fill('http://127.0.0.1:1455/auth/callback?code=login-code&state=login-state');
+    await page.getByRole('button', { name: 'Hoàn tất' }).click();
+    await expect(page.getByLabel('Mật khẩu')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByLabel('Mật khẩu').fill('vault-password');
+    const saveButton = page.getByRole('button', { name: 'Lưu vào kho' });
+    expect(await saveButton.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await saveButton.click();
+    await expect.poll(() => createdBody).toMatchObject({ site: 'chatgpt.com', username: 'user@example.com' });
+    await expect(page.getByText('Đã lưu vào kho và liên kết.')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

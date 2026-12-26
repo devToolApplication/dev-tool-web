@@ -35,7 +35,7 @@
   <ng-template appTableCell="running" let-row><span class="aa-card-label">{{ 'aiAgent.table.running' | translateContent }}: </span>{{ row.running }}/{{ row.maxConcurrent }}</ng-template>
   <ng-template appTableCell="lastUsed" let-row>{{ relativeTime(row.lastUsedAt) }}</ng-template>
 
-  <aa-login-dialog [open]="loginOpen()" [state]="loginStore.state()" [initialLabel]="initialLabel()" (started)="onLoginStarted($event)" (callbackSubmitted)="loginStore.submitCallback($event)" (closed)="onLoginClosed()"></aa-login-dialog>
+  <aa-login-dialog [open]="loginOpen()" [state]="loginStore.state()" [initialLabel]="initialLabel()" [vault]="vault.state()" (started)="onLoginStarted($event)" (callbackSubmitted)="loginStore.submitCallback($event)" (vaultSaved)="onVaultSaved($event)" (vaultRetried)="onVaultRetried()" (closed)="onLoginClosed()"></aa-login-dialog>
   <aa-api-key-dialog [open]="apiKeyOpen()" [saving]="store.busyId() === 'create'" (saved)="onApiKeySaved($event)" (closed)="apiKeyOpen.set(false)"></aa-api-key-dialog>
   <aa-account-drawer [account]="editing()" [saving]="!!store.busyId()" (saved)="onAccountSaved($event)" (deleteRequested)="deleteEditing()" (reloginRequested)="reloginFromDrawer()" (closed)="closeDrawer()"></aa-account-drawer>
 </app-list-page>

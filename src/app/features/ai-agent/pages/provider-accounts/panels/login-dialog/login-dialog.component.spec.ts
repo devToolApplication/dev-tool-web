@@ -255,6 +255,65 @@ describe('LoginDialogComponent', () => {
     }
   });
 
+  it('DONE with FORM asks for the password and cannot save it empty', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'DONE', accountId: 'acct-1', accountEmail: 'user@example.com' });
+    fixture.componentRef.setInput('vault', { step: 'FORM', email: 'user@example.com', saving: false, error: null, totpError: null });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="aa-vault-fields"]')).not.toBeNull();
+    const save = fixture.nativeElement.querySelector('app-button[data-testid="aa-vault-save"] button') as HTMLButtonElement | null;
+    expect(save?.disabled).toBe(true);
+  });
+
+  it('emits the password and 2FA key', async () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'DONE', accountId: 'acct-1', accountEmail: 'user@example.com' });
+    fixture.componentRef.setInput('vault', { step: 'FORM', email: 'user@example.com', saving: false, error: null, totpError: null });
+    fixture.detectChanges();
+    const saved = vi.fn();
+    (fixture.componentInstance as unknown as { vaultSaved: { subscribe(listener: typeof saved): void } }).vaultSaved.subscribe(saved);
+    const fields = fixture.nativeElement.querySelectorAll('app-password input') as NodeListOf<HTMLInputElement>;
+    fields[0].value = 'secret';
+    fields[0].dispatchEvent(new Event('input'));
+    fields[1].value = 'two-factor-key';
+    fields[1].dispatchEvent(new Event('input'));
+    await Promise.resolve();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-vault-save"] button')?.click();
+    expect(saved).toHaveBeenCalledWith({ password: 'secret', totp: 'two-factor-key' });
+  });
+
+  it('clears both fields when closed and reopened', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'DONE', accountId: 'acct-1', accountEmail: 'user@example.com' });
+    fixture.componentRef.setInput('vault', { step: 'FORM', email: 'user@example.com', saving: false, error: null, totpError: null });
+    fixture.detectChanges();
+    const fields = fixture.nativeElement.querySelectorAll('app-password input') as NodeListOf<HTMLInputElement>;
+    fields[0].value = 'secret';
+    fields[0].dispatchEvent(new Event('input'));
+    fields[1].value = 'two-factor-key';
+    fields[1].dispatchEvent(new Event('input'));
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.vaultPassword).toBe('');
+    expect(fixture.componentInstance.vaultTotp).toBe('');
+  });
+
+  it('a failed vault step keeps the success message and offers retry', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'DONE', accountId: 'acct-1', accountEmail: 'user@example.com' });
+    fixture.componentRef.setInput('vault', { step: 'FAILED', message: 'aiAgent.vault.error', retryable: true });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('aiAgent.login.completed');
+    expect(fixture.nativeElement.querySelector('[data-testid="aa-vault-retry"]')).not.toBeNull();
+  });
+
   it('retry sends what the user typed', () => {
     const fixture = TestBed.createComponent(LoginDialogComponent);
     fixture.componentRef.setInput('open', true);

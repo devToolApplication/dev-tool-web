@@ -1,0 +1,5 @@
+<div class="aa-vault-fields">
+  <app-input-text [label]="'aiAgent.vault.email'" [value]="email()" [readonly]="true" styleClass="min-h-[44px]"></app-input-text>
+  <app-password [label]="'aiAgent.vault.password'" [feedback]="false" [toggleMask]="true" [value]="password()" styleClass="min-h-[44px]" (valueChange)="password.set($event || '')"></app-password>
+  <app-password [label]="'aiAgent.vault.totp'" [feedback]="false" [toggleMask]="true" [value]="totp()" styleClass="min-h-[44px]" [invalid]="!!totpError()" [errorMessage]="totpError() || undefined" (valueChange)="totp.set($event || '')"></app-password>
+</div>

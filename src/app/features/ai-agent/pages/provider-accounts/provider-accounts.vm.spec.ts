@@ -54,6 +54,12 @@ describe('provider accounts view model', () => {
     expect(relogin?.visible?.(account({ authType: 'API_KEY' }))).toBe(false);
   });
 
+  it('only accounts with a credential show the vault action', () => {
+    const action = buildAccountsTableConfig(now, null).rowActions?.find((item) => item.id === 'vault');
+    expect(action?.visible?.(account({ credentialId: 'cred-1' }))).toBe(true);
+    expect(action?.visible?.(account({ credentialId: null }))).toBe(false);
+  });
+
   it('has a translation for every state and filter label', () => {
     const keys = [...Object.values(ACCOUNT_STATE_LABEL), ...quickFilters([], now).map((filter) => filter.label)];
     for (const key of keys) {
