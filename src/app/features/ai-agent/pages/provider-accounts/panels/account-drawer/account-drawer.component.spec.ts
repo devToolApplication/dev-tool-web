@@ -8,6 +8,7 @@ import { AccountDrawerComponent } from './account-drawer.component';
 
 const account: ProviderAccount = {
   id: 'acct-1', provider: 'CODEX', authType: 'LOGIN', label: 'Work', status: 'ACTIVE',
+  credentialId: null,
   maxConcurrent: 3, running: 0, cooldownUntil: null, plan: null,
   windows: [{ usedPercent: 40, windowMinutes: 300, resetsAt: '2026-12-26T12:00:00.000Z' }],
   quotaReadAt: '2026-12-26T10:00:00.000Z', lastUsedAt: null,

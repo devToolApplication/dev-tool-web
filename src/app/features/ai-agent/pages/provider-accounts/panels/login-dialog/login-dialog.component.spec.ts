@@ -7,8 +7,9 @@ import type { DeviceLogin } from '../../../../models/provider-account.model';
 import { LoginDialogComponent } from './login-dialog.component';
 
 const pending: DeviceLogin = {
-  loginId: 'login-1', status: 'PENDING', verificationUrl: 'https://auth.example/activate',
-  userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null,
+  loginId: 'login-1', status: 'PENDING', method: 'DEVICE', authUrl: null, accountEmail: null,
+  verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH',
+  expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null,
 };
 
 describe('LoginDialogComponent', () => {
@@ -38,7 +39,7 @@ describe('LoginDialogComponent', () => {
   it('emits closed from every step', () => {
     for (const state of [
       { step: 'FORM' as const }, { step: 'WAITING' as const, login: pending },
-      { step: 'DONE' as const, accountId: 'acct-1' },
+      { step: 'DONE' as const, accountId: 'acct-1', accountEmail: 'user@example.com' },
       { step: 'FAILED' as const, message: 'Login failed' }, { step: 'EXPIRED' as const },
     ]) {
       const fixture = TestBed.createComponent(LoginDialogComponent);

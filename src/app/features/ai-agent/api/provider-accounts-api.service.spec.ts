@@ -9,6 +9,7 @@ import { ProviderAccountsApiService } from './provider-accounts-api.service';
 const URL = `${environment.apiUrl.aiSdkAdminUrl}/provider-accounts`;
 const accountResponse = {
   id: 'acct-1', provider: 'CODEX', authType: 'API_KEY', label: 'Work', status: 'ACTIVE',
+  credentialId: null,
   maxConcurrent: 3, running: 0, cooldownUntil: null, plan: null,
   windows: [{ usedPercent: 37, windowMinutes: 300, resetsAt: '2026-12-26T13:00:00.000Z' }],
   quotaReadAt: '2026-12-26T12:00:00.000Z', lastUsedAt: null,
@@ -16,7 +17,8 @@ const accountResponse = {
 };
 const loginResponse = {
   loginId: 'login-1', status: 'PENDING', verificationUrl: 'https://auth.example/activate',
-  userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null,
+  userCode: 'ABCD-EFGH', method: 'DEVICE', authUrl: null, accountEmail: null,
+  expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null,
 };
 
 describe('ProviderAccountsApiService', () => {
@@ -68,6 +70,13 @@ describe('ProviderAccountsApiService', () => {
     api.getLogin('login-1').subscribe();
     const request = http.expectOne(`${URL}/logins/login-1`);
     expect(request.request.method).toBe('GET');
+    request.flush({ data: loginResponse });
+  });
+  it('submitCallback: POST logins/{id}/callback with callbackSecretUrl', () => {
+    api.submitCallback('login-1', 'http://127.0.0.1:1455/auth/callback?code=secret&state=state').subscribe();
+    const request = http.expectOne(`${URL}/logins/login-1/callback`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ callbackSecretUrl: 'http://127.0.0.1:1455/auth/callback?code=secret&state=state' });
     request.flush({ data: loginResponse });
   });
   it('cancelLogin: DELETE login id', () => {

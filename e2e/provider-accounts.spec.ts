@@ -6,6 +6,7 @@ const envelope = (data: unknown) => ({ traceId: 'provider-accounts-test', path: 
 
 const account = (id: string, label: string, status: string, authType = 'LOGIN', cooldownUntil: string | null = null) => ({
   id, provider: 'CODEX', authType, label, status, maxConcurrent: 3, running: 0,
+  credentialId: null,
   cooldownUntil, plan: 'Plus',
   windows: [{ usedPercent: 35, windowMinutes: 300, resetsAt: '2026-12-26T13:00:00.000Z' },
     { usedPercent: 61, windowMinutes: 10080, resetsAt: '2027-01-02T00:00:00.000Z' }],
@@ -20,15 +21,15 @@ async function mockApi(page: Page, loginCompleted = false): Promise<void> {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (path.endsWith('/logins') && request.method() === 'POST') {
-      await route.fulfill({ json: envelope({ loginId: 'login-1', status: 'PENDING', verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null }) });
+      await route.fulfill({ json: envelope({ loginId: 'login-1', status: 'PENDING', method: 'DEVICE', authUrl: null, accountEmail: null, verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null }) });
       return;
     }
     if (path.endsWith('/logins/login-1')) {
       loginChecks += 1;
       completed = loginCompleted && loginChecks > 0;
       await route.fulfill({ json: envelope(loginCompleted && loginChecks > 0
-        ? { loginId: 'login-1', status: 'COMPLETED', verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: 'acct-new', errorMessage: null }
-        : { loginId: 'login-1', status: 'PENDING', verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null }) });
+        ? { loginId: 'login-1', status: 'COMPLETED', method: 'DEVICE', authUrl: null, accountEmail: 'user@example.com', verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: 'acct-new', errorMessage: null }
+        : { loginId: 'login-1', status: 'PENDING', method: 'DEVICE', authUrl: null, accountEmail: null, verificationUrl: 'https://auth.example/activate', userCode: 'ABCD-EFGH', expiresAt: '2026-12-26T12:05:00.000Z', accountId: null, errorMessage: null }) });
       return;
     }
     if (request.method() === 'GET') {

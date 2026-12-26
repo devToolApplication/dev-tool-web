@@ -3,15 +3,15 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Signal } from '@angular/core';
 import { EMPTY, catchError, exhaustMap, firstValueFrom, Subscription, takeWhile, timer } from 'rxjs';
-import { extractErrorMessage } from '@core/http/error-message';
+import { extractErrorCode, extractErrorMessage } from '@core/http/error-message';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProviderAccountsApiService } from '../api/provider-accounts-api.service';
 import type { DeviceLogin, NewLogin } from '../models/provider-account.model';
 
 export type LoginState =
   | { readonly step: 'FORM' }
-  | { readonly step: 'WAITING'; readonly login: DeviceLogin }
-  | { readonly step: 'DONE'; readonly accountId: string }
+  | { readonly step: 'WAITING'; readonly login: DeviceLogin; readonly submitting?: boolean; readonly callbackError?: string | null }
+  | { readonly step: 'DONE'; readonly accountId: string; readonly accountEmail: string | null }
   | { readonly step: 'FAILED'; readonly message: string | null }
   | { readonly step: 'EXPIRED' };
 
@@ -56,6 +56,29 @@ export class AccountLoginStore {
 
   cancel(): void { this.cancelActive(false); }
 
+  async submitCallback(callbackUrl: string): Promise<void> {
+    const current = this._state();
+    if (current.step !== 'WAITING' || current.submitting) return;
+    const loginId = current.login.loginId;
+    this._state.set({ step: 'WAITING', login: current.login, submitting: true, callbackError: null });
+    try {
+      const login = await firstValueFrom(this.api.submitCallback(loginId, callbackUrl));
+      if (login.status !== 'PENDING' && this.isWaitingFor(loginId)) this.apply(login);
+    } catch (error) {
+      if (!this.isWaitingFor(current.login.loginId)) return;
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.stopPolling();
+        this.activeLoginId = null;
+        this._state.set({ step: 'FAILED', message: extractErrorMessage(error) ?? 'aiAgent.login.notFound' });
+      } else {
+        const callbackError = extractErrorCode(error) === 'ACCOUNT_07'
+          ? 'aiAgent.login.callbackInvalid'
+          : extractErrorMessage(error) ?? 'aiAgent.login.callbackError';
+        this._state.set({ step: 'WAITING', login: current.login, submitting: false, callbackError });
+      }
+    }
+  }
+
   private beginPolling(loginId: string): void {
     this.polling = timer(3000, 3000).pipe(
       takeWhile(() => this.state().step === 'WAITING'),
@@ -75,12 +98,17 @@ export class AccountLoginStore {
   private apply(login: DeviceLogin): void {
     this.stopPolling();
     this.activeLoginId = null;
-    if (login.status === 'COMPLETED' && login.accountId) this._state.set({ step: 'DONE', accountId: login.accountId });
+    if (login.status === 'COMPLETED' && login.accountId) this._state.set({ step: 'DONE', accountId: login.accountId, accountEmail: login.accountEmail ?? null });
     else if (login.status === 'EXPIRED') this._state.set({ step: 'EXPIRED' });
     else this._state.set({ step: 'FAILED', message: login.errorMessage });
   }
 
   private stopPolling(): void { this.polling?.unsubscribe(); this.polling = undefined; }
+
+  private isWaitingFor(loginId: string): boolean {
+    const current = this._state();
+    return current.step === 'WAITING' && current.login.loginId === loginId;
+  }
 
   private cancelActive(destroyed: boolean): void {
     const loginId = this.activeLoginId;

@@ -14,6 +14,6 @@ describe('toProviderAccount', () => {
     expect(toProviderAccount({
       id: 'acct-1', provider: 'CODEX', authType: 'LOGIN', label: 'Work', status: 'ACTIVE',
       maxConcurrent: 3, running: 0, createdAt: '2026-12-26T00:00:00.000Z', updatedAt: '2026-12-26T00:00:00.000Z',
-    })).toMatchObject({ cooldownUntil: null, plan: null, windows: [], quotaReadAt: null, lastUsedAt: null });
+    })).toMatchObject({ credentialId: null, cooldownUntil: null, plan: null, windows: [], quotaReadAt: null, lastUsedAt: null });
   });
 });

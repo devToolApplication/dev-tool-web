@@ -10,6 +10,7 @@ export interface ProviderAccountDto {
   readonly authType: 'LOGIN' | 'API_KEY' | 'TOKEN';
   readonly label: string;
   readonly status: 'ACTIVE' | 'DISABLED' | 'NEEDS_LOGIN';
+  readonly credentialId: string | null;
   readonly maxConcurrent: number;
   readonly running: number;
   readonly cooldownUntil: string | null;
@@ -24,8 +25,11 @@ export interface ProviderAccountDto {
 export interface LoginDto {
   readonly loginId: string;
   readonly status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
-  readonly verificationUrl: string;
-  readonly userCode: string;
+  readonly method: 'CALLBACK' | 'DEVICE';
+  readonly authUrl: string | null;
+  readonly accountEmail: string | null;
+  readonly verificationUrl: string | null;
+  readonly userCode: string | null;
   readonly expiresAt: string;
   readonly accountId: string | null;
   readonly errorMessage: string | null;

@@ -7,6 +7,7 @@ import translations from '../../../../core/i18n/features/ai-agent.i18n.json';
 
 const account = (overrides: Partial<ProviderAccount> = {}): ProviderAccount => ({
   id: 'acct-1', provider: 'CODEX', authType: 'LOGIN', label: 'Work', status: 'ACTIVE',
+  credentialId: null,
   maxConcurrent: 3, running: 0, cooldownUntil: null, plan: null,
   windows: [
     { usedPercent: 21, windowMinutes: 300, resetsAt: '2026-12-26T13:00:00.000Z' },

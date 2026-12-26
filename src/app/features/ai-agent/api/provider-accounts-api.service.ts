@@ -36,6 +36,9 @@ export class ProviderAccountsApiService {
   getLogin(loginId: string): Observable<DeviceLogin> {
     return this.http.get<BaseResponse<LoginDto>>(`${this.url}/logins/${encodeURIComponent(loginId)}`, { context: this.context }).pipe(map(unwrapData));
   }
+  submitCallback(loginId: string, callbackSecretUrl: string): Observable<DeviceLogin> {
+    return this.http.post<BaseResponse<LoginDto>>(`${this.url}/logins/${encodeURIComponent(loginId)}/callback`, { callbackSecretUrl }, { context: this.context }).pipe(map(unwrapData));
+  }
   cancelLogin(loginId: string): Observable<void> {
     return this.http.delete(`${this.url}/logins/${encodeURIComponent(loginId)}`, { context: this.context }).pipe(map(() => undefined));
   }
