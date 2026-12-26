@@ -48,4 +48,18 @@ describe('BlockPaletteComponent', () => {
     fixture.componentInstance.onQueryChange('summary');
     expect(queries).toEqual(['summary']);
   });
+
+  it('emits the dragstart event so the editor can suppress native dragging', () => {
+    fixture.componentRef.setInput('groups', groups);
+    const picks: Array<{ block: string; event: Event }> = [];
+    fixture.componentInstance.pick.subscribe((value) => picks.push(value));
+    fixture.detectChanges();
+    const event = new Event('dragstart', { bubbles: true, cancelable: true });
+
+    (fixture.nativeElement as HTMLElement).querySelector('app-button button')?.dispatchEvent(event);
+
+    expect(picks).toHaveLength(1);
+    expect(picks[0]?.block).toBe('summary');
+    expect(picks[0]?.event).toBe(event);
+  });
 });

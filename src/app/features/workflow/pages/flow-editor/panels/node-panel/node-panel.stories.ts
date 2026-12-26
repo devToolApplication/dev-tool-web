@@ -12,7 +12,9 @@ const meta: Meta<NodePanelComponent> = {
     vm: {
       node: { id: 'translate', kind: 'task', name: 'Dịch chương', block: 'translate', modelRole: 'translate', retry: null, maxRounds: null },
       block: DEMO_BLOCKS.find((block) => block.key === 'translate') ?? null,
+      outputTags: DEMO_BLOCKS.find((block) => block.key === 'translate')?.gives ?? [],
       selectedEntry: { block: 'translate', kind: 'task', name: 'Dịch chương', description: 'AI dịch chương từ câu gốc.', group: 'Dịch' },
+      missingBlock: false,
       choices: [],
       roles: DEMO_ROLES,
       fallbackRole: 'translate',
@@ -31,7 +33,9 @@ export const UnassignedTask: Story = {
     vm: {
       node: { id: 'new-task', kind: 'task', name: 'Khối mới', block: null, modelRole: null, retry: null, maxRounds: null },
       block: null,
+      outputTags: [],
       selectedEntry: null,
+      missingBlock: false,
       choices: [{
         block: 'summary',
         kind: 'task',

@@ -16,6 +16,7 @@
               : ('workflow.routes.completedMoves' | translateContent)"
             [options]="row.targets"
             [value]="row.targetId"
+            [disabled]="readOnly()"
             styleClass="min-h-11 whitespace-normal break-words"
             (valueChange)="onTargetChange(row.edgeId, $event)"
           ></app-select>
@@ -34,7 +35,7 @@
           variant="secondary"
           ariaLabel="workflow.routes.decreaseRounds"
           [label]="'−'"
-          [disabled]="(routes.roundsValue ?? 5) <= 1"
+          [disabled]="readOnly() || (routes.roundsValue ?? 5) <= 1"
           (buttonClick)="changeRounds(routes.roundsGateId, -1)"
         ></app-button>
         <app-button
@@ -42,7 +43,7 @@
           variant="secondary"
           ariaLabel="workflow.routes.increaseRounds"
           [label]="'+'"
-          [disabled]="(routes.roundsValue ?? 5) >= 10"
+          [disabled]="readOnly() || (routes.roundsValue ?? 5) >= 10"
           (buttonClick)="changeRounds(routes.roundsGateId, 1)"
         ></app-button>
       </div>

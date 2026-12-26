@@ -94,4 +94,20 @@ describe('NodeRoutesComponent', () => {
     expect(rounds).toEqual([]);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('10');
   });
+
+  it('disables route and rounds controls in read-only mode', () => {
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.componentRef.setInput('vm', {
+      kind: 'gateway',
+      branched: true,
+      rows: [{ edgeId: 'branch', condition: 'Đạt', targetId: 'done', targets: [{ value: 'done', label: 'Xong' }] }],
+      roundsGateId: 'rounds',
+      roundsValue: 5,
+    } satisfies NodeRoutesVm);
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('app-select')).componentInstance.disabled).toBe(true);
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-button button'))
+      .every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+  });
 });

@@ -1,15 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { permissionGuard } from '@core/auth/permission.guard';
 import { FlowListPage } from './pages/flow-list/flow-list.page';
-
-@Component({
-  selector: 'wf-flow-editor-placeholder-page',
-  standalone: false,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '',
-})
-export class FlowEditorPlaceholderPage {}
+import { FlowEditorPage } from './pages/flow-editor/flow-editor.page';
+import { unsavedChangesGuard } from './unsaved-changes.guard';
 
 export const workflowRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'flows' },
@@ -21,8 +14,9 @@ export const workflowRoutes: Routes = [
   },
   {
     path: 'flows/:key',
-    component: FlowEditorPlaceholderPage,
+    component: FlowEditorPage,
     canActivate: [permissionGuard],
+    canDeactivate: [unsavedChangesGuard],
     data: { permissions: ['AI_AGENT_READ'], title: 'workflow.flows.title' },
   },
 ];

@@ -6,11 +6,12 @@
       @if (panel.routes) {
         <wf-node-routes
           [vm]="panel.routes"
+          [readOnly]="readOnly()"
           (target)="target.emit($event)"
           (rounds)="rounds.emit($event)"
         ></wf-node-routes>
       }
-    } @else if (panel.block === null && panel.selectedEntry === null) {
+    } @else if (panel.missingBlock || (panel.block === null && panel.selectedEntry === null)) {
       <h2>{{ (panel.node.block ? 'workflow.node.block.missing' : 'workflow.node.block.chooseTitle') | translateContent }}</h2>
       <p class="node-panel__hint">{{ 'workflow.node.block.chooseDescription' | translateContent }}</p>
       @if (panel.node.block) {
@@ -27,7 +28,7 @@
           title="workflow.node.block.choicesEmpty.title"
           description="workflow.node.block.choicesEmpty.description"
         ></app-empty-state>
-      } @else {
+      } @else if (!readOnly()) {
         <div class="node-panel__choices">
           @for (choice of panel.choices; track choice.block) {
             <div class="node-panel__choice">
@@ -65,11 +66,11 @@
           </section>
           <section>
             <h3>{{ 'workflow.node.gives' | translateContent }}</h3>
-            @if (panel.block.gives.length === 0) {
+            @if (panel.outputTags.length === 0) {
               <p>{{ 'workflow.node.gives.empty' | translateContent }}</p>
             } @else {
                 <ul>
-                  @for (item of panel.block.gives; track item.key) {
+                  @for (item of panel.outputTags; track item.key) {
                     <li>{{ item.label[language()] }}</li>
                   }
                 </ul>
@@ -82,6 +83,7 @@
         label="workflow.node.diagramName"
         styleClass="min-h-11"
         [value]="panel.node.name"
+        [disabled]="readOnly()"
         (valueChange)="onRename($event)"
       ></app-input-text>
 
@@ -90,6 +92,7 @@
           [roles]="panel.roles"
           [selected]="panel.node.modelRole"
           [fallback]="panel.fallbackRole"
+          [readOnly]="readOnly()"
           (selectedChange)="modelChange.emit($event)"
         ></wf-model-picker>
         <section class="node-panel__retry" aria-labelledby="wf-retry-title">
@@ -102,6 +105,7 @@
                 [variant]="(panel.node.retry ?? 1) === retry ? 'primary' : 'secondary'"
                 [label]="retry === 0 ? 'workflow.node.retry.zero' : retry === 1 ? 'workflow.node.retry.one' : 'workflow.node.retry.three'"
                 [pressed]="(panel.node.retry ?? 1) === retry"
+                [disabled]="readOnly()"
                 styleClass="min-h-11 whitespace-normal break-words"
                 (buttonClick)="onRetryChange(retry)"
               ></app-button>
@@ -113,12 +117,13 @@
       @if (panel.routes) {
         <wf-node-routes
           [vm]="panel.routes"
+          [readOnly]="readOnly()"
           (target)="target.emit($event)"
           (rounds)="rounds.emit($event)"
         ></wf-node-routes>
       }
     }
-    @if (panel.node.kind !== 'start') {
+    @if (panel.node.kind !== 'start' && !readOnly()) {
       <app-button
         variant="destructive-outline"
         size="lg"

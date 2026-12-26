@@ -67,4 +67,18 @@ describe('EdgePanelComponent', () => {
     expect(element.textContent).not.toContain('Khi nào đi theo đường này?');
     expect(element.textContent).not.toContain('workflow.');
   });
+
+  it('keeps route details visible and removes edit actions in read-only mode', () => {
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.componentRef.setInput('vm', {
+      edgeId: 'pass', fromName: 'Kiểm tra', conditions: [{ value: 'done', label: 'Xong' }], selected: 'done',
+      targets: [{ value: 'done', label: 'Xong' }], targetId: 'done',
+    } satisfies EdgePanelVm);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Từ “Kiểm tra”');
+    expect(element.querySelector('app-button[variant="destructive-outline"]')).toBeNull();
+    expect((fixture.debugElement.query(By.css('app-select')).componentInstance as { disabled: boolean }).disabled).toBe(true);
+  });
 });

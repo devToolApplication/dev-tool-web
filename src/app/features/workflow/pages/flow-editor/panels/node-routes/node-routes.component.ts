@@ -15,6 +15,7 @@ export function clampRounds(value: number): number {
 })
 export class NodeRoutesComponent {
   readonly vm = input<NodeRoutesVm | null>(null);
+  readonly readOnly = input(false);
   readonly target = output<{ readonly edgeId: string; readonly targetId: string }>();
   readonly rounds = output<{ readonly gateId: string; readonly value: number }>();
 

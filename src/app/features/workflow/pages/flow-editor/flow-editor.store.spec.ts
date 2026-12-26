@@ -185,6 +185,26 @@ describe('FlowEditorStore', () => {
     expect(store.isSaving()).toBe(false);
   });
 
+  it('does not apply an old save response to a newly loaded flow', () => {
+    const saveResponse = new Subject<{ readonly revision: number }>();
+    const latestFlow = { ...flow, key: 'flow-b', name: 'Luồng B', revision: 10 };
+    const store = setup({
+      getFlow: (key: string) => of(key === 'flow-b' ? latestFlow : flow),
+      saveDraft: () => saveResponse,
+    });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.save('<definitions id="edited" />');
+    store.load('flow-b');
+    expect(store.detail()?.key).toBe('flow-b');
+    saveResponse.next({ revision: 2 });
+    saveResponse.complete();
+
+    expect(store.detail()?.revision).toBe(10);
+    expect(store.isSaving()).toBe(false);
+  });
+
   it('keeps edits made during a save dirty after the save succeeds', () => {
     const saveResponse = new Subject<{ readonly revision: number }>();
     const store = setup({ saveDraft: () => saveResponse });
@@ -242,6 +262,25 @@ describe('FlowEditorStore', () => {
     expect(store.detail()?.publishedVersion).toBe(2);
     expect(store.detail()?.hasDraft).toBe(false);
     expect(store.isDirty()).toBe(false);
+  });
+
+  it('does not apply an old publish response to a newly loaded flow', () => {
+    const publishResponse = new Subject<{ readonly version: number }>();
+    const latestFlow = { ...flow, key: 'flow-b', name: 'Luồng B', revision: 10 };
+    const store = setup({
+      getFlow: (key: string) => of(key === 'flow-b' ? latestFlow : flow),
+      publishFlow: () => publishResponse,
+    });
+    loadEditor(store);
+
+    store.publish(flow.xml);
+    store.load('flow-b');
+    publishResponse.next({ version: 99 });
+    publishResponse.complete();
+
+    expect(store.detail()?.key).toBe('flow-b');
+    expect(store.detail()?.publishedVersion).toBe(1);
+    expect(store.isSaving()).toBe(false);
   });
 
   it('does not publish when saving the edited XML fails', () => {

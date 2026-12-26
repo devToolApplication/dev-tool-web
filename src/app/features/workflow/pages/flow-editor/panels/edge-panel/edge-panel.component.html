@@ -14,6 +14,7 @@
             [label]="condition.label"
             [ariaLabel]="condition.label"
             [pressed]="condition.value === edge.selected"
+            [disabled]="readOnly()"
             styleClass="min-h-11 whitespace-normal break-words text-left"
             (buttonClick)="onWhenChange(edge.edgeId, condition.value)"
           ></app-button>
@@ -25,15 +26,18 @@
       label="workflow.edge.target"
       [options]="edge.targets"
       [value]="edge.targetId"
+      [disabled]="readOnly()"
       styleClass="min-h-11 whitespace-normal break-words"
       (valueChange)="onTargetChange(edge.edgeId, $event)"
     ></app-select>
-    <app-button
+    @if (!readOnly()) {
+      <app-button
       variant="destructive-outline"
       size="lg"
       label="workflow.edge.remove"
       (buttonClick)="remove()"
-    ></app-button>
+      ></app-button>
+    }
   </section>
 } @else {
   <app-empty-state

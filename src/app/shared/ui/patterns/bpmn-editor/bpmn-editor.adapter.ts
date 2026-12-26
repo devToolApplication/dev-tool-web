@@ -86,6 +86,15 @@ const BPMN_TYPES: Readonly<Record<NewFlowNode['kind'], string>> = {
   end: 'bpmn:EndEvent',
 };
 
+/** Host rộng hơn một thẻ bao ngoài nghĩa là trang đang cho cuộn ngang khung vẽ (màn hẹp). */
+function hasNarrowerAncestor(host: HTMLElement, width: number): boolean {
+  for (let element = host.parentElement; element; element = element.parentElement) {
+    const ancestorWidth = element.getBoundingClientRect().width;
+    if (ancestorWidth > 0 && ancestorWidth < width - 1) return true;
+  }
+  return false;
+}
+
 export class BpmnEditorAdapter {
   private readonly instance: BpmnInstance;
   private readonly markers = new Set<string>();
@@ -93,13 +102,13 @@ export class BpmnEditorAdapter {
 
   constructor(
     lib: BpmnLib,
-    host: HTMLElement,
+    private readonly host: HTMLElement,
     options: BpmnEditorOptions,
     private readonly events: BpmnEditorEvents,
   ) {
     const Constructor = options.readOnly ? lib.Viewer : lib.Modeler;
     this.instance = new Constructor({
-      container: host,
+      container: this.host,
       moddleExtensions: { dt: DEVTOOL_MODDLE },
       additionalModules: [{ translate: ['value', (template) => {
         const key = BPMN_LABEL_KEYS[template];
@@ -128,8 +137,40 @@ export class BpmnEditorAdapter {
 
   private fitCanvas(): void {
     try {
-      this.service<{ zoom(value: 'fit-viewport', center: 'auto'): void }>('canvas')
-        .zoom('fit-viewport', 'auto');
+      const canvas = this.service<{
+        viewbox(): {
+          readonly inner: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+          readonly outer: { readonly width: number; readonly height: number };
+        };
+        viewbox(refresh: false): {
+          readonly inner: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+          readonly outer: { readonly width: number; readonly height: number };
+        };
+        viewbox(box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void;
+      }>('canvas');
+      const { inner, outer } = canvas.viewbox(false);
+      if (inner.width <= 0 || inner.height <= 0 || outer.width <= 0 || outer.height <= 0) return;
+      const palette = this.host.querySelector<HTMLElement>('.djs-palette');
+      const hostBounds = this.host.getBoundingClientRect();
+      const paletteRight = palette ? palette.getBoundingClientRect().right - hostBounds.left : 0;
+      const marginLeft = palette ? paletteRight + 16 : 16;
+      const marginRight = 16;
+      const marginTop = 16;
+      const marginBottom = 64;
+      const availableWidth = Math.max(1, outer.width - marginLeft - marginRight);
+      const availableHeight = Math.max(1, outer.height - marginTop - marginBottom);
+      const scale = Math.min(1, availableWidth / inner.width, availableHeight / inner.height);
+      const contentWidth = inner.width * scale;
+      const contentHeight = inner.height * scale;
+      const leftAlign = hasNarrowerAncestor(this.host, hostBounds.width);
+      const screenLeft = leftAlign ? marginLeft : marginLeft + (availableWidth - contentWidth) / 2;
+      const screenTop = marginTop + (availableHeight - contentHeight) / 2;
+      canvas.viewbox({
+        x: inner.x - screenLeft / scale,
+        y: inner.y - screenTop / scale,
+        width: outer.width / scale,
+        height: outer.height / scale,
+      });
     } catch {
       return;
     }
@@ -199,6 +240,20 @@ export class BpmnEditorAdapter {
     const shape = this.service<{ createShape(properties: { type: string; businessObject: BpmnElement['businessObject'] }): unknown }>(
       'elementFactory',
     ).createShape({ type, businessObject });
+    if (event instanceof MouseEvent && event.type === 'click' && event.detail === 0) {
+      const canvas = this.service<{
+        getRootElement(): BpmnElement;
+        viewbox(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+      }>('canvas');
+      const viewbox = canvas.viewbox();
+      this.service<{
+        createShape(shape: unknown, position: { readonly x: number; readonly y: number }, parent: BpmnElement): void;
+      }>('modeling').createShape(shape, {
+        x: viewbox.x + viewbox.width / 2,
+        y: viewbox.y + viewbox.height / 2,
+      }, canvas.getRootElement());
+      return;
+    }
     this.service<{ start(event: Event, shape: unknown): void }>('create').start(event, shape);
   }
 
@@ -231,7 +286,7 @@ export class BpmnEditorAdapter {
 
   zoom(action: 'in' | 'out' | 'fit'): void {
     if (action === 'fit') {
-      this.service<{ zoom(value: 'fit-viewport'): void }>('canvas').zoom('fit-viewport');
+      this.fitCanvas();
       return;
     }
     this.service<{ stepZoom(direction: number): void }>('zoomScroll').stepZoom(action === 'in' ? 1 : -1);

@@ -13,6 +13,7 @@ import type { NodePanelVm } from '../../flow-editor.vm';
 export class NodePanelComponent {
   readonly language = inject(I18nService).language;
   readonly vm = input<NodePanelVm | null>(null);
+  readonly readOnly = input(false);
   readonly rename = output<string>();
   readonly modelChange = output<string>();
   readonly retryChange = output<number>();

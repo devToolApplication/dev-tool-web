@@ -35,6 +35,7 @@
             [label]="role.name[i18n.language()]"
             [ariaLabel]="role.name[i18n.language()]"
             [pressed]="selected() === role.key"
+            [disabled]="readOnly()"
             styleClass="min-h-11 whitespace-normal break-words text-left"
             (buttonClick)="choose(role.key)"
           ></app-button>

@@ -19,7 +19,7 @@ export class CheckBarComponent {
       : value;
     return {
       ...line,
-      text: this.i18n.t(line.key)
+      text: line.message ?? this.i18n.t(line.key)
         .replaceAll('{name}', translateParameter(line.params.name))
         .replaceAll('{item}', translateParameter(line.params.item)),
     };

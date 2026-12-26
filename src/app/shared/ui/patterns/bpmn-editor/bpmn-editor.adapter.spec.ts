@@ -41,6 +41,7 @@ function createInstance(definitions: ModdleDefinitions = {
     updateProperties: vi.fn(),
     reconnectEnd: vi.fn(),
     removeElements: vi.fn(),
+    createShape: vi.fn(),
   };
   const bpmnReplace = {
     replaceElement: vi.fn((element: TestElement, replacement: { readonly type: string }) => {
@@ -71,8 +72,18 @@ function createInstance(definitions: ModdleDefinitions = {
       markers.get(id)?.delete(marker);
     }),
     zoom: vi.fn(),
+    scroll: vi.fn(),
     scrollToElement: vi.fn(),
-    viewbox: vi.fn(() => ({ x: 0, y: 0, width: 500, height: 300 })),
+    viewbox: vi.fn((box?: false | { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) =>
+      box && typeof box === 'object' ? box : {
+        x: 0,
+        y: 0,
+        width: 500,
+        height: 300,
+        inner: { x: 100, y: 50, width: 1200, height: 800 },
+        outer: { width: 1000, height: 600 },
+      }),
+    getRootElement: vi.fn(() => ({ id: 'root', type: 'bpmn:Process', businessObject: { set: vi.fn() } })),
   };
   const create = { start: vi.fn() };
   const bpmnFactory = { create: vi.fn(() => ({ set: vi.fn() })) };
@@ -112,11 +123,19 @@ function createLib(instance: ReturnType<typeof createInstance>['instance']) {
 
 function createAdapter(lib: BpmnLib) {
   const events = { changed: vi.fn(), selected: vi.fn() };
-  const adapter = new BpmnEditorAdapter(lib, document.createElement('div'), {
+  const host = document.createElement('div');
+  const palette = document.createElement('div');
+  palette.className = 'djs-palette';
+  vi.spyOn(palette, 'getBoundingClientRect').mockReturnValue({
+    x: 20, y: 20, width: 48, height: 200, top: 20, right: 68, bottom: 220, left: 20,
+    toJSON: () => ({}),
+  });
+  host.append(palette);
+  const adapter = new BpmnEditorAdapter(lib, host, {
     readOnly: false,
     translate: (template: string) => template,
   }, events);
-  return { adapter, events };
+  return { adapter, events, host, palette };
 }
 
 describe('BpmnEditorAdapter', () => {
@@ -191,6 +210,22 @@ describe('BpmnEditorAdapter', () => {
     expect(services.bpmnFactory.create).toHaveBeenCalledWith('bpmn:ServiceTask', { name: 'Còn lượt sửa?' });
     const businessObject = services.bpmnFactory.create.mock.results[0]?.value as { set: ReturnType<typeof vi.fn> };
     expect(businessObject.set).toHaveBeenCalledWith('dt:maxRounds', 5);
+  });
+
+  it('creates a block at the viewport center on keyboard activation', () => {
+    const { instance, services } = createInstance();
+    const { lib } = createLib(instance);
+    const { adapter } = createAdapter(lib);
+    const event = new MouseEvent('click', { detail: 0 });
+
+    adapter.startCreate({ kind: 'end', block: 'done', name: 'Xong' }, event);
+
+    expect(services.modeling.createShape).toHaveBeenCalledWith(
+      expect.anything(),
+      { x: 250, y: 150 },
+      expect.objectContaining({ id: 'root' }),
+    );
+    expect(services.create.start).not.toHaveBeenCalled();
   });
 
   it('rejects reconnect when rules.allowed is false without reconnectEnd', () => {
@@ -293,10 +328,87 @@ describe('BpmnEditorAdapter', () => {
     const { instance, services } = createInstance();
     const { lib } = createLib(instance);
     const { adapter } = createAdapter(lib);
-    services.canvas.zoom.mockImplementation(() => { throw new Error('Host has zero size'); });
+    services.canvas.viewbox.mockImplementation(() => { throw new Error('Host has zero size'); });
 
     await expect(adapter.importXml('<definitions />')).resolves.toEqual({ nodes: [], edges: [] });
-    expect(services.canvas.zoom).toHaveBeenCalledWith('fit-viewport', 'auto');
+    expect(services.canvas.viewbox).toHaveBeenCalled();
+    expect(services.canvas.zoom).not.toHaveBeenCalled();
+    expect(services.canvas.scroll).not.toHaveBeenCalled();
+  });
+
+  it('fits content inside the palette-aware area with 16px side/top and 64px bottom margins', async () => {
+    const { instance, services } = createInstance();
+    const { lib } = createLib(instance);
+    const { adapter, host, palette } = createAdapter(lib);
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
+      x: 20, y: 0, width: 1000, height: 600, top: 0, right: 1020, bottom: 600, left: 20,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(palette, 'getBoundingClientRect').mockReturnValue({
+      x: 20, y: 20, width: 68, height: 200, top: 20, right: 88, bottom: 220, left: 20,
+      toJSON: () => ({}),
+    });
+
+    await adapter.importXml('<definitions />');
+    adapter.zoom('fit');
+    const fittedBoxes = services.canvas.viewbox.mock.calls
+      .map(([box]) => box)
+      .filter((box): box is { readonly x: number; readonly y: number; readonly width: number; readonly height: number } =>
+        typeof box === 'object' && box !== null);
+
+    expect(fittedBoxes).toHaveLength(2);
+    for (const fitted of fittedBoxes) {
+      const scale = 1000 / fitted.width;
+      const screenRect = {
+        left: (100 - fitted.x) * scale,
+        right: (1300 - fitted.x) * scale,
+        top: (50 - fitted.y) * scale,
+        bottom: (850 - fitted.y) * scale,
+      };
+
+      expect(scale).toBeLessThanOrEqual(1);
+      expect(screenRect.left).toBeGreaterThanOrEqual(84);
+      expect(screenRect.right).toBeLessThanOrEqual(984);
+      expect(screenRect.top).toBeGreaterThanOrEqual(16);
+      expect(screenRect.bottom).toBeLessThanOrEqual(536);
+    }
+    expect(services.canvas.zoom).not.toHaveBeenCalled();
+    expect(services.canvas.scroll).not.toHaveBeenCalled();
+  });
+
+  it('left-aligns content when the editor host is wider than its visible scroll container', async () => {
+    const { instance, services } = createInstance();
+    const { lib } = createLib(instance);
+    const { adapter, host, palette } = createAdapter(lib);
+    palette.remove();
+    const scrollContainer = document.createElement('div');
+    // Giống trang thật: giữa khung cuộn và host còn thẻ app-bpmn-editor rộng bằng host.
+    const editorElement = document.createElement('app-bpmn-editor');
+    editorElement.append(host);
+    scrollContainer.append(editorElement);
+    vi.spyOn(editorElement, 'getBoundingClientRect').mockReturnValue({
+      x: 20, y: 0, width: 1000, height: 600, top: 0, right: 1020, bottom: 600, left: 20,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue({
+      x: 20, y: 0, width: 340, height: 448, top: 0, right: 360, bottom: 448, left: 20,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
+      x: 20, y: 0, width: 1000, height: 600, top: 0, right: 1020, bottom: 600, left: 20,
+      toJSON: () => ({}),
+    });
+
+    await adapter.importXml('<definitions />');
+    const fitted = services.canvas.viewbox.mock.calls
+      .map(([box]) => box)
+      .find((box): box is { readonly x: number; readonly y: number; readonly width: number; readonly height: number } =>
+        typeof box === 'object' && box !== null);
+
+    expect(fitted).toBeDefined();
+    if (!fitted) return;
+    const scale = 1000 / fitted.width;
+    expect((100 - fitted.x) * scale).toBeCloseTo(16);
   });
 
   it('refreshLabels fires i18n.changed', () => {

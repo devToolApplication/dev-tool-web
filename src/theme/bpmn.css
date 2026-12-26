@@ -49,6 +49,15 @@
   --bio-primary: var(--app-primary);
 }
 
+.app-bpmn-editor__canvas .djs-container svg:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.app-bpmn-editor__canvas .djs-container svg:focus-visible {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+
 .djs-element.app-bpmn-problem .djs-visual > :first-child {
   stroke: var(--app-bad) !important;
   stroke-width: 3px !important;

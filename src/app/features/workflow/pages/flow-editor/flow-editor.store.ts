@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiEnvelopeError, extractErrorCode, extractErrorMessage } from '@core/http/error-message';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { EMPTY, forkJoin, of, switchMap } from 'rxjs';
 import type { Subscription } from 'rxjs';
 import { WorkflowApi } from '../../api/workflow-api';
 import { checkFlow } from '../../models/flow-check';
@@ -101,6 +101,7 @@ export class FlowEditorStore {
     this.loadRequest?.unsubscribe();
     const loadVersion = ++this.loadVersion;
     this._isLoading.set(true);
+    this._isSaving.set(false);
     this._loadError.set(null);
     this._actionError.set(null);
     this._detail.set(null);
@@ -158,6 +159,7 @@ export class FlowEditorStore {
     const detail = this._detail();
     if (detail === null || !this.canSave()) return;
     const editVersion = this.editVersion;
+    const loadVersion = this.loadVersion;
     this._actionError.set(null);
     this._publishErrors.set([]);
     this._isSaving.set(true);
@@ -165,10 +167,13 @@ export class FlowEditorStore {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ revision }) => {
+          if (loadVersion !== this.loadVersion) return;
           this.recordDraftSaved(revision, editVersion);
           this._isSaving.set(false);
         },
-        error: (error: unknown) => this.recordActionError(error),
+        error: (error: unknown) => {
+          if (loadVersion === this.loadVersion) this.recordActionError(error);
+        },
       });
   }
 
@@ -176,6 +181,7 @@ export class FlowEditorStore {
     const detail = this._detail();
     if (detail === null || !this.canPublish()) return;
     const editVersion = this.editVersion;
+    const loadVersion = this.loadVersion;
     this._actionError.set(null);
     this._publishErrors.set([]);
     this._isSaving.set(true);
@@ -184,6 +190,7 @@ export class FlowEditorStore {
     const revision = this._isDirty()
       ? this.api.saveDraft(detail.key, { xml, revision: detail.revision }).pipe(
         switchMap(({ revision: savedRevision }) => {
+          if (loadVersion !== this.loadVersion) return EMPTY;
           this.recordDraftSaved(savedRevision, editVersion);
           return of(savedRevision);
         }),
@@ -192,12 +199,14 @@ export class FlowEditorStore {
 
     revision.pipe(
       switchMap((currentRevision) => {
+        if (loadVersion !== this.loadVersion) return EMPTY;
         publishStarted = true;
         return this.api.publishFlow(detail.key, { revision: currentRevision });
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: ({ version }) => {
+        if (loadVersion !== this.loadVersion) return;
         this._detail.update((current) => current === null ? null : {
           ...current,
           publishedVersion: version,
@@ -208,6 +217,7 @@ export class FlowEditorStore {
         this._isSaving.set(false);
       },
       error: (error: unknown) => {
+        if (loadVersion !== this.loadVersion) return;
         this.recordActionError(error);
         if (publishStarted && (errorStatus(error) === 422 || extractErrorCode(error) === 'WORKFLOW_INVALID')) {
           this._publishErrors.set(publishErrorsFrom(error));
@@ -219,14 +229,18 @@ export class FlowEditorStore {
   discard(): void {
     const detail = this._detail();
     if (detail === null || this._isSaving()) return;
+    const loadVersion = this.loadVersion;
     this._actionError.set(null);
     this._isSaving.set(true);
     this.api.discardDraft(detail.key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        if (loadVersion !== this.loadVersion) return;
         this._isSaving.set(false);
         this.load(detail.key);
       },
-      error: (error: unknown) => this.recordActionError(error),
+      error: (error: unknown) => {
+        if (loadVersion === this.loadVersion) this.recordActionError(error);
+      },
     });
   }
 

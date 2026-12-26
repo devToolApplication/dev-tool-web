@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { permissionGuard } from '@core/auth/permission.guard';
 import { FlowListPage } from './pages/flow-list/flow-list.page';
-import { FlowEditorPlaceholderPage, workflowRoutes } from './workflow.routes';
+import { FlowEditorPage } from './pages/flow-editor/flow-editor.page';
+import { unsavedChangesGuard } from './unsaved-changes.guard';
+import { workflowRoutes } from './workflow.routes';
 import { WORKFLOW_ROUTES } from './workflow.constants';
 
 describe('workflow routes', () => {
@@ -22,8 +24,10 @@ describe('workflow routes', () => {
     }
   });
 
-  it('uses the list page for flows and an empty placeholder for flows/:key', () => {
+  it('uses the list page and guarded editor page for flows/:key', () => {
     expect(workflowRoutes.find((route) => route.path === 'flows')?.component).toBe(FlowListPage);
-    expect(workflowRoutes.find((route) => route.path === 'flows/:key')?.component).toBe(FlowEditorPlaceholderPage);
+    const editorRoute = workflowRoutes.find((route) => route.path === 'flows/:key');
+    expect(editorRoute?.component).toBe(FlowEditorPage);
+    expect(editorRoute?.canDeactivate).toEqual([unsavedChangesGuard]);
   });
 });

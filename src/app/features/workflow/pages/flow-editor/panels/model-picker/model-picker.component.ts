@@ -14,6 +14,7 @@ export class ModelPickerComponent {
   readonly roles = input<readonly ModelRoleDto[]>([]);
   readonly selected = input<string | null>(null);
   readonly fallback = input<string | null>(null);
+  readonly readOnly = input(false);
   readonly selectedChange = output<string>();
   readonly query = signal('');
   readonly i18n = inject(I18nService);

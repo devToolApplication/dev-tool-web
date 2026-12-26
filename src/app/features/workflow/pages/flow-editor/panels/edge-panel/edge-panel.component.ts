@@ -11,6 +11,7 @@ import type { EdgePanelVm } from '../../flow-editor.vm';
 })
 export class EdgePanelComponent {
   readonly vm = input<EdgePanelVm | null>(null);
+  readonly readOnly = input(false);
   readonly whenChange = output<{ readonly edgeId: string; readonly when: string }>();
   readonly target = output<{ readonly edgeId: string; readonly targetId: string }>();
   readonly removed = output<string>();

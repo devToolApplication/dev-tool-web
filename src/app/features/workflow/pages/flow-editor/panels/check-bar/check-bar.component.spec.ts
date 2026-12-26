@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { describe, expect, it } from 'vitest';
 import type { ProblemLineVm } from '../../flow-editor.vm';
 import { WorkflowModule } from '../../../../workflow.module';
@@ -18,7 +19,10 @@ describe('CheckBarComponent', () => {
     fixture.componentRef.setInput('lines', []);
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Sơ đồ chạy được');
+    const alerts = fixture.nativeElement.querySelectorAll('app-alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.textContent?.trim()).toBe('✓ Sơ đồ chạy được');
+    expect(fixture.debugElement.query(By.css('app-alert')).componentInstance.title).toBeUndefined();
     expect(text).not.toContain('workflow.');
   });
 
@@ -37,5 +41,22 @@ describe('CheckBarComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('workflow.');
     (fixture.nativeElement as HTMLElement).querySelector('app-button button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(focused).toEqual(['summary']);
+  });
+
+  it('renders server-provided error messages as plain text and keeps them focusable', () => {
+    fixture.componentRef.setInput('lines', [{
+      key: '',
+      params: { name: '', item: '' },
+      elementId: 'done',
+      message: 'Backend requires one more output.',
+    }]);
+    const focused: string[] = [];
+    fixture.componentInstance.focus.subscribe((elementId) => focused.push(elementId));
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Backend requires one more output.');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Sơ đồ chạy được');
+    (fixture.nativeElement as HTMLElement).querySelector('app-button button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(focused).toEqual(['done']);
   });
 });

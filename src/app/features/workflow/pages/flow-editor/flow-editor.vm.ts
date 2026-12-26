@@ -3,6 +3,8 @@ import workflowTranslations from '@core/i18n/features/workflow.i18n.json';
 import type { SelectOption } from '@shared/ui/primitives/select/select';
 import type { FlowGraph } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 import type { FlowProblem } from '../../models/flow-check';
+import type { FlowRules } from '../../models/flow-check';
+import { conditionsFor, routesFrom } from '../../models/flow-routes';
 import type { BlockDto, ModelRoleDto } from '../../models/workflow.dto';
 import type { NewFlowNode } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 
@@ -23,6 +25,7 @@ export interface ProblemLineVm {
   readonly key: string;
   readonly params: { readonly name: string; readonly item: string };
   readonly elementId: string | null;
+  readonly message?: string;
 }
 
 export interface NodeRouteRowVm {
@@ -43,7 +46,9 @@ export interface NodeRoutesVm {
 export interface NodePanelVm {
   readonly node: FlowGraph['nodes'][number];
   readonly block: BlockDto | null;
+  readonly outputTags: BlockDto['gives'];
   readonly selectedEntry: PaletteEntryVm | null;
+  readonly missingBlock: boolean;
   readonly choices: readonly PaletteEntryVm[];
   readonly roles: readonly ModelRoleDto[];
   readonly fallbackRole: string | null;
@@ -76,6 +81,12 @@ const CONTROL_NAME_KEYS: Readonly<Record<string, WorkflowTranslationKey>> = {
 };
 
 const CONTROL_GROUP_KEY = 'workflow.palette.group.control';
+const CONDITION_KEYS: Readonly<Record<string, WorkflowTranslationKey>> = {
+  done: 'workflow.condition.done',
+  blocked: 'workflow.condition.blocked',
+  retry: 'workflow.condition.retry',
+  over: 'workflow.condition.over',
+};
 const PROBLEM_CODES = new Set([
   'START_COUNT', 'UNSUPPORTED', 'NO_BLOCK', 'UNKNOWN_BLOCK', 'UNKNOWN_ROLE', 'UNREACHABLE',
   'NO_OUTGOING', 'MANY_OUTGOING', 'BRANCH_REQUIRED', 'BRANCH_SOURCE', 'WHEN_MISSING',
@@ -141,6 +152,130 @@ export function orderRoles(
       return priority(left.role.key) - priority(right.role.key) || left.index - right.index;
     })
     .map(({ role }) => role);
+}
+
+function rulesFor(blocks: readonly BlockDto[], roles: readonly ModelRoleDto[]): FlowRules {
+  return {
+    blocks: new Map(blocks.map((block) => [block.key, block])),
+    roleKeys: new Set(roles.map((role) => role.key)),
+    startGives: [],
+    endNeeds: [],
+  };
+}
+
+function displayNodeName(node: FlowGraph['nodes'][number], entries: readonly PaletteEntryVm[]): string {
+  if (node.name.trim()) return node.name;
+  return entries.find((entry) => entry.block === node.block)?.name ?? node.block ?? node.id;
+}
+
+function conditionName(value: string, blocks: readonly BlockDto[], lang: AppLanguage, translate: (key: string) => string): string {
+  const key = CONDITION_KEYS[value];
+  if (key) return translate(key);
+  for (const block of blocks) {
+    const outcome = block.outcomes.find((candidate) => candidate.key === value);
+    if (outcome) return outcome.label[lang];
+  }
+  return value;
+}
+
+function targetsFor(
+  graph: FlowGraph,
+  sourceId: string,
+  entries: readonly PaletteEntryVm[],
+): SelectOption[] {
+  return graph.nodes
+    .filter((node) => node.kind !== 'start' && node.id !== sourceId)
+    .map((node) => ({ value: node.id, label: displayNodeName(node, entries) }));
+}
+
+export function toNodePanelVm(
+  nodeId: string,
+  graph: FlowGraph,
+  blocks: readonly BlockDto[],
+  roles: readonly ModelRoleDto[],
+  lang: AppLanguage,
+  translate: (key: string) => string,
+): NodePanelVm | null {
+  const node = graph.nodes.find((candidate) => candidate.id === nodeId);
+  if (!node) return null;
+  const entries = toPaletteEntries(blocks, lang, translate);
+  const block = blocks.find((candidate) => candidate.key === node.block) ?? null;
+  const knownEntry = entries.find((entry) => entry.block === node.block);
+  const selectedEntry = node.block === null ? null : knownEntry ?? {
+    block: node.block,
+    kind: node.kind === 'gateway' || node.kind === 'end' || node.kind === 'userTask' ? node.kind : 'task',
+    name: node.block,
+    description: '',
+    group: '',
+  };
+  const routeVm = routesFrom(graph, nodeId);
+  const rows = routeVm.rows.map((row) => {
+    const edge = graph.edges.find((candidate) => candidate.id === row.edgeId);
+    const sourceId = edge?.source ?? nodeId;
+    return {
+      edgeId: row.edgeId,
+      condition: row.whens.map((value) => conditionName(value, blocks, lang, translate)).join(', ') || null,
+      targetId: row.targetId,
+      targets: targetsFor(graph, sourceId, entries),
+    };
+  });
+  const roundsNode = graph.nodes.find((candidate) => candidate.id === routeVm.roundsGateId);
+
+  return {
+    node,
+    block,
+    outputTags: block ? [...new Map(
+      [...block.gives, ...block.outcomes.flatMap((outcome) => outcome.gives)].map((tag) => [tag.key, tag]),
+    ).values()] : [],
+    selectedEntry,
+    missingBlock: node.block !== null && knownEntry === undefined && block === null,
+    choices: entries,
+    roles,
+    fallbackRole: block?.defaultModelRole ?? null,
+    routes: {
+      kind: node.kind,
+      branched: routeVm.branched,
+      rows,
+      roundsGateId: routeVm.roundsGateId,
+      roundsValue: roundsNode?.maxRounds ?? null,
+    },
+  };
+}
+
+export function toPublishErrorLines(errors: readonly { readonly elementId: string | null; readonly message: string }[]): readonly ProblemLineVm[] {
+  return errors.map((error) => ({
+    key: '',
+    params: { name: '', item: '' },
+    elementId: error.elementId,
+    message: error.message,
+  }));
+}
+
+export function toEdgePanelVm(
+  edgeId: string,
+  graph: FlowGraph,
+  blocks: readonly BlockDto[],
+  lang: AppLanguage,
+  translate: (key: string) => string,
+): EdgePanelVm | null {
+  const edge = graph.edges.find((candidate) => candidate.id === edgeId);
+  const source = graph.nodes.find((node) => node.id === edge?.source);
+  if (!edge || !source) return null;
+  const entries = toPaletteEntries(blocks, lang, translate);
+  const rules = rulesFor(blocks, []);
+  const conditions = conditionsFor(graph, rules, edge.id).map((value) => ({
+    value,
+    label: conditionName(value, blocks, lang, translate),
+  }));
+
+  return {
+    edgeId,
+    fromName: displayNodeName(source, entries),
+    conditions,
+    selected: edge.when,
+    targets: targetsFor(graph, source.id, entries),
+    targetId: edge.target,
+  };
 }
 
 function nodeName(node: FlowGraph['nodes'][number] | undefined, blocks: ReadonlyMap<string, BlockDto>, lang: AppLanguage): string {
