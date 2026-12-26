@@ -1,0 +1,110 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { ApiEnvelopeError } from '@core/http/error-message';
+import { environment } from '../../../../enviroment/environment';
+import { WorkflowApiService } from './workflow-api.service';
+
+const baseUrl = environment.apiUrl.adminAiGenerator;
+
+describe('WorkflowApiService', () => {
+  let api: WorkflowApiService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(WorkflowApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('lists workflow blocks', async () => {
+    const result = firstValueFrom(api.listBlocks());
+    const request = http.expectOne(`${baseUrl}/workflow-blocks`);
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.body).toBeNull();
+    request.flush({ status: 200, data: [{ key: 'translate' }] });
+
+    await expect(result).resolves.toEqual([{ key: 'translate' }]);
+  });
+
+  it('lists model roles', async () => {
+    const result = firstValueFrom(api.listModelRoles());
+    const request = http.expectOne(`${baseUrl}/workflow-model-roles`);
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.body).toBeNull();
+    request.flush({ status: 200, data: [{ key: 'review' }] });
+
+    await expect(result).resolves.toEqual([{ key: 'review' }]);
+  });
+
+  it('lists workflows', async () => {
+    const result = firstValueFrom(api.listFlows());
+    const request = http.expectOne(`${baseUrl}/workflows`);
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.body).toBeNull();
+    request.flush({ status: 200, data: [{ key: 'chapter' }] });
+
+    await expect(result).resolves.toEqual([{ key: 'chapter' }]);
+  });
+
+  it('gets an encoded workflow key', async () => {
+    const result = firstValueFrom(api.getFlow('a/b'));
+    const request = http.expectOne(`${baseUrl}/workflows/a%2Fb`);
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.body).toBeNull();
+    request.flush({ status: 200, data: { key: 'a/b', xml: '<definitions />' } });
+
+    await expect(result).resolves.toEqual({ key: 'a/b', xml: '<definitions />' });
+  });
+
+  it('saves a workflow draft', async () => {
+    const requestBody = { xml: '<definitions />', revision: 3 };
+    const result = firstValueFrom(api.saveDraft('chapter', requestBody));
+    const request = http.expectOne(`${baseUrl}/workflows/chapter/draft`);
+
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual(requestBody);
+    request.flush({ status: 200, data: { revision: 4 } });
+
+    await expect(result).resolves.toEqual({ revision: 4 });
+  });
+
+  it('discards a draft when the response has no data', async () => {
+    const result = firstValueFrom(api.discardDraft('chapter'));
+    const request = http.expectOne(`${baseUrl}/workflows/chapter/draft`);
+
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toBeNull();
+    request.flush({ status: 200 });
+
+    await expect(result).resolves.toBeUndefined();
+  });
+
+  it('publishes a workflow', async () => {
+    const requestBody = { revision: 4 };
+    const result = firstValueFrom(api.publishFlow('chapter', requestBody));
+    const request = http.expectOne(`${baseUrl}/workflows/chapter/publish`);
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(requestBody);
+    request.flush({ status: 200, data: { version: 2 } });
+
+    await expect(result).resolves.toEqual({ version: 2 });
+  });
+
+  it('throws ApiEnvelopeError when the envelope contains an errorCode', async () => {
+    const result = firstValueFrom(api.listBlocks());
+    const request = http.expectOne(`${baseUrl}/workflow-blocks`);
+
+    request.flush({ status: 200, errorCode: 'WORKFLOW_INVALID', errorMessage: 'Invalid workflow', data: [] });
+
+    await expect(result).rejects.toBeInstanceOf(ApiEnvelopeError);
+  });
+});
