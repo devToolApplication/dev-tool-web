@@ -1,0 +1,69 @@
+export interface LocalizedText {
+  readonly vi: string;
+  readonly en: string;
+}
+
+export interface DataTagDto {
+  readonly key: string;
+  readonly label: LocalizedText;
+}
+
+export interface BlockOutcomeDto {
+  readonly key: string;
+  readonly label: LocalizedText;
+  readonly gives: readonly DataTagDto[];
+}
+
+export interface BlockDto {
+  readonly key: string;
+  readonly service: string;
+  readonly group: LocalizedText;
+  readonly name: LocalizedText;
+  readonly description: LocalizedText;
+  readonly kind: 'service' | 'human';
+  readonly needs: readonly DataTagDto[];
+  readonly gives: readonly DataTagDto[];
+  readonly revokes: readonly string[];
+  readonly outcomes: readonly BlockOutcomeDto[];
+  readonly usesAi: boolean;
+  readonly defaultModelRole: string | null;
+}
+
+export interface ModelRoleDto {
+  readonly key: string;
+  readonly name: LocalizedText;
+  readonly hint: LocalizedText;
+}
+
+export interface FlowSummaryDto {
+  readonly key: string;
+  readonly name: string;
+  readonly publishedVersion: number | null;
+  readonly hasDraft: boolean;
+  readonly updatedAt: string | null;
+}
+
+export interface FlowDetailDto {
+  readonly key: string;
+  readonly name: string;
+  readonly xml: string;
+  readonly publishedVersion: number | null;
+  readonly hasDraft: boolean;
+  readonly revision: number;
+  readonly startGives: readonly string[];
+  readonly endNeeds: readonly string[];
+}
+
+export interface SaveDraftRequest {
+  readonly xml: string;
+  readonly revision: number;
+}
+
+export interface PublishRequest {
+  readonly revision: number;
+}
+
+export interface PublishErrorDto {
+  readonly elementId: string | null;
+  readonly message: string;
+}

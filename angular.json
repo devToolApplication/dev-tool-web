@@ -40,7 +40,11 @@
               "node_modules/@fontsource/jetbrains-mono/400.css",
               "node_modules/@fontsource/jetbrains-mono/600.css",
               "src/styles.css",
-              "node_modules/primeicons/primeicons.css"
+              "node_modules/primeicons/primeicons.css",
+              "node_modules/diagram-js/assets/diagram-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "src/theme/bpmn.css"
             ]
           },
           "configurations": {
@@ -113,7 +117,11 @@
               "node_modules/@fontsource/jetbrains-mono/400.css",
               "node_modules/@fontsource/jetbrains-mono/600.css",
               "src/styles.css",
-              "node_modules/primeicons/primeicons.css"
+              "node_modules/primeicons/primeicons.css",
+              "node_modules/diagram-js/assets/diagram-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "src/theme/bpmn.css"
             ]
           }
         },
@@ -134,7 +142,11 @@
               "node_modules/@fontsource/jetbrains-mono/400.css",
               "node_modules/@fontsource/jetbrains-mono/600.css",
               "src/styles.css",
-              "node_modules/primeicons/primeicons.css"
+              "node_modules/primeicons/primeicons.css",
+              "node_modules/diagram-js/assets/diagram-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "src/theme/bpmn.css"
             ]
           }
         }

@@ -2,6 +2,7 @@ export const environment = {
   applicationName: 'Hệ thống hỗ trợ dev',
   production: false,
   tradeBotMock: true,
+  workflowMock: true,
   dangerouslySkipPermissions: true,
   keycloak: {
     enabled: true,

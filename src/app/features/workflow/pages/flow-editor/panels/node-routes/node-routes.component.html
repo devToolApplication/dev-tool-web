@@ -1,0 +1,59 @@
+@if (vm(); as routes) {
+  @if (routes.kind !== 'end' && routes.rows.length === 0) {
+    <section class="routes">
+      <h3>{{ routes.kind === 'gateway' ? ('workflow.routes.gatewayTitle' | translateContent) : ('workflow.routes.nextTitle' | translateContent) }}</h3>
+      <p class="routes__hint">{{ 'workflow.routes.unconnected' | translateContent }}</p>
+    </section>
+  } @else if (routes.rows.length > 0) {
+    <section class="routes">
+      <h3>{{ routes.kind === 'gateway' ? ('workflow.routes.gatewayTitle' | translateContent) : (routes.branched ? ('workflow.routes.branchTitle' | translateContent) : ('workflow.routes.nextTitle' | translateContent)) }}</h3>
+      @for (row of routes.rows; track row.edgeId) {
+        <div class="routes__row">
+          <app-select
+            [inputId]="'wf-route-' + row.edgeId"
+            [label]="routes.branched
+              ? ('workflow.routes.ifLabel' | translateContent).replace('{name}', row.condition ?? ('workflow.routes.unnamedCondition' | translateContent))
+              : ('workflow.routes.completedMoves' | translateContent)"
+            [options]="row.targets"
+            [value]="row.targetId"
+            [disabled]="readOnly()"
+            styleClass="min-h-11 whitespace-normal break-words"
+            (valueChange)="onTargetChange(row.edgeId, $event)"
+          ></app-select>
+        </div>
+      }
+    </section>
+  }
+
+  @if (routes.roundsGateId) {
+    <fieldset class="routes__rounds">
+      <legend class="routes__legend">{{ 'workflow.routes.roundsLegend' | translateContent }}</legend>
+      <p>{{ routes.roundsValue ?? 5 }}</p>
+      <div class="routes__stepper">
+        <app-button
+          size="lg"
+          variant="secondary"
+          ariaLabel="workflow.routes.decreaseRounds"
+          [label]="'−'"
+          [disabled]="readOnly() || (routes.roundsValue ?? 5) <= 1"
+          (buttonClick)="changeRounds(routes.roundsGateId, -1)"
+        ></app-button>
+        <app-button
+          size="lg"
+          variant="secondary"
+          ariaLabel="workflow.routes.increaseRounds"
+          [label]="'+'"
+          [disabled]="readOnly() || (routes.roundsValue ?? 5) >= 10"
+          (buttonClick)="changeRounds(routes.roundsGateId, 1)"
+        ></app-button>
+      </div>
+    </fieldset>
+  }
+} @else {
+  <app-empty-state
+    size="compact"
+    align="start"
+    title="workflow.routes.empty.title"
+    description="workflow.routes.empty.description"
+  ></app-empty-state>
+}

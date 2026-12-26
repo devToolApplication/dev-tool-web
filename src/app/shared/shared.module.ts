@@ -97,6 +97,7 @@ import { CommandPaletteComponent } from './ui/patterns/command-palette/command-p
 import { ConditionDiagramComponent } from './ui/patterns/condition-diagram/condition-diagram.component';
 import { PriceChartComponent } from './ui/patterns/price-chart/price-chart.component';
 import { LineChartComponent } from './ui/patterns/line-chart/line-chart.component';
+import { BpmnEditorComponent } from './ui/patterns/bpmn-editor/bpmn-editor.component';
 
 const PIPE = [TranslateContentPipe];
 
@@ -216,6 +217,7 @@ const DATA_VIEW_COMPONENTS = [
   PriceChartComponent,
   LineChartComponent,
   ConditionDiagramComponent,
+  BpmnEditorComponent,
 ];
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];

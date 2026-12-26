@@ -1,0 +1,49 @@
+@if (vm(); as edge) {
+  <section class="edge-panel" aria-labelledby="wf-edge-title">
+    <h2 id="wf-edge-title">{{ 'workflow.edge.title' | translateContent }}</h2>
+    <p class="edge-panel__from">{{ fromLabel(edge.fromName) }}</p>
+    @if (edge.conditions.length > 0) {
+      <section class="edge-panel__conditions" aria-labelledby="wf-edge-condition-title">
+        <h3 id="wf-edge-condition-title">{{ 'workflow.edge.condition' | translateContent }}</h3>
+        @for (condition of edge.conditions; track condition.value) {
+          <app-button
+            [block]="true"
+            size="lg"
+            [icon]="condition.value === edge.selected ? 'pi pi-check' : undefined"
+            [variant]="condition.value === edge.selected ? 'primary' : 'secondary'"
+            [label]="condition.label"
+            [ariaLabel]="condition.label"
+            [pressed]="condition.value === edge.selected"
+            [disabled]="readOnly()"
+            styleClass="min-h-11 whitespace-normal break-words text-left"
+            (buttonClick)="onWhenChange(edge.edgeId, condition.value)"
+          ></app-button>
+        }
+      </section>
+    }
+    <app-select
+      [inputId]="'wf-edge-target-' + edge.edgeId"
+      label="workflow.edge.target"
+      [options]="edge.targets"
+      [value]="edge.targetId"
+      [disabled]="readOnly()"
+      styleClass="min-h-11 whitespace-normal break-words"
+      (valueChange)="onTargetChange(edge.edgeId, $event)"
+    ></app-select>
+    @if (!readOnly()) {
+      <app-button
+      variant="destructive-outline"
+      size="lg"
+      label="workflow.edge.remove"
+      (buttonClick)="remove()"
+      ></app-button>
+    }
+  </section>
+} @else {
+  <app-empty-state
+    size="compact"
+    align="start"
+    title="workflow.edge.empty.title"
+    description="workflow.edge.empty.description"
+  ></app-empty-state>
+}

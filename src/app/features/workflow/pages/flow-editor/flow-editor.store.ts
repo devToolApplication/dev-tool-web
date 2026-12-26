@@ -1,0 +1,258 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ApiEnvelopeError, extractErrorCode, extractErrorMessage } from '@core/http/error-message';
+import { EMPTY, forkJoin, of, switchMap } from 'rxjs';
+import type { Subscription } from 'rxjs';
+import { WorkflowApi } from '../../api/workflow-api';
+import { checkFlow } from '../../models/flow-check';
+import type { FlowGraph } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
+import type {
+  BlockDto,
+  FlowDetailDto,
+  ModelRoleDto,
+  PublishErrorDto,
+} from '../../models/workflow.dto';
+import type { FlowProblem, FlowRules } from '../../models/flow-check';
+
+function publishErrorsFrom(error: unknown): readonly PublishErrorDto[] {
+  let data: unknown;
+  if (error instanceof HttpErrorResponse) {
+    const body: unknown = error.error;
+    if (typeof body !== 'object' || body === null || !('data' in body)) return [];
+    data = body.data;
+  } else if (typeof error === 'object' && error !== null && 'data' in error) {
+    data = error.data;
+  }
+
+  if (typeof data !== 'object' || data === null || !('errors' in data) || !Array.isArray(data.errors)) return [];
+
+  return data.errors.filter((item: unknown): item is PublishErrorDto => {
+    if (typeof item !== 'object' || item === null || !('elementId' in item) || !('message' in item)) return false;
+    return (typeof item.elementId === 'string' || item.elementId === null) && typeof item.message === 'string';
+  });
+}
+
+function errorStatus(error: unknown): number | null {
+  if (error instanceof HttpErrorResponse || error instanceof ApiEnvelopeError) return error.status;
+  return null;
+}
+
+@Injectable()
+export class FlowEditorStore {
+  private readonly api = inject(WorkflowApi);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly _detail = signal<FlowDetailDto | null>(null);
+  private readonly _blocks = signal<readonly BlockDto[]>([]);
+  private readonly _roles = signal<readonly ModelRoleDto[]>([]);
+  private readonly _graph = signal<FlowGraph | null>(null);
+  private readonly _isLoading = signal(false);
+  private readonly _isSaving = signal(false);
+  private readonly _isDirty = signal(false);
+  private readonly _isBroken = signal(false);
+  private readonly _hasConflict = signal(false);
+  private readonly _loadError = signal<string | null>(null);
+  private readonly _actionError = signal<string | null>(null);
+  private readonly _publishErrors = signal<readonly PublishErrorDto[]>([]);
+  private readonly _xml = signal('');
+  private readonly _diagramKey = signal(0);
+  private loadRequest: Subscription | null = null;
+  private loadVersion = 0;
+  private editVersion = 0;
+
+  readonly detail = this._detail.asReadonly();
+  readonly blocks = this._blocks.asReadonly();
+  readonly roles = this._roles.asReadonly();
+  readonly graph = this._graph.asReadonly();
+  readonly isLoading = this._isLoading.asReadonly();
+  readonly isSaving = this._isSaving.asReadonly();
+  readonly isDirty = this._isDirty.asReadonly();
+  readonly isBroken = this._isBroken.asReadonly();
+  readonly hasConflict = this._hasConflict.asReadonly();
+  readonly loadError = this._loadError.asReadonly();
+  readonly actionError = this._actionError.asReadonly();
+  readonly publishErrors = this._publishErrors.asReadonly();
+  readonly xml = this._xml.asReadonly();
+  readonly diagramKey = this._diagramKey.asReadonly();
+  readonly rules = computed<FlowRules | null>(() => {
+    const detail = this._detail();
+    if (detail === null) return null;
+    return {
+      blocks: new Map(this._blocks().map((block) => [block.key, block])),
+      roleKeys: new Set(this._roles().map((role) => role.key)),
+      startGives: detail.startGives,
+      endNeeds: detail.endNeeds,
+    };
+  });
+  readonly problems = computed<readonly FlowProblem[]>(() => {
+    const graph = this._graph();
+    const rules = this.rules();
+    return graph === null || rules === null ? [] : checkFlow(graph, rules);
+  });
+  readonly canSave = computed(() => this._isDirty() && !this._isBroken() && !this._isSaving());
+  readonly canPublish = computed(() => {
+    const detail = this._detail();
+    return !this.isDemo && detail !== null && this._graph() !== null && this.problems().length === 0 &&
+      !this._isBroken() && !this._isLoading() && !this._isSaving() && (detail.hasDraft || this._isDirty());
+  });
+  readonly isDemo = this.api.isDemo;
+
+  load(key: string): void {
+    this.loadRequest?.unsubscribe();
+    const loadVersion = ++this.loadVersion;
+    this._isLoading.set(true);
+    this._isSaving.set(false);
+    this._loadError.set(null);
+    this._actionError.set(null);
+    this._detail.set(null);
+    this._blocks.set([]);
+    this._roles.set([]);
+    this._graph.set(null);
+    this._isDirty.set(false);
+    this._isBroken.set(false);
+    this._hasConflict.set(false);
+    this._publishErrors.set([]);
+    this._xml.set('');
+
+    this.loadRequest = forkJoin({
+      detail: this.api.getFlow(key),
+      blocks: this.api.listBlocks(),
+      roles: this.api.listModelRoles(),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ detail, blocks, roles }) => {
+        if (loadVersion !== this.loadVersion) return;
+        this._detail.set(detail);
+        this._blocks.set(blocks);
+        this._roles.set(roles);
+        this._xml.set(detail.xml);
+        this._diagramKey.update((value) => value + 1);
+        this._isLoading.set(false);
+      },
+      error: (error: unknown) => {
+        if (loadVersion !== this.loadVersion) return;
+        this._loadError.set(extractErrorMessage(error) ?? 'workflow.flows.loadFailed');
+        this._isLoading.set(false);
+      },
+    });
+  }
+
+  graphLoaded(graph: FlowGraph): void {
+    this._graph.set(graph);
+    this._isBroken.set(false);
+    this._isDirty.set(false);
+  }
+
+  graphEdited(graph: FlowGraph): void {
+    this._graph.set(graph);
+    this.editVersion += 1;
+    this._isDirty.set(true);
+    this._isBroken.set(false);
+    this._publishErrors.set([]);
+  }
+
+  importFailed(): void {
+    this._graph.set(null);
+    this._isBroken.set(true);
+  }
+
+  save(xml: string): void {
+    const detail = this._detail();
+    if (detail === null || !this.canSave()) return;
+    const editVersion = this.editVersion;
+    const loadVersion = this.loadVersion;
+    this._actionError.set(null);
+    this._publishErrors.set([]);
+    this._isSaving.set(true);
+    this.api.saveDraft(detail.key, { xml, revision: detail.revision })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ revision }) => {
+          if (loadVersion !== this.loadVersion) return;
+          this.recordDraftSaved(revision, editVersion);
+          this._isSaving.set(false);
+        },
+        error: (error: unknown) => {
+          if (loadVersion === this.loadVersion) this.recordActionError(error);
+        },
+      });
+  }
+
+  publish(xml: string): void {
+    const detail = this._detail();
+    if (detail === null || !this.canPublish()) return;
+    const editVersion = this.editVersion;
+    const loadVersion = this.loadVersion;
+    this._actionError.set(null);
+    this._publishErrors.set([]);
+    this._isSaving.set(true);
+    let publishStarted = false;
+
+    const revision = this._isDirty()
+      ? this.api.saveDraft(detail.key, { xml, revision: detail.revision }).pipe(
+        switchMap(({ revision: savedRevision }) => {
+          if (loadVersion !== this.loadVersion) return EMPTY;
+          this.recordDraftSaved(savedRevision, editVersion);
+          return of(savedRevision);
+        }),
+      )
+      : of(detail.revision);
+
+    revision.pipe(
+      switchMap((currentRevision) => {
+        if (loadVersion !== this.loadVersion) return EMPTY;
+        publishStarted = true;
+        return this.api.publishFlow(detail.key, { revision: currentRevision });
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: ({ version }) => {
+        if (loadVersion !== this.loadVersion) return;
+        this._detail.update((current) => current === null ? null : {
+          ...current,
+          publishedVersion: version,
+          hasDraft: false,
+        });
+        if (editVersion === this.editVersion) this._isDirty.set(false);
+        this._hasConflict.set(false);
+        this._isSaving.set(false);
+      },
+      error: (error: unknown) => {
+        if (loadVersion !== this.loadVersion) return;
+        this.recordActionError(error);
+        if (publishStarted && (errorStatus(error) === 422 || extractErrorCode(error) === 'WORKFLOW_INVALID')) {
+          this._publishErrors.set(publishErrorsFrom(error));
+        }
+      },
+    });
+  }
+
+  discard(): void {
+    const detail = this._detail();
+    if (detail === null || this._isSaving()) return;
+    const loadVersion = this.loadVersion;
+    this._actionError.set(null);
+    this._isSaving.set(true);
+    this.api.discardDraft(detail.key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        if (loadVersion !== this.loadVersion) return;
+        this._isSaving.set(false);
+        this.load(detail.key);
+      },
+      error: (error: unknown) => {
+        if (loadVersion === this.loadVersion) this.recordActionError(error);
+      },
+    });
+  }
+
+  private recordDraftSaved(revision: number, savedEditVersion: number): void {
+    this._detail.update((current) => current === null ? null : { ...current, revision, hasDraft: true });
+    if (savedEditVersion === this.editVersion) this._isDirty.set(false);
+    this._hasConflict.set(false);
+  }
+
+  private recordActionError(error: unknown): void {
+    this._actionError.set(extractErrorMessage(error) ?? 'shared.confirm.actionFailed');
+    this._hasConflict.set(errorStatus(error) === 409 || extractErrorCode(error) === 'WORKFLOW_REVISION_CONFLICT');
+    this._isSaving.set(false);
+  }
+}

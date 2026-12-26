@@ -62,6 +62,7 @@
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@stomp/stompjs": "^7.5.0",
     "@tailwindcss/postcss": "^4.1.18",
+    "bpmn-js": "18.33.1",
     "codemirror": "^6.0.2",
     "keycloak-js": "^26.2.3",
     "lightweight-charts": "^5.4.0",

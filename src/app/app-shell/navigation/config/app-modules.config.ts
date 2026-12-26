@@ -39,6 +39,7 @@ const FILE_READ: readonly AppPermission[] = ['FILE_READ'];
 const FILE_WRITE: readonly AppPermission[] = ['FILE_WRITE'];
 const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
 const NOVEL_READ: readonly AppPermission[] = ['NOVEL_TRANSLATE_READ'];
+const WORKFLOW_READ: readonly AppPermission[] = ['AI_AGENT_READ'];
 const AI_SDK_MANAGE: readonly AppPermission[] = ['AI_SDK_ACCOUNT_MANAGE'];
 
 export const APP_MODULES: readonly AppModule[] = [
@@ -192,6 +193,28 @@ export const APP_MODULES: readonly AppModule[] = [
             icon: 'search',
             route: '/novel-translate/source-search',
             permissions: NOVEL_READ,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'workflow',
+    label: 'workflow.nav.module',
+    icon: 'flow',
+    rootRoute: '/workflow',
+    groups: [
+      {
+        id: 'workflowFlows',
+        label: 'workflow.nav.group.flows',
+        collapsible: false,
+        items: [
+          {
+            id: 'workflow.flows',
+            label: 'workflow.nav.flows',
+            icon: 'flow',
+            route: '/workflow/flows',
+            permissions: WORKFLOW_READ,
           },
         ],
       },

@@ -1,0 +1,64 @@
+/* bpmn-js đặt position: relative ngay trên thẻ, nên cần !important để khung vẽ lấp đầy vùng chứa. */
+.app-bpmn-editor__canvas > .bjs-container {
+  position: absolute !important;
+  inset: 0;
+}
+
+.djs-parent {
+  --canvas-fill-color: var(--app-surface);
+  --accent-color: var(--app-primary);
+  --context-pad-entry-background-color: var(--app-surface);
+  --context-pad-entry-hover-background-color: var(--app-surface-alt);
+  --palette-entry-color: var(--app-text);
+  --palette-entry-hover-color: var(--app-primary-hover);
+  --palette-entry-selected-color: var(--app-primary);
+  --palette-separator-color: var(--app-border);
+  --palette-toggle-hover-background-color: var(--app-surface-alt);
+  --palette-background-color: var(--app-surface);
+  --palette-border-color: var(--app-border);
+  --popup-header-entry-selected-color: var(--app-primary);
+  --popup-header-group-divider-color: var(--app-border);
+  --popup-background-color: var(--app-surface);
+  --popup-border-color: var(--app-border);
+  --popup-shadow-color: var(--app-shadow-md);
+  --popup-button-background-color: var(--app-surface);
+  --popup-button-hover-background-color: var(--app-surface-alt);
+  --popup-disabled-color: var(--app-text-muted);
+  --popup-description-color: var(--app-text-muted);
+  --popup-no-results-color: var(--app-text-muted);
+  --popup-entry-title-color: var(--app-text-muted);
+  --popup-entry-selected-background-color: var(--app-active-bg);
+  --popup-entry-selected-color: var(--app-active-text);
+  --popup-search-border-color: var(--app-input-border);
+  --popup-search-focus-border-color: var(--app-primary);
+  --popup-search-focus-background-color: var(--app-input-bg);
+  --popup-tab-color: var(--app-text-muted);
+  --popup-tab-hover-color: var(--app-text);
+  --popup-tab-active-color: var(--app-text);
+  --popup-tab-active-border-color: var(--app-primary);
+  --popup-tab-focus-border-color: var(--app-primary);
+}
+
+.app-bpmn-editor__canvas {
+  --bio-text: var(--app-text);
+  --bio-surface: var(--app-surface);
+  --bio-surface-medium: var(--app-surface-alt);
+  --bio-surface-subtle: var(--app-surface-alt);
+  --bio-surface-overlay: var(--app-surface);
+  --bio-border: var(--app-border);
+  --bio-primary: var(--app-primary);
+}
+
+.app-bpmn-editor__canvas .djs-container svg:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.app-bpmn-editor__canvas .djs-container svg:focus-visible {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+
+.djs-element.app-bpmn-problem .djs-visual > :first-child {
+  stroke: var(--app-bad) !important;
+  stroke-width: 3px !important;
+}

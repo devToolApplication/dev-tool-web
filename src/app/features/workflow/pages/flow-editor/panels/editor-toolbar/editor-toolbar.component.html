@@ -1,0 +1,62 @@
+<div class="editor-toolbar">
+  <div class="editor-toolbar__actions">
+    @if (editable()) {
+      <app-button
+        icon="pi pi-undo"
+        label="workflow.editor.undo"
+        ariaLabel="workflow.editor.undo"
+        tooltip="workflow.editor.undo"
+        [iconOnly]="compactActions()"
+        variant="secondary"
+        [disabled]="isSaving()"
+        (buttonClick)="undo.emit()"
+      ></app-button>
+      <app-button
+        icon="pi pi-trash"
+        label="workflow.editor.discard"
+        ariaLabel="workflow.editor.discard"
+        tooltip="workflow.editor.discard"
+        [iconOnly]="compactActions()"
+        variant="destructive-outline"
+        [disabled]="isSaving() || (!hasDraft() && !canSave())"
+        (buttonClick)="discard.emit()"
+      ></app-button>
+      <app-button
+        icon="pi pi-save"
+        label="workflow.editor.save"
+        ariaLabel="workflow.editor.save"
+        variant="secondary"
+        [disabled]="!canSave() || isSaving()"
+        (buttonClick)="save.emit()"
+      ></app-button>
+    }
+    <app-button
+      icon="pi pi-code"
+      label="workflow.editor.xml"
+      ariaLabel="workflow.editor.xml"
+      tooltip="workflow.editor.xml"
+      [iconOnly]="compactActions()"
+      variant="secondary"
+      (buttonClick)="xmlRequested.emit()"
+    ></app-button>
+    @if (editable()) {
+      <app-button
+        icon="pi pi-send"
+        label="workflow.editor.publish"
+        ariaLabel="workflow.editor.publish"
+        variant="primary"
+        [disabled]="isDemo() || !canPublish() || isSaving()"
+        (buttonClick)="publish.emit()"
+      ></app-button>
+    }
+  </div>
+</div>
+
+<app-dialog
+  [visible]="showXml()"
+  header="workflow.editor.xml.title"
+  [closeOnEscape]="true"
+  (visibleChange)="showXmlChange.emit($event)"
+>
+  <app-copyable-text [value]="xml()" [shorten]="false"></app-copyable-text>
+</app-dialog>

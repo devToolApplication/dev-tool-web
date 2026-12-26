@@ -54,6 +54,32 @@ describe('APP_MODULES', () => {
     });
   });
 
+  describe('workflow', () => {
+    const workflow = APP_MODULES.find((module) => module.id === 'workflow');
+
+    it('adds Luồng under /workflow with AI_AGENT_READ', () => {
+      expect(workflow).toMatchObject({
+        icon: 'flow',
+        rootRoute: '/workflow',
+      });
+      expect(workflow?.groups.flatMap((group) => group.items)).toContainEqual(
+        expect.objectContaining({
+          label: 'workflow.nav.flows',
+          route: '/workflow/flows',
+          permissions: ['AI_AGENT_READ'],
+        }),
+      );
+    });
+
+    it('keeps workflow module and menu item ids unique', () => {
+      const modules = APP_MODULES.map((module) => module.id);
+      const itemIds = APP_MODULES.flatMap((module) => module.groups.flatMap((group) => group.items.map((item) => item.id)));
+
+      expect(new Set(modules).size).toBe(modules.length);
+      expect(new Set(itemIds).size).toBe(itemIds.length);
+    });
+  });
+
   describe('aiAgent', () => {
     it('provider accounts menu item requires AI_SDK_ACCOUNT_MANAGE', () => {
       const aiAgent = APP_MODULES.find((module) => module.id === 'aiAgent');

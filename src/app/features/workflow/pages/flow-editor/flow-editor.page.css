@@ -1,0 +1,135 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.wf-editor__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+  min-width: 0;
+  color: var(--app-text-muted);
+}
+
+.wf-editor {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-3);
+  color: var(--app-text);
+}
+
+.wf-editor__notices {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-2);
+}
+
+.wf-editor__layout {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-3);
+}
+
+.wf-editor__canvas,
+.wf-editor__palette,
+.wf-editor__inspector {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface);
+}
+
+.wf-editor__canvas {
+  height: 28rem;
+}
+
+.wf-editor__canvas app-bpmn-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wf-editor__palette,
+.wf-editor__inspector {
+  padding: var(--app-space-3);
+  overflow-y: auto;
+}
+
+.wf-editor__zoom {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--app-space-3);
+  left: var(--app-space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  max-width: calc(100% - var(--app-space-6));
+}
+
+.wf-editor__canvas--palette .wf-editor__zoom {
+  left: 4rem;
+}
+
+.wf-editor__mobile-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wf-editor__check {
+  min-width: 0;
+  max-height: 8rem;
+  overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+  .wf-editor {
+    height: calc(100dvh - 14rem);
+    min-height: 32rem;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .wf-editor__layout {
+    height: auto;
+    min-height: 0;
+  }
+
+  .wf-editor__canvas {
+    height: auto;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .wf-editor__canvas--phone {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .wf-editor__canvas--phone app-bpmn-editor {
+    min-width: 56rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .wf-editor {
+    height: calc(100dvh - 14rem);
+    min-height: 32rem;
+  }
+
+  .wf-editor__layout {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr) minmax(17rem, 19rem);
+    align-items: stretch;
+  }
+
+  .wf-editor__canvas {
+    height: auto;
+    min-height: 0;
+  }
+}

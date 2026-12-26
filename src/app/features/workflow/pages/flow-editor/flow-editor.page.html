@@ -1,0 +1,162 @@
+<app-page-shell
+  [title]="activeDetail()?.name ?? ''"
+  [subtitle]="versionSubtitle()"
+  [status]="pageStatus()"
+  layout="full"
+>
+  @if (activeDetail() && store.isDemo) {
+    <div page-summary class="wf-editor__summary">
+      <app-alert variant="info" message="workflow.editor.demo.publishLocked"></app-alert>
+    </div>
+  }
+
+  @if (activeDetail(); as detail) {
+    <wf-editor-toolbar
+      page-actions
+      [hasDraft]="detail.hasDraft"
+      [editable]="editable()"
+      [compactActions]="!isDesktop()"
+      [canSave]="store.canSave()"
+      [canPublish]="store.canPublish()"
+      [isSaving]="store.isSaving()"
+      [isDemo]="store.isDemo"
+      [xml]="commands.xmlText()"
+      [showXml]="commands.xmlDialogOpen()"
+      (undo)="undo()"
+      (discard)="discardDraft()"
+      (save)="saveDraft()"
+      (xmlRequested)="viewXml()"
+      (publish)="publish()"
+      (showXmlChange)="closeXmlDialog($event)"
+    ></wf-editor-toolbar>
+  }
+
+  @if (activeDetail(); as detail) {
+    <div class="wf-editor" [class.wf-editor--readonly]="readOnly()">
+      <div class="wf-editor__notices">
+        @if (store.hasConflict()) {
+          <app-alert
+            variant="warning"
+            title="workflow.editor.conflict.title"
+            message="workflow.editor.conflict.message"
+            actionLabel="workflow.editor.conflict.reload"
+            (action)="reloadConflict()"
+          ></app-alert>
+        }
+        @if (store.isBroken()) {
+          <app-alert
+            variant="danger"
+            title="workflow.editor.importFailed.title"
+            [message]="detail.hasDraft
+              ? (isTabletUp() ? 'workflow.editor.importFailed.draft' : 'workflow.editor.importFailed.phoneDraft')
+              : 'workflow.editor.importFailed.published'"
+          ></app-alert>
+        }
+        @if (!store.hasConflict() && store.actionError(); as actionError) {
+          <app-alert variant="danger" [message]="actionError"></app-alert>
+        }
+        @if (editable() && !isDesktop()) {
+          <div class="wf-editor__mobile-actions">
+            <app-button
+              icon="pi pi-th-large"
+              label="workflow.palette.open"
+              ariaLabel="workflow.palette.open"
+              variant="secondary"
+              (buttonClick)="openPalette()"
+            ></app-button>
+          </div>
+        }
+      </div>
+
+      <section class="wf-editor__layout" [class.wf-editor__layout--desktop]="isDesktop()">
+        @if (editable() && isDesktop()) {
+          <aside class="wf-editor__palette"><wf-block-palette [groups]="groups()" (queryChange)="setPaletteQuery($event)" (pick)="onPalettePick($event)"></wf-block-palette></aside>
+        }
+
+        <section
+          class="wf-editor__canvas"
+          [class.wf-editor__canvas--phone]="!isTabletUp()"
+          [class.wf-editor__canvas--palette]="editable()"
+          [attr.aria-label]="'workflow.editor.diagram' | translateContent"
+        >
+          @for (diagramKey of [store.diagramKey()]; track diagramKey) {
+            <app-bpmn-editor
+              [xml]="store.xml()"
+              [readOnly]="readOnly()"
+              [markedIds]="markedIds()"
+              (loaded)="store.graphLoaded($event)"
+              (edited)="store.graphEdited($event)"
+              (selected)="onSelected($event)"
+              (failed)="store.importFailed()"
+            ></app-bpmn-editor>
+          }
+          <div class="wf-editor__zoom" role="group" [attr.aria-label]="'workflow.editor.zoom.controls' | translateContent">
+            <app-button label="+" ariaLabel="workflow.editor.zoom.in" variant="secondary" (buttonClick)="zoom('in')"></app-button>
+            <app-button label="−" ariaLabel="workflow.editor.zoom.out" variant="secondary" (buttonClick)="zoom('out')"></app-button>
+            <app-button label="workflow.editor.zoom.fit" ariaLabel="workflow.editor.zoom.fit" variant="secondary" (buttonClick)="zoom('fit')"></app-button>
+          </div>
+        </section>
+
+        @if (isDesktop()) {
+          <aside class="wf-editor__inspector">
+            <ng-container [ngTemplateOutlet]="panelContent"></ng-container>
+          </aside>
+        }
+      </section>
+
+      @if (store.graph() !== null) {
+        <wf-check-bar class="wf-editor__check" [lines]="problemLines()" (focus)="focusElement($event)"></wf-check-bar>
+      }
+
+      <ng-template #panelContent>
+        @for (panelKey of [panelRenderKey()]; track panelKey) {
+          @if (nodeVm(); as node) {
+            <wf-node-panel
+              [vm]="node"
+              [readOnly]="readOnly()"
+              (rename)="updateNode(node.node.id, { name: $event })"
+              (modelChange)="updateNode(node.node.id, { modelRole: $event })"
+              (retryChange)="updateNode(node.node.id, { retry: $event })"
+              (blockChosen)="onBlockChosen($event)"
+              (removed)="removeElement($event)"
+              (target)="onTargetChange($event)"
+              (rounds)="onRoundsChange($event)"
+            ></wf-node-panel>
+          } @else if (edgeVm(); as edge) {
+            <wf-edge-panel
+              [vm]="edge"
+              [readOnly]="readOnly()"
+              (whenChange)="onEdgeWhenChange($event)"
+              (target)="onTargetChange($event)"
+              (removed)="removeElement($event)"
+            ></wf-edge-panel>
+          } @else {
+            <wf-node-panel [vm]="null" [readOnly]="readOnly()"></wf-node-panel>
+          }
+        }
+      </ng-template>
+
+      <app-drawer
+        [open]="drawerOpen()"
+        [title]="drawerTitle()"
+        side="right"
+        size="lg"
+        (closed)="closeDrawer()"
+        (openChange)="onDrawerOpenChange($event)"
+      >
+        @if (paletteOpen()) {
+          <wf-block-palette [groups]="groups()" (queryChange)="setPaletteQuery($event)" (pick)="onPalettePick($event)"></wf-block-palette>
+        } @else {
+          <ng-container [ngTemplateOutlet]="panelContent"></ng-container>
+        }
+      </app-drawer>
+    </div>
+  }
+
+  @if (!activeDetail() && pageLoading()) {
+    <app-loading-skeleton type="detail" [rows]="5"></app-loading-skeleton>
+  }
+  @if (!activeDetail() && store.loadError(); as loadError) {
+    <app-error-state [message]="loadError" retryLabel="retry" (retry)="store.load(key())"></app-error-state>
+  }
+</app-page-shell>

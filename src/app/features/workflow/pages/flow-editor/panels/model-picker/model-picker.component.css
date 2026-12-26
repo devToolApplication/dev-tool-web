@@ -1,0 +1,29 @@
+:host,
+.model-picker,
+.model-picker__roles,
+.model-picker__role {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-2);
+}
+
+.model-picker h3,
+.model-picker p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.model-picker h3 {
+  color: var(--app-text);
+  font-size: var(--app-font-size-md);
+}
+
+.model-picker p,
+.model-picker small {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}
+
+.model-picker__roles {
+  gap: var(--app-space-3);
+}
