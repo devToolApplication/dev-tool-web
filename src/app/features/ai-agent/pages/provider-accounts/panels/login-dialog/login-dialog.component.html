@@ -5,20 +5,33 @@
     <div class="aa-form">
       <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label" [required]="true"></app-input-text>
       @if (!initialLabel) { <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number> }
+      <app-select-button [label]="'aiAgent.login.method'" [options]="[{ label: 'aiAgent.login.methodCallback', value: 'CALLBACK' }, { label: 'aiAgent.login.methodDevice', value: 'DEVICE' }]" [allowEmpty]="false" [(value)]="method"></app-select-button>
     </div>
   } @else if (state.step === 'WAITING') {
-    <div class="aa-waiting">
-      <p>{{ 'aiAgent.login.instructions' | translateContent }}</p>
-      <a [href]="state.login.verificationUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openVerification' | translateContent }}</a>
-      <app-copyable-text [value]="state.login.userCode"></app-copyable-text>
-      <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
-    </div>
+    @if (state.login.method === 'CALLBACK') {
+      <div class="aa-waiting">
+        <p>{{ 'aiAgent.login.callbackInstructions' | translateContent }}</p>
+        @if (state.login.authUrl) { <a [href]="state.login.authUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openSignIn' | translateContent }}</a> }
+        <p>{{ 'aiAgent.login.callbackNotice' | translateContent }}</p>
+        <app-input-text name="callbackUrl" [label]="'aiAgent.login.callbackField'" [(value)]="callbackUrl"></app-input-text>
+        @if (state.callbackError) { <app-alert variant="danger" [message]="state.callbackError"></app-alert> }
+        <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
+      </div>
+    } @else {
+      <div class="aa-waiting">
+        <p>{{ 'aiAgent.login.instructions' | translateContent }}</p>
+        @if (state.login.verificationUrl) { <a [href]="state.login.verificationUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openVerification' | translateContent }}</a> }
+        @if (state.login.userCode) { <app-copyable-text [value]="state.login.userCode"></app-copyable-text> }
+        <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
+      </div>
+    }
   } @else {
     <app-alert variant="success" [title]="'aiAgent.login.completed'"></app-alert>
   }
   <!-- Chân hộp thoại phải là con trực tiếp của app-dialog thì mới được chiếu đúng chỗ. -->
   <div dialog-footer class="aa-actions">
     @if (state.step === 'WAITING') {
+      @if (state.login.method === 'CALLBACK') { <app-button [label]="'aiAgent.action.finishLogin'" [loading]="!!state.submitting" [attr.data-testid]="'aa-login-finish'" (buttonClick)="submitCallback()"></app-button> }
       <app-button variant="secondary" [label]="'aiAgent.action.cancel'" (buttonClick)="close()"></app-button>
     } @else if (state.step !== 'DONE') {
       <app-button [label]="state.step === 'FORM' ? (initialLabel ? 'aiAgent.action.reloginStart' : 'aiAgent.action.loginStart') : 'aiAgent.action.retry'" [attr.data-testid]="state.step === 'FORM' ? 'aa-login-start' : 'aa-login-retry'" (buttonClick)="start()"></app-button>

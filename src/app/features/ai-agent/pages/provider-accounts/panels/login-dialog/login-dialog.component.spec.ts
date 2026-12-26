@@ -36,6 +36,45 @@ describe('LoginDialogComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('05:00');
   });
 
+  it('callback waiting shows the sign-in link, the paste box and the notice', () => {
+    const callbackLogin: DeviceLogin = { ...pending, method: 'CALLBACK', authUrl: 'https://auth.example/sign-in', verificationUrl: null, userCode: null };
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: callbackLogin });
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement | null;
+    expect(link?.href).toBe(callbackLogin.authUrl);
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toContain('noopener');
+    expect(fixture.nativeElement.querySelector('input[name="callbackUrl"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('aiAgent.login.callbackNotice');
+  });
+
+  it('emits the trimmed pasted link and ignores an empty one', async () => {
+    const callbackLogin: DeviceLogin = { ...pending, method: 'CALLBACK', authUrl: 'https://auth.example/sign-in', verificationUrl: null, userCode: null };
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: callbackLogin });
+    fixture.detectChanges();
+    const submitted = vi.fn();
+    fixture.componentInstance.callbackSubmitted.subscribe(submitted);
+    const field = fixture.nativeElement.querySelector('input[name="callbackUrl"]') as HTMLInputElement;
+    expect(field).not.toBeNull();
+    field.value = '   https://127.0.0.1:1455/auth/callback?code=secret&state=state   ';
+    field.dispatchEvent(new Event('input'));
+    await Promise.resolve();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-finish"] button')?.click();
+    expect(submitted).toHaveBeenCalledWith('https://127.0.0.1:1455/auth/callback?code=secret&state=state');
+    submitted.mockClear();
+    field.value = '   ';
+    field.dispatchEvent(new Event('input'));
+    await Promise.resolve();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-finish"] button')?.click();
+    expect(submitted).not.toHaveBeenCalled();
+  });
+
   it('emits closed from every step', () => {
     for (const state of [
       { step: 'FORM' as const }, { step: 'WAITING' as const, login: pending },
@@ -67,7 +106,7 @@ describe('LoginDialogComponent', () => {
     await Promise.resolve();
     fixture.detectChanges();
     fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
-    expect(started).toHaveBeenCalledWith({ label: 'Work account', maxConcurrent: 3 });
+    expect(started).toHaveBeenCalledWith({ label: 'Work account', maxConcurrent: 3, method: 'CALLBACK' });
   });
 
   it('does not submit an empty label', async () => {
@@ -98,7 +137,89 @@ describe('LoginDialogComponent', () => {
     fixture.componentInstance.started.subscribe(started);
     expect((fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement | null)?.value).toBe('Work');
     fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
-    expect(started).toHaveBeenCalledWith({ label: 'Work' });
+    expect(started).toHaveBeenCalledWith({ label: 'Work', method: 'CALLBACK' });
+  });
+
+  it('sends DEVICE when chosen', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    const label = fixture.nativeElement.querySelector('input[name="label"]') as HTMLInputElement;
+    label.value = 'Work';
+    label.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const device = Array.from(fixture.nativeElement.querySelectorAll('app-select-button button') as NodeListOf<HTMLButtonElement>).find((button) => button.textContent?.includes('aiAgent.login.methodDevice'));
+    device?.click();
+    const started = vi.fn();
+    fixture.componentInstance.started.subscribe(started);
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
+    expect(started).toHaveBeenCalledWith({ label: 'Work', maxConcurrent: 3, method: 'DEVICE' });
+  });
+
+  it('shows the callback error and keeps the paste box', () => {
+    const callbackLogin: DeviceLogin = { ...pending, method: 'CALLBACK', authUrl: 'https://auth.example/sign-in', verificationUrl: null, userCode: null };
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: callbackLogin, callbackError: 'aiAgent.login.callbackInvalid' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[name="callbackUrl"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('aiAgent.login.callbackInvalid');
+  });
+
+  it('clears the callback link for a new login and keeps it for the same waiting login', async () => {
+    const firstLogin: DeviceLogin = { ...pending, method: 'CALLBACK', authUrl: 'https://auth.example/sign-in', verificationUrl: null, userCode: null };
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: firstLogin, callbackError: 'aiAgent.login.callbackInvalid' });
+    fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('input[name="callbackUrl"]') as HTMLInputElement;
+    field.value = 'https://127.0.0.1/auth/callback?code=used';
+    field.dispatchEvent(new Event('input'));
+    await Promise.resolve();
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: firstLogin, callbackError: 'aiAgent.login.callbackInvalid' });
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('input[name="callbackUrl"]') as HTMLInputElement).value).toBe('https://127.0.0.1/auth/callback?code=used');
+    const nextLogin: DeviceLogin = { ...firstLogin, loginId: 'login-2' };
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: nextLogin });
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('input[name="callbackUrl"]') as HTMLInputElement).value).toBe('');
+  });
+
+  it('clears the callback link when retrying after a failed or expired login', async () => {
+    for (const state of [{ step: 'FAILED' as const, message: 'Login failed' }, { step: 'EXPIRED' as const }]) {
+      const callbackLogin: DeviceLogin = { ...pending, method: 'CALLBACK', authUrl: 'https://auth.example/sign-in', verificationUrl: null, userCode: null };
+      const fixture = TestBed.createComponent(LoginDialogComponent);
+      fixture.componentRef.setInput('open', true);
+      fixture.componentRef.setInput('state', { step: 'WAITING', login: callbackLogin });
+      fixture.detectChanges();
+      const field = fixture.nativeElement.querySelector('input[name="callbackUrl"]') as HTMLInputElement;
+      field.value = 'https://127.0.0.1/auth/callback?code=used';
+      field.dispatchEvent(new Event('input'));
+      await Promise.resolve();
+      fixture.componentRef.setInput('state', state);
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('app-button[data-testid="aa-login-retry"] button')?.click();
+      fixture.componentRef.setInput('state', { step: 'WAITING', login: { ...callbackLogin, loginId: `${callbackLogin.loginId}-${state.step}` } });
+      fixture.detectChanges();
+      expect((fixture.nativeElement.querySelector('input[name="callbackUrl"]') as HTMLInputElement).value).toBe('');
+    }
+  });
+
+  it('resets the method to CALLBACK whenever the dialog opens but preserves it on retry', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelectorAll('app-select-button button')[1].click();
+    expect(fixture.componentInstance.method).toBe('DEVICE');
+    fixture.componentRef.setInput('state', { step: 'EXPIRED' });
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-retry"] button')?.click();
+    expect(fixture.componentInstance.method).toBe('DEVICE');
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.method).toBe('CALLBACK');
   });
 
   it('requires maxConcurrent between 1 and 50', async () => {
@@ -144,6 +265,6 @@ describe('LoginDialogComponent', () => {
     const started = vi.fn();
     fixture.componentInstance.started.subscribe(started);
     fixture.nativeElement.querySelector('app-button[data-testid="aa-login-retry"] button')?.click();
-    expect(started).toHaveBeenCalledWith({ label: 'Work', maxConcurrent: 5 });
+    expect(started).toHaveBeenCalledWith({ label: 'Work', maxConcurrent: 5, method: 'CALLBACK' });
   });
 });
