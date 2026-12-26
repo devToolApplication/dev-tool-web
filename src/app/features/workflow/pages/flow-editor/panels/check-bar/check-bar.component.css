@@ -1,0 +1,7 @@
+:host,
+.check-bar,
+.check-bar__lines {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-2);
+}

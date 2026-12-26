@@ -1,0 +1,29 @@
+<section class="check-bar" aria-live="polite">
+  @if (displayLines().length === 0) {
+    <app-alert
+      variant="success"
+      title="workflow.check.validTitle"
+      message="workflow.check.valid"
+    ></app-alert>
+  } @else {
+    <app-alert
+      variant="danger"
+      title="workflow.check.invalidTitle"
+      message="workflow.check.invalidDescription"
+    ></app-alert>
+    <div class="check-bar__lines">
+      @for (line of displayLines(); track $index) {
+        <app-button
+          [block]="true"
+          size="lg"
+          variant="secondary"
+          [label]="line.text"
+          [disabled]="line.elementId === null"
+          [ariaLabel]="line.text"
+          styleClass="min-h-11 whitespace-normal break-words text-left"
+          (buttonClick)="line.elementId && focusElement(line.elementId)"
+        ></app-button>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,137 @@
+@if (vm(); as panel) {
+  <section class="node-panel">
+    @if (panel.node.kind === 'start') {
+      <h2>{{ 'workflow.node.start.title' | translateContent }}</h2>
+      <p class="node-panel__hint">{{ 'workflow.node.start.note' | translateContent }}</p>
+      @if (panel.routes) {
+        <wf-node-routes
+          [vm]="panel.routes"
+          (target)="target.emit($event)"
+          (rounds)="rounds.emit($event)"
+        ></wf-node-routes>
+      }
+    } @else if (panel.block === null && panel.selectedEntry === null) {
+      <h2>{{ (panel.node.block ? 'workflow.node.block.missing' : 'workflow.node.block.chooseTitle') | translateContent }}</h2>
+      <p class="node-panel__hint">{{ 'workflow.node.block.chooseDescription' | translateContent }}</p>
+      @if (panel.node.block) {
+        <app-alert
+          variant="warning"
+          [title]="panel.node.block ?? undefined"
+          message="workflow.node.block.removed"
+        ></app-alert>
+      }
+      @if (panel.choices.length === 0) {
+        <app-empty-state
+          size="compact"
+          align="start"
+          title="workflow.node.block.choicesEmpty.title"
+          description="workflow.node.block.choicesEmpty.description"
+        ></app-empty-state>
+      } @else {
+        <div class="node-panel__choices">
+          @for (choice of panel.choices; track choice.block) {
+            <div class="node-panel__choice">
+              <app-button
+                [block]="true"
+                size="lg"
+                variant="secondary"
+                [label]="choice.name"
+                styleClass="min-h-11 whitespace-normal break-words text-left"
+                (buttonClick)="chooseBlock(choice)"
+              ></app-button>
+              <p>{{ choice.description }}</p>
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <h2 class="node-panel__title">{{ panel.node.name || panel.block?.name?.[language()] || panel.selectedEntry?.name || panel.node.block }}</h2>
+      @if (panel.block || panel.selectedEntry) {
+        <p class="node-panel__description">{{ panel.block?.description?.[language()] || panel.selectedEntry?.description }}</p>
+      }
+      @if (panel.block) {
+        <div class="node-panel__io">
+          <section>
+            <h3>{{ 'workflow.node.needs' | translateContent }}</h3>
+            @if (panel.block.needs.length === 0) {
+              <p>{{ 'workflow.node.needs.empty' | translateContent }}</p>
+            } @else {
+                <ul>
+                  @for (item of panel.block.needs; track item.key) {
+                    <li>{{ item.label[language()] }}</li>
+                  }
+                </ul>
+            }
+          </section>
+          <section>
+            <h3>{{ 'workflow.node.gives' | translateContent }}</h3>
+            @if (panel.block.gives.length === 0) {
+              <p>{{ 'workflow.node.gives.empty' | translateContent }}</p>
+            } @else {
+                <ul>
+                  @for (item of panel.block.gives; track item.key) {
+                    <li>{{ item.label[language()] }}</li>
+                  }
+                </ul>
+            }
+          </section>
+        </div>
+      }
+      <app-input-text
+        [inputId]="'wf-node-name-' + panel.node.id"
+        label="workflow.node.diagramName"
+        styleClass="min-h-11"
+        [value]="panel.node.name"
+        (valueChange)="onRename($event)"
+      ></app-input-text>
+
+      @if (panel.block?.usesAi) {
+        <wf-model-picker
+          [roles]="panel.roles"
+          [selected]="panel.node.modelRole"
+          [fallback]="panel.fallbackRole"
+          (selectedChange)="modelChange.emit($event)"
+        ></wf-model-picker>
+        <section class="node-panel__retry" aria-labelledby="wf-retry-title">
+          <h3 id="wf-retry-title">{{ 'workflow.node.retry.title' | translateContent }}</h3>
+          <div class="node-panel__retry-options">
+            @for (retry of [0, 1, 3]; track retry) {
+              <app-button
+                size="lg"
+                [icon]="(panel.node.retry ?? 1) === retry ? 'pi pi-check' : undefined"
+                [variant]="(panel.node.retry ?? 1) === retry ? 'primary' : 'secondary'"
+                [label]="retry === 0 ? 'workflow.node.retry.zero' : retry === 1 ? 'workflow.node.retry.one' : 'workflow.node.retry.three'"
+                [pressed]="(panel.node.retry ?? 1) === retry"
+                styleClass="min-h-11 whitespace-normal break-words"
+                (buttonClick)="onRetryChange(retry)"
+              ></app-button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (panel.routes) {
+        <wf-node-routes
+          [vm]="panel.routes"
+          (target)="target.emit($event)"
+          (rounds)="rounds.emit($event)"
+        ></wf-node-routes>
+      }
+    }
+    @if (panel.node.kind !== 'start') {
+      <app-button
+        variant="destructive-outline"
+        size="lg"
+        label="workflow.node.remove"
+        (buttonClick)="remove()"
+      ></app-button>
+    }
+  </section>
+} @else {
+  <app-empty-state
+    size="compact"
+    align="start"
+    title="workflow.node.empty.title"
+    description="workflow.node.empty.description"
+  ></app-empty-state>
+}

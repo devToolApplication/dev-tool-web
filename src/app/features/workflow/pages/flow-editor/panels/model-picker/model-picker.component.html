@@ -1,0 +1,49 @@
+<section class="model-picker" aria-labelledby="wf-model-picker-title">
+  <h3 id="wf-model-picker-title">{{ 'workflow.node.model.title' | translateContent }}</h3>
+  <app-input-text
+    inputId="wf-model-search"
+    label="workflow.node.model.search"
+    styleClass="min-h-11"
+    [value]="query()"
+    (valueChange)="onQueryChange($event)"
+  ></app-input-text>
+  @if (selectedRoleMissing()) {
+    <app-alert
+      variant="warning"
+      [message]="'workflow.node.model.missing' | translateContent"
+      [title]="selected() ?? undefined"
+    ></app-alert>
+  }
+
+  @if (visibleRoles().length === 0) {
+    <app-empty-state
+      size="compact"
+      align="start"
+      variant="search"
+      title="workflow.model.empty.title"
+      description="workflow.model.empty.description"
+    ></app-empty-state>
+  } @else {
+    <div class="model-picker__roles">
+      @for (role of visibleRoles(); track role.key) {
+        <div class="model-picker__role">
+            <app-button
+              [block]="true"
+              size="lg"
+              [icon]="selected() === role.key ? 'pi pi-check' : undefined"
+              [variant]="selected() === role.key ? 'primary' : 'secondary'"
+            [label]="role.name[i18n.language()]"
+            [ariaLabel]="role.name[i18n.language()]"
+            [pressed]="selected() === role.key"
+            styleClass="min-h-11 whitespace-normal break-words text-left"
+            (buttonClick)="choose(role.key)"
+          ></app-button>
+          <p>{{ role.hint[i18n.language()] }}</p>
+          @if (fallback() === role.key) {
+            <small>{{ 'workflow.node.model.default' | translateContent }}</small>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,41 @@
+:host,
+.palette,
+.palette__groups,
+.palette__group,
+.palette__entry {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-2);
+}
+
+.palette h2,
+.palette h3,
+.palette p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.palette h2 {
+  color: var(--app-text);
+  font-size: var(--app-font-size-md);
+}
+
+.palette h3 {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-medium);
+}
+
+.palette__hint,
+.palette__entry p {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}
+
+.palette__groups {
+  gap: var(--app-space-4);
+}
+
+.palette__entry {
+  gap: var(--app-space-1);
+}

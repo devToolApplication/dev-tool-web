@@ -1,0 +1,44 @@
+<section class="palette" aria-labelledby="wf-palette-title">
+  <h2 id="wf-palette-title">{{ 'workflow.palette.title' | translateContent }}</h2>
+  <p class="palette__hint">{{ 'workflow.palette.hint' | translateContent }}</p>
+  <app-input-text
+    inputId="wf-block-search"
+    label="workflow.palette.search"
+    styleClass="min-h-11"
+    [value]="query()"
+    (valueChange)="onQueryChange($event)"
+  ></app-input-text>
+
+  @if (visibleGroups().length === 0) {
+    <app-empty-state
+      size="compact"
+      align="start"
+      variant="search"
+      title="workflow.palette.empty.title"
+      description="workflow.palette.empty.description"
+    ></app-empty-state>
+  } @else {
+    <div class="palette__groups">
+      @for (group of visibleGroups(); track group.name) {
+        <section class="palette__group" [attr.aria-label]="group.name">
+          <h3>{{ group.name }}</h3>
+          @for (entry of group.entries; track entry.block) {
+            <div class="palette__entry">
+              <app-button
+                [block]="true"
+                size="lg"
+                variant="secondary"
+                [label]="entry.name"
+                [attr.draggable]="true"
+                styleClass="min-h-11 whitespace-normal break-words text-left"
+                (click)="onPick(entry, $event)"
+                (dragstart)="onPick(entry, $event)"
+              ></app-button>
+              <p>{{ entry.description }}</p>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</section>

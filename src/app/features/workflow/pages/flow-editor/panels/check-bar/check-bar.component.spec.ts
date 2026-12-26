@@ -1,0 +1,41 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import type { ProblemLineVm } from '../../flow-editor.vm';
+import { WorkflowModule } from '../../../../workflow.module';
+import { CheckBarComponent } from './check-bar.component';
+
+describe('CheckBarComponent', () => {
+  let fixture: ComponentFixture<CheckBarComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [WorkflowModule],
+    }).compileComponents();
+    fixture = TestBed.createComponent(CheckBarComponent);
+  });
+
+  it('shows an accessible success state when there are no problems', () => {
+    fixture.componentRef.setInput('lines', []);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Sơ đồ chạy được');
+    expect(text).not.toContain('workflow.');
+  });
+
+  it('renders problem details and emits focus for a problem element', () => {
+    const lines: readonly ProblemLineVm[] = [{
+      key: 'workflow.check.problem.unknownBlock',
+      params: { name: 'Tóm tắt chương', item: 'Tóm tắt chương' },
+      elementId: 'summary',
+    }];
+    fixture.componentRef.setInput('lines', lines);
+    const focused: string[] = [];
+    fixture.componentInstance.focus.subscribe((elementId) => focused.push(elementId));
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Tóm tắt chương');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('workflow.');
+    (fixture.nativeElement as HTMLElement).querySelector('app-button button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(focused).toEqual(['summary']);
+  });
+});
