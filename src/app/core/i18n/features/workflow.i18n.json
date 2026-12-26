@@ -1,0 +1,34 @@
+{
+  "vi": {
+    "workflow.nav.module": "Quy trình",
+    "workflow.nav.group.flows": "Luồng",
+    "workflow.nav.flows": "Luồng",
+    "workflow.flows.title": "Luồng",
+    "workflow.flows.columns.name": "Tên",
+    "workflow.flows.columns.publishedVersion": "Bản đang chạy",
+    "workflow.flows.columns.draft": "Nháp",
+    "workflow.flows.columns.updatedAt": "Sửa lần cuối",
+    "workflow.flows.draft": "Có nháp",
+    "workflow.flows.noDraft": "Không có nháp",
+    "workflow.flows.empty.title": "Chưa có luồng",
+    "workflow.flows.empty.description": "Chưa có luồng nào để hiển thị.",
+    "workflow.flows.loadFailed": "Không tải được danh sách luồng.",
+    "workflow.demo.notice": "Bản thử, chưa chạy thật"
+  },
+  "en": {
+    "workflow.nav.module": "Workflow",
+    "workflow.nav.group.flows": "Flows",
+    "workflow.nav.flows": "Flows",
+    "workflow.flows.title": "Flows",
+    "workflow.flows.columns.name": "Name",
+    "workflow.flows.columns.publishedVersion": "Running version",
+    "workflow.flows.columns.draft": "Draft",
+    "workflow.flows.columns.updatedAt": "Last edited",
+    "workflow.flows.draft": "Draft available",
+    "workflow.flows.noDraft": "No draft",
+    "workflow.flows.empty.title": "No flows yet",
+    "workflow.flows.empty.description": "There are no flows to display.",
+    "workflow.flows.loadFailed": "Could not load flows.",
+    "workflow.demo.notice": "Demo mode; flows are not running for real"
+  }
+}

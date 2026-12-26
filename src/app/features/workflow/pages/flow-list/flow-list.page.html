@@ -1,0 +1,23 @@
+<app-list-page
+  title="workflow.flows.title"
+  [config]="config"
+  [rows]="store.rows()"
+  [loading]="store.loading()"
+  [error]="store.error()"
+  [clickableRows]="true"
+  (rowClick)="openFlow($event)"
+  (retry)="store.load()"
+>
+  @if (store.isDemo) {
+    <div page-summary>
+      <app-alert variant="info" message="workflow.demo.notice"></app-alert>
+    </div>
+  }
+
+  <ng-template appTableCell="draft" let-flow>
+    <app-badge
+      [label]="(flow.hasDraft ? 'workflow.flows.draft' : 'workflow.flows.noDraft') | translateContent"
+      [variant]="flow.hasDraft ? 'warning' : 'muted'"
+    ></app-badge>
+  </ng-template>
+</app-list-page>

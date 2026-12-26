@@ -31,6 +31,10 @@ const FEATURE_ROUTES: Routes = [
     loadChildren: () => import('./novel-translate/novel-translate.module').then((m) => m.NovelTranslateModule),
   },
   {
+    path: 'workflow',
+    loadChildren: () => import('./workflow/workflow.module').then((m) => m.WorkflowModule),
+  },
+  {
     path: SETTINGS_ROUTE_PATH,
     loadChildren: () => import('./settings/settings.module').then((m) => m.SettingsModule),
   },

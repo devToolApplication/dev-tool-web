@@ -9,6 +9,7 @@ import toolMcrsTranslations from '../i18n/features/tool-mcrs.i18n.json';
 import fileTranslations from '../i18n/features/file.i18n.json';
 import notificationTranslations from '../i18n/features/notification.i18n.json';
 import novelTranslateTranslations from '../i18n/features/novel-translate.i18n.json';
+import workflowTranslations from '../i18n/features/workflow.i18n.json';
 
 export type AppLanguage = 'vi' | 'en';
 type TranslationMap = Record<AppLanguage, Record<string, string>>;
@@ -25,6 +26,7 @@ const TRANSLATIONS: TranslationMap = {
     ...toolMcrsTranslations.vi,
     ...fileTranslations.vi,
     ...novelTranslateTranslations.vi,
+    ...workflowTranslations.vi,
     ...notificationTranslations.vi,
     ...errorsTranslations.vi,
   },
@@ -37,6 +39,7 @@ const TRANSLATIONS: TranslationMap = {
     ...toolMcrsTranslations.en,
     ...fileTranslations.en,
     ...novelTranslateTranslations.en,
+    ...workflowTranslations.en,
     ...notificationTranslations.en,
     ...errorsTranslations.en,
   },
