@@ -55,6 +55,10 @@ for (const viewport of [
     await expect(page.getByText('Cooling account')).toBeVisible();
     await expect(page.getByText('Needs login account')).toBeVisible();
     await expect(page.getByText('Disabled account')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(/aiagent\./i); // không lộ khoá i18n
+    // Bảng phải dùng ô đã trình bày, không in giá trị thô.
+    await expect(page.locator('body')).not.toContainText(/NEEDS_LOGIN|DISABLED|2026-12-26T/);
+    await expect(page.getByText('35%').first()).toBeVisible();
     await page.getByRole('button', { name: /Sẵn sàng/ }).click();
     await expect(page.getByText('Ready account')).toBeVisible();
     await expect(page.getByText('Needs login account')).toHaveCount(0);

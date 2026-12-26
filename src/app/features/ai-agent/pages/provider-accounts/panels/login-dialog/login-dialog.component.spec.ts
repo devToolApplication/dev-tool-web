@@ -132,4 +132,17 @@ describe('LoginDialogComponent', () => {
       expect(fixture.nativeElement.querySelector('[data-testid="aa-login-retry"]')).not.toBeNull();
     }
   });
+
+  it('retry sends what the user typed', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('state', { step: 'EXPIRED' });
+    fixture.detectChanges();
+    fixture.componentInstance.label = 'Work';
+    fixture.componentInstance.maxConcurrent = 5;
+    const started = vi.fn();
+    fixture.componentInstance.started.subscribe(started);
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-retry"] button')?.click();
+    expect(started).toHaveBeenCalledWith({ label: 'Work', maxConcurrent: 5 });
+  });
 });

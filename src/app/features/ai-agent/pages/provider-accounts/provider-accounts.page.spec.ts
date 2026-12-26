@@ -17,7 +17,7 @@ const row: ProviderAccount = {
 
 describe('ProviderAccountsPage', () => {
   const store = { load: vi.fn(), remove: vi.fn() };
-  const loginStore = { start: vi.fn() };
+  const loginStore = { start: vi.fn(), cancel: vi.fn(), state: vi.fn(() => ({ step: 'FORM' })) };
   const confirm = { confirm: vi.fn() };
   const toast = { info: vi.fn(), error: vi.fn() };
   beforeEach(() => { vi.clearAllMocks(); });
@@ -64,5 +64,19 @@ describe('ProviderAccountsPage', () => {
     confirm.confirm.mockResolvedValueOnce(true);
     await page.onDelete(row);
     expect(store.remove).toHaveBeenCalledWith('acct-1');
+  });
+
+  it('closes the drawer once its account is deleted, not when deleting fails', async () => {
+    const page = create() as unknown as {
+      onEdit(account: ProviderAccount): void; onDelete(account: ProviderAccount): Promise<void>; editing(): ProviderAccount | null;
+    };
+    page.onEdit(row);
+    confirm.confirm.mockResolvedValue(true);
+    store.remove.mockResolvedValueOnce(false);
+    await page.onDelete(row);
+    expect(page.editing()).toEqual(row);
+    store.remove.mockResolvedValueOnce(true);
+    await page.onDelete(row);
+    expect(page.editing()).toBeNull();
   });
 });

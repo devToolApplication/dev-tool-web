@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ProviderAccount } from '../../models/provider-account.model';
 import {
-  buildAccountsTableConfig, codexSummary, filterAccounts, longWindow, percentText, quickFilters, shortWindow,
+  ACCOUNT_STATE_LABEL, buildAccountsTableConfig, codexSummary, filterAccounts, longWindow, percentText, quickFilters, shortWindow,
 } from './provider-accounts.vm';
+import translations from '../../../../core/i18n/features/ai-agent.i18n.json';
 
 const account = (overrides: Partial<ProviderAccount> = {}): ProviderAccount => ({
   id: 'acct-1', provider: 'CODEX', authType: 'LOGIN', label: 'Work', status: 'ACTIVE',
@@ -50,5 +51,23 @@ describe('provider accounts view model', () => {
     const relogin = config.rowActions?.find((action) => action.id === 'relogin');
     expect(relogin?.visible?.(account({ authType: 'LOGIN' }))).toBe(true);
     expect(relogin?.visible?.(account({ authType: 'API_KEY' }))).toBe(false);
+  });
+
+  it('has a translation for every state and filter label', () => {
+    const keys = [...Object.values(ACCOUNT_STATE_LABEL), ...quickFilters([], now).map((filter) => filter.label)];
+    for (const key of keys) {
+      expect(translations.vi).toHaveProperty([key]);
+      expect(translations.en).toHaveProperty([key]);
+    }
+  });
+
+  it('uses the page templates and keeps quota on mobile cards', () => {
+    const columns = buildAccountsTableConfig(now, null).columns;
+    for (const key of ['label', 'provider', 'status', 'short', 'long', 'lastUsed']) {
+      expect(columns.find((column) => column.key === key)?.type).toBe('custom');
+    }
+    for (const key of ['short', 'long', 'running']) {
+      expect(columns.find((column) => column.key === key)?.mobilePriority).toBeDefined();
+    }
   });
 });

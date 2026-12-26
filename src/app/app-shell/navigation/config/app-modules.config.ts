@@ -39,6 +39,7 @@ const FILE_READ: readonly AppPermission[] = ['FILE_READ'];
 const FILE_WRITE: readonly AppPermission[] = ['FILE_WRITE'];
 const JOB_READ: readonly AppPermission[] = ['JOB_SCHEDULER_READ'];
 const NOVEL_READ: readonly AppPermission[] = ['NOVEL_TRANSLATE_READ'];
+const AI_SDK_MANAGE: readonly AppPermission[] = ['AI_SDK_ACCOUNT_MANAGE'];
 
 export const APP_MODULES: readonly AppModule[] = [
   {
@@ -289,6 +290,12 @@ export const APP_MODULES: readonly AppModule[] = [
         ],
       },
     ],
+  },
+  {
+    id: 'aiAgent', label: 'aiAgent.nav.module', icon: 'bot', rootRoute: '/ai-agent',
+    groups: [{ id: 'accounts', label: 'aiAgent.nav.group', collapsible: false, items: [
+      { id: 'aiAgent.providerAccounts', label: 'aiAgent.nav.providerAccounts', icon: 'bot', route: '/ai-agent/provider-accounts', permissions: AI_SDK_MANAGE },
+    ] }],
   },
 ];
 

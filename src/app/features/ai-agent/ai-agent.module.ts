@@ -1,4 +1,15 @@
+import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { SharedModule } from '@shared/shared.module';
+import { aiAgentRoutes } from './ai-agent.routes';
+import { ProviderAccountsPage } from './pages/provider-accounts/provider-accounts.page';
+import { LoginDialogComponent } from './pages/provider-accounts/panels/login-dialog/login-dialog.component';
+import { ApiKeyDialogComponent } from './pages/provider-accounts/panels/api-key-dialog/api-key-dialog.component';
+import { AccountDrawerComponent } from './pages/provider-accounts/panels/account-drawer/account-drawer.component';
+import { ProviderAccountsStore } from './stores/provider-accounts.store';
+import { AccountLoginStore } from './stores/account-login.store';
 
-@NgModule({})
+@NgModule({ declarations: [ProviderAccountsPage, LoginDialogComponent, ApiKeyDialogComponent, AccountDrawerComponent], imports: [CommonModule, FormsModule, SharedModule, RouterModule.forChild(aiAgentRoutes)], providers: [ProviderAccountsStore, AccountLoginStore] })
 export class AiAgentModule {}

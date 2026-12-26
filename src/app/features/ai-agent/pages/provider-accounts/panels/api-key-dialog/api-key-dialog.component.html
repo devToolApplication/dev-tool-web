@@ -1,0 +1,11 @@
+<app-dialog [visible]="open" [appendTo]="null" [header]="'aiAgent.apiKey.title'" [width]="'min(92vw, 34rem)'" (hide)="close()">
+  <div class="aa-key-form">
+    <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label" [required]="true"></app-input-text>
+    <app-password [label]="'aiAgent.field.apiKey'" [(value)]="apiKey" [feedback]="false" [toggleMask]="true"></app-password>
+    <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number>
+  </div>
+  <div dialog-footer class="aa-key-actions">
+    <app-button data-testid="aa-api-key-close" variant="secondary" [label]="'aiAgent.action.cancel'" (buttonClick)="close()"></app-button>
+    <app-button data-testid="aa-api-key-save" [label]="'aiAgent.action.save'" [loading]="saving" (buttonClick)="save()"></app-button>
+  </div>
+</app-dialog>

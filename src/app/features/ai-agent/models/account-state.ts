@@ -9,6 +9,8 @@ export const ACCOUNT_STATE_VARIANT: Record<AccountState, 'success' | 'warning' |
   DISABLED: 'muted',
 };
 
-export function accountState(_account: ProviderAccount, _now: Date): AccountState {
-  throw new Error('not implemented');
+export function accountState(account: ProviderAccount, now: Date): AccountState {
+  if (account.status === 'DISABLED') return 'DISABLED';
+  if (account.status === 'NEEDS_LOGIN') return 'NEEDS_LOGIN';
+  return account.cooldownUntil && Date.parse(account.cooldownUntil) > now.getTime() ? 'COOLING' : 'READY';
 }

@@ -1,32 +1,32 @@
 export interface QuotaWindowDto {
-  usedPercent: number;
-  windowMinutes: number | null;
-  resetsAt: string | null;
+  readonly usedPercent: number;
+  readonly windowMinutes: number | null;
+  readonly resetsAt: string | null;
 }
 
 export interface ProviderAccountDto {
-  id: string;
-  provider: 'CODEX' | 'CLAUDE' | 'AGY';
-  authType: 'LOGIN' | 'API_KEY' | 'TOKEN';
-  label: string;
-  status: 'ACTIVE' | 'DISABLED' | 'NEEDS_LOGIN';
-  maxConcurrent: number;
-  running: number;
-  cooldownUntil: string | null;
-  plan: string | null;
-  windows: QuotaWindowDto[];
-  quotaReadAt: string | null;
-  lastUsedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
+  readonly id: string;
+  readonly provider: 'CODEX' | 'CLAUDE' | 'AGY';
+  readonly authType: 'LOGIN' | 'API_KEY' | 'TOKEN';
+  readonly label: string;
+  readonly status: 'ACTIVE' | 'DISABLED' | 'NEEDS_LOGIN';
+  readonly maxConcurrent: number;
+  readonly running: number;
+  readonly cooldownUntil: string | null;
+  readonly plan: string | null;
+  readonly windows: readonly QuotaWindowDto[];
+  readonly quotaReadAt: string | null;
+  readonly lastUsedAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
 }
 
 export interface LoginDto {
-  loginId: string;
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
-  verificationUrl: string;
-  userCode: string;
-  expiresAt: string;
-  accountId: string | null;
-  errorMessage: string | null;
+  readonly loginId: string;
+  readonly status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
+  readonly verificationUrl: string;
+  readonly userCode: string;
+  readonly expiresAt: string;
+  readonly accountId: string | null;
+  readonly errorMessage: string | null;
 }

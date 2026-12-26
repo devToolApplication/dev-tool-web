@@ -56,4 +56,23 @@ describe('AccountDrawerComponent', () => {
     apiKeyFixture.detectChanges();
     expect(document.body.querySelector('app-button[data-testid="aa-account-relogin"]')).toBeNull();
   });
+
+  it('keeps what the user typed while saving', () => {
+    const fixture = TestBed.createComponent(AccountDrawerComponent);
+    fixture.componentRef.setInput('account', account);
+    fixture.detectChanges();
+    fixture.componentInstance.label = 'New name';
+    fixture.componentRef.setInput('saving', true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.label).toBe('New name');
+  });
+
+  it('names a quota window instead of printing raw minutes', () => {
+    const fixture = TestBed.createComponent(AccountDrawerComponent);
+    fixture.componentRef.setInput('account', account);
+    fixture.detectChanges();
+    const text = document.body.textContent as string;
+    expect(text).toContain('aiAgent.table.fiveHour');
+    expect(text).not.toContain('300 min');
+  });
 });

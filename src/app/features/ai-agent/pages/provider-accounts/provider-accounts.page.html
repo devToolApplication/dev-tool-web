@@ -1,0 +1,41 @@
+<app-list-page
+  title="aiAgent.providerAccounts.title"
+  subtitle="aiAgent.providerAccounts.subtitle"
+  [quickFilters]="filters()"
+  [quickValue]="selectedFilter()"
+  (quickPicked)="onQuickPicked($event)"
+  [config]="config()"
+  [rows]="rows()"
+  [loading]="store.loading()"
+  [error]="store.error()"
+  (rowAction)="onRowAction($event)"
+  (retry)="store.load()"
+>
+  <div page-actions class="aa-page-actions">
+    <app-button icon="pi pi-sign-in" [label]="'aiAgent.action.login'" (buttonClick)="initialLabel.set(''); loginOpen.set(true)"></app-button>
+    <app-button variant="secondary" icon="pi pi-key" [label]="'aiAgent.action.addApiKey'" (buttonClick)="apiKeyOpen.set(true)"></app-button>
+    <app-button variant="ghost" icon="pi pi-refresh" [label]="'aiAgent.action.refresh'" (buttonClick)="store.load()"></app-button>
+  </div>
+  <div page-summary><app-stat-strip [items]="statItems()"></app-stat-strip></div>
+
+  <ng-template appTableCell="label" let-row>
+    <div class="aa-account-name"><strong>{{ row.label }}</strong><span>{{ row.authType }}@if (row.plan) { · {{ row.plan }} }</span></div>
+  </ng-template>
+  <ng-template appTableCell="provider" let-row><app-chip [label]="row.provider" variant="ai"></app-chip></ng-template>
+  <ng-template appTableCell="status" let-row>
+    <app-chip [label]="stateLabel(row) | translateContent" [variant]="stateVariant(row)" [dot]="true"></app-chip>
+    @if (stateOf(row) === 'COOLING') { <small class="aa-reset">{{ 'aiAgent.state.reopensAt' | translateContent }} {{ coolingTime(row.cooldownUntil) }}</small> }
+  </ng-template>
+  <ng-template appTableCell="short" let-row>
+    @if (shortWindow(row); as window) { <app-progress-meter [value]="window.usedPercent" [label]="'aiAgent.table.fiveHour' | translateContent"></app-progress-meter><small>{{ window.usedPercent }}%</small> } @else { — }
+  </ng-template>
+  <ng-template appTableCell="long" let-row>
+    @if (longWindow(row); as window) { <app-progress-meter [value]="window.usedPercent" [label]="'aiAgent.table.weekly' | translateContent"></app-progress-meter><small>{{ window.usedPercent }}%</small> } @else { — }
+  </ng-template>
+  <ng-template appTableCell="running" let-row><span class="aa-card-label">{{ 'aiAgent.table.running' | translateContent }}: </span>{{ row.running }}/{{ row.maxConcurrent }}</ng-template>
+  <ng-template appTableCell="lastUsed" let-row>{{ relativeTime(row.lastUsedAt) }}</ng-template>
+
+  <aa-login-dialog [open]="loginOpen()" [state]="loginStore.state()" [initialLabel]="initialLabel()" (started)="onLoginStarted($event)" (closed)="onLoginClosed()"></aa-login-dialog>
+  <aa-api-key-dialog [open]="apiKeyOpen()" [saving]="store.busyId() === 'create'" (saved)="onApiKeySaved($event)" (closed)="apiKeyOpen.set(false)"></aa-api-key-dialog>
+  <aa-account-drawer [account]="editing()" [saving]="!!store.busyId()" (saved)="onAccountSaved($event)" (deleteRequested)="deleteEditing()" (reloginRequested)="reloginFromDrawer()" (closed)="closeDrawer()"></aa-account-drawer>
+</app-list-page>

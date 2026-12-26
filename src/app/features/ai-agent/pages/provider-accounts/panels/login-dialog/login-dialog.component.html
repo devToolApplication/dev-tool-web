@@ -1,0 +1,27 @@
+<app-dialog [visible]="open" [appendTo]="null" [header]="'aiAgent.login.title'" [width]="'min(92vw, 34rem)'" (hide)="close()">
+  @if (state.step === 'FORM' || state.step === 'FAILED' || state.step === 'EXPIRED') {
+    @if (state.step === 'FAILED') { <app-alert variant="danger" [title]="'aiAgent.login.failed'" [message]="state.message || 'aiAgent.login.failedDescription'"></app-alert> }
+    @if (state.step === 'EXPIRED') { <app-alert variant="warning" [title]="'aiAgent.login.expired'"></app-alert> }
+    <div class="aa-form">
+      <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label" [required]="true"></app-input-text>
+      @if (!initialLabel) { <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number> }
+    </div>
+  } @else if (state.step === 'WAITING') {
+    <div class="aa-waiting">
+      <p>{{ 'aiAgent.login.instructions' | translateContent }}</p>
+      <a [href]="state.login.verificationUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openVerification' | translateContent }}</a>
+      <app-copyable-text [value]="state.login.userCode"></app-copyable-text>
+      <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
+    </div>
+  } @else {
+    <app-alert variant="success" [title]="'aiAgent.login.completed'"></app-alert>
+  }
+  <!-- Chân hộp thoại phải là con trực tiếp của app-dialog thì mới được chiếu đúng chỗ. -->
+  <div dialog-footer class="aa-actions">
+    @if (state.step === 'WAITING') {
+      <app-button variant="secondary" [label]="'aiAgent.action.cancel'" (buttonClick)="close()"></app-button>
+    } @else if (state.step !== 'DONE') {
+      <app-button [label]="state.step === 'FORM' ? (initialLabel ? 'aiAgent.action.reloginStart' : 'aiAgent.action.loginStart') : 'aiAgent.action.retry'" [attr.data-testid]="state.step === 'FORM' ? 'aa-login-start' : 'aa-login-retry'" (buttonClick)="start()"></app-button>
+    }
+  </div>
+</app-dialog>

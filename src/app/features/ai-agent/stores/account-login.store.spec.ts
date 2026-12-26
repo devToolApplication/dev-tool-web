@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProviderAccountsApiService } from '../api/provider-accounts-api.service';
 import { ToastService } from '@core/notifications/toast.service';
@@ -84,5 +84,20 @@ describe('AccountLoginStore', () => {
     expect(store.state().step).toBe('WAITING');
     await vi.advanceTimersByTimeAsync(3000);
     expect(store.state()).toEqual({ step: 'FAILED', message: 'Login no longer exists' });
+  });
+
+  it('cancelling while the login is still starting cancels it on the server', async () => {
+    const response = new Subject<DeviceLogin>();
+    api.startLogin.mockReturnValue(response);
+    const store = create();
+    const started = store.start({ label: 'Work' });
+    store.cancel();
+    response.next(pending);
+    response.complete();
+    await started;
+    expect(store.state()).toEqual({ step: 'FORM' });
+    expect(api.cancelLogin).toHaveBeenCalledWith('login-1');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(api.getLogin).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,45 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import type { LoginState } from '../../../../stores/account-login.store';
 import type { NewLogin } from '../../../../models/provider-account.model';
 
-@Component({ selector: 'aa-login-dialog', standalone: false, template: '<ng-content></ng-content>' })
-export class LoginDialogComponent {
+@Component({ selector: 'aa-login-dialog', standalone: false, templateUrl: './login-dialog.component.html', styleUrl: './login-dialog.component.css' })
+export class LoginDialogComponent implements OnChanges, OnDestroy {
   @Input() open = false;
   @Input() state: LoginState = { step: 'FORM' };
   @Input() initialLabel = '';
   @Output() readonly started = new EventEmitter<NewLogin>();
   @Output() readonly closed = new EventEmitter<void>();
+  label = '';
+  maxConcurrent = 3;
+  remaining = '05:00';
+  private countdown?: ReturnType<typeof setInterval>;
+  private previousOpen = false;
+  private previousLogin = '';
+
+  ngOnChanges(): void {
+    if (this.open && !this.previousOpen) this.label = this.initialLabel;
+    this.previousOpen = this.open;
+    if (this.state.step === 'WAITING' && this.previousLogin !== this.state.login.loginId) {
+      this.previousLogin = this.state.login.loginId;
+      this.updateCountdown();
+      this.countdown = setInterval(() => this.updateCountdown(), 1000);
+    } else if (this.state.step !== 'WAITING') this.stopCountdown();
+  }
+
+  start(): void {
+    const label = this.label.trim();
+    if (!label || (!this.initialLabel && (!Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 50))) return;
+    this.started.emit(this.initialLabel ? { label } : { label, maxConcurrent: this.maxConcurrent });
+  }
+
+  close(): void { this.stopCountdown(); this.closed.emit(); }
+  ngOnDestroy(): void { this.stopCountdown(); }
+
+  private updateCountdown(): void {
+    if (this.state.step !== 'WAITING') return;
+    const seconds = Math.max(0, Math.ceil((Date.parse(this.state.login.expiresAt) - Date.now()) / 1000));
+    this.remaining = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    if (!seconds) this.stopCountdown();
+  }
+  private stopCountdown(): void { if (this.countdown) clearInterval(this.countdown); this.countdown = undefined; }
 }

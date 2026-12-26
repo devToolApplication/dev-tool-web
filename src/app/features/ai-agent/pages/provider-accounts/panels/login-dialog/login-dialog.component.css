@@ -1,0 +1,4 @@
+.aa-form, .aa-waiting { display: grid; gap: 1rem; }
+.aa-actions { display: flex; justify-content: flex-end; }
+.aa-waiting a { color: var(--app-link); text-decoration: underline; overflow-wrap: anywhere; }
+.aa-countdown { margin: 0; color: var(--app-text); font-size: 1.5rem; font-variant-numeric: tabular-nums; }

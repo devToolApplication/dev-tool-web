@@ -1,28 +1,42 @@
-import { Injectable } from '@angular/core';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
+import { map } from 'rxjs';
+import { environment } from '../../../../enviroment/environment';
+import { SKIP_UNAUTHORIZED_LOGOUT } from '@core/http/auth-context';
+import type { BaseResponse } from '@core/http/base-response.model';
+import { unwrapData } from '@core/http/error-message';
+import type { LoginDto, ProviderAccountDto } from '../models/provider-account.dto';
+import { toProviderAccount } from '../models/provider-account.mapper';
 import type { AccountChanges, DeviceLogin, NewApiKeyAccount, NewLogin, ProviderAccount } from '../models/provider-account.model';
 
 @Injectable({ providedIn: 'root' })
 export class ProviderAccountsApiService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiUrl.aiSdkAdminUrl}/provider-accounts`;
+  private readonly context = new HttpContext().set(SKIP_UNAUTHORIZED_LOGOUT, true);
+
   list(): Observable<readonly ProviderAccount[]> {
-    throw new Error('not implemented');
+    return this.http.get<BaseResponse<{ data: ProviderAccountDto[] }>>(`${this.url}?size=100`, { context: this.context }).pipe(
+      map(unwrapData), map((response) => response.data.map(toProviderAccount)),
+    );
   }
-  createApiKey(_input: NewApiKeyAccount): Observable<ProviderAccount> {
-    throw new Error('not implemented');
+  createApiKey(input: NewApiKeyAccount): Observable<ProviderAccount> {
+    return this.http.post<BaseResponse<ProviderAccountDto>>(this.url, { ...input, provider: 'CODEX', authType: 'API_KEY' }, { context: this.context }).pipe(map(unwrapData), map(toProviderAccount));
   }
-  update(_id: string, _changes: AccountChanges): Observable<ProviderAccount> {
-    throw new Error('not implemented');
+  update(id: string, changes: AccountChanges): Observable<ProviderAccount> {
+    return this.http.patch<BaseResponse<ProviderAccountDto>>(`${this.url}/${encodeURIComponent(id)}`, changes, { context: this.context }).pipe(map(unwrapData), map(toProviderAccount));
   }
-  remove(_id: string): Observable<void> {
-    throw new Error('not implemented');
+  remove(id: string): Observable<void> {
+    return this.http.delete(`${this.url}/${encodeURIComponent(id)}`, { context: this.context }).pipe(map(() => undefined));
   }
-  startLogin(_input: NewLogin): Observable<DeviceLogin> {
-    throw new Error('not implemented');
+  startLogin(input: NewLogin): Observable<DeviceLogin> {
+    return this.http.post<BaseResponse<LoginDto>>(`${this.url}/logins`, input, { context: this.context }).pipe(map(unwrapData));
   }
-  getLogin(_loginId: string): Observable<DeviceLogin> {
-    throw new Error('not implemented');
+  getLogin(loginId: string): Observable<DeviceLogin> {
+    return this.http.get<BaseResponse<LoginDto>>(`${this.url}/logins/${encodeURIComponent(loginId)}`, { context: this.context }).pipe(map(unwrapData));
   }
-  cancelLogin(_loginId: string): Observable<void> {
-    throw new Error('not implemented');
+  cancelLogin(loginId: string): Observable<void> {
+    return this.http.delete(`${this.url}/logins/${encodeURIComponent(loginId)}`, { context: this.context }).pipe(map(() => undefined));
   }
 }
