@@ -36,7 +36,7 @@ async function mockApi(page: Page, loginCompleted = false): Promise<void> {
         account('acct-ready', 'Ready account', 'ACTIVE'), account('acct-cooling', 'Cooling account', 'ACTIVE', 'LOGIN', '2026-12-26T13:00:00.000Z'),
         account('acct-login', 'Needs login account', 'NEEDS_LOGIN'), account('acct-disabled', 'Disabled account', 'DISABLED'),
         ...(completed ? [account('acct-new', 'New Codex account', 'ACTIVE')] : []),
-      ], metadata: { currentPage: 0, size: 200, totalElements: completed ? 5 : 4, totalPages: 1 } }) });
+      ], metadata: { currentPage: 0, size: 100, totalElements: completed ? 5 : 4, totalPages: 1 } }) });
       return;
     }
     await route.fulfill({ json: envelope({ id: 'acct-new' }) });

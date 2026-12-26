@@ -29,10 +29,10 @@ describe('ProviderAccountsApiService', () => {
   });
   afterEach(() => { http.verify(); TestBed.resetTestingModule(); });
 
-  it('list: GET provider accounts with size 200 and unwraps data.data', () => {
+  it('list: GET provider accounts with size 100 and unwraps data.data', () => {
     let rows: readonly unknown[] = [];
     api.list().subscribe((value) => rows = value);
-    const request = http.expectOne(`${URL}?size=200`);
+    const request = http.expectOne(`${URL}?size=100`);
     expect(request.request.method).toBe('GET');
     request.flush({ data: { data: [accountResponse] } });
     expect(rows).toHaveLength(1);
@@ -78,7 +78,7 @@ describe('ProviderAccountsApiService', () => {
   });
   it('a 401 does not log the user out', () => {
     api.list().subscribe({ error: () => undefined });
-    const request = http.expectOne(`${URL}?size=200`);
+    const request = http.expectOne(`${URL}?size=100`);
     expect(request.request.context.get(SKIP_UNAUTHORIZED_LOGOUT)).toBe(true);
     request.flush({}, { status: 401, statusText: 'Unauthorized' });
   });
