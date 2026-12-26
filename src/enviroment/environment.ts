@@ -2,6 +2,7 @@ export const environment = {
   applicationName: 'Hệ thống hỗ trợ dev',
   production: false,
   tradeBotMock: true,
+  workflowMock: true,
   dangerouslySkipPermissions: true,
   keycloak: {
     enabled: true,
@@ -34,4 +35,3 @@ export const environment = {
     toolMcrsWs: 'wss://api.169.58.153.62.nip.io/tool-mcrs/v1/ws',
   },
 };
-

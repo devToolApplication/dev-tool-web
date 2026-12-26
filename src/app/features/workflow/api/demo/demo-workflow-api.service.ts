@@ -1,0 +1,135 @@
+// Bản thử chạy cả trên web thật nên nằm ở api/demo, không phải testing.
+import { Injectable } from '@angular/core';
+import { Observable, defer, of, throwError } from 'rxjs';
+import { ApiEnvelopeError } from '../../../../core/http/error-message';
+import { DEMO_BLOCKS, DEMO_ROLES } from './demo-catalog';
+import { DEMO_FLOW_XML } from './demo-flow.xml';
+import type {
+  BlockDto,
+  FlowDetailDto,
+  FlowSummaryDto,
+  ModelRoleDto,
+  PublishRequest,
+  SaveDraftRequest,
+} from '../../models/workflow.dto';
+import { WorkflowApi } from '../workflow-api';
+
+const DEMO_FLOW_KEY = 'translation.chapter';
+const DEMO_FLOW_NAME = 'Dịch một chương';
+const DRAFT_STORAGE_PREFIX = 'workflow-demo-draft:';
+
+function assertDemoFlowKey(key: string): void {
+  if (key !== DEMO_FLOW_KEY) {
+    throw new ApiEnvelopeError('WORKFLOW_NOT_FOUND', 'Không tìm thấy quy trình.', 404, null);
+  }
+}
+
+interface DemoDraft {
+  readonly xml: string;
+  readonly revision: number;
+}
+
+function parseDraft(serialized: string | null): DemoDraft | null {
+  if (serialized === null) return null;
+
+  try {
+    const parsed: unknown = JSON.parse(serialized);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      !('xml' in parsed) ||
+      typeof parsed.xml !== 'string' ||
+      !('revision' in parsed) ||
+      typeof parsed.revision !== 'number' ||
+      !Number.isInteger(parsed.revision) ||
+      parsed.revision < 1
+    ) return null;
+
+    return { xml: parsed.xml, revision: parsed.revision };
+  } catch {
+    return null;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class DemoWorkflowApiService extends WorkflowApi {
+  override readonly isDemo = true;
+
+  override listBlocks(): Observable<readonly BlockDto[]> {
+    return of(DEMO_BLOCKS);
+  }
+
+  override listModelRoles(): Observable<readonly ModelRoleDto[]> {
+    return of(DEMO_ROLES);
+  }
+
+  override listFlows(): Observable<readonly FlowSummaryDto[]> {
+    return of([{
+      key: DEMO_FLOW_KEY,
+      name: DEMO_FLOW_NAME,
+      publishedVersion: 1,
+      hasDraft: parseDraft(localStorage.getItem(`${DRAFT_STORAGE_PREFIX}${DEMO_FLOW_KEY}`)) !== null,
+      updatedAt: null,
+    }]);
+  }
+
+  override getFlow(key: string): Observable<FlowDetailDto> {
+    return defer(() => {
+      assertDemoFlowKey(key);
+      const draft = parseDraft(localStorage.getItem(`${DRAFT_STORAGE_PREFIX}${key}`));
+      return of({
+        key,
+        name: DEMO_FLOW_NAME,
+        xml: draft?.xml ?? DEMO_FLOW_XML,
+        publishedVersion: 1,
+        hasDraft: draft !== null,
+        revision: draft?.revision ?? 0,
+        startGives: ['source'],
+        endNeeds: ['translation'],
+      });
+    });
+  }
+
+  override saveDraft(
+    key: string,
+    request: SaveDraftRequest,
+  ): Observable<{ readonly revision: number }> {
+    return defer(() => {
+      assertDemoFlowKey(key);
+      const storageKey = `${DRAFT_STORAGE_PREFIX}${key}`;
+      const currentRevision = parseDraft(localStorage.getItem(storageKey))?.revision ?? 0;
+      if (request.revision !== currentRevision) {
+        throw new ApiEnvelopeError(
+          'WORKFLOW_REVISION_CONFLICT',
+          'Bản nháp đã được cập nhật ở nơi khác.',
+          409,
+          null,
+        );
+      }
+
+      const revision = currentRevision + 1;
+      localStorage.setItem(storageKey, JSON.stringify({ xml: request.xml, revision }));
+      return of({ revision });
+    });
+  }
+
+  override discardDraft(key: string): Observable<void> {
+    return defer(() => {
+      assertDemoFlowKey(key);
+      localStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${key}`);
+      return of(undefined);
+    });
+  }
+
+  override publishFlow(
+    key: string,
+    request: PublishRequest,
+  ): Observable<{ readonly version: number }> {
+    return throwError(() => new ApiEnvelopeError(
+      'WORKFLOW_DEMO',
+      'Phát hành không khả dụng trong bản thử.',
+      null,
+      { key, revision: request.revision },
+    ));
+  }
+}
