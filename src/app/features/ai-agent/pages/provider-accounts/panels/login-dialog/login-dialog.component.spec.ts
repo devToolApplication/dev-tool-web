@@ -52,56 +52,62 @@ describe('LoginDialogComponent', () => {
     }
   });
 
-  it('emits a trimmed label and maxConcurrent, default 3', () => {
+  it('emits a trimmed label and maxConcurrent, default 3', async () => {
     const fixture = TestBed.createComponent(LoginDialogComponent);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
     const started = vi.fn();
     fixture.componentInstance.started.subscribe(started);
-    const label = fixture.nativeElement.querySelector('[name="label"]') as HTMLInputElement;
+    const label = fixture.nativeElement.querySelector('input[name="label"]') as HTMLInputElement;
     expect(label).not.toBeNull();
     if (!label) return;
     label.value = '  Work account  ';
     label.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('[data-testid="aa-login-start"]')?.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
     expect(started).toHaveBeenCalledWith({ label: 'Work account', maxConcurrent: 3 });
   });
 
-  it('does not submit an empty label', () => {
+  it('does not submit an empty label', async () => {
     const fixture = TestBed.createComponent(LoginDialogComponent);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
     const started = vi.fn();
     fixture.componentInstance.started.subscribe(started);
-    const label = fixture.nativeElement.querySelector('[name="label"]') as HTMLInputElement;
+    const label = fixture.nativeElement.querySelector('input[name="label"]') as HTMLInputElement;
     expect(label).not.toBeNull();
     if (!label) return;
     label.value = '   ';
     label.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('[data-testid="aa-login-start"]')?.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
     expect(started).not.toHaveBeenCalled();
   });
 
-  it('re-login submits the initial label without maxConcurrent', () => {
+  it('re-login submits the initial label without maxConcurrent', async () => {
     const fixture = TestBed.createComponent(LoginDialogComponent);
     fixture.componentRef.setInput('open', true);
     fixture.componentRef.setInput('initialLabel', 'Work');
     fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
     const started = vi.fn();
     fixture.componentInstance.started.subscribe(started);
     expect((fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement | null)?.value).toBe('Work');
-    fixture.nativeElement.querySelector('[data-testid="aa-login-start"]')?.click();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
     expect(started).toHaveBeenCalledWith({ label: 'Work' });
   });
 
-  it('requires maxConcurrent between 1 and 50', () => {
+  it('requires maxConcurrent between 1 and 50', async () => {
     for (const maxConcurrent of [0, 51]) {
       const fixture = TestBed.createComponent(LoginDialogComponent);
       fixture.componentRef.setInput('open', true);
       fixture.detectChanges();
       const started = vi.fn();
       fixture.componentInstance.started.subscribe(started);
-      const label = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement | null;
+      const label = fixture.nativeElement.querySelector('input[name="label"]') as HTMLInputElement | null;
       const max = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement | null;
       expect(label).not.toBeNull();
       expect(max).not.toBeNull();
@@ -110,7 +116,9 @@ describe('LoginDialogComponent', () => {
       label.dispatchEvent(new Event('input'));
       max.value = String(maxConcurrent);
       max.dispatchEvent(new Event('input'));
-      fixture.nativeElement.querySelector('[data-testid="aa-login-start"]')?.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
       expect(started).not.toHaveBeenCalled();
     }
   });

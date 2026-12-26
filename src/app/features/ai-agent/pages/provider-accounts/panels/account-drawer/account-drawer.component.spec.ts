@@ -20,18 +20,19 @@ describe('AccountDrawerComponent', () => {
     providers: [{ provide: I18nService, useValue: { t: (key: string) => key, language: () => 'en' } }],
   }));
 
-  it('emits only the changed fields', () => {
+  it('emits only the changed fields', async () => {
     const fixture = TestBed.createComponent(AccountDrawerComponent);
     fixture.componentRef.setInput('account', account);
     fixture.detectChanges();
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
-    const label = fixture.nativeElement.querySelector('[name="label"]') as HTMLInputElement;
+    const label = document.body.querySelector('input[name="label"]') as HTMLInputElement;
     expect(label).not.toBeNull();
     if (!label) return;
     label.value = 'Work account';
     label.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('[data-testid="aa-account-save"]')?.click();
+    await fixture.whenStable();
+    (document.body.querySelector('app-button[data-testid="aa-account-save"] button') as HTMLButtonElement | null)?.click();
     expect(saved).toHaveBeenCalledWith({ label: 'Work account' });
   });
 
@@ -39,7 +40,7 @@ describe('AccountDrawerComponent', () => {
     const fixture = TestBed.createComponent(AccountDrawerComponent);
     fixture.componentRef.setInput('account', account);
     fixture.detectChanges();
-    const text = fixture.nativeElement.textContent as string;
+    const text = document.body.textContent as string;
     expect(text).toContain('40%');
     expect(text).toContain(formatDateTime(new Date('2026-12-26T12:00:00.000Z')));
   });
@@ -48,10 +49,11 @@ describe('AccountDrawerComponent', () => {
     const loginFixture = TestBed.createComponent(AccountDrawerComponent);
     loginFixture.componentRef.setInput('account', account);
     loginFixture.detectChanges();
-    expect(loginFixture.nativeElement.querySelector('[data-testid="aa-account-relogin"]')).not.toBeNull();
+    expect(document.body.querySelector('app-button[data-testid="aa-account-relogin"]')).not.toBeNull();
+    loginFixture.destroy();
     const apiKeyFixture = TestBed.createComponent(AccountDrawerComponent);
     apiKeyFixture.componentRef.setInput('account', { ...account, authType: 'API_KEY' });
     apiKeyFixture.detectChanges();
-    expect(apiKeyFixture.nativeElement.querySelector('[data-testid="aa-account-relogin"]')).toBeNull();
+    expect(document.body.querySelector('app-button[data-testid="aa-account-relogin"]')).toBeNull();
   });
 });

@@ -108,10 +108,10 @@ describe('NavGroupsComponent', () => {
     expect(aiAgent).toBeDefined();
     if (!aiAgent) return;
     const granted = setup(['AI_SDK_ACCOUNT_MANAGE'], aiAgent);
-    expect(labels(granted.nativeElement)).toContain('aiAgent.nav.providerAccounts');
+    expect(labels(granted.nativeElement)).toContain('Tài khoản provider');
     TestBed.resetTestingModule();
     const denied = setup([], aiAgent);
-    expect(labels(denied.nativeElement)).not.toContain('aiAgent.nav.providerAccounts');
+    expect(labels(denied.nativeElement)).not.toContain('Tài khoản provider');
   });
 
   it('nhóm gập sẵn: ẩn mục, hiện tổng badge trên tiêu đề; mở ra thì nhớ lại', () => {

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ProviderAccountsStore } from '../../stores/provider-accounts.store';
 import { AccountLoginStore } from '../../stores/account-login.store';
 import type { ProviderAccount } from '../../models/provider-account.model';
@@ -7,6 +7,8 @@ import type { ProviderAccount } from '../../models/provider-account.model';
 export class ProviderAccountsPage {
   protected readonly store = inject(ProviderAccountsStore);
   protected readonly loginStore = inject(AccountLoginStore);
+  readonly editing = signal<ProviderAccount | null>(null);
+  readonly initialLabel = signal('');
   constructor() {}
   onRowAction(_event: { id: string; row: ProviderAccount }): void { throw new Error('not implemented'); }
   onEdit(_account: ProviderAccount): void { throw new Error('not implemented'); }

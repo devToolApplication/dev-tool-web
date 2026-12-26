@@ -20,7 +20,7 @@ describe('AccountLoginStore', () => {
       { provide: ProviderAccountsApiService, useValue: api }, { provide: ToastService, useValue: toast }] });
     return TestBed.inject(AccountLoginStore);
   };
-  beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks(); });
+  beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks(); api.cancelLogin.mockReturnValue(of(undefined)); });
   afterEach(() => { vi.useRealTimers(); TestBed.resetTestingModule(); });
 
   it('polls every 3 seconds until completed', async () => {
@@ -50,7 +50,7 @@ describe('AccountLoginStore', () => {
     api.getLogin.mockReturnValue(of({ ...pending, status: 'FAILED', errorMessage: 'Approval failed' }));
     const failed = create();
     await failed.start({ label: 'Work' });
-    vi.advanceTimersByTime(3000);
+    await vi.advanceTimersByTimeAsync(3000);
     expect(failed.state()).toEqual({ step: 'FAILED', message: 'Approval failed' });
   });
 

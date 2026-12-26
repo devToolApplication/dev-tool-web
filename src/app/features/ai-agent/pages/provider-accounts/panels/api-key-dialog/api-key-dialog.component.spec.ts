@@ -12,7 +12,7 @@ describe('ApiKeyDialogComponent', () => {
     providers: [{ provide: I18nService, useValue: { t: (key: string) => key, language: () => 'en' } }],
   }));
 
-  it('clears the key after saving and closing', () => {
+  it('clears the key after saving and closing', async () => {
     const fixture = TestBed.createComponent(ApiKeyDialogComponent);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
@@ -20,7 +20,7 @@ describe('ApiKeyDialogComponent', () => {
     const closed = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
     fixture.componentInstance.closed.subscribe(closed);
-    const label = fixture.nativeElement.querySelector('[name="label"]') as HTMLInputElement;
+    const label = fixture.nativeElement.querySelector('input[name="label"]') as HTMLInputElement;
     const key = fixture.nativeElement.querySelector('app-password input') as HTMLInputElement;
     const passwordComponent = fixture.debugElement.query(By.directive(Password))?.componentInstance as Password | undefined;
     expect(label).not.toBeNull();
@@ -31,13 +31,17 @@ describe('ApiKeyDialogComponent', () => {
     label.dispatchEvent(new Event('input'));
     key.value = 'sk-test-provider-key';
     key.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('[data-testid="aa-api-key-save"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-api-key-save"] button')?.click();
     expect(saved).toHaveBeenCalledWith({ label: 'Work', apiKey: 'sk-test-provider-key', maxConcurrent: 3 });
     fixture.detectChanges();
     expect(key.value).toBe('');
     key.value = 'sk-test-close-only';
     key.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('[data-testid="aa-api-key-close"]')?.click();
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('app-button[data-testid="aa-api-key-close"] button')?.click();
+    await fixture.whenStable();
     expect(closed).toHaveBeenCalledOnce();
     fixture.detectChanges();
     expect(key.value).toBe('');

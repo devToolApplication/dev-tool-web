@@ -41,12 +41,12 @@ describe('ProviderAccountsPage', () => {
   it('opens the drawer for the edited row', () => {
     const page = create();
     page.onEdit(row);
-    expect((page as unknown as { editing: ProviderAccount | null }).editing).toEqual(row);
+    expect((page as unknown as { editing: () => ProviderAccount | null }).editing()).toEqual(row);
   });
   it('a re-login row action starts the login dialog with that account', () => {
     const page = create();
     page.onRowAction({ id: 'relogin', row });
-    expect((page as unknown as { initialLabel: string }).initialLabel).toBe('Work');
+    expect((page as unknown as { initialLabel: () => string }).initialLabel()).toBe('Work');
   });
 
   it('warns when re-login created a different account', () => {

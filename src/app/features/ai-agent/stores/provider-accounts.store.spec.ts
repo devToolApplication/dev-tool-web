@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import type { WritableSignal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { beforeEach, afterEach } from 'vitest';
@@ -44,8 +43,9 @@ describe('ProviderAccountsStore', () => {
 
   it('a failed change returns false and keeps the list', async () => {
     api.update.mockReturnValue(throwError(() => ({ error: { errorMessage: 'Update rejected' } })));
+    api.list.mockReturnValue(of([row]));
     const store = create();
-    (store.accounts as WritableSignal<readonly ProviderAccount[]>).set([row]);
+    store.load();
     await expect(store.update('acct-1', { label: 'New name' })).resolves.toBe(false);
     expect(store.accounts()).toEqual([row]);
   });
