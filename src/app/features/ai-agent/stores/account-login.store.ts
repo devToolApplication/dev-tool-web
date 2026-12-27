@@ -79,6 +79,22 @@ export class AccountLoginStore {
     }
   }
 
+  async submitCode(loginId: string, loginSecretCode: string): Promise<void> {
+    const current = this._state();
+    if (current.step !== 'WAITING' || current.login.loginId !== loginId || current.submitting) return;
+    this._state.set({ step: 'WAITING', login: current.login, submitting: true, callbackError: null });
+    try {
+      const login = await firstValueFrom(this.api.submitCode(loginId, loginSecretCode));
+      if (!this.isWaitingFor(loginId)) return;
+      if (login.status !== 'PENDING') this.apply(login);
+      else this._state.set({ step: 'WAITING', login, submitting: false, callbackError: null });
+    } catch (error) {
+      if (this.isWaitingFor(loginId)) {
+        this._state.set({ step: 'WAITING', login: current.login, submitting: false, callbackError: extractErrorMessage(error) ?? 'aiAgent.login.codeError' });
+      }
+    }
+  }
+
   private beginPolling(loginId: string): void {
     this.polling = timer(3000, 3000).pipe(
       takeWhile(() => this.state().step === 'WAITING'),

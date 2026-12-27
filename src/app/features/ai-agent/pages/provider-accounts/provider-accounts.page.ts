@@ -2,14 +2,14 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { I18nService } from '@core/i18n/i18n.service';
-import type { AccountChanges, NewApiKeyAccount, NewLogin, ProviderAccount } from '../../models/provider-account.model';
+import type { AccountChanges, LoginProvider, NewApiKeyAccount, NewLogin, ProviderAccount } from '../../models/provider-account.model';
 import { AccountLoginStore } from '../../stores/account-login.store';
 import { ProviderAccountsStore } from '../../stores/provider-accounts.store';
 import { VaultLinkStore } from '../../stores/vault-link.store';
 import { AI_AGENT_ROUTES } from '../../ai-agent.constants';
 import { Router } from '@angular/router';
 import type { AccountFilter } from './provider-accounts.vm';
-import { ACCOUNT_STATE_LABEL, buildAccountsTableConfig, codexSummary, filterAccounts, longWindow, quickFilters, shortWindow } from './provider-accounts.vm';
+import { ACCOUNT_STATE_LABEL, buildAccountsTableConfig, claudeSummary, codexSummary, filterAccounts, longWindow, quickFilters, shortWindow } from './provider-accounts.vm';
 import { ACCOUNT_STATE_VARIANT, accountState } from '../../models/account-state';
 import { formatDateTime, formatRelativeTime } from '@shared/utils/date-time';
 
@@ -25,20 +25,23 @@ export class ProviderAccountsPage {
   private readonly destroyRef = inject(DestroyRef);
   readonly editing = signal<ProviderAccount | null>(null);
   readonly initialLabel = signal('');
+  readonly initialProvider = signal<LoginProvider>('CODEX');
   readonly loginOpen = signal(false);
   readonly apiKeyOpen = signal(false);
   readonly selectedFilter = signal<AccountFilter>('ALL');
   private expectedAccountId: string | null = null;
   private loginLabel = '';
+  private loginProvider: LoginProvider = 'CODEX';
   // "Đang chờ reset" được tính lại khi dữ liệu đổi (tải lại, đổi bộ lọc), không chạy đồng hồ riêng.
   readonly rows = computed(() => filterAccounts(this.store.accounts(), this.selectedFilter(), new Date()));
   readonly filters = computed(() => quickFilters(this.store.accounts(), new Date()));
   readonly config = computed(() => buildAccountsTableConfig(new Date(), this.store.busyId()));
   readonly statItems = computed(() => {
     const summary = codexSummary(this.store.accounts(), new Date());
+    const claude = claudeSummary(this.store.accounts(), new Date());
     return [
       { label: 'aiAgent.summary.codexReady', value: `${summary.ready}/${summary.total}`, tone: 'success' as const },
-      { label: 'aiAgent.summary.claude', value: this.i18n.t('aiAgent.summary.viaRouter') },
+      { label: 'aiAgent.summary.claude', value: claude ? `${claude.ready}/${claude.total}` : this.i18n.t('aiAgent.summary.viaRouter') },
       { label: 'aiAgent.summary.agy', value: this.i18n.t('aiAgent.summary.unsupported') },
     ];
   });
@@ -61,11 +64,12 @@ export class ProviderAccountsPage {
     if (event.id === 'relogin') {
       this.expectedAccountId = event.row.id;
       this.initialLabel.set(event.row.label);
+      this.initialProvider.set(event.row.provider === 'CLAUDE' ? 'CLAUDE' : 'CODEX');
       this.loginOpen.set(true);
     }
   }
   onEdit(account: ProviderAccount): void { this.editing.set(account); }
-  async onLoginStarted(input: NewLogin): Promise<void> { this.loginLabel = input.label; await this.loginStore.start(input); }
+  async onLoginStarted(input: NewLogin): Promise<void> { this.loginLabel = input.label; this.loginProvider = input.provider ?? 'CODEX'; await this.loginStore.start(input); }
   onLoginClosed(): void {
     this.vault.reset();
     this.loginStore.cancel();
@@ -76,7 +80,7 @@ export class ProviderAccountsPage {
   onLoginDone(expected: string | null, created: string | null, email: string | null = null): void {
     if (expected && created && expected !== created) this.toast.info('aiAgent.login.otherAccount');
     if (created && email) {
-      void this.vault.begin({ accountId: created, label: this.loginLabel || this.initialLabel(), email });
+      void this.vault.begin({ accountId: created, label: this.loginLabel || this.initialLabel(), email, site: this.loginProvider === 'CLAUDE' ? 'claude.ai' : 'chatgpt.com' });
       return;
     }
     this.vault.reset();
@@ -112,6 +116,7 @@ export class ProviderAccountsPage {
     if (!account) return;
     this.expectedAccountId = account.id;
     this.initialLabel.set(account.label);
+    this.initialProvider.set(account.provider === 'CLAUDE' ? 'CLAUDE' : 'CODEX');
     this.editing.set(null);
     this.loginOpen.set(true);
   }

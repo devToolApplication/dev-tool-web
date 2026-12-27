@@ -20,7 +20,7 @@ describe('CredentialVaultApiService', () => {
 
   it('findByLogin uses the credentials URL, bounded query, paging and auth context', () => {
     let result: unknown;
-    api.findByLogin(`${'a'.repeat(100)}tail`).subscribe((value) => result = value);
+    api.findByLogin(`${'a'.repeat(100)}tail`, 'chatgpt.com').subscribe((value) => result = value);
     const request = http.expectOne((candidate) => candidate.url === URL);
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('q')).toBe('a'.repeat(100));
@@ -28,6 +28,14 @@ describe('CredentialVaultApiService', () => {
     expect(request.request.params.get('size')).toBe('100');
     expect(request.request.context.get(SKIP_UNAUTHORIZED_LOGOUT)).toBe(true);
     request.flush({ data: { data: [] } });
+    expect(result).toBeNull();
+  });
+
+  it('does not match a Claude login to a ChatGPT vault entry with the same email', () => {
+    let result: unknown;
+    api.findByLogin('owner@example.test', 'claude.ai').subscribe((value) => result = value);
+    const request = http.expectOne((candidate) => candidate.url === URL);
+    request.flush({ data: { data: [{ id: 'cred-chatgpt', site: 'chatgpt.com', username: 'owner@example.test' }] } });
     expect(result).toBeNull();
   });
 

@@ -12,7 +12,7 @@
   (retry)="store.load()"
 >
   <div page-actions class="aa-page-actions">
-    <app-button icon="pi pi-sign-in" [label]="'aiAgent.action.login'" (buttonClick)="initialLabel.set(''); loginOpen.set(true)"></app-button>
+    <app-button icon="pi pi-sign-in" [label]="'aiAgent.action.login'" (buttonClick)="initialLabel.set(''); initialProvider.set('CODEX'); loginOpen.set(true)"></app-button>
     <app-button variant="secondary" icon="pi pi-key" [label]="'aiAgent.action.addApiKey'" (buttonClick)="apiKeyOpen.set(true)"></app-button>
     <app-button variant="ghost" icon="pi pi-refresh" [label]="'aiAgent.action.refresh'" (buttonClick)="store.load()"></app-button>
   </div>
@@ -35,7 +35,7 @@
   <ng-template appTableCell="running" let-row><span class="aa-card-label">{{ 'aiAgent.table.running' | translateContent }}: </span>{{ row.running }}/{{ row.maxConcurrent }}</ng-template>
   <ng-template appTableCell="lastUsed" let-row>{{ relativeTime(row.lastUsedAt) }}</ng-template>
 
-  <aa-login-dialog [open]="loginOpen()" [state]="loginStore.state()" [initialLabel]="initialLabel()" [vault]="vault.state()" (started)="onLoginStarted($event)" (callbackSubmitted)="loginStore.submitCallback($event)" (vaultSaved)="onVaultSaved($event)" (vaultRetried)="onVaultRetried()" (closed)="onLoginClosed()"></aa-login-dialog>
+  <aa-login-dialog [open]="loginOpen()" [state]="loginStore.state()" [initialLabel]="initialLabel()" [initialProvider]="initialProvider()" [vault]="vault.state()" (started)="onLoginStarted($event)" (callbackSubmitted)="loginStore.submitCallback($event)" (codeSubmitted)="loginStore.submitCode($event.loginId, $event.loginSecretCode)" (vaultSaved)="onVaultSaved($event)" (vaultRetried)="onVaultRetried()" (closed)="onLoginClosed()"></aa-login-dialog>
   <aa-api-key-dialog [open]="apiKeyOpen()" [saving]="store.busyId() === 'create'" (saved)="onApiKeySaved($event)" (closed)="apiKeyOpen.set(false)"></aa-api-key-dialog>
   <aa-account-drawer [account]="editing()" [saving]="!!store.busyId()" (saved)="onAccountSaved($event)" (deleteRequested)="deleteEditing()" (reloginRequested)="reloginFromDrawer()" (closed)="closeDrawer()"></aa-account-drawer>
 </app-list-page>

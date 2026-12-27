@@ -6,6 +6,7 @@ import { extractErrorCode } from '@core/http/error-message';
 import { ProviderAccountsApiService } from '../api/provider-accounts-api.service';
 import { CredentialVaultApiService } from '../api/credential-vault-api.service';
 import type { NewVaultEntry, VaultEntry } from '../models/vault-entry.model';
+import type { VaultSite } from '../models/vault-match';
 
 export type VaultLinkState = { step: 'IDLE' } | { step: 'CHECKING' }
   | { step: 'FORM'; email: string; saving: boolean; error: string | null; totpError: string | null }
@@ -15,6 +16,7 @@ interface LinkTarget {
   readonly accountId: string;
   readonly label: string;
   readonly email: string;
+  readonly site: VaultSite;
 }
 
 @Injectable()
@@ -31,7 +33,7 @@ export class VaultLinkStore {
     const attempt = ++this.attempt;
     this._state.set({ step: 'CHECKING' });
     try {
-      const entry = await firstValueFrom(this.vault.findByLogin(target.email));
+      const entry = await firstValueFrom(this.vault.findByLogin(target.email, target.site));
       if (attempt !== this.attempt) return;
       if (entry) await this.link(entry, true, attempt);
       else this._state.set({ step: 'FORM', email: target.email, saving: false, error: null, totpError: null });
@@ -47,7 +49,7 @@ export class VaultLinkStore {
     const attempt = this.attempt;
     this._state.set({ ...current, saving: true, error: null, totpError: null });
     const input: NewVaultEntry = {
-      title: target.label, site: 'chatgpt.com', username: target.email,
+      title: target.label, site: target.site, username: target.email,
       password: secret.password, totp: secret.totp,
     };
     try {
@@ -80,7 +82,9 @@ export class VaultLinkStore {
 
   private async linkExisting(email: string, attempt: number): Promise<void> {
     try {
-      const entry = await firstValueFrom(this.vault.findByLogin(email));
+      const target = this.target;
+      if (!target || attempt !== this.attempt) return;
+      const entry = await firstValueFrom(this.vault.findByLogin(email, target.site));
       if (attempt !== this.attempt) return;
       if (entry) await this.link(entry, true, attempt);
       else this.showForm('aiAgent.vault.error');

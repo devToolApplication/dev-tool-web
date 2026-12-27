@@ -8,7 +8,7 @@ import type { NewVaultEntry, VaultEntry } from '../models/vault-entry.model';
 import { VaultLinkStore } from './vault-link.store';
 
 const entry: VaultEntry = { id: 'cred-1', site: 'https://www.chatgpt.com/auth', username: 'owner@example.test' };
-const target = { accountId: 'acct-1', label: 'Owner', email: 'owner@example.test' };
+const target = { accountId: 'acct-1', label: 'Owner', email: 'owner@example.test', site: 'chatgpt.com' as const };
 
 describe('VaultLinkStore', () => {
   const vault = { findByLogin: vi.fn(), create: vi.fn() };
@@ -55,6 +55,17 @@ describe('VaultLinkStore', () => {
     expect(accounts.update).toHaveBeenCalledWith('acct-1', { credentialId: 'cred-new' });
     expect(store.state()).toEqual({ step: 'LINKED', existed: false });
     expect(JSON.stringify(store.state())).not.toContain('secret');
+  });
+
+  it('uses the Claude site when finding and creating a Claude vault entry', async () => {
+    vault.findByLogin.mockReturnValue(of(null));
+    vault.create.mockImplementation((value: NewVaultEntry) => of({ id: 'cred-claude', ...value }));
+    accounts.update.mockReturnValue(of({}));
+    const store = create();
+    await store.begin({ ...target, site: 'claude.ai' });
+    expect(vault.findByLogin).toHaveBeenCalledWith(target.email, 'claude.ai');
+    await store.save({ password: 'secret', totp: '' });
+    expect(vault.create).toHaveBeenCalledWith({ title: 'Owner', site: 'claude.ai', username: target.email, password: 'secret', totp: '' });
   });
 
   it('a 409 on save links the existing entry', async () => {

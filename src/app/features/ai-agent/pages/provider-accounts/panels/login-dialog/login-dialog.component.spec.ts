@@ -75,6 +75,41 @@ describe('LoginDialogComponent', () => {
     expect(submitted).not.toHaveBeenCalled();
   });
 
+  it('Claude login hides method choice, forces CODE and submits a trimmed code', async () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('app-select-button').length).toBe(2);
+    fixture.nativeElement.querySelectorAll('app-select-button button')[1].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('aiAgent.login.method');
+    fixture.componentInstance.label = 'Claude work';
+    const started = vi.fn();
+    fixture.componentInstance.started.subscribe(started);
+    fixture.componentInstance.start();
+    expect(started).toHaveBeenCalledWith({ provider: 'CLAUDE', label: 'Claude work', maxConcurrent: 3, method: 'CODE' });
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: { ...pending, method: 'CODE', authUrl: 'https://claude.ai/login' } });
+    fixture.detectChanges();
+    const submitted = vi.fn();
+    fixture.componentInstance.codeSubmitted.subscribe(submitted);
+    fixture.componentInstance.loginSecretCode = '  secret-code  ';
+    fixture.componentInstance.submitCode();
+    expect(submitted).toHaveBeenCalledWith({ loginId: 'login-1', loginSecretCode: 'secret-code' });
+  });
+
+  it('clears the Claude code on a new login attempt', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('initialProvider', 'CLAUDE');
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    fixture.componentInstance.loginSecretCode = 'old-secret';
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.loginSecretCode).toBe('');
+  });
+
   it('emits closed from every step', () => {
     for (const state of [
       { step: 'FORM' as const }, { step: 'WAITING' as const, login: pending },
@@ -106,7 +141,7 @@ describe('LoginDialogComponent', () => {
     await Promise.resolve();
     fixture.detectChanges();
     fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
-    expect(started).toHaveBeenCalledWith({ label: 'Work account', maxConcurrent: 3, method: 'CALLBACK' });
+    expect(started).toHaveBeenCalledWith({ provider: 'CODEX', label: 'Work account', maxConcurrent: 3, method: 'CALLBACK' });
   });
 
   it('does not submit an empty label', async () => {
@@ -137,7 +172,7 @@ describe('LoginDialogComponent', () => {
     fixture.componentInstance.started.subscribe(started);
     expect((fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement | null)?.value).toBe('Work');
     fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
-    expect(started).toHaveBeenCalledWith({ label: 'Work', method: 'CALLBACK' });
+    expect(started).toHaveBeenCalledWith({ provider: 'CODEX', label: 'Work', method: 'CALLBACK' });
   });
 
   it('sends DEVICE when chosen', () => {
@@ -153,7 +188,7 @@ describe('LoginDialogComponent', () => {
     const started = vi.fn();
     fixture.componentInstance.started.subscribe(started);
     fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
-    expect(started).toHaveBeenCalledWith({ label: 'Work', maxConcurrent: 3, method: 'DEVICE' });
+    expect(started).toHaveBeenCalledWith({ provider: 'CODEX', label: 'Work', maxConcurrent: 3, method: 'DEVICE' });
   });
 
   it('shows the callback error and keeps the paste box', () => {
@@ -209,7 +244,7 @@ describe('LoginDialogComponent', () => {
     const fixture = TestBed.createComponent(LoginDialogComponent);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
-    fixture.nativeElement.querySelectorAll('app-select-button button')[1].click();
+    fixture.nativeElement.querySelectorAll('app-select-button button')[3].click();
     expect(fixture.componentInstance.method).toBe('DEVICE');
     fixture.componentRef.setInput('state', { step: 'EXPIRED' });
     fixture.detectChanges();
@@ -324,6 +359,6 @@ describe('LoginDialogComponent', () => {
     const started = vi.fn();
     fixture.componentInstance.started.subscribe(started);
     fixture.nativeElement.querySelector('app-button[data-testid="aa-login-retry"] button')?.click();
-    expect(started).toHaveBeenCalledWith({ label: 'Work', maxConcurrent: 5, method: 'CALLBACK' });
+    expect(started).toHaveBeenCalledWith({ provider: 'CODEX', label: 'Work', maxConcurrent: 5, method: 'CALLBACK' });
   });
 });

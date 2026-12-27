@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProviderAccount } from '../../models/provider-account.model';
 import {
-  ACCOUNT_STATE_LABEL, buildAccountsTableConfig, codexSummary, filterAccounts, longWindow, percentText, quickFilters, shortWindow,
+  ACCOUNT_STATE_LABEL, buildAccountsTableConfig, claudeSummary, codexSummary, filterAccounts, longWindow, percentText, quickFilters, shortWindow,
 } from './provider-accounts.vm';
 import translations from '../../../../core/i18n/features/ai-agent.i18n.json';
 
@@ -35,6 +35,11 @@ describe('provider accounts view model', () => {
       account({ id: 'ready' }), account({ id: 'cooling', cooldownUntil: '2026-12-26T13:00:00.000Z' }),
       account({ id: 'other-provider', provider: 'CLAUDE' }),
     ], now)).toEqual({ ready: 1, total: 2 });
+  });
+  it('summarizes Claude accounts and reports router fallback when none exist', () => {
+    const claude = [account({ id: 'claude-ready', provider: 'CLAUDE' }), account({ id: 'claude-disabled', provider: 'CLAUDE', status: 'DISABLED' })];
+    expect(claudeSummary(claude, now)).toEqual({ ready: 1, total: 2 });
+    expect(claudeSummary([], now)).toBeNull();
   });
   it('filters by state and counts each filter', () => {
     const rows = [

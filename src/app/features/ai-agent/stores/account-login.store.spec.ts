@@ -14,7 +14,7 @@ const pending: DeviceLogin = {
 };
 
 describe('AccountLoginStore', () => {
-  const api = { startLogin: vi.fn(), getLogin: vi.fn(), cancelLogin: vi.fn(), submitCallback: vi.fn() };
+  const api = { startLogin: vi.fn(), getLogin: vi.fn(), cancelLogin: vi.fn(), submitCallback: vi.fn(), submitCode: vi.fn() };
   const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
   const create = () => {
     TestBed.configureTestingModule({ providers: [AccountLoginStore,
@@ -35,6 +35,30 @@ describe('AccountLoginStore', () => {
     expect(store.state()).toEqual({ step: 'DONE', accountId: 'acct-1', accountEmail: 'user@example.com' });
     await vi.advanceTimersByTimeAsync(6000);
     expect(api.getLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it('submits the Claude code and polls until the server completes login', async () => {
+    const codePending: DeviceLogin = { ...pending, method: 'CODE', authUrl: 'https://claude.ai/login' };
+    api.startLogin.mockReturnValue(of(codePending));
+    api.submitCode.mockReturnValue(of(codePending));
+    api.getLogin.mockReturnValue(of({ ...codePending, status: 'FAILED', errorMessage: 'Rejected code' }));
+    const store = create();
+    await store.start({ provider: 'CLAUDE', label: 'Claude work', method: 'CODE' });
+    await store.submitCode('login-1', 'secret');
+    expect(api.submitCode).toHaveBeenCalledWith('login-1', 'secret');
+    expect(store.state().step).toBe('WAITING');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(store.state()).toEqual({ step: 'FAILED', message: 'Rejected code' });
+  });
+
+  it('moves to FAILED when code submission returns FAILED', async () => {
+    const codePending: DeviceLogin = { ...pending, method: 'CODE' };
+    api.startLogin.mockReturnValue(of(codePending));
+    api.submitCode.mockReturnValue(of({ ...codePending, status: 'FAILED', errorMessage: 'Rejected code' }));
+    const store = create();
+    await store.start({ provider: 'CLAUDE', label: 'Claude work', method: 'CODE' });
+    await store.submitCode('login-1', 'secret');
+    expect(store.state()).toEqual({ step: 'FAILED', message: 'Rejected code' });
   });
 
   it('submitting a link keeps waiting until the poll says completed', async () => {

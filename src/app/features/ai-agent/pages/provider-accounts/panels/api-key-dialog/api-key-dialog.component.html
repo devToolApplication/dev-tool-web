@@ -1,7 +1,8 @@
 <app-dialog [visible]="open" [appendTo]="null" [header]="'aiAgent.apiKey.title'" [width]="'min(92vw, 34rem)'" (hide)="close()">
   <div class="aa-key-form">
+    <app-select-button [label]="'aiAgent.login.provider'" [options]="[{ label: 'aiAgent.provider.codex', value: 'CODEX' }, { label: 'aiAgent.provider.claude', value: 'CLAUDE' }]" [allowEmpty]="false" [(value)]="provider"></app-select-button>
     <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label" [required]="true"></app-input-text>
-    <app-password [label]="'aiAgent.field.apiKey'" [(value)]="apiKey" [feedback]="false" [toggleMask]="true"></app-password>
+    <app-password [label]="provider === 'CLAUDE' ? 'aiAgent.field.claudeApiKey' : 'aiAgent.field.apiKey'" [(value)]="apiKey" [feedback]="false" [toggleMask]="true"></app-password>
     <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number>
   </div>
   <div dialog-footer class="aa-key-actions">
