@@ -5,14 +5,15 @@ export type AuthType = 'LOGIN' | 'API_KEY' | 'TOKEN';
 export type AccountStatus = 'ACTIVE' | 'DISABLED' | 'NEEDS_LOGIN';
 export type LoginStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
 export type LoginMethod = 'CALLBACK' | 'DEVICE' | 'CODE';
-export type LoginProvider = 'CODEX' | 'CLAUDE';
+export type LoginProvider = AccountProvider;
+export type ApiKeyProvider = Extract<AccountProvider, 'CODEX' | 'CLAUDE'>;
 
 export type QuotaWindow = Readonly<QuotaWindowDto>;
 export type ProviderAccount = Readonly<ProviderAccountDto>;
 export type DeviceLogin = Readonly<LoginDto>;
 
 export interface NewApiKeyAccount {
-  readonly provider: LoginProvider;
+  readonly provider: ApiKeyProvider;
   readonly label: string;
   readonly apiKey: string;
   readonly maxConcurrent: number;

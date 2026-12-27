@@ -59,4 +59,11 @@ describe('ApiKeyDialogComponent', () => {
     fixture.componentInstance.save();
     expect(saved).toHaveBeenCalledWith({ provider: 'CLAUDE', label: 'Claude work', apiKey: 'sk-ant-test-key', maxConcurrent: 3 });
   });
+
+  it('does not offer AGY for API-key accounts', () => {
+    const fixture = TestBed.createComponent(ApiKeyDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Antigravity');
+  });
 });

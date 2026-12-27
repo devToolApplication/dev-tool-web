@@ -10,4 +10,7 @@ describe('matchesLogin', () => {
     expect(matchesLogin(entry('claude.ai'), 'user@example.com', 'claude.ai')).toBe(true);
     expect(matchesLogin(entry('chatgpt.com'), 'user@example.com', 'claude.ai')).toBe(false);
   });
+  it('matches an AGY email on Google', () => {
+    expect(matchesLogin(entry('google.com'), 'user@example.com', 'google.com')).toBe(true);
+  });
 });

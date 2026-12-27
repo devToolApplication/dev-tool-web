@@ -173,3 +173,38 @@ test('Claude login by code can be saved to the vault', async ({ page }) => {
   await page.getByRole('button', { name: 'Lưu vào kho' }).click();
   await expect(page.getByText('Đã lưu vào kho và liên kết.')).toBeVisible();
 });
+
+test('AGY login uses the code flow and appears in provider accounts', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  let completed = false;
+  await page.route(API, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/logins') && request.method() === 'POST') {
+      expect(request.postDataJSON()).toMatchObject({ provider: 'AGY', method: 'CODE' });
+      await route.fulfill({ json: envelope({ loginId: 'agy-login', status: 'PENDING', method: 'CODE', authUrl: 'https://accounts.google.com/', accountEmail: null, verificationUrl: null, userCode: null, expiresAt: '2026-12-27T13:05:00.000Z', accountId: null, errorMessage: null }) });
+      return;
+    }
+    if (path.endsWith('/logins/agy-login/code') && request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({ loginSecretCode: 'agy-login-code' });
+      completed = true;
+      await route.fulfill({ json: envelope({ loginId: 'agy-login', status: 'COMPLETED', method: 'CODE', authUrl: 'https://accounts.google.com/', accountEmail: null, verificationUrl: null, userCode: null, expiresAt: '2026-12-27T13:05:00.000Z', accountId: 'agy-account', errorMessage: null }) });
+      return;
+    }
+    if (request.method() === 'GET') {
+      await route.fulfill({ json: envelope({ data: completed ? [{ ...account('agy-account', 'AGY work', 'ACTIVE'), provider: 'AGY' }] : [], metadata: { currentPage: 0, size: 100, totalElements: completed ? 1 : 0, totalPages: 1 } }) });
+      return;
+    }
+    await route.fulfill({ json: envelope({ id: 'agy-account' }) });
+  });
+  await page.goto(`/ai-agent/provider-accounts?${BYPASS}`);
+  await page.getByRole('button', { name: 'Đăng nhập tài khoản' }).click();
+  await page.getByRole('button', { name: 'Antigravity' }).click();
+  await expect(page.getByText('Cách đăng nhập')).toHaveCount(0);
+  await page.getByLabel('Tên tài khoản').fill('AGY work');
+  await page.getByRole('button', { name: /Bắt đầu đăng nhập/ }).click();
+  await page.getByLabel('Mã đăng nhập Antigravity').fill('agy-login-code');
+  await page.getByRole('button', { name: 'Hoàn tất' }).click();
+  await expect(page.getByText('AGY work')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
