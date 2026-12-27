@@ -24,9 +24,11 @@
 }
 
 .nt-batch__now {
+  min-width: 0;
   margin: 0.25rem 0 0;
   color: var(--app-text-muted);
   font-size: var(--app-font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 .nt-batch__bar {

@@ -6,6 +6,16 @@ import { TranslationPipelineStore } from '../../../../stores/translation-pipelin
 const store = { error: () => null, pipeline: () => null, isTriggering: () => false, queuedNotice: () => false };
 
 const page = { page: 0, size: 20, totalElements: 0 };
+const chapter = (overrides: Record<string, unknown> = {}) => ({
+  chapterId: 'c1',
+  title: 'Chapter one',
+  position: 1,
+  segmentCount: 1,
+  state: 'TRANSLATING',
+  issueCount: 0,
+  hasTranslation: false,
+  ...overrides,
+});
 
 describe('ChapterTableComponent', () => {
   const setup = (overrides: Record<string, unknown> = {}) => {
@@ -28,5 +38,32 @@ describe('ChapterTableComponent', () => {
     input.dispatchEvent(new Event('input'));
     host.querySelector('.nt-jump')!.dispatchEvent(new Event('submit'));
     expect(jumps).toEqual([12]);
+  });
+
+  it('shows the workflow block name instead of the fixed step label', () => {
+    const name = 'Kiểm tra bản dịch bằng quy trình riêng';
+    const { host } = setup({ rows: [chapter({ step: 'QA', stepName: name })] });
+
+    expect(host.textContent).toContain(name);
+    expect(host.textContent).not.toContain('novelTranslate.chapters.step.QA');
+  });
+
+  it('hides memory dots when the workflow has no memory blocks', () => {
+    const { host } = setup({ rows: [chapter({ memoryTotal: 0 })] });
+
+    expect(host.querySelectorAll('.nt-chapter:not(.nt-chapter--head) .nt-dots')).toHaveLength(0);
+  });
+
+  it('shows only the configured number of memory dots', () => {
+    const { host } = setup({ rows: [chapter({ memoryTotal: 1 })] });
+
+    expect(host.querySelectorAll('.nt-chapter:not(.nt-chapter--head) .nt-dots i')).toHaveLength(1);
+  });
+
+  it('keeps the legacy step label and four memory dots when new fields are absent', () => {
+    const { host } = setup({ rows: [chapter({ step: 'QA', memoryDone: 2 })] });
+
+    expect(host.textContent).toContain('Đang chấm QA');
+    expect(host.querySelectorAll('.nt-chapter:not(.nt-chapter--head) .nt-dots i')).toHaveLength(4);
   });
 });

@@ -31,8 +31,12 @@
         "
         [dot]="true"
       />
+      @if (r.stepName) {
+        <span class="nt-bar__step-name" [title]="r.stepName">{{ r.stepName }}</span>
+      }
       <span class="nt-bar__space"></span>
-      @if (r.memory; as steps) {
+      @if (r.memory?.length) {
+        @let steps = r.memory ?? [];
         <details class="nt-menu nt-memory">
           <summary class="nt-summary">
             <span class="nt-memory__label">{{
@@ -48,7 +52,7 @@
             @for (step of steps; track step.step) {
               <span class="nt-step" [class.nt-step--failed]="step.status === 'FAILED'">
                 {{ stepMark[step.status] }} {{ $index + 1 }}.
-                {{ 'novelTranslate.reading.memoryStep.' + step.step | translateContent }}
+                {{ memoryStepName(step) }}
               </span>
             }
             @if (canExecute() && !r.running && !r.queued) {

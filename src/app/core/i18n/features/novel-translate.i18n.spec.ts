@@ -17,4 +17,23 @@ describe('novel-translate translations', () => {
       expect(translations.vi).toHaveProperty([key]);
     }
   });
+
+  it('has NOT_CHECKED translations for chapter and batch review prompts', () => {
+    expect(translations.vi['novelTranslate.chapters.reason.NOT_CHECKED']).toBe('Chưa chấm');
+    expect(translations.en['novelTranslate.chapters.reason.NOT_CHECKED']).toBe('Not reviewed');
+    expect(translations.vi['novelTranslate.todo.list.NOT_CHECKED']).toBe(
+      'Đọc rồi duyệt hoặc dịch lại',
+    );
+    expect(translations.en['novelTranslate.todo.list.NOT_CHECKED']).toBe(
+      'Read it, then approve or retranslate',
+    );
+    expect(translations.vi['novelTranslate.todo.reading.NOT_CHECKED']).toBe(
+      'Chưa chấm. Đọc rồi duyệt hoặc dịch lại.',
+    );
+    expect(translations.en['novelTranslate.todo.reading.NOT_CHECKED']).toBe(
+      'Not reviewed. Read it, then approve or retranslate.',
+    );
+    expect(translations.vi['novelTranslate.batch.reason.NOT_CHECKED']).toBe('Chưa chấm');
+    expect(translations.en['novelTranslate.batch.reason.NOT_CHECKED']).toBe('Not reviewed');
+  });
 });

@@ -78,7 +78,10 @@ export class ChapterTableComponent {
     CANCELLED: 'muted',
   } as const;
 
-  protected readonly memorySteps = [0, 1, 2, 3] as const;
+  protected memorySteps(row: ChapterStatusRow): number[] {
+    return Array.from({ length: Math.max(0, row.memoryTotal ?? 4) }, (_, index) => index);
+  }
+
   /** Số chương đang gõ vào ô tìm. */
   protected readonly wanted = signal('');
   protected readonly filters = computed(() => toChapterFilters(this.progress()));
