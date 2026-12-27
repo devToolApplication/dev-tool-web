@@ -36,6 +36,7 @@ export interface Approval {
 export interface MemoryStep {
   readonly step: 'CONTEXT' | 'SUMMARY' | 'RELATIONS' | 'EVENTS';
   readonly status: 'DONE' | 'RUNNING' | 'FAILED' | 'WAITING';
+  readonly name?: Readonly<{ vi: string; en: string }>;
 }
 
 export interface ChapterReading {
@@ -43,6 +44,7 @@ export interface ChapterReading {
   readonly title: string;
   readonly state: ChapterState;
   readonly reason?: ReviewReason;
+  readonly stepName?: string;
   /** false: bản đang xem chưa được QA chấm nên không có lỗi nào để bôi. */
   readonly reviewed: boolean;
   readonly prevChapterId: string | null;

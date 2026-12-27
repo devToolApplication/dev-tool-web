@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -378,6 +379,21 @@ describe('ChapterReadingPage', () => {
     expect(reviewApi.sendNotes).toHaveBeenCalledWith('n1', 'c1');
     expect(api.get).toHaveBeenCalledTimes(2);
     expect(button('Duyệt chương')).toBeUndefined();
+  });
+
+  it('shows the server error message when sending notes returns 409', () => {
+    const { click, text } = setup(() => of({ ...reading, notes: [note] }), {
+      review: {
+        sendNotes: () =>
+          throwError(
+            () => new HttpErrorResponse({ status: 409, error: { errorMessage: 'A workflow is already running.' } }),
+          ),
+      },
+    });
+
+    click('Gửi AI dịch lại');
+
+    expect(text()).toContain('A workflow is already running.');
   });
 
   it('cannot send without an unsent note or while the chapter is running', () => {

@@ -8,7 +8,7 @@
       @if (batch().running; as running) {
         <p class="nt-batch__now">
           {{ 'novelTranslate.batch.chapter' | translateContent }} {{ running.position }}
-          {{ 'novelTranslate.batch.step.' + step() | translateContent }} ·
+          {{ running.stepName || ('novelTranslate.batch.step.' + step() | translateContent) }} ·
           {{ 'novelTranslate.batch.inOrder' | translateContent }}
         </p>
       }

@@ -76,6 +76,10 @@
   font-size: var(--app-font-size-sm);
 }
 
+.nt-chapter__step-name {
+  overflow-wrap: anywhere;
+}
+
 .nt-chapter + .nt-chapter {
   border-top: 1px solid var(--app-border);
 }

@@ -48,7 +48,8 @@ export class ReadingToolbarComponent {
       title: shortTitle(reading.title),
       translated: hasTranslation(reading),
       issues: issueCount(reading),
-      memoryDone: reading.memory?.every((step: MemoryStep) => step.status === 'DONE') ?? false,
+      memoryDone:
+        !!reading.memory?.length && reading.memory.every((step: MemoryStep) => step.status === 'DONE'),
     };
   });
   protected readonly unsent = computed(
@@ -59,6 +60,13 @@ export class ReadingToolbarComponent {
     return this.unsent() ? `${label} (${this.unsent()})` : label;
   });
   protected readonly stepMark = { DONE: '✔', RUNNING: '…', FAILED: '✖', WAITING: '○' } as const;
+
+  protected memoryStepName(step: MemoryStep): string {
+    return (
+      step.name?.[this.i18n.language()] ??
+      this.i18n.t(`novelTranslate.reading.memoryStep.${step.step}`)
+    );
+  }
 
   constructor() {
     fromEvent(inject(DOCUMENT), 'click')

@@ -116,7 +116,9 @@
                 <span class="nt-chapter__no">{{ row.position }}</span>
                 <div class="nt-chapter__body">
                   <strong>{{ row.title }}</strong>
-                  @if (row.step) {
+                  @if (row.stepName) {
+                    <span class="nt-muted nt-chapter__step-name">{{ row.stepName }}</span>
+                  } @else if (row.step) {
                     <span class="nt-muted">{{
                       'novelTranslate.chapters.step.' + row.step | translateContent
                     }}</span>
@@ -157,19 +159,23 @@
                     <span class="nt-muted">—</span>
                   }
                 </span>
-                <span
-                  class="nt-dots"
-                  [title]="
-                    ('novelTranslate.chapters.memory' | translateContent) +
-                    ' ' +
-                    (row.memoryDone ?? 0) +
-                    '/4'
-                  "
-                >
-                  @for (step of memorySteps; track step) {
-                    <i [class.is-done]="step < (row.memoryDone ?? 0)"></i>
-                  }
-                </span>
+                @let memoryTotal = row.memoryTotal ?? 4;
+                @if (memoryTotal > 0) {
+                  <span
+                    class="nt-dots"
+                    [title]="
+                      ('novelTranslate.chapters.memory' | translateContent) +
+                      ' ' +
+                      (row.memoryDone ?? 0) +
+                      '/' +
+                      memoryTotal
+                    "
+                  >
+                    @for (step of memorySteps(row); track step) {
+                      <i [class.is-done]="step < (row.memoryDone ?? 0)"></i>
+                    }
+                  </span>
+                }
                 <app-chip
                   class="nt-chapter__state"
                   [label]="

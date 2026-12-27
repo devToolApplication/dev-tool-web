@@ -8,6 +8,7 @@
 
 .nt-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   padding: 0.375rem;
@@ -28,6 +29,15 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.nt-bar__step-name {
+  order: 1;
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
 }
 
 .nt-bar__space {
@@ -138,6 +148,14 @@
   .nt-bar {
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
+  }
+
+  .nt-bar__step-name {
+    order: 0;
+    flex: 0 1 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .nt-memory {

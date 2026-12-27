@@ -6,7 +6,12 @@ export interface BatchRow {
   readonly total: number;
   readonly counts: Record<BatchCount, number>;
   /** Chương đang chạy và bước của nó. */
-  readonly running?: { readonly chapterId: string; readonly position: number; readonly step?: string };
+  readonly running?: {
+    readonly chapterId: string;
+    readonly position: number;
+    readonly step?: string;
+    readonly stepName?: string;
+  };
   readonly needsLook: readonly { readonly chapterId: string; readonly position: number; readonly reason: string }[];
   /** Chỉ có ở loạt soát ngữ cảnh. */
   readonly review?: {

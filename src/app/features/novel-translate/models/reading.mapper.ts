@@ -37,6 +37,20 @@ function toApproval(raw: unknown): Approval | null {
   return { approvedBy: str(d['approvedBy']), approvedAt: str(d['approvedAt']), memory: (str(d['memory']) || 'DONE') as Approval['memory'] };
 }
 
+function toMemoryStep(raw: unknown): MemoryStep {
+  const d = dto(raw);
+  const name = dto(d['name']);
+  const localizedName =
+    typeof name['vi'] === 'string' && typeof name['en'] === 'string'
+      ? { vi: name['vi'], en: name['en'] }
+      : undefined;
+  return {
+    step: str(d['step']) as MemoryStep['step'],
+    status: str(d['status']) as MemoryStep['status'],
+    ...(localizedName ? { name: localizedName } : {}),
+  };
+}
+
 export function toChapterReading(raw: unknown): ChapterReading {
   const d = dto(raw);
   return {
@@ -44,6 +58,7 @@ export function toChapterReading(raw: unknown): ChapterReading {
     title: str(d['title']),
     state: (str(d['state']) || 'NOT_TRANSLATED') as ChapterState,
     ...(d['reason'] ? { reason: str(d['reason']) as ReviewReason } : {}),
+    ...(typeof d['stepName'] === 'string' ? { stepName: d['stepName'] } : {}),
     reviewed: d['reviewed'] === true,
     prevChapterId: nullable(d['prevChapterId']),
     nextChapterId: nullable(d['nextChapterId']),
@@ -55,7 +70,7 @@ export function toChapterReading(raw: unknown): ChapterReading {
     notes: list(d['notes']).map(toNote),
     approval: toApproval(d['approval']),
     memory: Array.isArray(d['memory'])
-      ? d['memory'].map((raw) => ({ step: str(dto(raw)['step']) as MemoryStep['step'], status: str(dto(raw)['status']) as MemoryStep['status'] }))
+      ? d['memory'].map(toMemoryStep)
       : null,
   };
 }

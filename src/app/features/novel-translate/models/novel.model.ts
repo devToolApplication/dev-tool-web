@@ -51,7 +51,7 @@ export interface ChapterInput {
   readonly segments?: readonly ChapterSegmentInput[];
 }
 
-export type ReviewReason = 'QA_FAIL' | 'QA_BLOCKED' | 'TECHNICAL' | 'TIMEOUT';
+export type ReviewReason = 'QA_FAIL' | 'QA_BLOCKED' | 'TECHNICAL' | 'TIMEOUT' | 'NOT_CHECKED';
 
 export interface ChapterStatusRow {
   readonly chapterId: string;
@@ -62,10 +62,12 @@ export interface ChapterStatusRow {
   readonly reason?: ReviewReason;
   /** Bước đang chạy khi `state` là TRANSLATING. */
   readonly step?: 'TRANSLATE' | 'QA' | 'EDIT';
+  readonly stepName?: string;
   readonly issueCount: number;
   readonly hasTranslation: boolean;
-  /** Số bước ghi nhớ đã xong (trên 4) của chương đã đạt. */
+  /** Số bước ghi nhớ đã xong của chương đã đạt. */
   readonly memoryDone?: number;
+  readonly memoryTotal?: number;
   /** Đang chờ tới lượt trong hàng đợi. */
   readonly queued?: boolean;
 }
