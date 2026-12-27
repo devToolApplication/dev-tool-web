@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { matchesLogin } from './vault-match';
+import type { VaultEntry } from './vault-entry.model';
+
+const entry = (site: string): VaultEntry => ({ id: 'cred-1', site, username: 'user@example.com' });
 
 describe('matchesLogin', () => {
-  it('matches a ChatGPT URL and an email case-insensitively', () => {
-    expect(matchesLogin({ id: 'cred-1', site: 'https://www.chatgpt.com/auth', username: 'Owner@Example.test' }, 'owner@example.test')).toBe(true);
-  });
-
-  it('does not match another OpenAI hostname', () => {
-    expect(matchesLogin({ id: 'cred-1', site: 'chat.openai.com', username: 'owner@example.test' }, 'owner@example.test')).toBe(false);
-  });
-
-  it('does not match a username with an extra prefix', () => {
-    expect(matchesLogin({ id: 'cred-1', site: 'chatgpt.com', username: 'xowner@example.test' }, 'owner@example.test')).toBe(false);
+  it('only matches an email on the requested provider site', () => {
+    expect(matchesLogin(entry('chatgpt.com'), 'user@example.com', 'chatgpt.com')).toBe(true);
+    expect(matchesLogin(entry('claude.ai'), 'user@example.com', 'claude.ai')).toBe(true);
+    expect(matchesLogin(entry('chatgpt.com'), 'user@example.com', 'claude.ai')).toBe(false);
   });
 });

@@ -9,6 +9,7 @@ import { unwrapData } from '@core/http/error-message';
 import { toHttpParams } from '@core/http/http-params';
 import type { NewVaultEntry, VaultEntry } from '../models/vault-entry.model';
 import { matchesLogin } from '../models/vault-match';
+import type { VaultSite } from '../models/vault-match';
 
 @Injectable({ providedIn: 'root' })
 export class CredentialVaultApiService {
@@ -16,11 +17,11 @@ export class CredentialVaultApiService {
   private readonly url = `${environment.apiUrl.toolMcrsAdminUrl}/credentials`;
   private readonly context = new HttpContext().set(SKIP_UNAUTHORIZED_LOGOUT, true);
 
-  findByLogin(email: string): Observable<VaultEntry | null> {
+  findByLogin(email: string, site: VaultSite): Observable<VaultEntry | null> {
     const params = toHttpParams({ q: email.slice(0, 100), page: 0, size: 100 });
     return this.http.get<BaseResponse<PageDto<VaultEntry>>>(this.url, { params, context: this.context }).pipe(
       map(unwrapData),
-      map((page) => page.data?.find((entry) => matchesLogin(entry, email)) ?? null),
+      map((page) => page.data?.find((entry) => matchesLogin(entry, email, site)) ?? null),
     );
   }
 

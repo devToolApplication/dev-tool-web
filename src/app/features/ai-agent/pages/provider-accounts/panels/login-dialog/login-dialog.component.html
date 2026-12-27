@@ -5,10 +5,19 @@
     <div class="aa-form">
       <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label" [required]="true"></app-input-text>
       @if (!initialLabel) { <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number> }
-      <app-select-button [label]="'aiAgent.login.method'" [options]="[{ label: 'aiAgent.login.methodCallback', value: 'CALLBACK' }, { label: 'aiAgent.login.methodDevice', value: 'DEVICE' }]" [allowEmpty]="false" [(value)]="method"></app-select-button>
+      @if (!initialLabel) { <app-select-button [label]="'aiAgent.login.provider'" [options]="[{ label: 'aiAgent.provider.codex', value: 'CODEX' }, { label: 'aiAgent.provider.claude', value: 'CLAUDE' }]" [allowEmpty]="false" [(value)]="provider"></app-select-button> }
+      @if (provider === 'CODEX') { <app-select-button [label]="'aiAgent.login.method'" [options]="[{ label: 'aiAgent.login.methodCallback', value: 'CALLBACK' }, { label: 'aiAgent.login.methodDevice', value: 'DEVICE' }]" [allowEmpty]="false" [(value)]="method"></app-select-button> }
     </div>
   } @else if (state.step === 'WAITING') {
-    @if (state.login.method === 'CALLBACK') {
+    @if (state.login.method === 'CODE') {
+      <div class="aa-waiting">
+        <p>{{ 'aiAgent.login.codeInstructions' | translateContent }}</p>
+        @if (state.login.authUrl || state.login.verificationUrl) { <a [href]="state.login.authUrl || state.login.verificationUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openSignIn' | translateContent }}</a> }
+        <app-input-text name="loginSecretCode" [label]="'aiAgent.login.codeField'" [(value)]="loginSecretCode" styleClass="min-h-[44px]"></app-input-text>
+        @if (state.callbackError) { <app-alert variant="danger" [message]="state.callbackError"></app-alert> }
+        <p class="aa-countdown" aria-live="polite">{{ remaining }}</p>
+      </div>
+    } @else if (state.login.method === 'CALLBACK') {
       <div class="aa-waiting">
         <p>{{ 'aiAgent.login.callbackInstructions' | translateContent }}</p>
         @if (state.login.authUrl) { <a [href]="state.login.authUrl" target="_blank" rel="noopener noreferrer">{{ 'aiAgent.login.openSignIn' | translateContent }}</a> }
@@ -45,6 +54,7 @@
   <div dialog-footer class="aa-actions">
     @if (state.step === 'WAITING') {
       @if (state.login.method === 'CALLBACK') { <app-button [label]="'aiAgent.action.finishLogin'" [loading]="!!state.submitting" [attr.data-testid]="'aa-login-finish'" (buttonClick)="submitCallback()"></app-button> }
+      @if (state.login.method === 'CODE') { <app-button size="lg" [label]="'aiAgent.action.finishLogin'" [disabled]="!loginSecretCode.trim() || !!state.submitting" [loading]="!!state.submitting" [attr.data-testid]="'aa-login-finish'" (buttonClick)="submitCode()"></app-button> }
       <app-button variant="secondary" [label]="'aiAgent.action.cancel'" (buttonClick)="close()"></app-button>
     } @else if (state.step === 'DONE') {
       @if (vault.step === 'FORM') {

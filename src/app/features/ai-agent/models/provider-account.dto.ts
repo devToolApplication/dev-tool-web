@@ -25,7 +25,7 @@ export interface ProviderAccountDto {
 export interface LoginDto {
   readonly loginId: string;
   readonly status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
-  readonly method: 'CALLBACK' | 'DEVICE';
+  readonly method: 'CALLBACK' | 'DEVICE' | 'CODE';
   readonly authUrl: string | null;
   readonly accountEmail: string | null;
   readonly verificationUrl: string | null;

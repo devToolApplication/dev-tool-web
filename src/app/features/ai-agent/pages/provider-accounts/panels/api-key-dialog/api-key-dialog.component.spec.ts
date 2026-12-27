@@ -34,7 +34,7 @@ describe('ApiKeyDialogComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     fixture.nativeElement.querySelector('app-button[data-testid="aa-api-key-save"] button')?.click();
-    expect(saved).toHaveBeenCalledWith({ label: 'Work', apiKey: 'sk-test-provider-key', maxConcurrent: 3 });
+    expect(saved).toHaveBeenCalledWith({ provider: 'CODEX', label: 'Work', apiKey: 'sk-test-provider-key', maxConcurrent: 3 });
     fixture.detectChanges();
     expect(key.value).toBe('');
     key.value = 'sk-test-close-only';
@@ -45,5 +45,18 @@ describe('ApiKeyDialogComponent', () => {
     expect(closed).toHaveBeenCalledOnce();
     fixture.detectChanges();
     expect(key.value).toBe('');
+  });
+
+  it('includes the selected provider in the API-key request', () => {
+    const fixture = TestBed.createComponent(ApiKeyDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    fixture.componentInstance.provider = 'CLAUDE';
+    fixture.componentInstance.label = 'Claude work';
+    fixture.componentInstance.apiKey = 'sk-ant-test-key';
+    fixture.componentInstance.save();
+    expect(saved).toHaveBeenCalledWith({ provider: 'CLAUDE', label: 'Claude work', apiKey: 'sk-ant-test-key', maxConcurrent: 3 });
   });
 });

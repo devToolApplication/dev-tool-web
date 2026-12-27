@@ -22,7 +22,7 @@ export class ProviderAccountsApiService {
     );
   }
   createApiKey(input: NewApiKeyAccount): Observable<ProviderAccount> {
-    return this.http.post<BaseResponse<ProviderAccountDto>>(this.url, { ...input, provider: 'CODEX', authType: 'API_KEY' }, { context: this.context }).pipe(map(unwrapData), map(toProviderAccount));
+    return this.http.post<BaseResponse<ProviderAccountDto>>(this.url, { ...input, authType: 'API_KEY' }, { context: this.context }).pipe(map(unwrapData), map(toProviderAccount));
   }
   update(id: string, changes: AccountChanges): Observable<ProviderAccount> {
     return this.http.patch<BaseResponse<ProviderAccountDto>>(`${this.url}/${encodeURIComponent(id)}`, changes, { context: this.context }).pipe(map(unwrapData), map(toProviderAccount));
@@ -38,6 +38,9 @@ export class ProviderAccountsApiService {
   }
   submitCallback(loginId: string, callbackSecretUrl: string): Observable<DeviceLogin> {
     return this.http.post<BaseResponse<LoginDto>>(`${this.url}/logins/${encodeURIComponent(loginId)}/callback`, { callbackSecretUrl }, { context: this.context }).pipe(map(unwrapData));
+  }
+  submitCode(loginId: string, loginSecretCode: string): Observable<DeviceLogin> {
+    return this.http.post<BaseResponse<LoginDto>>(`${this.url}/logins/${encodeURIComponent(loginId)}/code`, { loginSecretCode }, { context: this.context }).pipe(map(unwrapData));
   }
   cancelLogin(loginId: string): Observable<void> {
     return this.http.delete(`${this.url}/logins/${encodeURIComponent(loginId)}`, { context: this.context }).pipe(map(() => undefined));

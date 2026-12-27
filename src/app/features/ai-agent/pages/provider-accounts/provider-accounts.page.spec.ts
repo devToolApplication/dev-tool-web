@@ -66,7 +66,7 @@ describe('ProviderAccountsPage', () => {
     const page = create() as unknown as { onLoginDone(expected: string | null, created: string | null, email: string | null): void; loginOpen: (() => boolean) & { set(value: boolean): void } };
     page.loginOpen.set(true);
     page.onLoginDone(null, 'acct-new', 'user@example.com');
-    expect(vault.begin).toHaveBeenCalledWith({ accountId: 'acct-new', label: '', email: 'user@example.com' });
+    expect(vault.begin).toHaveBeenCalledWith({ accountId: 'acct-new', label: '', email: 'user@example.com', site: 'chatgpt.com' });
     expect(page.loginOpen()).toBe(true);
   });
 

@@ -1,6 +1,8 @@
 import type { VaultEntry } from './vault-entry.model';
 
-export function matchesLogin(entry: VaultEntry, email: string): boolean {
+export type VaultSite = 'chatgpt.com' | 'claude.ai';
+
+export function matchesLogin(entry: VaultEntry, email: string, site: VaultSite): boolean {
   let hostname: string;
   try {
     hostname = new URL(entry.site.includes('://') ? entry.site : `https://${entry.site}`).hostname.toLowerCase();
@@ -8,5 +10,5 @@ export function matchesLogin(entry: VaultEntry, email: string): boolean {
     return false;
   }
   if (hostname.startsWith('www.')) hostname = hostname.slice(4);
-  return hostname === 'chatgpt.com' && entry.username.trim().toLowerCase() === email.trim().toLowerCase();
+  return hostname === site && entry.username.trim().toLowerCase() === email.trim().toLowerCase();
 }

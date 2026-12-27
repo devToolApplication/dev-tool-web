@@ -128,3 +128,48 @@ for (const viewport of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+test('Claude login by code can be saved to the vault', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.route(API, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/logins') && request.method() === 'POST') {
+      expect(request.postDataJSON()).toMatchObject({ provider: 'CLAUDE', method: 'CODE' });
+      await route.fulfill({ json: envelope({ loginId: 'claude-login', status: 'PENDING', method: 'CODE', authUrl: 'https://claude.ai/login', verificationUrl: null, userCode: null, accountEmail: null, expiresAt: '2026-12-27T13:05:00.000Z', accountId: null, errorMessage: null }) });
+      return;
+    }
+    if (path.endsWith('/logins/claude-login/code') && request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({ loginSecretCode: 'claude-secret-code' });
+      await route.fulfill({ json: envelope({ loginId: 'claude-login', status: 'COMPLETED', method: 'CODE', authUrl: 'https://claude.ai/login', verificationUrl: null, userCode: null, accountEmail: 'claude@example.com', expiresAt: '2026-12-27T13:05:00.000Z', accountId: 'claude-account', errorMessage: null }) });
+      return;
+    }
+    if (path.endsWith('/provider-accounts/claude-account') && request.method() === 'PATCH') {
+      await route.fulfill({ json: envelope({ ...account('claude-account', 'Claude work', 'ACTIVE'), provider: 'CLAUDE' }) });
+      return;
+    }
+    if (request.method() === 'GET') {
+      await route.fulfill({ json: envelope({ data: [], metadata: { currentPage: 0, size: 100, totalElements: 0, totalPages: 0 } }) });
+      return;
+    }
+    await route.fulfill({ json: envelope({ id: 'claude-credential', site: 'claude.ai', username: 'claude@example.com' }) });
+  });
+  await page.route('**/tool-mcrs/v1/admin/credentials**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') await route.fulfill({ json: envelope({ data: [], metadata: { currentPage: 0, size: 100, totalElements: 0, totalPages: 0 } }) });
+    else await route.fulfill({ json: envelope({ id: 'claude-credential', site: 'claude.ai', username: 'claude@example.com' }) });
+  });
+  await page.goto(`/ai-agent/provider-accounts?${BYPASS}`);
+  await page.getByRole('button', { name: 'Đăng nhập tài khoản' }).click();
+  await page.getByRole('button', { name: 'Claude' }).click();
+  await page.getByLabel('Tên tài khoản').fill('Claude work');
+  await expect(page.getByText('Cách đăng nhập')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Bắt đầu đăng nhập' }).click();
+  await expect(page.getByLabel('Mã đăng nhập Claude')).toBeVisible();
+  await page.getByLabel('Mã đăng nhập Claude').fill('claude-secret-code');
+  await page.getByRole('button', { name: 'Hoàn tất' }).click();
+  await expect(page.getByLabel('Mật khẩu')).toBeVisible();
+  await page.getByLabel('Mật khẩu').fill('vault-password');
+  await page.getByRole('button', { name: 'Lưu vào kho' }).click();
+  await expect(page.getByText('Đã lưu vào kho và liên kết.')).toBeVisible();
+});

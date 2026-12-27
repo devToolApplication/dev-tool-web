@@ -40,11 +40,17 @@ describe('ProviderAccountsApiService', () => {
     expect(rows).toHaveLength(1);
   });
   it('createApiKey: POST provider CODEX and authType API_KEY', () => {
-    api.createApiKey({ label: 'Work', apiKey: 'sk-test-provider-key', maxConcurrent: 3 }).subscribe();
+    api.createApiKey({ provider: 'CODEX', label: 'Work', apiKey: 'sk-test-provider-key', maxConcurrent: 3 }).subscribe();
     const request = http.expectOne(URL);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ provider: 'CODEX', authType: 'API_KEY', label: 'Work', apiKey: 'sk-test-provider-key', maxConcurrent: 3 });
     request.flush({ data: accountResponse });
+  });
+  it('createApiKey: POST the selected provider', () => {
+    api.createApiKey({ provider: 'CLAUDE', label: 'Claude work', apiKey: 'sk-test-provider-key', maxConcurrent: 3 }).subscribe();
+    const request = http.expectOne(URL);
+    expect(request.request.body.provider).toBe('CLAUDE');
+    request.flush({ data: { ...accountResponse, provider: 'CLAUDE' } });
   });
   it('update: PATCH id with only requested changes', () => {
     api.update('acct-1', { label: 'Work renamed' }).subscribe();
@@ -66,6 +72,12 @@ describe('ProviderAccountsApiService', () => {
     expect(request.request.body).toEqual({ label: 'Work', maxConcurrent: 3 });
     request.flush({ data: loginResponse });
   });
+  it('startLogin: POST selected provider', () => {
+    api.startLogin({ provider: 'CLAUDE', label: 'Claude work', method: 'CODE' }).subscribe();
+    const request = http.expectOne(`${URL}/logins`);
+    expect(request.request.body).toEqual({ provider: 'CLAUDE', label: 'Claude work', method: 'CODE' });
+    request.flush({ data: { ...loginResponse, method: 'CODE' } });
+  });
   it('getLogin: GET login id', () => {
     api.getLogin('login-1').subscribe();
     const request = http.expectOne(`${URL}/logins/login-1`);
@@ -78,6 +90,12 @@ describe('ProviderAccountsApiService', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ callbackSecretUrl: 'http://127.0.0.1:1455/auth/callback?code=secret&state=state' });
     request.flush({ data: loginResponse });
+  });
+  it('submitCode: POST logins/{id}/code with loginSecretCode', () => {
+    api.submitCode('login-1', 'secret-code').subscribe();
+    const request = http.expectOne(`${URL}/logins/login-1/code`);
+    expect(request.request.body).toEqual({ loginSecretCode: 'secret-code' });
+    request.flush({ data: { ...loginResponse, method: 'CODE' } });
   });
   it('cancelLogin: DELETE login id', () => {
     api.cancelLogin('login-1').subscribe();
