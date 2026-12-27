@@ -6,7 +6,7 @@ export interface VaultEntry {
 
 export interface NewVaultEntry {
   readonly title: string;
-  readonly site: 'chatgpt.com' | 'claude.ai';
+  readonly site: 'chatgpt.com' | 'claude.ai' | 'google.com';
   readonly username: string;
   readonly password: string;
   readonly totp?: string;

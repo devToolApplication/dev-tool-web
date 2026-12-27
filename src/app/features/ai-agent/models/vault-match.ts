@@ -1,6 +1,6 @@
 import type { VaultEntry } from './vault-entry.model';
 
-export type VaultSite = 'chatgpt.com' | 'claude.ai';
+export type VaultSite = 'chatgpt.com' | 'claude.ai' | 'google.com';
 
 export function matchesLogin(entry: VaultEntry, email: string, site: VaultSite): boolean {
   let hostname: string;

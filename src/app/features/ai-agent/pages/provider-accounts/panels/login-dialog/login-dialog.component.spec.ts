@@ -97,6 +97,30 @@ describe('LoginDialogComponent', () => {
     expect(submitted).toHaveBeenCalledWith({ loginId: 'login-1', loginSecretCode: 'secret-code' });
   });
 
+  it('AGY login hides method choice and starts with code login', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelectorAll('app-select-button button')[2].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('aiAgent.login.method');
+    fixture.componentInstance.label = 'AGY work';
+    const started = vi.fn();
+    fixture.componentInstance.started.subscribe(started);
+    fixture.componentInstance.start();
+    expect(started).toHaveBeenCalledWith({ provider: 'AGY', label: 'AGY work', maxConcurrent: 3, method: 'CODE' });
+  });
+
+  it('AGY waiting state shows the pasted code field', () => {
+    const fixture = TestBed.createComponent(LoginDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('initialProvider', 'AGY');
+    fixture.componentRef.setInput('state', { step: 'WAITING', login: { ...pending, method: 'CODE' } });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[name="loginSecretCode"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('input[name="callbackUrl"]')).toBeNull();
+  });
+
   it('clears the Claude code on a new login attempt', () => {
     const fixture = TestBed.createComponent(LoginDialogComponent);
     fixture.componentRef.setInput('initialProvider', 'CLAUDE');
@@ -244,7 +268,7 @@ describe('LoginDialogComponent', () => {
     const fixture = TestBed.createComponent(LoginDialogComponent);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
-    fixture.nativeElement.querySelectorAll('app-select-button button')[3].click();
+    fixture.nativeElement.querySelectorAll('app-select-button')[1].querySelectorAll('button')[1].click();
     expect(fixture.componentInstance.method).toBe('DEVICE');
     fixture.componentRef.setInput('state', { step: 'EXPIRED' });
     fixture.detectChanges();

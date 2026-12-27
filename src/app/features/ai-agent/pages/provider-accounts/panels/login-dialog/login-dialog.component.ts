@@ -52,9 +52,10 @@ export class LoginDialogComponent implements OnChanges, OnDestroy {
   start(): void {
     const label = this.label.trim();
     if (!label || (!this.initialLabel && (!Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 50))) return;
+    const method = this.provider === 'CODEX' ? this.method : 'CODE';
     this.started.emit(this.initialLabel
-      ? { provider: this.provider, label, method: this.provider === 'CLAUDE' ? 'CODE' : this.method }
-      : { provider: this.provider, label, maxConcurrent: this.maxConcurrent, method: this.provider === 'CLAUDE' ? 'CODE' : this.method });
+      ? { provider: this.provider, label, method }
+      : { provider: this.provider, label, maxConcurrent: this.maxConcurrent, method });
   }
 
   submitCallback(): void {

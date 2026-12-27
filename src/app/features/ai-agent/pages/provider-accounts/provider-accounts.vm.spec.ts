@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProviderAccount } from '../../models/provider-account.model';
 import {
-  ACCOUNT_STATE_LABEL, buildAccountsTableConfig, claudeSummary, codexSummary, filterAccounts, longWindow, percentText, quickFilters, shortWindow,
+  ACCOUNT_STATE_LABEL, agySummary, buildAccountsTableConfig, claudeSummary, codexSummary, filterAccounts, longWindow, percentText, quickFilters, shortWindow,
 } from './provider-accounts.vm';
 import translations from '../../../../core/i18n/features/ai-agent.i18n.json';
 
@@ -40,6 +40,13 @@ describe('provider accounts view model', () => {
     const claude = [account({ id: 'claude-ready', provider: 'CLAUDE' }), account({ id: 'claude-disabled', provider: 'CLAUDE', status: 'DISABLED' })];
     expect(claudeSummary(claude, now)).toEqual({ ready: 1, total: 2 });
     expect(claudeSummary([], now)).toBeNull();
+  });
+  it('summarizes AGY ready accounts and reports no accounts when empty', () => {
+    const agy = [account({ id: 'agy-ready', provider: 'AGY' }), account({ id: 'agy-disabled', provider: 'AGY', status: 'DISABLED' })];
+    expect(agySummary(agy, now)).toEqual({ ready: 1, total: 2 });
+    expect(agySummary([], now)).toBeNull();
+    expect(translations.vi['aiAgent.summary.noAccounts']).toBe('Chưa có tài khoản');
+    expect(translations.en['aiAgent.summary.noAccounts']).toBe('No accounts');
   });
   it('filters by state and counts each filter', () => {
     const rows = [

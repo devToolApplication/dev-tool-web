@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import type { LoginProvider, NewApiKeyAccount } from '../../../../models/provider-account.model';
+import type { ApiKeyProvider, NewApiKeyAccount } from '../../../../models/provider-account.model';
 
 @Component({ selector: 'aa-api-key-dialog', standalone: false, templateUrl: './api-key-dialog.component.html', styleUrl: './api-key-dialog.component.css' })
 export class ApiKeyDialogComponent {
@@ -10,7 +10,7 @@ export class ApiKeyDialogComponent {
   label = '';
   apiKey = '';
   maxConcurrent = 3;
-  provider: LoginProvider = 'CODEX';
+  provider: ApiKeyProvider = 'CODEX';
 
   save(): void {
     const label = this.label.trim();

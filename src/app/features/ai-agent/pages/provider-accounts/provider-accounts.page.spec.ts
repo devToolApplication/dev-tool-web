@@ -55,6 +55,22 @@ describe('ProviderAccountsPage', () => {
     expect((page as unknown as { initialLabel: () => string }).initialLabel()).toBe('Work');
   });
 
+  it('a re-login row action preserves AGY as the selected provider', () => {
+    const page = create();
+    page.onRowAction({ id: 'relogin', row: { ...row, provider: 'AGY' } });
+    expect((page as unknown as { initialProvider: () => string }).initialProvider()).toBe('AGY');
+  });
+
+  it('an AGY login links its Google credential to google.com', async () => {
+    const page = create() as unknown as {
+      onLoginStarted(input: { provider: 'AGY'; label: string; method: 'CODE' }): Promise<void>;
+      onLoginDone(expected: string | null, created: string | null, email: string | null): void;
+    };
+    await page.onLoginStarted({ provider: 'AGY', label: 'AGY work', method: 'CODE' });
+    page.onLoginDone(null, 'agy-account', 'user@gmail.com');
+    expect(vault.begin).toHaveBeenCalledWith({ accountId: 'agy-account', label: 'AGY work', email: 'user@gmail.com', site: 'google.com' });
+  });
+
   it('warns when re-login created a different account', () => {
     const page = create() as unknown as { onLoginDone(expected: string, created: string): void };
     page.onLoginDone('acct-1', 'acct-2');
