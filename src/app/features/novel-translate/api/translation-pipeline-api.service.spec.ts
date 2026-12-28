@@ -19,6 +19,33 @@ describe('TranslationPipelineApiService', () => {
     http.verify();
   });
 
+  it('retries a waiting chapter through the public waiting/retry endpoint', async () => {
+    const http = setupHttp();
+    const api = TestBed.inject(TranslationPipelineApiService);
+    const result = firstValueFrom(api.retryWaiting('n 1', '000001'));
+    const request = http.expectOne(
+      (r) =>
+        r.url === `${novelsBase}/n%201/chapters/000001/waiting/retry` && r.method === 'POST',
+    );
+    expect(request.request.body).toEqual({});
+    request.flush(envelope({}));
+    await result;
+    http.verify();
+  });
+
+  it('stops a waiting chapter through the public waiting/stop endpoint', async () => {
+    const http = setupHttp();
+    const api = TestBed.inject(TranslationPipelineApiService);
+    const result = firstValueFrom(api.stopWaiting('n1', '000001'));
+    const request = http.expectOne(
+      (r) => r.url === `${novelsBase}/n1/chapters/000001/waiting/stop` && r.method === 'POST',
+    );
+    expect(request.request.body).toEqual({});
+    request.flush(envelope({}));
+    await result;
+    http.verify();
+  });
+
   it('getStatus() GETs the pipeline status and maps jobs', async () => {
     const http = setupHttp();
     const api = TestBed.inject(TranslationPipelineApiService);

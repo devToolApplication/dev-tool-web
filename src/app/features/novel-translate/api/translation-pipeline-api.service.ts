@@ -8,6 +8,8 @@ import type { PipelineJob, PipelineStatus } from '../models/pipeline.model';
 
 const novelsBase = () => `${environment.apiUrl.novelTranslateUrl}/novels`;
 const pipelinesBase = () => `${environment.apiUrl.novelTranslateUrl}/translation-pipelines`;
+const waitingUrl = (novelId: string, chapterId: string, action: 'retry' | 'stop') =>
+  `${novelsBase()}/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}/waiting/${action}`;
 
 type Dto = Record<string, unknown>;
 const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
@@ -33,6 +35,18 @@ export class TranslationPipelineApiService {
     return this.http
       .post<BaseResponse<unknown>>(`${novelsBase()}/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}/translate`, confirm ? { confirm: true } : {})
       .pipe(map((r) => ({ pipelineId: str(dto(unwrapData(r))['pipelineId']) || undefined })));
+  }
+
+  retryWaiting(novelId: string, chapterId: string): Observable<void> {
+    return this.http
+      .post<BaseResponse<unknown>>(waitingUrl(novelId, chapterId, 'retry'), {})
+      .pipe(map(() => undefined));
+  }
+
+  stopWaiting(novelId: string, chapterId: string): Observable<void> {
+    return this.http
+      .post<BaseResponse<unknown>>(waitingUrl(novelId, chapterId, 'stop'), {})
+      .pipe(map(() => undefined));
   }
 
   getStatus(pipelineId: string): Observable<PipelineStatus> {

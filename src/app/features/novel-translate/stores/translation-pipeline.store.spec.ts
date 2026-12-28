@@ -27,15 +27,29 @@ function setup(getStatus = vi.fn().mockReturnValue(of(running))) {
     return batches;
   });
   const translate = vi.fn().mockReturnValue(of({ pipelineId: 'p1' }));
+  const retryWaiting = vi.fn().mockReturnValue(of(undefined));
+  const stopWaiting = vi.fn().mockReturnValue(of(undefined));
   TestBed.configureTestingModule({
     providers: [
       TranslationPipelineStore,
-      { provide: TranslationPipelineApiService, useValue: { translate, getStatus } },
+      {
+        provide: TranslationPipelineApiService,
+        useValue: { translate, getStatus, retryWaiting, stopWaiting },
+      },
       { provide: ResourceRefreshService, useValue: { watch } },
     ],
   });
   const store = TestBed.inject(TranslationPipelineStore);
-  return { store, batches, getStatus, translate, watched: () => watched, early: () => subscribedBeforeFirstRead };
+  return {
+    store,
+    batches,
+    getStatus,
+    translate,
+    retryWaiting,
+    stopWaiting,
+    watched: () => watched,
+    early: () => subscribedBeforeFirstRead,
+  };
 }
 
 describe('TranslationPipelineStore', () => {
@@ -49,6 +63,34 @@ describe('TranslationPipelineStore', () => {
     t.store.trigger('n1', '000001');
     expect(t.translate).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(10);
+  });
+
+  it('retries a waiting chapter and reloads chapter status after success', async () => {
+    const t = setup();
+
+    await t.store.retryWaiting('n1', 'c1');
+
+    expect(t.retryWaiting).toHaveBeenCalledWith('n1', 'c1');
+    expect(t.store.finished()).toBe(1);
+  });
+
+  it('stops a waiting chapter and reloads chapter status after success', async () => {
+    const t = setup();
+
+    await t.store.stopWaiting('n1', 'c1');
+
+    expect(t.stopWaiting).toHaveBeenCalledWith('n1', 'c1');
+    expect(t.store.finished()).toBe(1);
+  });
+
+  it('releases the waiting action when the API fails', async () => {
+    const t = setup();
+    t.retryWaiting.mockReturnValue(throwError(() => new Error('unavailable')));
+
+    await expect(t.store.retryWaiting('n1', 'c1')).rejects.toThrow('unavailable');
+
+    expect(t.store.waitingActionChapterId()).toBeNull();
+    expect(t.store.finished()).toBe(0);
   });
 
   it('đăng ký sự kiện trước lần đọc đầu; không polling', () => {

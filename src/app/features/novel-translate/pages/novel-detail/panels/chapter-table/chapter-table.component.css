@@ -39,7 +39,7 @@
   display: grid;
   grid-template-columns: 2rem auto auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: var(--app-space-1) var(--app-space-2);
   min-height: 3rem;
   padding: 0.625rem 0.75rem;
 }
@@ -103,6 +103,18 @@
   justify-self: start;
 }
 
+.nt-chapter__waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.nt-chapter__wait-time {
+  font-variant-numeric: tabular-nums;
+}
+
 .nt-chapter__actions {
   grid-column: 2 / -1;
 }
@@ -152,7 +164,8 @@
   }
 
   .nt-chapter__actions {
-    flex-wrap: nowrap;
+    /* Three buttons do not fit this column; they wrap instead of covering the state. */
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
 }

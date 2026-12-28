@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { isBatchActive, type BatchRow } from '../../../../models/batch.model';
+import { formatWaitingTime } from '../../novel-detail.vm';
 
 const MEMORY_STEPS = ['CONTEXT', 'SUMMARY', 'RELATIONS', 'EVENTS'];
 
@@ -20,6 +21,9 @@ export class BatchProgressComponent {
   readonly view = output<number>();
 
   protected readonly active = computed(() => isBatchActive(this.batch()));
+  protected readonly waitingTime = computed(() =>
+    formatWaitingTime(this.batch().running?.waiting?.until ?? null),
+  );
   protected readonly step = computed(() => {
     const step = this.batch().running?.step;
     if (!step) return 'TRANSLATE';

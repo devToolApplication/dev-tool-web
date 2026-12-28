@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
+import { toChapterWaiting } from '../models/chapter-status.mapper';
 import type { BatchRow } from '../models/batch.model';
 
 const base = (novelId: string) =>
@@ -18,6 +19,7 @@ function toBatchRow(raw: unknown): BatchRow {
   const d = dto(raw);
   const counts = dto(d['counts']);
   const running = dto(d['running']);
+  const waiting = toChapterWaiting(running['waiting']);
   const needsLook = Array.isArray(d['needsLook']) ? d['needsLook'] : [];
   return {
     batchId: str(d['batchId']),
@@ -36,6 +38,8 @@ function toBatchRow(raw: unknown): BatchRow {
             chapterId: str(running['chapterId']),
             position: num(running['position']),
             ...(running['step'] ? { step: str(running['step']) } : {}),
+            ...(typeof running['stepName'] === 'string' ? { stepName: running['stepName'] } : {}),
+            ...(waiting ? { waiting } : {}),
           },
         }
       : {}),
