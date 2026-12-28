@@ -31,6 +31,20 @@
   overflow-wrap: anywhere;
 }
 
+.nt-batch__waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-1) var(--app-space-2);
+  margin: 0.375rem 0 0;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}
+
+.nt-batch__wait-time {
+  font-variant-numeric: tabular-nums;
+}
+
 .nt-batch__bar {
   display: flex;
   height: 0.5rem;

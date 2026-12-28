@@ -13,7 +13,7 @@ import type { ChapterAudio } from '../../../../models/audio.model';
 import type { Progress } from '../../../../models/novel-view';
 import type { ChapterStatusRow } from '../../../../models/novel.model';
 import { TranslationPipelineStore } from '../../../../stores/translation-pipeline.store';
-import { FilterValue, toChapterFilters } from '../../novel-detail.vm';
+import { FilterValue, formatWaitingTime, toChapterFilters } from '../../novel-detail.vm';
 import { selectable } from '../../../../stores/chapter-selection.store';
 
 @Component({
@@ -39,6 +39,8 @@ export class ChapterTableComponent {
   readonly audio = input<ReadonlyMap<string, ChapterAudio>>(new Map());
   readonly canListen = input(false);
   readonly listen = output<ChapterStatusRow>();
+  readonly waitingRetry = output<ChapterStatusRow>();
+  readonly waitingStop = output<ChapterStatusRow>();
 
   readonly filterChange = output<FilterValue>();
   readonly jump = output<number>();
@@ -86,6 +88,11 @@ export class ChapterTableComponent {
   /** Số chương đang gõ vào ô tìm. */
   protected readonly wanted = signal('');
   protected readonly filters = computed(() => toChapterFilters(this.progress()));
+  protected readonly waitingTimes = computed(() =>
+    Object.fromEntries(
+      this.rows().map((row) => [row.chapterId, formatWaitingTime(row.waiting?.until ?? null)]),
+    ),
+  );
 
   protected onJump(event: Event): void {
     event.preventDefault();

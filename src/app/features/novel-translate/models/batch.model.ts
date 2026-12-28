@@ -1,3 +1,5 @@
+import type { ChapterWaiting } from './novel.model';
+
 export type BatchCount = 'WAITING' | 'RUNNING' | 'DONE' | 'NEEDS_LOOK' | 'CANCELLED';
 
 export interface BatchRow {
@@ -11,6 +13,7 @@ export interface BatchRow {
     readonly position: number;
     readonly step?: string;
     readonly stepName?: string;
+    readonly waiting?: ChapterWaiting;
   };
   readonly needsLook: readonly { readonly chapterId: string; readonly position: number; readonly reason: string }[];
   /** Chỉ có ở loạt soát ngữ cảnh. */

@@ -113,7 +113,9 @@
                 <span class="nt-chapter__no">{{ row.position }}</span>
                 <div class="nt-chapter__body">
                   <strong>{{ row.title }}</strong>
-                  @if (row.stepName) {
+                  @if (row.waiting; as waiting) {
+                    <span class="nt-muted nt-chapter__step-name">{{ waiting.stepName }}</span>
+                  } @else if (row.stepName) {
                     <span class="nt-muted nt-chapter__step-name">{{ row.stepName }}</span>
                   } @else if (row.step) {
                     <span class="nt-muted">{{
@@ -173,21 +175,37 @@
                     }
                   </span>
                 }
-                <app-chip
-                  class="nt-chapter__state"
-                  [label]="
-                    'novelTranslate.chapters.state.' + (row.queued ? 'QUEUED' : row.state)
-                      | translateContent
-                  "
-                  [variant]="
-                    row.state === 'QA_PASSED' || row.state === 'APPROVED'
-                      ? 'success'
-                      : row.state === 'NEEDS_REVIEW'
-                        ? 'warning'
-                        : 'default'
-                  "
-                  [dot]="true"
-                ></app-chip>
+                @if (row.waiting; as waiting) {
+                  <span class="nt-chapter__state nt-chapter__waiting" role="status" aria-live="polite">
+                    <app-chip
+                      [label]="'novelTranslate.waiting.status.' + waiting.reason | translateContent"
+                      variant="warning"
+                      [dot]="true"
+                    ></app-chip>
+                    @if (waitingTimes()[row.chapterId]; as waitTime) {
+                      <span class="nt-muted nt-chapter__wait-time">
+                        {{ 'novelTranslate.waiting.retryAt' | translateContent }}
+                        {{ waitTime }}
+                      </span>
+                    }
+                  </span>
+                } @else {
+                  <app-chip
+                    class="nt-chapter__state"
+                    [label]="
+                      'novelTranslate.chapters.state.' + (row.queued ? 'QUEUED' : row.state)
+                        | translateContent
+                    "
+                    [variant]="
+                      row.state === 'QA_PASSED' || row.state === 'APPROVED'
+                        ? 'success'
+                        : row.state === 'NEEDS_REVIEW'
+                          ? 'warning'
+                          : 'default'
+                    "
+                    [dot]="true"
+                  ></app-chip>
+                }
                 <div class="nt-row nt-chapter__actions">
                   @if (row.hasTranslation) {
                     <app-button
@@ -206,7 +224,24 @@
                       (buttonClick)="listen.emit(row)"
                     ></app-button>
                   }
-                  @if (canExecute()) {
+                  @if (canExecute() && row.waiting) {
+                    <app-button
+                      size="sm"
+                      variant="secondary"
+                      label="novelTranslate.waiting.retry"
+                      [loading]="pipelineStore.waitingActionChapterId() === row.chapterId"
+                      [disabled]="pipelineStore.waitingActionChapterId() !== null"
+                      (buttonClick)="waitingRetry.emit(row)"
+                    ></app-button>
+                    <app-button
+                      size="sm"
+                      variant="destructive-outline"
+                      label="novelTranslate.waiting.stop"
+                      [disabled]="pipelineStore.waitingActionChapterId() !== null"
+                      (buttonClick)="waitingStop.emit(row)"
+                    ></app-button>
+                  }
+                  @if (canExecute() && !row.waiting) {
                     <app-button
                       size="sm"
                       variant="secondary"

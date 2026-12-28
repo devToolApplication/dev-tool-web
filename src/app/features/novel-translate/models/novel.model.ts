@@ -53,6 +53,14 @@ export interface ChapterInput {
 
 export type ReviewReason = 'QA_FAIL' | 'QA_BLOCKED' | 'TECHNICAL' | 'TIMEOUT' | 'NOT_CHECKED';
 
+export type ChapterWaitingReason = 'MODEL_UNAVAILABLE' | 'AI_RETRY';
+
+export interface ChapterWaiting {
+  readonly stepName: string;
+  readonly reason: ChapterWaitingReason;
+  readonly until: string | null;
+}
+
 export interface ChapterStatusRow {
   readonly chapterId: string;
   readonly title: string;
@@ -63,6 +71,7 @@ export interface ChapterStatusRow {
   /** Bước đang chạy khi `state` là TRANSLATING. */
   readonly step?: 'TRANSLATE' | 'QA' | 'EDIT';
   readonly stepName?: string;
+  readonly waiting?: ChapterWaiting;
   readonly issueCount: number;
   readonly hasTranslation: boolean;
   /** Số bước ghi nhớ đã xong của chương đã đạt. */

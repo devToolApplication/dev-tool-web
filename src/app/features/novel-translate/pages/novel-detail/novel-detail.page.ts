@@ -16,6 +16,7 @@ import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
+import { ToastService } from '@core/notifications/toast.service';
 import type { TablePage } from '@shared/ui/patterns/table/table-config.model';
 import type { AppPaginatorState } from '@shared/ui/primitives/paginator/paginator';
 import { GenreApiService } from '../../api/genre-api.service';
@@ -66,6 +67,7 @@ export class NovelDetailPage {
   protected readonly proposals = inject(ProposalStore);
   protected readonly audio = inject(AudioStore);
   private readonly confirm = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
   private readonly socket = inject(NOTIFICATION_SOCKET);
   private readonly refreshes = inject(ResourceRefreshService);
   protected readonly offline = computed(() => this.socket.status() !== 'connected');
@@ -184,6 +186,35 @@ export class NovelDetailPage {
       variant: 'warning',
     });
     if (ok) this.audio.cancel(ids, () => this.selection.clear());
+  }
+
+  protected onRetryWaiting(row: ChapterStatusRow): void {
+    void this.pipelineStore.retryWaiting(this.novelId, row.chapterId).then(
+      () => this.toast.success('novelTranslate.waiting.retryQueued'),
+      (error: unknown) =>
+        this.toast.error(
+          extractErrorMessage(error) ?? this.i18n.t('novelTranslate.waiting.actionFailed'),
+        ),
+    );
+  }
+
+  protected async onStopWaiting(row: ChapterStatusRow): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'novelTranslate.waiting.stopTitle',
+      message: 'novelTranslate.waiting.stopBody',
+      confirmText: 'novelTranslate.waiting.stop',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    try {
+      await this.pipelineStore.stopWaiting(this.novelId, row.chapterId);
+      this.toast.success('novelTranslate.waiting.stopped');
+    } catch (error: unknown) {
+      this.toast.error(
+        extractErrorMessage(error) ?? this.i18n.t('novelTranslate.waiting.actionFailed'),
+      );
+    }
   }
 
   protected listen(row: ChapterStatusRow): void {

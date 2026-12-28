@@ -105,6 +105,8 @@
           [audio]="audio.byChapter()"
           [canListen]="canListen()"
           (listen)="listen($event)"
+          (waitingRetry)="onRetryWaiting($event)"
+          (waitingStop)="onStopWaiting($event)"
           [rows]="rows()"
           [page]="page()"
           [progress]="progress()"

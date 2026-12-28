@@ -13,6 +13,7 @@ import { toNovelRow } from '../../models/novel.mapper';
 import { Button } from '@shared/ui/primitives/button/button';
 import { ChapterStatusApiService } from '../../api/chapter-status-api.service';
 import { TranslationPipelineApiService } from '../../api/translation-pipeline-api.service';
+import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import type { ChapterStatusRow } from '../../models/novel.model';
 import { NovelTranslateModule } from '../../novel-translate.module';
 import { signal } from '@angular/core';
@@ -48,6 +49,8 @@ function setup(
   const translate = vi.fn((_novelId: string, _chapterId: string, _confirm?: boolean) =>
     of({ pipelineId: 'p1' }),
   );
+  const retryWaiting = vi.fn((_novelId: string, _chapterId: string) => of(undefined));
+  const stopWaiting = vi.fn((_novelId: string, _chapterId: string) => of(undefined));
   const socket = {
     status: signal<SocketStatus>('disconnected'),
     events$: new Subject<ToolEventMessage>(),
@@ -96,6 +99,8 @@ function setup(
         provide: TranslationPipelineApiService,
         useValue: {
           translate,
+          retryWaiting,
+          stopWaiting,
           getStatus: () => of({ pipelineId: 'p1', jobs: [{ workflow: 'QA', status: 'PASSED' }] }),
         },
       },
@@ -122,6 +127,8 @@ function setup(
     list,
     socket,
     translate,
+    retryWaiting,
+    stopWaiting,
     text: () => (fixture.nativeElement as HTMLElement).textContent ?? '',
   };
 }
@@ -306,6 +313,57 @@ describe('NovelDetailPage', () => {
     component['confirmTranslate']();
     expect(translate).toHaveBeenCalledWith(expect.any(String), approved.chapterId, true);
     expect(component['confirming']()).toBeNull();
+  });
+
+  it('retries a waiting chapter immediately', async () => {
+    const waiting: ChapterStatusRow = {
+      ...row,
+      state: 'TRANSLATING',
+      waiting: { stepName: 'Chấm', reason: 'MODEL_UNAVAILABLE', until: null },
+    };
+    const { fixture, retryWaiting } = setup({ canExecute: true, list: () => page([waiting]) });
+
+    await fixture.componentInstance['onRetryWaiting'](waiting);
+
+    expect(retryWaiting).toHaveBeenCalledWith('n1', waiting.chapterId);
+  });
+
+  it('requires confirmation before stopping a waiting chapter', async () => {
+    const waiting: ChapterStatusRow = {
+      ...row,
+      state: 'TRANSLATING',
+      waiting: { stepName: 'Chấm', reason: 'MODEL_UNAVAILABLE', until: null },
+    };
+    const { fixture, stopWaiting } = setup({ canExecute: true, list: () => page([waiting]) });
+    const confirm = vi
+      .spyOn(TestBed.inject(ConfirmDialogService), 'confirm')
+      .mockResolvedValue(true);
+
+    await fixture.componentInstance['onStopWaiting'](waiting);
+
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'novelTranslate.waiting.stopTitle',
+        message: 'novelTranslate.waiting.stopBody',
+        confirmText: 'novelTranslate.waiting.stop',
+        variant: 'danger',
+      }),
+    );
+    expect(stopWaiting).toHaveBeenCalledWith('n1', waiting.chapterId);
+  });
+
+  it('does not stop a waiting chapter when confirmation is cancelled', async () => {
+    const waiting: ChapterStatusRow = {
+      ...row,
+      state: 'TRANSLATING',
+      waiting: { stepName: 'Chấm', reason: 'MODEL_UNAVAILABLE', until: null },
+    };
+    const { fixture, stopWaiting } = setup({ canExecute: true, list: () => page([waiting]) });
+    vi.spyOn(TestBed.inject(ConfirmDialogService), 'confirm').mockResolvedValue(false);
+
+    await fixture.componentInstance['onStopWaiting'](waiting);
+
+    expect(stopWaiting).not.toHaveBeenCalled();
   });
 
   it('jumps to the page that holds the chapter number typed, and marks its row', () => {

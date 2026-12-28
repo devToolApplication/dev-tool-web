@@ -8,9 +8,29 @@
       @if (batch().running; as running) {
         <p class="nt-batch__now">
           {{ 'novelTranslate.batch.chapter' | translateContent }} {{ running.position }}
-          {{ running.stepName || ('novelTranslate.batch.step.' + step() | translateContent) }} ·
+          {{
+            running.waiting?.stepName ||
+              running.stepName ||
+              ('novelTranslate.batch.step.' + step() | translateContent)
+          }}
+          ·
           {{ 'novelTranslate.batch.inOrder' | translateContent }}
         </p>
+        @if (running.waiting; as waiting) {
+          <p class="nt-batch__waiting" role="status" aria-live="polite">
+            <app-chip
+              [label]="'novelTranslate.waiting.status.' + waiting.reason | translateContent"
+              variant="warning"
+              [dot]="true"
+            ></app-chip>
+            @if (waitingTime(); as waitTime) {
+              <span class="nt-batch__wait-time">
+                · {{ 'novelTranslate.waiting.retryAt' | translateContent }}
+                {{ waitTime }}
+              </span>
+            }
+          </p>
+        }
       }
     </div>
     @if (active() && canExecute()) {

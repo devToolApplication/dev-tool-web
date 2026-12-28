@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
-import { Subscription, tap } from 'rxjs';
+import { Subscription, firstValueFrom, tap } from 'rxjs';
+import type { Observable } from 'rxjs';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ResourceRefreshService } from '@core/notifications/resource-refresh.service';
 import { TranslationPipelineApiService } from '../api/translation-pipeline-api.service';
@@ -21,6 +22,9 @@ export class TranslationPipelineStore {
   readonly pipeline: Signal<PipelineStatus | null> = this._pipeline.asReadonly();
   private readonly _isTriggering = signal(false);
   readonly isTriggering: Signal<boolean> = this._isTriggering.asReadonly();
+  private readonly _waitingActionChapterId = signal<string | null>(null);
+  readonly waitingActionChapterId: Signal<string | null> =
+    this._waitingActionChapterId.asReadonly();
   private readonly _error = signal<string | null>(null);
   readonly error: Signal<string | null> = this._error.asReadonly();
 
@@ -58,6 +62,14 @@ export class TranslationPipelineStore {
     });
   }
 
+  retryWaiting(novelId: string, chapterId: string): Promise<void> {
+    return this.runWaitingAction(chapterId, () => this.api.retryWaiting(novelId, chapterId));
+  }
+
+  stopWaiting(novelId: string, chapterId: string): Promise<void> {
+    return this.runWaitingAction(chapterId, () => this.api.stopWaiting(novelId, chapterId));
+  }
+
   /** Người dùng tự tải lại khi không nhận được sự kiện. */
   refreshNow(): void {
     this.read(true);
@@ -66,6 +78,19 @@ export class TranslationPipelineStore {
   stopWatching(): void {
     this.watch?.unsubscribe();
     this.watch = null;
+  }
+
+  private async runWaitingAction(chapterId: string, action: () => Observable<void>): Promise<void> {
+    if (this._waitingActionChapterId()) return;
+
+    this._waitingActionChapterId.set(chapterId);
+    this._error.set(null);
+    try {
+      await firstValueFrom(action());
+      this._finished.update((count) => count + 1);
+    } finally {
+      this._waitingActionChapterId.set(null);
+    }
   }
 
   private startWatching(pipelineId: string): void {

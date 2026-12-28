@@ -34,4 +34,39 @@ describe('BatchApiService', () => {
     http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/batches/b/cancel')).flush({ data: { cancelled: 1 } });
     http.verify();
   });
+
+  it('maps waiting details for the chapter currently running in a batch', () => {
+    const { api, http } = setup();
+    let rows: BatchRow[] = [];
+    api.list('n1').subscribe((result) => (rows = result));
+    http.expectOne((request) => request.url.endsWith('/batches')).flush({
+      data: [
+        {
+          batchId: 'b1',
+          running: {
+            chapterId: 'c1',
+            position: 3,
+            stepName: 'Chấm',
+            waiting: {
+              stepName: 'Chấm',
+              reason: 'MODEL_UNAVAILABLE',
+              until: '2030-01-02T14:30:00.000Z',
+            },
+          },
+        },
+      ],
+    });
+
+    expect(rows[0].running).toEqual({
+      chapterId: 'c1',
+      position: 3,
+      stepName: 'Chấm',
+      waiting: {
+        stepName: 'Chấm',
+        reason: 'MODEL_UNAVAILABLE',
+        until: '2030-01-02T14:30:00.000Z',
+      },
+    });
+    http.verify();
+  });
 });
