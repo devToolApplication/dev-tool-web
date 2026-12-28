@@ -65,7 +65,9 @@ export class ChapterSelectionStore {
             { length: Math.max(0, end - firstPage) },
             (_, index) => firstPage + index + 1,
           );
-          return this.loadPages(rest, load).pipe(map((tail) => [head, ...tail]));
+          return this.loadPages(rest, load, MAX_PAGE_REQUESTS - 1).pipe(
+            map((tail) => [head, ...tail]),
+          );
         }),
       )
       .pipe(
