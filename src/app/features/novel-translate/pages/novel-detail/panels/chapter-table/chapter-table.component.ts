@@ -14,7 +14,7 @@ import type { Progress } from '../../../../models/novel-view';
 import type { ChapterStatusRow } from '../../../../models/novel.model';
 import { TranslationPipelineStore } from '../../../../stores/translation-pipeline.store';
 import { FilterValue, toChapterFilters } from '../../novel-detail.vm';
-import { NEXT_COUNT, selectable } from '../../../../stores/chapter-selection.store';
+import { selectable } from '../../../../stores/chapter-selection.store';
 
 @Component({
   selector: 'nt-chapter-table',
@@ -49,15 +49,16 @@ export class ChapterTableComponent {
   readonly pick = output<ChapterStatusRow>();
   readonly pickPage = output<boolean>();
   readonly pickRange = output<{ from: number; to: number }>();
-  readonly pickNext = output<void>();
+  readonly pickAllUntranslated = output<void>();
+  readonly selectingAll = input(false);
 
-  protected readonly nextCount = NEXT_COUNT;
   protected readonly selectable = selectable;
   protected readonly from = signal('');
   protected readonly until = signal('');
   private readonly pickable = computed(() => this.rows().filter(selectable));
   protected readonly allPicked = computed(
-    () => this.pickable().length > 0 && this.pickable().every((r) => this.selected().has(r.chapterId)),
+    () =>
+      this.pickable().length > 0 && this.pickable().every((r) => this.selected().has(r.chapterId)),
   );
   protected readonly somePicked = computed(
     () => !this.allPicked() && this.pickable().some((r) => this.selected().has(r.chapterId)),

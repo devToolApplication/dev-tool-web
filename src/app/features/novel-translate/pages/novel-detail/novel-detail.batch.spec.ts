@@ -48,10 +48,20 @@ const all = [
   ...Array.from({ length: 236 }, (_, i) => chapter(i + 5)),
 ];
 
-function setup(options: { canExecute?: boolean; batches?: BatchRow[] } = {}) {
+function setup(
+  options: { canExecute?: boolean; batches?: BatchRow[]; chapters?: ChapterStatusRow[] } = {},
+) {
   const batches = { current: options.batches ?? [] };
+  const chapters = options.chapters ?? all;
   const list = vi.fn((_novel: string, page: number, size: number) =>
-    of({ items: all.slice(page * size, (page + 1) * size), page, size, totalElements: all.length, totalPages: 12, counts: null }),
+    of({
+      items: chapters.slice(page * size, (page + 1) * size),
+      page,
+      size,
+      totalElements: chapters.length,
+      totalPages: options.chapters ? Math.ceil(chapters.length / size) : 12,
+      counts: null,
+    }),
   );
   const api = {
     list: vi.fn(() => of(batches.current)),
@@ -130,12 +140,38 @@ describe('NovelDetailPage: batch translation', () => {
     expect(view.text()).toContain('Đã chọn 4 chương');
   });
 
-  it('selects the next untranslated chapters', () => {
+  it('selects all untranslated chapters from every page', () => {
     const { view, list } = setup();
-    view.click('Chọn chương chưa dịch tiếp theo');
+    view.click('Chọn tất cả chương chưa dịch');
     // Chương đã xếp hàng không được lấy lại.
-    expect(list).toHaveBeenCalledWith('n1', 0, 50, 'NOT_TRANSLATED', true);
+    expect(list).toHaveBeenCalledWith('n1', 0, 200, 'NOT_TRANSLATED', true);
+    expect(list).toHaveBeenCalledWith('n1', 11, 200, 'NOT_TRANSLATED', true);
     expect(view.text()).toContain('Đã chọn');
+  });
+
+  it('keeps the selection bar usable with 1,200 selected chapters', () => {
+    const chapters = Array.from({ length: 1_200 }, (_, index) => chapter(index + 1));
+    const { fixture, view, list, api, field } = setup({ chapters });
+    field('Từ chương', '1');
+    field('đến', '1200');
+    view.click('Chọn');
+
+    expect(view.text()).toContain('Đã chọn 1200 chương');
+    expect(view.buttons('Dịch 1200 chương')[0]!.disabled).toBe(false);
+    fixture.componentInstance['onTranslate'](
+      chapter(1_201, { state: 'APPROVED', hasTranslation: true }),
+    );
+    fixture.detectChanges();
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(view.text()).toContain('Đã chọn 1200 chương');
+    view.click('Dịch 1200 chương');
+    expect(api.translate).toHaveBeenCalledWith(
+      'n1',
+      expect.arrayContaining(chapters.map((row) => row.chapterId)),
+      false,
+    );
+    expect(api.translate.mock.calls[0]?.[1]).toHaveLength(1_200);
+    expect(list).toHaveBeenCalledWith('n1', 5, 200, null);
   });
 
   it('shows progress, stops polling when done and jumps to a chapter that needs a look', () => {
@@ -251,7 +287,7 @@ describe('NovelDetailPage: batch translation', () => {
   it('says so when there is nothing left to pick', () => {
     const { view, list } = setup();
     list.mockImplementation(() => of({ items: [], page: 0, size: 50, totalElements: 0, totalPages: 0, counts: null }));
-    view.click('Chọn chương chưa dịch tiếp theo');
+    view.click('Chọn tất cả chương chưa dịch');
     expect(view.text()).toContain('Không còn chương chưa dịch nào để chọn');
   });
 });

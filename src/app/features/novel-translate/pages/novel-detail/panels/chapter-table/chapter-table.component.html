@@ -37,13 +37,10 @@
             <app-button
               size="sm"
               variant="secondary"
-              [label]="
-                ('novelTranslate.batch.pickNext' | translateContent) +
-                ' (' +
-                nextCount +
-                ')'
-              "
-              (buttonClick)="pickNext.emit()"
+              label="novelTranslate.batch.pickAllUntranslated"
+              [loading]="selectingAll()"
+              [disabled]="selectingAll()"
+              (buttonClick)="pickAllUntranslated.emit()"
             ></app-button>
           </form>
         }
