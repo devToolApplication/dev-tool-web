@@ -121,10 +121,11 @@
           (retry)="load()"
           (paginate)="onPaginate($event)"
           [selected]="selection.ids()"
+          [selectingAll]="selection.selectingAll()"
           (pick)="selection.toggle($event)"
           (pickPage)="selection.set(rows(), $event)"
           (pickRange)="selection.selectRange(novelId, $event.from, $event.to)"
-          (pickNext)="selection.selectNextUntranslated(novelId)"
+          (pickAllUntranslated)="selection.selectAllUntranslated(novelId)"
         />
         @if (canExecute() && bar(); as b) {
           <nt-selection-bar [title]="b.title" [detail]="b.detail" (cleared)="selection.clear()">
