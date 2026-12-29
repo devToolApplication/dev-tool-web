@@ -12,6 +12,8 @@ export const DEVTOOL_MODDLE = {
         { name: 'modelRole', isAttr: true, type: 'String' },
         { name: 'retry', isAttr: true, type: 'Integer' },
         { name: 'maxRounds', isAttr: true, type: 'Integer' },
+        { name: 'retryDelays', isAttr: true, type: 'String' },
+        { name: 'maxWaitMinutes', isAttr: true, type: 'Integer' },
       ],
     },
     {

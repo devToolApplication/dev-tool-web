@@ -11,6 +11,9 @@ const node = (id: string, kind: FlowNode['kind'], block: string | null, name: st
   modelRole: block === 'translate' || block === 'fix' ? 'translate' : block === 'qa' ? 'review' : null,
   retry: null,
   maxRounds: block === 'rounds' ? 5 : null,
+  retryDelays: null,
+  maxWaitMinutes: null,
+  attachedToRef: null,
 });
 
 const edge = (id: string, source: string, target: string, when: string | null = null): FlowEdge => ({

@@ -15,7 +15,10 @@ interface BpmnElement {
   readonly waypoints?: readonly { readonly x: number; readonly y: number }[];
   readonly source?: BpmnElement;
   readonly target?: BpmnElement;
-  readonly businessObject: { set(name: string, value: string | number): void };
+  readonly businessObject: {
+    set(name: string, value: string | number): void;
+    readonly attachedToRef?: { readonly id: string };
+  };
 }
 
 interface BpmnInstance {
@@ -213,21 +216,23 @@ export class BpmnEditorAdapter {
       ? element
       : this.service<{ replaceElement(element: BpmnElement, replacement: { readonly type: string }): BpmnElement }>('bpmnReplace')
         .replaceElement(element, { type });
-    const properties: Record<string, string | number> = { name: node.name, 'dt:block': node.block };
+    const properties: Record<string, string | number | null> = { name: node.name, 'dt:block': node.block };
     if (node.block === 'rounds') properties['dt:maxRounds'] = 5;
-    this.service<{ updateProperties(element: BpmnElement, properties: Record<string, string | number>): void }>('modeling')
+    this.service<{ updateProperties(element: BpmnElement, properties: Record<string, string | number | null>): void }>('modeling')
       .updateProperties(updated, properties);
   }
 
   updateNode(id: string, patch: FlowNodePatch): void {
     const element = this.element(id);
     if (!element) return;
-    const properties: Record<string, string | number> = {};
+    const properties: Record<string, string | number | null> = {};
     if (patch.name !== undefined) properties['name'] = patch.name;
     if (patch.modelRole !== undefined) properties['dt:modelRole'] = patch.modelRole;
     if (patch.retry !== undefined) properties['dt:retry'] = patch.retry;
     if (patch.maxRounds !== undefined) properties['dt:maxRounds'] = patch.maxRounds;
-    this.service<{ updateProperties(element: BpmnElement, properties: Record<string, string | number>): void }>('modeling')
+    if (patch.retryDelays !== undefined) properties['dt:retryDelays'] = patch.retryDelays;
+    if (patch.maxWaitMinutes !== undefined) properties['dt:maxWaitMinutes'] = patch.maxWaitMinutes;
+    this.service<{ updateProperties(element: BpmnElement, properties: Record<string, string | number | null>): void }>('modeling')
       .updateProperties(element, properties);
   }
 
@@ -304,7 +309,14 @@ export class BpmnEditorAdapter {
 
   remove(id: string): void {
     const element = this.element(id);
-    if (element) this.service<{ removeElements(elements: readonly BpmnElement[]): void }>('modeling').removeElements([element]);
+    if (!element) return;
+    const elements = [element];
+    if (element.type === 'bpmn:Task' || element.type === 'bpmn:ServiceTask' || element.type === 'bpmn:UserTask') {
+      const attachedBoundaries = this.service<{ getAll(): readonly BpmnElement[] }>('elementRegistry').getAll()
+        .filter((candidate) => candidate.type === 'bpmn:BoundaryEvent' && candidate.businessObject.attachedToRef?.id === id);
+      elements.push(...attachedBoundaries);
+    }
+    this.service<{ removeElements(elements: readonly BpmnElement[]): void }>('modeling').removeElements(elements);
   }
 
   undo(): void {

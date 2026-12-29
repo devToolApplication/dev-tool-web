@@ -1,21 +1,22 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiEnvelopeError, extractErrorCode, extractErrorMessage } from '@core/http/error-message';
+import { ApiEnvelopeError, extractErrorCode } from '@core/http/error-message';
 import { EMPTY, forkJoin, of, switchMap } from 'rxjs';
 import type { Subscription } from 'rxjs';
 import { WorkflowApi } from '../../api/workflow-api';
 import { checkFlow } from '../../models/flow-check';
+import { workflowErrorMessage } from '../../models/workflow-error-message';
 import type { FlowGraph } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 import type {
   BlockDto,
   FlowDetailDto,
   ModelRoleDto,
-  PublishErrorDto,
+  WorkflowFieldErrorDto,
 } from '../../models/workflow.dto';
 import type { FlowProblem, FlowRules } from '../../models/flow-check';
 
-function publishErrorsFrom(error: unknown): readonly PublishErrorDto[] {
+function validationErrorsFrom(error: unknown): readonly WorkflowFieldErrorDto[] {
   let data: unknown;
   if (error instanceof HttpErrorResponse) {
     const body: unknown = error.error;
@@ -27,15 +28,22 @@ function publishErrorsFrom(error: unknown): readonly PublishErrorDto[] {
 
   if (typeof data !== 'object' || data === null || !('errors' in data) || !Array.isArray(data.errors)) return [];
 
-  return data.errors.filter((item: unknown): item is PublishErrorDto => {
-    if (typeof item !== 'object' || item === null || !('elementId' in item) || !('message' in item)) return false;
-    return (typeof item.elementId === 'string' || item.elementId === null) && typeof item.message === 'string';
+  return data.errors.filter((item: unknown): item is WorkflowFieldErrorDto => {
+    if (typeof item !== 'object' || item === null || !('field' in item) || !('code' in item) || !('message' in item)) {
+      return false;
+    }
+    return (typeof item.field === 'string' || item.field === null) &&
+      typeof item.code === 'string' && typeof item.message === 'string';
   });
 }
 
 function errorStatus(error: unknown): number | null {
   if (error instanceof HttpErrorResponse || error instanceof ApiEnvelopeError) return error.status;
   return null;
+}
+
+function isWorkflowValidationError(error: unknown): boolean {
+  return errorStatus(error) === 422 || extractErrorCode(error) === 'WORKFLOW_INVALID';
 }
 
 @Injectable()
@@ -53,7 +61,7 @@ export class FlowEditorStore {
   private readonly _hasConflict = signal(false);
   private readonly _loadError = signal<string | null>(null);
   private readonly _actionError = signal<string | null>(null);
-  private readonly _publishErrors = signal<readonly PublishErrorDto[]>([]);
+  private readonly _validationErrors = signal<readonly WorkflowFieldErrorDto[]>([]);
   private readonly _xml = signal('');
   private readonly _diagramKey = signal(0);
   private loadRequest: Subscription | null = null;
@@ -71,7 +79,7 @@ export class FlowEditorStore {
   readonly hasConflict = this._hasConflict.asReadonly();
   readonly loadError = this._loadError.asReadonly();
   readonly actionError = this._actionError.asReadonly();
-  readonly publishErrors = this._publishErrors.asReadonly();
+  readonly validationErrors = this._validationErrors.asReadonly();
   readonly xml = this._xml.asReadonly();
   readonly diagramKey = this._diagramKey.asReadonly();
   readonly rules = computed<FlowRules | null>(() => {
@@ -111,7 +119,7 @@ export class FlowEditorStore {
     this._isDirty.set(false);
     this._isBroken.set(false);
     this._hasConflict.set(false);
-    this._publishErrors.set([]);
+    this._validationErrors.set([]);
     this._xml.set('');
 
     this.loadRequest = forkJoin({
@@ -130,7 +138,7 @@ export class FlowEditorStore {
       },
       error: (error: unknown) => {
         if (loadVersion !== this.loadVersion) return;
-        this._loadError.set(extractErrorMessage(error) ?? 'workflow.flows.loadFailed');
+        this._loadError.set(workflowErrorMessage(error, 'read', 'workflow.flows.loadFailed'));
         this._isLoading.set(false);
       },
     });
@@ -147,7 +155,7 @@ export class FlowEditorStore {
     this.editVersion += 1;
     this._isDirty.set(true);
     this._isBroken.set(false);
-    this._publishErrors.set([]);
+    this._validationErrors.set([]);
   }
 
   importFailed(): void {
@@ -161,7 +169,7 @@ export class FlowEditorStore {
     const editVersion = this.editVersion;
     const loadVersion = this.loadVersion;
     this._actionError.set(null);
-    this._publishErrors.set([]);
+    this._validationErrors.set([]);
     this._isSaving.set(true);
     this.api.saveDraft(detail.key, { xml, revision: detail.revision })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -172,7 +180,9 @@ export class FlowEditorStore {
           this._isSaving.set(false);
         },
         error: (error: unknown) => {
-          if (loadVersion === this.loadVersion) this.recordActionError(error);
+          if (loadVersion !== this.loadVersion) return;
+          this.recordActionError(error);
+          if (isWorkflowValidationError(error)) this._validationErrors.set(validationErrorsFrom(error));
         },
       });
   }
@@ -183,10 +193,8 @@ export class FlowEditorStore {
     const editVersion = this.editVersion;
     const loadVersion = this.loadVersion;
     this._actionError.set(null);
-    this._publishErrors.set([]);
+    this._validationErrors.set([]);
     this._isSaving.set(true);
-    let publishStarted = false;
-
     const revision = this._isDirty()
       ? this.api.saveDraft(detail.key, { xml, revision: detail.revision }).pipe(
         switchMap(({ revision: savedRevision }) => {
@@ -200,7 +208,6 @@ export class FlowEditorStore {
     revision.pipe(
       switchMap((currentRevision) => {
         if (loadVersion !== this.loadVersion) return EMPTY;
-        publishStarted = true;
         return this.api.publishFlow(detail.key, { revision: currentRevision });
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -219,9 +226,7 @@ export class FlowEditorStore {
       error: (error: unknown) => {
         if (loadVersion !== this.loadVersion) return;
         this.recordActionError(error);
-        if (publishStarted && (errorStatus(error) === 422 || extractErrorCode(error) === 'WORKFLOW_INVALID')) {
-          this._publishErrors.set(publishErrorsFrom(error));
-        }
+        if (isWorkflowValidationError(error)) this._validationErrors.set(validationErrorsFrom(error));
       },
     });
   }
@@ -251,8 +256,10 @@ export class FlowEditorStore {
   }
 
   private recordActionError(error: unknown): void {
-    this._actionError.set(extractErrorMessage(error) ?? 'shared.confirm.actionFailed');
-    this._hasConflict.set(errorStatus(error) === 409 || extractErrorCode(error) === 'WORKFLOW_REVISION_CONFLICT');
+    this._actionError.set(workflowErrorMessage(error, 'write', 'shared.confirm.actionFailed'));
+    const errorCode = extractErrorCode(error);
+    this._hasConflict.set(errorStatus(error) === 409 || errorCode === 'AI_AGENT_WORKFLOW_DRAFT_CONFLICT' ||
+      errorCode === 'WORKFLOW_REVISION_CONFLICT');
     this._isSaving.set(false);
   }
 }

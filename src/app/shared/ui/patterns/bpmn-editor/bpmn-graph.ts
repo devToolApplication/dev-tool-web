@@ -6,6 +6,7 @@ interface ModdleElement {
   readonly name?: string;
   readonly text?: string;
   readonly eventDefinitions?: readonly ModdleElement[];
+  readonly attachedToRef?: ModdleElement;
   readonly rootElements?: readonly ModdleElement[];
   readonly flowElements?: readonly ModdleElement[];
   readonly artifacts?: readonly ModdleElement[];
@@ -16,6 +17,8 @@ interface ModdleElement {
   readonly modelRole?: string;
   readonly retry?: number;
   readonly maxRounds?: number;
+  readonly retryDelays?: string;
+  readonly maxWaitMinutes?: number;
   readonly when?: string;
 }
 
@@ -34,6 +37,17 @@ const NODE_KINDS: Readonly<Record<string, FlowNodeKind>> = {
 };
 
 function nodeKind(element: ModdleElement): FlowNodeKind {
+  if (
+    element.$type === 'bpmn:IntermediateCatchEvent' &&
+    element.block === 'wait' &&
+    element.eventDefinitions?.length === 1 &&
+    element.eventDefinitions[0]?.$type === 'bpmn:SignalEventDefinition'
+  ) return 'wait';
+  if (
+    element.$type === 'bpmn:BoundaryEvent' &&
+    element.eventDefinitions?.length === 1 &&
+    element.eventDefinitions[0]?.$type === 'bpmn:ErrorEventDefinition'
+  ) return 'waitBoundary';
   const kind = NODE_KINDS[element.$type];
   if (!kind || ((kind === 'start' || kind === 'end') && (element.eventDefinitions?.length ?? 0) > 0)) {
     return 'unsupported';
@@ -50,6 +64,9 @@ function toNode(element: ModdleElement): FlowNode {
     modelRole: element.modelRole ?? null,
     retry: element.retry ?? null,
     maxRounds: element.maxRounds ?? null,
+    retryDelays: element.retryDelays ?? null,
+    maxWaitMinutes: element.maxWaitMinutes ?? null,
+    attachedToRef: element.attachedToRef?.id ?? null,
   };
 }
 

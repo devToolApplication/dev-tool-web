@@ -72,6 +72,23 @@ describe('NodePanelComponent', () => {
     expect(text.match(/Bản dịch đã đạt/g)).toHaveLength(1);
   });
 
+  it.each(['wait', 'waitBoundary'] as const)('never offers to replace a %s element with a block', (kind) => {
+    fixture.componentRef.setInput('vm', {
+      ...vm,
+      node: { ...vm.node, id: 'x', name: 'Chờ model', block: kind === 'wait' ? 'wait' : null, kind },
+      block: null,
+      selectedEntry: null,
+      missingBlock: kind === 'wait',
+      choices: [{ block: 'translate', kind: 'task', name: 'Dịch chương', description: '', group: 'Dịch' }],
+    } satisfies NodePanelVm);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('app-button')).toBeNull();
+    expect(element.textContent).toContain('Chờ model');
+    expect(element.textContent).not.toContain('workflow.');
+  });
+
   it('renders the empty state when no node is selected', () => {
     fixture.componentRef.setInput('vm', null);
     fixture.detectChanges();

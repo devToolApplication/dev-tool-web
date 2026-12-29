@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowGraph } from '../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
-import { checkFlow } from './flow-check';
+import { checkFlow, isValidRetryDelays, isValidWaitMinutes } from './flow-check';
 import {
   aFlow,
   addEdge,
@@ -51,4 +51,64 @@ describe('checkFlow', () => {
   it('hai điểm bắt đầu', () => expect(codes(patchNode(aFlow(), 'done', { kind: 'start' }))).toContain('START_COUNT:'));
   it('khối việc có hai dây ra', () =>
     expect(codes(addEdge(aFlow(), 'x', 'translate', 'done'))).toContain('MANY_OUTGOING:translate'));
+
+  it('accepts a wait event with an AI boundary and expiry route', () => {
+    const graph = aFlow();
+    const waitGraph: FlowGraph = {
+      nodes: [
+        ...graph.nodes,
+        {
+          id: 'wait', kind: 'wait', name: 'Chờ model', block: 'wait', modelRole: null, retry: null,
+          maxRounds: null, retryDelays: null, maxWaitMinutes: 11520, attachedToRef: null,
+        },
+        {
+          id: 'waitTranslate', kind: 'waitBoundary', name: '', block: null, modelRole: null, retry: null,
+          maxRounds: null, retryDelays: null, maxWaitMinutes: null, attachedToRef: 'translate',
+        },
+      ],
+      edges: [
+        ...graph.edges,
+        { id: 'wait-boundary', source: 'waitTranslate', target: 'wait', name: '', when: null },
+        { id: 'wait-expired', source: 'wait', target: 'stopBlocked', name: '', when: null },
+      ],
+    };
+
+    expect(checkFlow(waitGraph, RULES)).toEqual([]);
+  });
+
+  it('rejects invalid wait and retry-delay settings', () => {
+    const graph = aFlow();
+    const invalidSettings: FlowGraph = {
+      nodes: [
+        ...graph.nodes.map((node) => node.id === 'translate' ? { ...node, retryDelays: '1,,15' } : node),
+        {
+          id: 'wait', kind: 'wait', name: 'Chờ model', block: 'wait', modelRole: null, retry: null,
+          maxRounds: null, retryDelays: null, maxWaitMinutes: 0, attachedToRef: null,
+        },
+        {
+          id: 'waitTranslate', kind: 'waitBoundary', name: '', block: null, modelRole: null, retry: null,
+          maxRounds: null, retryDelays: null, maxWaitMinutes: null, attachedToRef: 'translate',
+        },
+      ],
+      edges: [
+        ...graph.edges,
+        { id: 'wait-boundary', source: 'waitTranslate', target: 'wait', name: '', when: null },
+        { id: 'wait-expired', source: 'wait', target: 'stopBlocked', name: '', when: null },
+      ],
+    };
+
+    expect(codes(invalidSettings)).toEqual(['INVALID_SETTING:wait', 'INVALID_SETTING:translate']);
+  });
+
+  it('matches backend retry delay and wait-minute integer bounds', () => {
+    expect(isValidRetryDelays('1, 5,15')).toBe(true);
+    expect(isValidRetryDelays('+1,15')).toBe(true);
+    expect(isValidRetryDelays('1,,15')).toBe(false);
+    expect(isValidRetryDelays('1.5,15')).toBe(false);
+    expect(isValidRetryDelays('2147483648')).toBe(false);
+    expect(isValidWaitMinutes(11520)).toBe(true);
+    expect(isValidWaitMinutes(0)).toBe(false);
+    expect(isValidWaitMinutes(1.5)).toBe(false);
+    expect(isValidWaitMinutes(2147483648)).toBe(false);
+  });
 });

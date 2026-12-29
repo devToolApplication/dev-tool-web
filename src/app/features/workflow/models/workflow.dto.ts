@@ -14,6 +14,11 @@ export interface BlockOutcomeDto {
   readonly gives: readonly DataTagDto[];
 }
 
+export interface PromptRefDto {
+  readonly key: string;
+  readonly name: LocalizedText;
+}
+
 export interface BlockDto {
   readonly key: string;
   readonly service: string;
@@ -27,6 +32,8 @@ export interface BlockDto {
   readonly outcomes: readonly BlockOutcomeDto[];
   readonly usesAi: boolean;
   readonly defaultModelRole: string | null;
+  readonly prompts: readonly PromptRefDto[];
+  readonly live: boolean;
 }
 
 export interface ModelRoleDto {
@@ -63,7 +70,9 @@ export interface PublishRequest {
   readonly revision: number;
 }
 
-export interface PublishErrorDto {
-  readonly elementId: string | null;
+export interface WorkflowFieldErrorDto {
+  readonly field: string | null;
+  readonly code: string;
   readonly message: string;
+  readonly allowed?: unknown;
 }

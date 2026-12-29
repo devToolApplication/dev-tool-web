@@ -9,7 +9,7 @@ import { BpmnEditorComponent } from '@shared/ui/patterns/bpmn-editor/bpmn-editor
 import type { FlowNodePatch, NewFlowNode } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 import type { PageHeaderStatus } from '@shared/ui/layout/page-header/page-header.component';
 import type { PaletteEntryVm } from './flow-editor.vm';
-import { groupBlocks, toEdgePanelVm, toNodePanelVm, toPaletteEntries, toProblemLines, toPublishErrorLines } from './flow-editor.vm';
+import { groupBlocks, toEdgePanelVm, toNodePanelVm, toPaletteEntries, toProblemLines, toValidationErrorLines } from './flow-editor.vm';
 import { FlowEditorStore } from './flow-editor.store';
 import { FlowEditorCommands } from './flow-editor.commands';
 import type { HasUnsavedChanges } from '../../unsaved-changes.guard';
@@ -68,8 +68,8 @@ export class FlowEditorPage implements HasUnsavedChanges {
   protected readonly markedIds = computed(() => this.store.problems()
     .map((problem) => problem.elementId)
     .filter((elementId): elementId is string => elementId !== null)
-    .concat(this.store.publishErrors()
-      .map((problem) => problem.elementId)
+    .concat(this.store.validationErrors()
+      .map((problem) => problem.field)
       .filter((elementId): elementId is string => elementId !== null))
     .filter((elementId, index, values) => values.indexOf(elementId) === index));
   protected readonly groups = computed(() => {
@@ -92,7 +92,7 @@ export class FlowEditorPage implements HasUnsavedChanges {
   protected readonly problemLines = computed(() => {
     const graph = this.store.graph();
     const local = graph ? toProblemLines(this.store.problems(), graph, this.store.blocks(), this.i18n.language()) : [];
-    return [...local, ...toPublishErrorLines(this.store.publishErrors())];
+    return [...local, ...toValidationErrorLines(this.store.validationErrors())];
   });
   protected readonly drawerTitle = computed(() => this.paletteOpen()
     ? 'workflow.palette.title'

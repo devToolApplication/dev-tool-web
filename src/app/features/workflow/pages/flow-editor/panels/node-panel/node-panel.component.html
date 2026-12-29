@@ -11,6 +11,9 @@
           (rounds)="rounds.emit($event)"
         ></wf-node-routes>
       }
+    } @else if (panel.node.kind === 'wait' || panel.node.kind === 'waitBoundary') {
+      <h2>{{ panel.node.name || ('workflow.node.wait.title' | translateContent) }}</h2>
+      <p class="node-panel__hint">{{ 'workflow.node.wait.note' | translateContent }}</p>
     } @else if (panel.missingBlock || (panel.block === null && panel.selectedEntry === null)) {
       <h2>{{ (panel.node.block ? 'workflow.node.block.missing' : 'workflow.node.block.chooseTitle') | translateContent }}</h2>
       <p class="node-panel__hint">{{ 'workflow.node.block.chooseDescription' | translateContent }}</p>

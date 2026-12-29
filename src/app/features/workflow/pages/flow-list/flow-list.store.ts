@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { extractErrorMessage } from '@core/http/error-message';
 import { WorkflowApi } from '../../api/workflow-api';
+import { workflowErrorMessage } from '../../models/workflow-error-message';
 import type { FlowSummaryDto } from '../../models/workflow.dto';
 
 @Injectable()
@@ -26,7 +26,7 @@ export class FlowListStore {
         this._loading.set(false);
       },
       error: (error: unknown) => {
-        this._error.set(extractErrorMessage(error) ?? 'workflow.flows.loadFailed');
+        this._error.set(workflowErrorMessage(error, 'read', 'workflow.flows.loadFailed'));
         this._loading.set(false);
       },
     });

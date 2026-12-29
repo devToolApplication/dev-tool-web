@@ -18,7 +18,8 @@ export type FlowProblemCode =
   | 'WHEN_UNCOVERED'
   | 'LOOP_WITHOUT_LIMIT'
   | 'NEED_MISSING'
-  | 'END_NEED_MISSING';
+  | 'END_NEED_MISSING'
+  | 'INVALID_SETTING';
 
 export interface FlowProblem {
   readonly code: FlowProblemCode;
@@ -33,7 +34,9 @@ export interface FlowRules {
   readonly endNeeds: readonly string[];
 }
 
-export const CONTROL_BLOCKS = ['branch', 'rounds', 'stop', 'done'] as const;
+export const CONTROL_BLOCKS = ['branch', 'rounds', 'stop', 'done', 'wait'] as const;
+
+const MAX_INTEGER = 2_147_483_647;
 
 type OutgoingMap = ReadonlyMap<string, readonly FlowEdge[]>;
 
@@ -43,11 +46,17 @@ const makeProblem = (code: FlowProblemCode, elementId: string | null = null, tag
   tag,
 });
 
-const flowNodes = (graph: FlowGraph): readonly FlowNode[] => graph.nodes.filter((node) => node.kind !== 'note');
+const isWaitElement = (node: FlowNode): boolean => node.kind === 'wait' || node.kind === 'waitBoundary';
+
+const flowNodes = (graph: FlowGraph): readonly FlowNode[] =>
+  graph.nodes.filter((node) => node.kind !== 'note' && !isWaitElement(node));
 
 const outgoingMap = (graph: FlowGraph): Map<string, FlowEdge[]> => {
   const outgoing = new Map<string, FlowEdge[]>();
   for (const edge of graph.edges) {
+    const source = graph.nodes.find((node) => node.id === edge.source);
+    const target = graph.nodes.find((node) => node.id === edge.target);
+    if (!source || !target || isWaitElement(source) || isWaitElement(target)) continue;
     const edges = outgoing.get(edge.source) ?? [];
     edges.push(edge);
     outgoing.set(edge.source, edges);
@@ -65,6 +74,62 @@ const checkStartCount = (graph: FlowGraph): FlowProblem[] => {
 
 const checkSupportedNodes = (graph: FlowGraph): FlowProblem[] =>
   graph.nodes.filter((node) => node.kind === 'unsupported').map((node) => makeProblem('UNSUPPORTED', node.id));
+
+export function isValidRetryDelays(value: string): boolean {
+  return value.split(',').every((part) => {
+    const delay = part.trim();
+    if (!/^[+-]?\d+$/.test(delay)) return false;
+    const number = Number(delay);
+    return number >= 1 && number <= MAX_INTEGER;
+  });
+}
+
+export function isValidWaitMinutes(value: number): boolean {
+  return Number.isInteger(value) && value >= 1 && value <= MAX_INTEGER;
+}
+
+const checkWaitConfiguration = (graph: FlowGraph, rules: FlowRules): FlowProblem[] => {
+  const problems: FlowProblem[] = [];
+  const waits = graph.nodes.filter((node) => node.kind === 'wait');
+  if (waits.length > 1) waits.forEach((wait) => problems.push(makeProblem('INVALID_SETTING', wait.id)));
+
+  for (const wait of waits) {
+    const outgoing = graph.edges.filter((edge) => edge.source === wait.id);
+    const invalidIncoming = incomingEdges(graph, wait.id).some((edge) =>
+      graph.nodes.find((node) => node.id === edge.source)?.kind !== 'waitBoundary');
+    const invalidOutgoing = outgoing.length > 1 || outgoing.some((edge) => {
+      const target = graph.nodes.find((node) => node.id === edge.target);
+      return target?.kind !== 'end' || (target.block !== 'done' && target.block !== 'stop');
+    });
+    if (invalidIncoming || invalidOutgoing) problems.push(makeProblem('INVALID_SETTING', wait.id));
+    if (wait.maxWaitMinutes != null && !isValidWaitMinutes(wait.maxWaitMinutes)) {
+      problems.push(makeProblem('INVALID_SETTING', wait.id));
+    }
+  }
+
+  for (const boundary of graph.nodes.filter((node) => node.kind === 'waitBoundary')) {
+    const attached = graph.nodes.find((node) => node.id === boundary.attachedToRef);
+    const attachedBlock = attached?.block === null || attached?.block === undefined
+      ? undefined
+      : rules.blocks.get(attached.block);
+    const aiTask = attached?.kind === 'task' && attachedBlock?.usesAi === true;
+    const outgoing = graph.edges.filter((edge) => edge.source === boundary.id);
+    const pointsToWait = outgoing.length === 1 &&
+      graph.nodes.find((node) => node.id === outgoing[0]?.target)?.kind === 'wait';
+    if (!aiTask || !pointsToWait || waits.length !== 1) {
+      problems.push(makeProblem('INVALID_SETTING', boundary.id));
+    }
+  }
+
+  for (const node of graph.nodes) {
+    if (node.retryDelays == null) continue;
+    const block = node.block === null ? undefined : rules.blocks.get(node.block);
+    if (node.kind !== 'task' || block?.usesAi !== true || !isValidRetryDelays(node.retryDelays)) {
+      problems.push(makeProblem('INVALID_SETTING', node.id));
+    }
+  }
+  return problems;
+};
 
 const checkBlocksAndRoles = (graph: FlowGraph, rules: FlowRules): FlowProblem[] => {
   const problems: FlowProblem[] = [];
@@ -91,6 +156,9 @@ const reachableNodeIds = (graph: FlowGraph, outgoing: OutgoingMap): Set<string> 
     if (currentId === undefined || reachable.has(currentId)) continue;
     reachable.add(currentId);
     for (const edge of outgoing.get(currentId) ?? []) pending.push(edge.target);
+  }
+  for (const edge of graph.edges) {
+    if (graph.nodes.find((node) => node.id === edge.source)?.kind === 'wait') reachable.add(edge.target);
   }
   return reachable;
 };
@@ -178,7 +246,7 @@ const checkBranchConditions = (graph: FlowGraph, outgoing: OutgoingMap, rules: F
 
 const checkLoops = (graph: FlowGraph): FlowProblem[] => {
   const roundIds = new Set(graph.nodes.filter(isRounds).map((node) => node.id));
-  const remaining = graph.nodes.filter((node) => node.kind !== 'note');
+  const remaining = flowNodes(graph);
   const remainingIds = new Set(remaining.map((node) => node.id));
   const visiting = new Set<string>();
   const visited = new Set<string>();
@@ -241,7 +309,7 @@ const transferEdge = (
 };
 
 const checkNeeds = (graph: FlowGraph, rules: FlowRules, outgoing: OutgoingMap): FlowProblem[] => {
-  const nodes = graph.nodes.filter((node) => node.kind !== 'note');
+  const nodes = flowNodes(graph);
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   const reachable = reachableNodeIds(graph, outgoing);
   const universe = allDataTags(rules);
@@ -292,6 +360,7 @@ export function checkFlow(graph: FlowGraph, rules: FlowRules): readonly FlowProb
   const problems = [
     ...checkStartCount(graph),
     ...checkSupportedNodes(graph),
+    ...checkWaitConfiguration(graph, rules),
     ...checkBlocksAndRoles(graph, rules),
     ...checkReachability(graph, outgoing),
     ...checkOutgoingCounts(graph, outgoing),

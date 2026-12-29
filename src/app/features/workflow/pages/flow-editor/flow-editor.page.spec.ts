@@ -297,7 +297,11 @@ describe('FlowEditorPage', () => {
   it('renders server publish errors as plain clickable check lines and marks their elements', async () => {
     const publishFlow = vi.fn(() => throwError(() => new HttpErrorResponse({
       status: 422,
-      error: { data: { errors: [{ elementId: 'done', message: 'Backend requires one more output.' }] } },
+      error: {
+        data: {
+          errors: [{ field: 'done', code: 'END_NEED_MISSING', message: 'Backend requires one more output.' }],
+        },
+      },
     })));
     const { fixture, page, adapter } = await setup({ publishFlow });
 

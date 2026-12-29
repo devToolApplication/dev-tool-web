@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { ApiEnvelopeError } from '@core/http/error-message';
 import { environment } from '../../../../enviroment/environment';
+import type { BlockDto } from '../models/workflow.dto';
 import { WorkflowApiService } from './workflow-api.service';
 
 const baseUrl = environment.apiUrl.adminAiGenerator;
@@ -21,14 +22,30 @@ describe('WorkflowApiService', () => {
   afterEach(() => http.verify());
 
   it('lists workflow blocks', async () => {
+    const block: BlockDto = {
+      key: 'translate',
+      service: 'novel-translate-service',
+      group: { vi: 'Dịch', en: 'Translation' },
+      name: { vi: 'Dịch chương', en: 'Translate chapter' },
+      description: { vi: 'Dịch nội dung', en: 'Translate content' },
+      kind: 'service',
+      needs: [],
+      gives: [],
+      revokes: [],
+      outcomes: [],
+      usesAi: true,
+      defaultModelRole: 'translate',
+      prompts: [{ key: 'chapter', name: { vi: 'Chương', en: 'Chapter' } }],
+      live: true,
+    };
     const result = firstValueFrom(api.listBlocks());
     const request = http.expectOne(`${baseUrl}/workflow-blocks`);
 
     expect(request.request.method).toBe('GET');
     expect(request.request.body).toBeNull();
-    request.flush({ status: 200, data: [{ key: 'translate' }] });
+    request.flush({ status: 200, data: [block] });
 
-    await expect(result).resolves.toEqual([{ key: 'translate' }]);
+    await expect(result).resolves.toEqual([block]);
   });
 
   it('lists model roles', async () => {

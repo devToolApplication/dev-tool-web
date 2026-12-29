@@ -35,6 +35,8 @@ const block: BlockDto = {
   outcomes: [],
   usesAi: false,
   defaultModelRole: null,
+  prompts: [],
+  live: true,
 };
 
 const role: ModelRoleDto = {
@@ -297,12 +299,12 @@ describe('FlowEditorStore', () => {
     expect(store.actionError()).toBe('Save failed');
   });
 
-  it('does not expose publish validation errors when saving the draft fails', () => {
+  it('exposes backend validation errors when saving the draft fails during publish', () => {
     const error = new HttpErrorResponse({
       status: 422,
       error: {
         errorMessage: 'Draft rejected',
-        data: { errors: [{ elementId: 'draft', message: 'Draft rejected' }] },
+        data: { errors: [{ field: 'draft', code: 'WORKFLOW_INVALID', message: 'Draft rejected' }] },
       },
     });
     const publishFlow = vi.fn(() => of({ version: 2 }));
@@ -313,7 +315,9 @@ describe('FlowEditorStore', () => {
     store.publish('<definitions id="edited" />');
 
     expect(publishFlow).not.toHaveBeenCalled();
-    expect(store.publishErrors()).toEqual([]);
+    expect(store.validationErrors()).toEqual([
+      { field: 'draft', code: 'WORKFLOW_INVALID', message: 'Draft rejected' },
+    ]);
   });
 
   it('exposes element errors returned by a failed publish', () => {
@@ -321,7 +325,14 @@ describe('FlowEditorStore', () => {
       status: 422,
       error: {
         errorMessage: 'Invalid workflow',
-        data: { errors: [{ elementId: 'done', message: 'Missing required data' }] },
+        data: {
+          errors: [{
+            field: 'done',
+            code: 'END_NEED_MISSING',
+            message: 'Missing required data',
+            allowed: ['translation'],
+          }],
+        },
       },
     });
     const store = setup({ publishFlow: () => throwError(() => error) });
@@ -329,7 +340,40 @@ describe('FlowEditorStore', () => {
 
     store.publish(flow.xml);
 
-    expect(store.publishErrors()).toEqual([{ elementId: 'done', message: 'Missing required data' }]);
+    expect(store.validationErrors()).toEqual([{
+      field: 'done',
+      code: 'END_NEED_MISSING',
+      message: 'Missing required data',
+      allowed: ['translation'],
+    }]);
+  });
+
+  it('shows the editing-role message when saving is forbidden', () => {
+    const error = new HttpErrorResponse({ status: 403 });
+    const store = setup({ saveDraft: () => throwError(() => error) });
+    loadEditor(store);
+    store.graphEdited(editedGraph);
+
+    store.save('<definitions id="edited" />');
+
+    expect(store.actionError()).toBe('workflow.error.writeForbidden');
+  });
+
+  it('marks the backend draft conflict code as a conflict after publish', () => {
+    const error = new HttpErrorResponse({
+      status: 409,
+      error: {
+        errorCode: 'AI_AGENT_WORKFLOW_DRAFT_CONFLICT',
+        errorMessage: 'Workflow draft was changed by another user',
+      },
+    });
+    const store = setup({ publishFlow: () => throwError(() => error) });
+    loadEditor(store);
+
+    store.publish(flow.xml);
+
+    expect(store.hasConflict()).toBe(true);
+    expect(store.actionError()).toBe('Workflow draft was changed by another user');
   });
 
   it('marks a failed import broken and disables save and publish', () => {

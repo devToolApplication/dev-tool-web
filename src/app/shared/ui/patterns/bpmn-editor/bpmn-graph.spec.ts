@@ -112,11 +112,33 @@ describe('toFlowGraph', () => {
     ]));
   });
 
+  it('maps wait settings, boundary attachments, and task retry delays', async () => {
+    const graph = await readGraph(definitions(`
+      <bpmn:process id="process">
+        <bpmn:serviceTask id="task" dt:block="translate" dt:retryDelays="1,5,15" />
+        <bpmn:intermediateCatchEvent id="wait" dt:block="wait" dt:maxWaitMinutes="11520">
+          <bpmn:signalEventDefinition signalRef="modelAvailable" />
+        </bpmn:intermediateCatchEvent>
+        <bpmn:boundaryEvent id="boundary" attachedToRef="task">
+          <bpmn:errorEventDefinition errorRef="accountUnavailable" />
+        </bpmn:boundaryEvent>
+      </bpmn:process>`));
+
+    expect(graph.nodes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'task', retryDelays: '1,5,15' }),
+      expect.objectContaining({ id: 'wait', kind: 'wait', maxWaitMinutes: 11520 }),
+      expect.objectContaining({ id: 'boundary', kind: 'waitBoundary', attachedToRef: 'task' }),
+    ]));
+  });
+
   it('round-trips extension attributes without extensionElements', async () => {
     const { moddle, rootElement } = await parseDefinitions(definitions(`
       <bpmn:process id="process">
-        <bpmn:serviceTask id="task" dt:block="translate" />
+        <bpmn:serviceTask id="task" dt:block="translate" dt:retryDelays="1,5,15" />
         <bpmn:exclusiveGateway id="gateway" dt:maxRounds="5" />
+        <bpmn:intermediateCatchEvent id="wait" dt:block="wait" dt:maxWaitMinutes="11520">
+          <bpmn:signalEventDefinition signalRef="modelAvailable" />
+        </bpmn:intermediateCatchEvent>
         <bpmn:sequenceFlow id="flow" sourceRef="task" targetRef="gateway" dt:when="pass" />
       </bpmn:process>`));
 
@@ -124,7 +146,10 @@ describe('toFlowGraph', () => {
 
     expect(xml).toContain('dt:block="translate"');
     expect(xml).toContain('dt:maxRounds="5"');
+    expect(xml).toContain('dt:retryDelays="1,5,15"');
+    expect(xml).toContain('dt:maxWaitMinutes="11520"');
     expect(xml).toContain('dt:when="pass"');
     expect(xml).not.toContain('extensionElements');
+    expect(rootElement).toBeDefined();
   });
 });

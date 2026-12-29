@@ -12,7 +12,10 @@ interface TestElement {
   readonly width?: number;
   readonly height?: number;
   readonly waypoints?: readonly { readonly x: number; readonly y: number }[];
-  readonly businessObject: { readonly $parent?: ModdleDefinitions };
+  readonly businessObject: {
+    readonly $parent?: ModdleDefinitions;
+    readonly attachedToRef?: { readonly id: string };
+  };
   readonly source?: TestElement;
   readonly target?: TestElement;
 }
@@ -45,6 +48,7 @@ function createInstance(definitions: ModdleDefinitions = {
   const selection = { select: vi.fn() };
   const elementRegistry = {
     get: vi.fn((id: string) => elements.get(id)),
+    getAll: vi.fn(() => [...elements.values()]),
   };
   const modeling = {
     updateProperties: vi.fn(),
@@ -182,7 +186,10 @@ describe('BpmnEditorAdapter', () => {
     const { events } = createAdapter(lib);
     listeners.get('commandStack.changed')?.({});
     expect(events.changed).toHaveBeenCalledWith({
-      nodes: [{ id: 'task-1', kind: 'task', name: 'Việc', block: null, modelRole: null, retry: null, maxRounds: null }],
+      nodes: [{
+        id: 'task-1', kind: 'task', name: 'Việc', block: null, modelRole: null, retry: null, maxRounds: null,
+        retryDelays: null, maxWaitMinutes: null, attachedToRef: null,
+      }],
       edges: [],
     });
   });
@@ -308,6 +315,34 @@ describe('BpmnEditorAdapter', () => {
     adapter.select(connection.id);
     expect(services.selection.select).toHaveBeenCalledWith(connection);
     expect(services.canvas.viewbox).not.toHaveBeenCalled();
+  });
+
+  it('removes boundary events attached to a deleted task', () => {
+    const task: TestElement = {
+      id: 'translate',
+      type: 'bpmn:ServiceTask',
+      businessObject: {},
+    };
+    const boundary: TestElement = {
+      id: 'waitTranslate',
+      type: 'bpmn:BoundaryEvent',
+      businessObject: { attachedToRef: { id: 'translate' } },
+    };
+    const otherBoundary: TestElement = {
+      id: 'waitQa',
+      type: 'bpmn:BoundaryEvent',
+      businessObject: { attachedToRef: { id: 'qa' } },
+    };
+    const { instance, elements, services } = createInstance();
+    elements.set(task.id, task);
+    elements.set(boundary.id, boundary);
+    elements.set(otherBoundary.id, otherBoundary);
+    const { lib } = createLib(instance);
+    const { adapter } = createAdapter(lib);
+
+    adapter.remove(task.id);
+
+    expect(services.modeling.removeElements).toHaveBeenCalledWith([task, boundary]);
   });
 
   it('re-applies desired markers after import, replace, and undo', async () => {

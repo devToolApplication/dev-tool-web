@@ -13,6 +13,10 @@
     "workflow.flows.empty.title": "Chưa có luồng",
     "workflow.flows.empty.description": "Chưa có luồng nào để hiển thị.",
     "workflow.flows.loadFailed": "Không tải được danh sách luồng.",
+    "workflow.error.unauthorized": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+    "workflow.error.readForbidden": "Tài khoản không có quyền xem luồng này.",
+    "workflow.error.writeForbidden": "Tài khoản không có vai trò chỉnh sửa luồng.",
+    "workflow.error.network": "Không kết nối được máy chủ luồng. Kiểm tra mạng rồi thử lại.",
     "workflow.demo.notice": "Bản thử, chưa chạy thật",
     "workflow.editor.demo.publishLocked": "Bản thử, chưa chạy thật. Chưa phát hành được vì chưa nối máy chủ.",
     "workflow.editor.zoom.in": "Phóng to",
@@ -79,6 +83,8 @@
     "workflow.node.diagramName": "Tên trên sơ đồ",
     "workflow.node.start.title": "Bắt đầu",
     "workflow.node.start.note": "Luồng chạy khi có việc mới được đưa vào.",
+    "workflow.node.wait.title": "Chờ model",
+    "workflow.node.wait.note": "Bước AI bị lỗi thì dừng ở đây và tự chạy tiếp khi model dùng lại được.",
     "workflow.node.remove": "Xóa khối",
     "workflow.node.empty.title": "Chọn một khối để xem thông tin.",
     "workflow.node.empty.description": "Chọn một khối trên sơ đồ để xem hoặc chỉnh cấu hình.",
@@ -144,6 +150,7 @@
     "workflow.check.problem.loopWithoutLimit": "{name}: vòng lặp cần khối giới hạn lượt.",
     "workflow.check.problem.needMissing": "{name}: thiếu dữ liệu “{item}”.",
     "workflow.check.problem.endNeedMissing": "{name}: chưa tạo dữ liệu cần có “{item}”.",
+    "workflow.check.problem.invalidSetting": "{name}: thiết lập chờ hoặc thử lại không hợp lệ.",
     "workflow.check.problem.unknown": "{name}: có lỗi cần kiểm tra."
   },
   "en": {
@@ -160,6 +167,10 @@
     "workflow.flows.empty.title": "No flows yet",
     "workflow.flows.empty.description": "There are no flows to display.",
     "workflow.flows.loadFailed": "Could not load flows.",
+    "workflow.error.unauthorized": "Your session has expired. Sign in again.",
+    "workflow.error.readForbidden": "This account does not have permission to view this workflow.",
+    "workflow.error.writeForbidden": "This account does not have the workflow editing role.",
+    "workflow.error.network": "Could not connect to the workflow server. Check your connection and try again.",
     "workflow.demo.notice": "Demo mode; flows are not running for real",
     "workflow.editor.demo.publishLocked": "Demo mode; flows are not running for real. Publishing is locked until the server is connected.",
     "workflow.editor.zoom.in": "Zoom in",
@@ -226,6 +237,8 @@
     "workflow.node.diagramName": "Name on diagram",
     "workflow.node.start.title": "Start",
     "workflow.node.start.note": "The flow runs when new work is submitted.",
+    "workflow.node.wait.title": "Wait for model",
+    "workflow.node.wait.note": "When an AI step fails, the flow waits here and resumes once the model is available.",
     "workflow.node.remove": "Remove block",
     "workflow.node.empty.title": "Select a block to view its details.",
     "workflow.node.empty.description": "Select a block on the diagram to view or edit its settings.",
@@ -291,6 +304,7 @@
     "workflow.check.problem.loopWithoutLimit": "{name}: a loop needs a rounds limit block.",
     "workflow.check.problem.needMissing": "{name}: required data “{item}” is missing.",
     "workflow.check.problem.endNeedMissing": "{name}: required data “{item}” was not created.",
+    "workflow.check.problem.invalidSetting": "{name}: wait or retry settings are invalid.",
     "workflow.check.problem.unknown": "{name}: review this flow error."
   }
 }

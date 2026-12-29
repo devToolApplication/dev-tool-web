@@ -5,7 +5,7 @@ import type { FlowGraph } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-
 import type { FlowProblem } from '../../models/flow-check';
 import type { FlowRules } from '../../models/flow-check';
 import { conditionsFor, routesFrom } from '../../models/flow-routes';
-import type { BlockDto, ModelRoleDto } from '../../models/workflow.dto';
+import type { BlockDto, ModelRoleDto, WorkflowFieldErrorDto } from '../../models/workflow.dto';
 import type { NewFlowNode } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 
 export interface PaletteEntryVm {
@@ -91,7 +91,7 @@ const PROBLEM_CODES = new Set([
   'START_COUNT', 'UNSUPPORTED', 'NO_BLOCK', 'UNKNOWN_BLOCK', 'UNKNOWN_ROLE', 'UNREACHABLE',
   'NO_OUTGOING', 'MANY_OUTGOING', 'BRANCH_REQUIRED', 'BRANCH_SOURCE', 'WHEN_MISSING',
   'WHEN_DUPLICATE', 'WHEN_INVALID', 'WHEN_UNCOVERED', 'LOOP_WITHOUT_LIMIT', 'NEED_MISSING',
-  'END_NEED_MISSING',
+  'END_NEED_MISSING', 'INVALID_SETTING',
 ]);
 
 const translatedName = (key: WorkflowTranslationKey, lang: AppLanguage): string => workflowTranslations[lang][key];
@@ -242,11 +242,13 @@ export function toNodePanelVm(
   };
 }
 
-export function toPublishErrorLines(errors: readonly { readonly elementId: string | null; readonly message: string }[]): readonly ProblemLineVm[] {
+export function toValidationErrorLines(
+  errors: readonly Pick<WorkflowFieldErrorDto, 'field' | 'message'>[],
+): readonly ProblemLineVm[] {
   return errors.map((error) => ({
     key: '',
     params: { name: '', item: '' },
-    elementId: error.elementId,
+    elementId: error.field,
     message: error.message,
   }));
 }
