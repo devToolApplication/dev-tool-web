@@ -71,6 +71,7 @@
               [panel]="panelContext()"
               (loaded)="store.graphLoaded($event)"
               (edited)="store.graphEdited($event)"
+              (selected)="onEditorSelection($event)"
               (promptRequested)="onPromptRequested($event)"
               (blockChosen)="onBlockChosen($event)"
               (failed)="store.importFailed()"
@@ -82,8 +83,25 @@
             <app-button label="workflow.editor.zoom.fit" ariaLabel="workflow.editor.zoom.fit" variant="secondary" (buttonClick)="zoom('fit')"></app-button>
           </div>
         </section>
-
       </section>
+      @if (!editable() && selectedPromptBlock(); as block) {
+        <app-drawer
+          [open]="readOnlyPromptPickerOpen()"
+          title="workflow.prompt.readOnlyList"
+          [subtitle]="block.name[language()]"
+          size="sm"
+          (openChange)="readOnlyPromptPickerOpen.set($event)"
+        >
+          @for (prompt of block.prompts; track prompt.key) {
+            <app-button
+              [label]="prompt.name[language()]"
+              [block]="true"
+              variant="secondary"
+              (buttonClick)="requestReadOnlyPrompt(prompt.key)"
+            ></app-button>
+          }
+        </app-drawer>
+      }
       @if (store.graph() !== null) {
         <wf-check-bar class="wf-editor__check" [lines]="problemLines()" (focus)="focusElement($event)"></wf-check-bar>
       }
@@ -96,4 +114,9 @@
   @if (!activeDetail() && store.loadError(); as loadError) {
     <app-error-state [message]="loadError" retryLabel="retry" (retry)="store.load(key())"></app-error-state>
   }
+  <wf-prompt-drawer
+    [context]="promptContext()"
+    [canEdit]="promptCanEdit()"
+    (closed)="closePrompt()"
+  ></wf-prompt-drawer>
 </app-page-shell>

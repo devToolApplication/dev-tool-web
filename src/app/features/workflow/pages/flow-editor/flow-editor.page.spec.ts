@@ -15,7 +15,7 @@ import type { FlowGraph } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.mode
 import { ViewportService } from '@core/browser/viewport.service';
 import { WorkflowApi } from '../../api/workflow-api';
 import { WorkflowModule } from '../../workflow.module';
-import type { BlockDto, FlowDetailDto } from '../../models/workflow.dto';
+import type { BlockDto, FlowDetailDto, PromptDto } from '../../models/workflow.dto';
 import { FlowEditorPage } from './flow-editor.page';
 import { FlowEditorStore } from './flow-editor.store';
 
@@ -39,6 +39,10 @@ const flow: FlowDetailDto = {
   revision: 1,
   startGives: [],
   endNeeds: [],
+};
+
+const prompt: PromptDto = {
+  key: 'chapter', version: 1, text: 'Prompt text', updatedBy: null, updatedAt: null, history: [],
 };
 
 async function setup(options: {
@@ -71,6 +75,9 @@ async function setup(options: {
     saveDraft,
     discardDraft,
     publishFlow,
+    getPrompt: vi.fn(() => of(prompt)),
+    savePrompt: vi.fn(() => of(prompt)),
+    previewPrompt: vi.fn(() => of({ prompt: 'Full prompt' })),
   };
   const confirm = { confirm: vi.fn().mockResolvedValue(true) };
   const toast = { error: vi.fn(), success: vi.fn(), info: vi.fn() };
@@ -162,9 +169,6 @@ describe('FlowEditorPage', () => {
     expect(page.hasUnsavedChanges()).toBe(true);
     expect(store.problems().length).toBeGreaterThan(0);
     expect((fixture.nativeElement as HTMLElement).querySelector('wf-check-bar')).not.toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('wf-node-panel')).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('wf-edge-panel')).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('wf-block-palette')).toBeNull();
     i18n.setLanguage(previousLanguage);
   });
 
@@ -281,8 +285,7 @@ describe('FlowEditorPage', () => {
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(true);
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.app-bpmn-editor__properties--hidden')).not.toBeNull();
-    expect(element.querySelector('wf-block-palette')).toBeNull();
+    expect(element.querySelector('.app-bpmn-editor__properties')).toBeNull();
     expect(element.textContent).not.toContain('Lưu nháp');
     expect(element.textContent).not.toContain('Bỏ nháp');
   });
@@ -292,22 +295,50 @@ describe('FlowEditorPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(true);
-    expect(element.querySelector('.app-bpmn-editor__properties--hidden')).not.toBeNull();
-    expect(element.querySelector('wf-block-palette')).toBeNull();
+    expect(fixture.debugElement.query(By.css('wf-prompt-drawer')).componentInstance.canEdit()).toBe(false);
+    expect(element.querySelector('.app-bpmn-editor__properties')).toBeNull();
     expect(element.querySelector('.wf-editor__canvas--phone')).not.toBeNull();
     expect(element.querySelector('.wf-editor__zoom')).not.toBeNull();
   });
 
-  it('keeps the editor editable at tablet width without mounting legacy panels', async () => {
+  it('keeps the editor editable at tablet width and hosts BPMN properties in a drawer', async () => {
     const { fixture } = await setup({ tablet: true, desktop: false });
     const element = fixture.nativeElement as HTMLElement;
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(false);
-    expect(element.querySelector('wf-node-panel')).toBeNull();
-    expect(element.querySelector('wf-edge-panel')).toBeNull();
-    expect(element.querySelector('wf-block-palette')).toBeNull();
-    expect(element.querySelector('app-drawer')).toBeNull();
+    expect(element.querySelector('app-bpmn-editor app-drawer')).not.toBeNull();
     expect(element.querySelector('.wf-editor__zoom')).not.toBeNull();
+  });
+
+  it('lets a user without write permission open a prompt read-only from a selected task', async () => {
+    const block: BlockDto = {
+      key: 'translate', service: 'novel-translate-service', group: { vi: 'Dịch', en: 'Translation' },
+      name: { vi: 'Dịch chương', en: 'Translate chapter' }, description: { vi: 'Dịch', en: 'Translate' },
+      kind: 'service', needs: [], gives: [], revokes: [], outcomes: [], usesAi: true,
+      defaultModelRole: null, prompts: [{ key: 'chapter', name: { vi: 'Chỉ dẫn chương', en: 'Chapter prompt' } }],
+      variables: [], live: true,
+    };
+    const { fixture, page, store, api } = await setup({ permission: false, blocks: [block] });
+    const editor = fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance;
+    store.graphLoaded({
+      nodes: [
+        { id: 'start', kind: 'start', name: 'Start', block: null, modelRole: null, retry: null, maxRounds: null },
+        { id: 'task', kind: 'task', name: 'Translate', block: 'translate', modelRole: null, retry: null, maxRounds: null },
+      ],
+      edges: [],
+    });
+    editor.selected.emit('task');
+    fixture.detectChanges();
+    const promptButton = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.app-drawer__panel app-button button'))
+      .find((button) => button.textContent?.includes('Chỉ dẫn chương'));
+    promptButton?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const textarea = document.body.querySelector<HTMLTextAreaElement>('.app-drawer__panel textarea');
+    expect(page.promptRequested()).toEqual({ nodeId: 'task', promptKey: 'chapter' });
+    expect(api.getPrompt).toHaveBeenCalledWith('chapter');
+    expect(textarea?.readOnly).toBe(true);
   });
 
   it('locks publish in demo mode', async () => {

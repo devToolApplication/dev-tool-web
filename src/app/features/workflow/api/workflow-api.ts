@@ -5,7 +5,10 @@ import type {
   FlowDetailDto,
   FlowSummaryDto,
   ModelRoleDto,
+  PromptDto,
+  PromptPreviewDto,
   PublishRequest,
+  SavePromptRequest,
   SaveDraftRequest,
 } from '../models/workflow.dto';
 
@@ -20,4 +23,7 @@ export abstract class WorkflowApi {
   abstract saveDraft(key: string, request: SaveDraftRequest): Observable<{ readonly revision: number }>;
   abstract discardDraft(key: string): Observable<void>;
   abstract publishFlow(key: string, request: PublishRequest): Observable<{ readonly version: number }>;
+  abstract getPrompt(key: string): Observable<PromptDto>;
+  abstract savePrompt(key: string, request: SavePromptRequest): Observable<PromptDto>;
+  abstract previewPrompt(blockKey: string, service: string, drafts: Readonly<Record<string, string>>): Observable<PromptPreviewDto>;
 }

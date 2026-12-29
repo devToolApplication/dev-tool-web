@@ -12,6 +12,7 @@ import { FlowEditorStore } from './flow-editor.store';
 import { FlowEditorCommands } from './flow-editor.commands';
 import type { HasUnsavedChanges } from '../../unsaved-changes.guard';
 import { ViewportService } from '@core/browser/viewport.service';
+import type { PromptDrawerContext } from '../../components/prompt-drawer/prompt-drawer.component';
 
 @Component({
   selector: 'wf-flow-editor-page',
@@ -30,8 +31,11 @@ export class FlowEditorPage implements HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly permissions = inject(PermissionService);
   private readonly i18n = inject(I18nService);
+  protected readonly language = this.i18n.language;
   private readonly editor = viewChild(BpmnEditorComponent);
   readonly promptRequested = signal<{ readonly nodeId: string; readonly promptKey: string } | null>(null);
+  protected readonly selectedNodeId = signal<string | null>(null);
+  protected readonly readOnlyPromptPickerOpen = signal(false);
 
   protected readonly key = toSignal(this.route.paramMap.pipe(map((params) => params.get('key') ?? '')), { initialValue: '' });
   protected readonly activeDetail = computed(() => {
@@ -58,6 +62,31 @@ export class FlowEditorPage implements HasUnsavedChanges {
     this.permissions.has('AI_AGENT_WORKFLOW_WRITE') && this.viewport.isTabletUp(),
   );
   protected readonly readOnly = computed(() => !this.editable());
+  protected readonly promptCanEdit = computed(() => this.editable());
+  protected readonly selectedPromptBlock = computed(() => {
+    const nodeId = this.selectedNodeId();
+    const node = nodeId === null ? undefined : this.store.graph()?.nodes.find((candidate) => candidate.id === nodeId);
+    return this.store.blocks().find((block) => block.key === node?.block) ?? null;
+  });
+  protected readonly promptContext = computed<PromptDrawerContext | null>(() => {
+    const request = this.promptRequested();
+    if (!request) return null;
+    const node = this.store.graph()?.nodes.find((candidate) => candidate.id === request.nodeId);
+    const block = this.store.blocks().find((candidate) => candidate.key === node?.block);
+    const language = this.i18n.language();
+    const sharedBy = this.store.blocks()
+      .filter((candidate) => candidate.prompts.some((prompt) => prompt.key === request.promptKey))
+      .map((candidate) => candidate.name[language]);
+    return {
+      nodeId: request.nodeId,
+      promptKey: request.promptKey,
+      blockKey: block?.key ?? node?.block ?? '',
+      service: block?.service ?? this.activeDetail()?.service ?? 'novel-translate-service',
+      blockName: block?.name[language] ?? node?.name ?? request.nodeId,
+      variables: block?.variables ?? [],
+      sharedBy,
+    };
+  });
   protected readonly markedIds = computed(() => this.store.problems()
     .map((problem) => problem.elementId)
     .filter((elementId): elementId is string => elementId !== null)
@@ -102,6 +131,10 @@ export class FlowEditorPage implements HasUnsavedChanges {
         aiTask: this.i18n.t('workflow.properties.aiTask'),
         prompt: this.i18n.t('workflow.properties.prompt'),
         block: this.i18n.t('workflow.properties.block'),
+        maxWait: this.i18n.t('workflow.node.maxWait.label'),
+        maxWaitOneDay: this.i18n.t('workflow.node.maxWait.oneDay'),
+        maxWaitThreeDays: this.i18n.t('workflow.node.maxWait.threeDays'),
+        maxWaitEightDays: this.i18n.t('workflow.node.maxWait.eightDays'),
         model: this.i18n.t('workflow.properties.model'),
         retryDelays: this.i18n.t('workflow.properties.retryDelays'),
         needs: this.i18n.t('workflow.properties.needs'),
@@ -180,6 +213,21 @@ export class FlowEditorPage implements HasUnsavedChanges {
 
   onPromptRequested(request: { readonly nodeId: string; readonly promptKey: string }): void {
     this.promptRequested.set(request);
+  }
+
+  onEditorSelection(nodeId: string | null): void {
+    this.selectedNodeId.set(nodeId);
+    this.readOnlyPromptPickerOpen.set(nodeId !== null && !this.editable() &&
+      (this.selectedPromptBlock()?.prompts.length ?? 0) > 0);
+  }
+
+  requestReadOnlyPrompt(promptKey: string): void {
+    const nodeId = this.selectedNodeId();
+    if (nodeId) this.promptRequested.set({ nodeId, promptKey });
+  }
+
+  closePrompt(): void {
+    this.promptRequested.set(null);
   }
 
   onBlockChosen(blockKey: string): void {

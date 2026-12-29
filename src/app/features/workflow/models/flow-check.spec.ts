@@ -13,6 +13,23 @@ import {
 
 const codes = (graph: FlowGraph) => checkFlow(graph, RULES).map((problem) => `${problem.code}:${problem.elementId ?? ''}`);
 
+const branchLoop = (condition: string | null, options: { isDefault?: boolean; hasExit?: boolean } = {}): FlowGraph => ({
+  nodes: [
+    { id: 'start', kind: 'start', name: 'Start', block: null, modelRole: null, retry: null, maxRounds: null },
+    { id: 'work', kind: 'task', name: 'Work', block: 'translate', modelRole: 'translate', retry: null, maxRounds: null },
+    { id: 'branch', kind: 'gateway', name: 'Loop?', block: 'branch', modelRole: null, retry: null, maxRounds: null },
+    { id: 'done', kind: 'end', name: 'Done', block: 'done', modelRole: null, retry: null, maxRounds: null },
+  ],
+  edges: [
+    { id: 'start-work', source: 'start', target: 'work', name: '', when: null, condition: null, order: null, isDefault: false },
+    { id: 'work-branch', source: 'work', target: 'branch', name: '', when: null, condition: null, order: null, isDefault: false },
+    { id: 'loop', source: 'branch', target: 'work', name: '', when: null, condition, order: 1, isDefault: options.isDefault ?? false },
+    ...(options.hasExit === false ? [] : [{
+      id: 'exit', source: 'branch', target: 'done', name: '', when: null, condition: null, order: 2, isDefault: true,
+    }]),
+  ],
+});
+
 describe('checkFlow', () => {
   it('luồng mẫu không có lỗi', () => expect(codes(aFlow())).toEqual([]));
   it('dây ra ô rẽ nhánh thiếu điều kiện', () =>
@@ -34,6 +51,30 @@ describe('checkFlow', () => {
     expect(codes(aFlow()).filter((code) => code.startsWith('LOOP_WITHOUT_LIMIT:'))).toEqual([]));
   it('vòng lặp sau khi hết lượt bị chặn', () =>
     expect(codes(patchEdge(aFlow(), 'over', { target: 'fix' }))).toContain('LOOP_WITHOUT_LIMIT:'));
+  it('accepts a branch back edge that is false from round 10 for every result', () =>
+    expect(codes(branchLoop('round < 10'))).not.toContain('LOOP_WITHOUT_LIMIT:'));
+  it('warns when a branch back edge can remain true from round 10 onward', () =>
+    expect(codes(branchLoop('round >= 10'))).toContain('LOOP_WITHOUT_LIMIT:'));
+  it('does not accept a default route as a bounded loop back edge', () =>
+    expect(codes(branchLoop('round < 10', { isDefault: true }))).toContain('LOOP_WITHOUT_LIMIT:'));
+  it('requires an exit from a bounded gateway loop', () =>
+    expect(codes(branchLoop('round < 10', { hasExit: false }))).toContain('LOOP_WITHOUT_LIMIT:'));
+  it('keeps legacy rounds retry loops valid', () => {
+    const graph: FlowGraph = {
+      nodes: [
+        { id: 'start', kind: 'start', name: 'Start', block: null, modelRole: null, retry: null, maxRounds: null },
+        { id: 'rounds', kind: 'gateway', name: 'Rounds', block: 'rounds', modelRole: null, retry: null, maxRounds: 5 },
+        { id: 'work', kind: 'task', name: 'Work', block: 'translate', modelRole: 'translate', retry: null, maxRounds: null },
+      ],
+      edges: [
+        { id: 'start-rounds', source: 'start', target: 'rounds', name: '', when: null, condition: null, order: null, isDefault: false },
+        { id: 'retry', source: 'rounds', target: 'work', name: '', when: 'retry', condition: null, order: 1, isDefault: false },
+        { id: 'work-rounds', source: 'work', target: 'rounds', name: '', when: null, condition: null, order: null, isDefault: false },
+      ],
+    };
+
+    expect(codes(graph)).not.toContain('LOOP_WITHOUT_LIMIT:');
+  });
   it('ghi nhớ khi chưa chấm đạt', () => {
     const graph = patchEdge(aFlow(), 'f2', { target: 'summary' });
     expect(checkFlow(graph, RULES)).toContainEqual({ code: 'NEED_MISSING', elementId: 'summary', tag: 'passed' });

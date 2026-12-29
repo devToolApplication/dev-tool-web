@@ -5,6 +5,7 @@ const ALLOWED_GROUPS: Readonly<Record<string, readonly string[]>> = {
   'bpmn:SequenceFlow': ['general', 'sequence-flow'],
   'bpmn:EndEvent': ['general', 'end-behavior'],
   'bpmn:ExclusiveGateway': ['general', 'rounds'],
+  'bpmn:IntermediateCatchEvent': ['general', 'wait'],
 };
 
 export class FilterGroupsProvider {

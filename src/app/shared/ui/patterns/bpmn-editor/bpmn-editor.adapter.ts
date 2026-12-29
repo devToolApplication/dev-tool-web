@@ -7,6 +7,7 @@ import type { FlowEdgePatch, FlowGraph, FlowNodePatch, NewFlowNode } from './bpm
 import { BPMN_LABEL_KEYS } from './bpmn-labels';
 import { AI_TASK_PROPERTIES_MODULE } from './properties/ai-task.provider';
 import { END_EVENT_PROPERTIES_MODULE } from './properties/end-event.provider';
+import { WAIT_EVENT_PROPERTIES_MODULE } from './properties/wait-event.provider';
 import { FILTER_GROUPS_MODULE } from './properties/filter-groups.provider';
 import { BPMN_EDITOR_PALETTE_MODULE } from './properties/bpmn-editor.palette';
 import { ERROR_BOUNDARY_CONTEXT_PAD_MODULE } from './properties/error-boundary.context-pad';
@@ -42,6 +43,11 @@ interface BpmnInstance {
   saveXML(options: { readonly format: boolean }): Promise<{ readonly xml?: string }>;
   getDefinitions(): ModdleDefinitions;
   destroy(): void;
+}
+
+interface BpmnPropertiesPanel {
+  attachTo(container: HTMLElement): void;
+  detach(): void;
 }
 
 interface BpmnConstructorOptions {
@@ -112,6 +118,7 @@ export async function loadBpmnLib(): Promise<BpmnLib> {
       SERVICE_TASK_PROPERTIES_MODULE,
       SEQUENCE_FLOW_PROPERTIES_MODULE,
       END_EVENT_PROPERTIES_MODULE,
+      WAIT_EVENT_PROPERTIES_MODULE,
       FILTER_GROUPS_MODULE,
       BPMN_EDITOR_PALETTE_MODULE,
       ERROR_BOUNDARY_CONTEXT_PAD_MODULE,
@@ -166,7 +173,7 @@ export class BpmnEditorAdapter {
             },
           ],
         },
-        ...(!options.readOnly && options.propertiesHost
+        ...(!options.readOnly && lib.propertiesModules
           ? [
               { bpmnEditorPanel: ['value', options.panel ?? EMPTY_BPMN_PANEL] },
               {
@@ -232,6 +239,14 @@ export class BpmnEditorAdapter {
     this.applyMarkers();
     this.fitCanvas();
     return toFlowGraph(this.instance.getDefinitions());
+  }
+
+  attachPropertiesPanel(container: HTMLElement): void {
+    this.instance.get<BpmnPropertiesPanel>('propertiesPanel').attachTo(container);
+  }
+
+  detachPropertiesPanel(): void {
+    this.instance.get<BpmnPropertiesPanel>('propertiesPanel').detach();
   }
 
   private fitCanvas(): void {

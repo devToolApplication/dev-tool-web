@@ -87,12 +87,7 @@
 
 @media (max-width: 767.98px) {
   .wf-editor__canvas--phone {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .wf-editor__canvas--phone app-bpmn-editor {
-    min-width: 56rem;
+    overflow: hidden;
   }
 }
 

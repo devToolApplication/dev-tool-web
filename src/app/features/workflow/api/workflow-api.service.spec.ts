@@ -159,6 +159,47 @@ describe('WorkflowApiService', () => {
     await expect(result).resolves.toEqual({ version: 2 });
   });
 
+  it('gets a prompt and its history', async () => {
+    const data = {
+      key: 'translation.common', version: 3, text: 'Translate {{segments}}', updatedBy: 'editor',
+      updatedAt: '2026-12-29T00:00:00Z',
+      history: [{ version: 2, text: 'Old {{segments}}', updatedBy: 'editor', updatedAt: '2026-12-28T00:00:00Z' }],
+    };
+    const result = firstValueFrom(api.getPrompt('translation.common'));
+    const request = http.expectOne(`${baseUrl}/workflow-prompts/translation.common`);
+
+    expect(request.request.method).toBe('GET');
+    request.flush({ status: 200, data });
+
+    await expect(result).resolves.toEqual(data);
+  });
+
+  it('saves a prompt with its base version', async () => {
+    const body = { text: 'Updated {{segments}}', baseVersion: 3 };
+    const result = firstValueFrom(api.savePrompt('translation.common', body));
+    const request = http.expectOne(`${baseUrl}/workflow-prompts/translation.common`);
+
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual(body);
+    request.flush({ status: 200, data: { key: 'translation.common', version: 4, text: body.text, history: [] } });
+
+    await expect(result).resolves.toMatchObject({ key: 'translation.common', version: 4, text: body.text });
+  });
+
+  it('previews the complete prompt using draft overrides and the service query', async () => {
+    const drafts = { 'translation.common': 'Draft {{segments}}' };
+    const result = firstValueFrom(api.previewPrompt('translate', 'novel-translate-service', drafts));
+    const request = http.expectOne(
+      `${baseUrl}/workflow-blocks/translate/prompt-preview?service=novel-translate-service`,
+    );
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ drafts });
+    request.flush({ status: 200, data: { prompt: 'Expanded prompt' } });
+
+    await expect(result).resolves.toEqual({ prompt: 'Expanded prompt' });
+  });
+
   it('throws ApiEnvelopeError when the envelope contains an errorCode', async () => {
     const result = firstValueFrom(api.listBlocks('novel-translate-service'));
     const request = http.expectOne(`${baseUrl}/workflow-blocks?service=novel-translate-service`);

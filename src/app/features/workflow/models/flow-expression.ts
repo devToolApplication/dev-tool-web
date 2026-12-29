@@ -6,10 +6,12 @@ export type ExpressionErrorCode = 'EXPRESSION_INVALID' | 'EXPRESSION_UNKNOWN_VAR
 
 export interface ParsedExpression {
   readonly comparedResults: readonly string[];
+  readonly comparedRounds: readonly number[];
   /** Có thể đúng với kết quả này không, khi chưa biết `round`. */
   mayMatch(result: string): boolean;
   /** Chắc chắn đúng với kết quả này, dù `round` là bao nhiêu. */
   mustMatch(result: string): boolean;
+  matches(round: number, result: string): boolean;
 }
 
 export type ExpressionParse =
@@ -21,9 +23,10 @@ type Value = boolean | number | string | undefined;
 
 interface Term {
   readonly type: ValueType;
-  readonly literal?: string;
+  readonly literal?: string | number;
   readonly isResult?: boolean;
-  readonly evaluate: (result: string) => Value;
+  readonly isRound?: boolean;
+  readonly evaluate: (result?: string, round?: number) => Value;
 }
 
 const MAX_LENGTH = 500;
@@ -70,6 +73,7 @@ function compare(operator: string, left: Value, right: Value): Value {
 
 export function parseExpression(source: string): ExpressionParse {
   const comparedResults = new Set<string>();
+  const comparedRounds = new Set<number>();
   let tokens: string[] = [];
   let index = 0;
 
@@ -85,10 +89,13 @@ export function parseExpression(source: string): ExpressionParse {
       const literal = token.slice(1, -1).replace(/\\(["\\])/g, '$1');
       return { type: 'string', literal, evaluate: () => literal };
     }
-    if (/^[0-9]/.test(token)) return { type: 'number', evaluate: () => Number(token) };
+    if (/^[0-9]/.test(token)) {
+      const literal = Number(token);
+      return { type: 'number', literal, evaluate: () => literal };
+    }
     if (token === 'true' || token === 'false') return bool(() => token === 'true');
     if (token === 'result') return { type: 'string', isResult: true, evaluate: (result) => result };
-    if (token === 'round') return { type: 'number', evaluate: () => undefined };
+    if (token === 'round') return { type: 'number', isRound: true, evaluate: (_result, round) => round };
     return fail(/^[\p{L}_]/u.test(token) ? 'EXPRESSION_UNKNOWN_VARIABLE' : 'EXPRESSION_INVALID');
   };
 
@@ -97,8 +104,8 @@ export function parseExpression(source: string): ExpressionParse {
       if (nesting >= MAX_NESTING) fail();
       const operand = unary(nesting + 1);
       requireBoolean(operand);
-      return bool((result) => {
-        const value = operand.evaluate(result);
+      return bool((result, round) => {
+        const value = operand.evaluate(result, round);
         return value === undefined ? undefined : !value;
       });
     }
@@ -117,10 +124,12 @@ export function parseExpression(source: string): ExpressionParse {
       const operator = tokens[index++] as string;
       const right = unary(nesting);
       if (left.type !== right.type || (!['==', '!='].includes(operator) && left.type !== 'number')) fail('EXPRESSION_TYPE');
-      if (left.isResult && right.literal !== undefined) comparedResults.add(right.literal);
-      if (right.isResult && left.literal !== undefined) comparedResults.add(left.literal);
+      if (left.isResult && typeof right.literal === 'string') comparedResults.add(right.literal);
+      if (right.isResult && typeof left.literal === 'string') comparedResults.add(left.literal);
+      if (left.isRound && typeof right.literal === 'number') comparedRounds.add(right.literal);
+      if (right.isRound && typeof left.literal === 'number') comparedRounds.add(left.literal);
       const first = left;
-      left = bool((result) => compare(operator, first.evaluate(result), right.evaluate(result)));
+      left = bool((result, round) => compare(operator, first.evaluate(result, round), right.evaluate(result, round)));
     }
     return left;
   };
@@ -128,9 +137,9 @@ export function parseExpression(source: string): ExpressionParse {
   /** Logic ba giá trị: `decisive` ở một vế là đủ kết luận, dù vế kia chưa biết. */
   const combine = (first: Term, second: Term, decisive: boolean): Term => {
     requireBoolean(first, second);
-    return bool((result) => {
-      const left = first.evaluate(result);
-      const right = second.evaluate(result);
+    return bool((result, round) => {
+      const left = first.evaluate(result, round);
+      const right = second.evaluate(result, round);
       if (left === decisive || right === decisive) return decisive;
       return left === undefined || right === undefined ? undefined : !decisive;
     });
@@ -157,8 +166,10 @@ export function parseExpression(source: string): ExpressionParse {
     return {
       expression: {
         comparedResults: [...comparedResults],
-        mayMatch: (result) => root.evaluate(result) !== false,
-        mustMatch: (result) => root.evaluate(result) === true,
+        comparedRounds: [...comparedRounds],
+        mayMatch: (result) => root.evaluate(result, undefined) !== false,
+        mustMatch: (result) => root.evaluate(result, undefined) === true,
+        matches: (round, result) => root.evaluate(result, round) === true,
       },
       error: null,
     };

@@ -46,6 +46,8 @@ const MAX_INTEGER = 2_147_483_647;
 
 type OutgoingMap = ReadonlyMap<string, readonly FlowEdge[]>;
 
+const FIRST_UNBOUNDED_ROUND = 10;
+
 const makeProblem = (code: FlowProblemCode, elementId: string | null = null, tag: string | null = null): FlowProblem => ({
   code,
   elementId,
@@ -273,26 +275,142 @@ const checkBranchConditions = (graph: FlowGraph, outgoing: OutgoingMap, rules: F
 const usesExpressionRouting = (edges: readonly FlowEdge[]): boolean =>
   edges.some((edge) => edge.condition !== null || edge.isDefault);
 
-const checkLoops = (graph: FlowGraph): FlowProblem[] => {
-  const roundIds = new Set(graph.nodes.filter(isRounds).map((node) => node.id));
-  const remaining = flowNodes(graph);
-  const remainingIds = new Set(remaining.map((node) => node.id));
-  const visiting = new Set<string>();
-  const visited = new Set<string>();
-  const hasCycle = (nodeId: string): boolean => {
-    if (visiting.has(nodeId)) return true;
-    if (visited.has(nodeId)) return false;
-    visiting.add(nodeId);
-    for (const edge of graph.edges) {
-      if (roundIds.has(edge.source) && edge.when === 'retry') continue;
-      if (edge.source === nodeId && remainingIds.has(edge.target) && hasCycle(edge.target)) return true;
+interface DfsFrame {
+  readonly nodeId: string;
+  nextEdgeIndex: number;
+}
+
+const backEdgeIds = (graph: FlowGraph, outgoing: ReadonlyMap<string, readonly FlowEdge[]>): ReadonlySet<string> => {
+  const start = graph.nodes.find((node) => node.kind === 'start');
+  if (!start) return new Set();
+  const visited = new Set([start.id]);
+  const active = new Set([start.id]);
+  const backEdges = new Set<string>();
+  const pending: DfsFrame[] = [{ nodeId: start.id, nextEdgeIndex: 0 }];
+
+  while (pending.length > 0) {
+    const frame = pending.at(-1);
+    if (!frame) break;
+    const edges = outgoing.get(frame.nodeId) ?? [];
+    if (frame.nextEdgeIndex === edges.length) {
+      active.delete(frame.nodeId);
+      pending.pop();
+      continue;
     }
-    visiting.delete(nodeId);
-    visited.add(nodeId);
-    return false;
-  };
-  return remaining.some((node) => hasCycle(node.id)) ? [makeProblem('LOOP_WITHOUT_LIMIT')] : [];
+    const edge = edges[frame.nextEdgeIndex];
+    frame.nextEdgeIndex += 1;
+    if (!edge) continue;
+    if (active.has(edge.target)) {
+      backEdges.add(edge.id);
+    } else if (!visited.has(edge.target)) {
+      visited.add(edge.target);
+      active.add(edge.target);
+      pending.push({ nodeId: edge.target, nextEdgeIndex: 0 });
+    }
+  }
+  return backEdges;
 };
+
+const reachableIds = (
+  start: string,
+  adjacency: ReadonlyMap<string, readonly FlowEdge[]>,
+  ignoredEdgeId: string,
+  reverse: boolean,
+): Set<string> => {
+  const visited = new Set([start]);
+  const pending = [start];
+  while (pending.length > 0) {
+    const nodeId = pending.shift();
+    if (nodeId === undefined) continue;
+    for (const edge of adjacency.get(nodeId) ?? []) {
+      if (edge.id === ignoredEdgeId) continue;
+      const next = reverse ? edge.source : edge.target;
+      if (!visited.has(next)) {
+        visited.add(next);
+        pending.push(next);
+      }
+    }
+  }
+  return visited;
+};
+
+const hasGatewayExit = (
+  edge: FlowEdge,
+  outgoing: ReadonlyMap<string, readonly FlowEdge[]>,
+  incoming: ReadonlyMap<string, readonly FlowEdge[]>,
+): boolean => {
+  const loopNodes = reachableIds(edge.target, outgoing, edge.id, false);
+  const nodesLeadingToGateway = reachableIds(edge.source, incoming, edge.id, true);
+  for (const nodeId of loopNodes) {
+    if (!nodesLeadingToGateway.has(nodeId)) loopNodes.delete(nodeId);
+  }
+  return (outgoing.get(edge.source) ?? []).some((candidate) =>
+    candidate.id !== edge.id && !loopNodes.has(candidate.target));
+};
+
+const isBoundedCondition = (condition: string | null): boolean => {
+  if (condition === null || !condition.trim()) return false;
+  const parsed = parseExpression(condition);
+  if (!parsed.expression) return false;
+  const results = new Set(parsed.expression.comparedResults);
+  let otherResult = '__other_result__';
+  while (results.has(otherResult)) otherResult += '_';
+  results.add(otherResult);
+  const rounds = new Set<number>([FIRST_UNBOUNDED_ROUND]);
+  for (const boundary of parsed.expression.comparedRounds) {
+    if (boundary >= FIRST_UNBOUNDED_ROUND) rounds.add(boundary);
+    if (boundary - 1 >= FIRST_UNBOUNDED_ROUND) rounds.add(boundary - 1);
+    if (boundary + 1 >= FIRST_UNBOUNDED_ROUND) rounds.add(boundary + 1);
+  }
+  for (const round of rounds) {
+    for (const result of results) {
+      if (parsed.expression.matches(round, result)) return false;
+    }
+  }
+  return true;
+};
+
+const hasUnboundedCycle = (graph: FlowGraph): boolean => {
+  const allOutgoing = new Map<string, FlowEdge[]>();
+  const allIncoming = new Map<string, FlowEdge[]>();
+  for (const edge of graph.edges) {
+    allOutgoing.set(edge.source, [...(allOutgoing.get(edge.source) ?? []), edge]);
+    allIncoming.set(edge.target, [...(allIncoming.get(edge.target) ?? []), edge]);
+  }
+  const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const backEdges = backEdgeIds(graph, allOutgoing);
+  const boundedBackEdges = new Set(graph.edges.filter((edge) => {
+    const source = nodesById.get(edge.source);
+    return backEdges.has(edge.id) && source?.kind === 'gateway' && source.block === 'branch' &&
+      !edge.isDefault && hasGatewayExit(edge, allOutgoing, allIncoming) && isBoundedCondition(edge.condition);
+  }).map((edge) => edge.id));
+  const nodeIds = new Set(flowNodes(graph).map((node) => node.id));
+  const relevantOutgoing = new Map<string, FlowEdge[]>();
+  const incomingCounts = new Map([...nodeIds].map((id) => [id, 0]));
+  for (const edge of graph.edges) {
+    const source = nodesById.get(edge.source);
+    if (!source || !nodeIds.has(edge.source) || !nodeIds.has(edge.target) || boundedBackEdges.has(edge.id) ||
+      (isRounds(source) && edge.when === 'retry')) continue;
+    relevantOutgoing.set(edge.source, [...(relevantOutgoing.get(edge.source) ?? []), edge]);
+    incomingCounts.set(edge.target, (incomingCounts.get(edge.target) ?? 0) + 1);
+  }
+  const pending = [...incomingCounts].filter(([, count]) => count === 0).map(([id]) => id);
+  let visited = 0;
+  while (pending.length > 0) {
+    const nodeId = pending.shift();
+    if (!nodeId) continue;
+    visited += 1;
+    for (const edge of relevantOutgoing.get(nodeId) ?? []) {
+      const remaining = (incomingCounts.get(edge.target) ?? 0) - 1;
+      incomingCounts.set(edge.target, remaining);
+      if (remaining === 0) pending.push(edge.target);
+    }
+  }
+  return visited !== incomingCounts.size;
+};
+
+const checkLoops = (graph: FlowGraph): FlowProblem[] =>
+  hasUnboundedCycle(graph) ? [makeProblem('LOOP_WITHOUT_LIMIT')] : [];
 
 const allDataTags = (rules: FlowRules): Set<string> => {
   const tags = new Set(rules.startGives);

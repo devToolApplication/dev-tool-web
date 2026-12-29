@@ -91,6 +91,7 @@ export interface BpmnPanelLabels {
   readonly aiTask: string;
   readonly prompt: string;
   readonly block: string;
+  readonly maxWait: string;
   readonly model: string;
   readonly retryDelays: string;
   readonly needs: string;
@@ -126,6 +127,7 @@ export const EMPTY_BPMN_PANEL: BpmnPanelContext = {
     aiTask: '',
     prompt: '',
     block: '',
+    maxWait: '',
     model: '',
     retryDelays: '',
     needs: '',

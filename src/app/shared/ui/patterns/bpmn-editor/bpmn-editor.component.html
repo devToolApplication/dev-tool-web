@@ -5,9 +5,18 @@
     role="application"
     [attr.aria-label]="canvasLabel()"
   ></div>
-  <div
-    #propertiesHost
-    class="app-bpmn-editor__properties bio-theme-parent"
-    [class.app-bpmn-editor__properties--hidden]="readOnly()"
-  ></div>
+  @if (!readOnly() && isDesktop()) {
+    <div #desktopPropertiesHost class="app-bpmn-editor__properties bio-theme-parent"></div>
+  }
 </div>
+@if (!readOnly() && !isDesktop()) {
+  <app-drawer
+    [open]="propertiesDrawerOpen()"
+    title="workflow.editor.propertiesTitle"
+    size="comfortable"
+    (attached)="onPropertiesDrawerAttached()"
+    (openChange)="onPropertiesDrawerChange($event)"
+  >
+    <div data-bpmn-properties-host class="app-bpmn-editor__properties bio-theme-parent"></div>
+  </app-drawer>
+}

@@ -8,6 +8,7 @@ export interface PropertiesElement {
     readonly $type?: string;
     readonly id?: string;
     readonly block?: string;
+    readonly maxWaitMinutes?: number;
     readonly aiTask?: boolean;
     readonly provider?: string;
     readonly model?: string;

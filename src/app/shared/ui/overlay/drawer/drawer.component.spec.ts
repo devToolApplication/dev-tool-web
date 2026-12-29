@@ -116,6 +116,33 @@ describe('DrawerComponent', () => {
     expect(openChange).toHaveBeenCalledWith(false);
   });
 
+  it('keeps the drawer open when its async close guard rejects closing', async () => {
+    const openChange = vi.spyOn(component.openChange, 'emit');
+    component.open = true;
+    component.closeGuard = vi.fn(async () => false);
+    fixture.detectChanges();
+
+    component.close();
+    await fixture.whenStable();
+
+    expect(component.closeGuard).toHaveBeenCalledOnce();
+    expect(openChange).not.toHaveBeenCalled();
+    expect(document.body.querySelector('.app-drawer')).toBeTruthy();
+  });
+
+  it('closes after its async close guard accepts closing', async () => {
+    const closed = vi.spyOn(component.closed, 'emit');
+    component.open = true;
+    component.closeGuard = vi.fn(async () => true);
+    fixture.detectChanges();
+
+    component.close();
+    await fixture.whenStable();
+
+    expect(component.closeGuard).toHaveBeenCalledOnce();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
   it('sets dialog accessibility attributes and restores focus', () => {
     const trigger = document.createElement('button');
     document.body.appendChild(trigger);

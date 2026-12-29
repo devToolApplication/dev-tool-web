@@ -1,0 +1,115 @@
+<app-drawer
+  [open]="drawerOpen()"
+  [title]="'workflow.prompt.title'"
+  [subtitle]="context()?.blockName ?? ''"
+  size="lg"
+  [closeGuard]="allowClose"
+  [loading]="loading()"
+  [error]="error() && !conflict() ? error() : null"
+  (closed)="onClosed()"
+  (retry)="reload()"
+>
+  @if (context(); as context) {
+    <div class="wf-prompt">
+      @if (sharedWarning(); as warning) {
+        <app-alert variant="warning" [message]="warning"></app-alert>
+      }
+      @if (error() && conflict()) {
+        <app-alert
+          variant="warning"
+          [message]="error()!"
+          actionLabel="workflow.prompt.reload"
+          (action)="reload()"
+        ></app-alert>
+      } @else if (error()) {
+        <app-alert variant="danger" [message]="error()!"></app-alert>
+      }
+
+      <section class="wf-prompt__editor" aria-labelledby="wf-prompt-editor-title">
+        <h3 id="wf-prompt-editor-title">{{ 'workflow.prompt.editor' | translateContent }}</h3>
+        <app-input-area
+          data-prompt-editor
+          inputId="wf-prompt-text"
+          label="workflow.prompt.editorLabel"
+          [value]="draft()"
+          [readonly]="!canEdit()"
+          [rows]="14"
+          [maxRows]="30"
+          (valueChange)="onDraftChange($event)"
+        ></app-input-area>
+      </section>
+
+      <section class="wf-prompt__variables" aria-labelledby="wf-prompt-variables-title">
+        <h3 id="wf-prompt-variables-title">{{ 'workflow.prompt.variables' | translateContent }}</h3>
+        <div class="wf-prompt__variable-list">
+          @for (variable of variables(); track variable.key) {
+            <app-button
+              [attr.data-variable]="variable.key"
+              [label]="'{{' + variable.key + '}}'"
+              [ariaLabel]="'{{' + variable.key + '}}'"
+              variant="secondary"
+              size="sm"
+              [disabled]="!canEdit()"
+              [pressed]="variable.used"
+              (buttonClick)="insertVariable(variable.key)"
+            ></app-button>
+            <span class="wf-prompt__variable-label">{{ variable.label }}</span>
+            @if (variable.used) {
+              <span class="wf-prompt__used">{{ 'workflow.prompt.alreadyUsed' | translateContent }}</span>
+            }
+          } @empty {
+            <p>{{ 'workflow.prompt.noVariables' | translateContent }}</p>
+          }
+        </div>
+      </section>
+
+      <section class="wf-prompt__history" aria-labelledby="wf-prompt-history-title">
+        <h3 id="wf-prompt-history-title">{{ 'workflow.prompt.history' | translateContent }}</h3>
+        @for (revision of prompt()?.history ?? []; track revision.version) {
+          <div class="wf-prompt__revision">
+            <span>{{ 'workflow.prompt.version' | translateContent }} {{ revision.version }}</span>
+            <app-button label="workflow.prompt.view" variant="ghost" size="sm" (buttonClick)="viewRevision(revision)"></app-button>
+            <app-button
+              label="workflow.prompt.restore"
+              variant="secondary"
+              size="sm"
+              [disabled]="!canEdit()"
+              (buttonClick)="restoreRevision(revision)"
+            ></app-button>
+          </div>
+        } @empty {
+          <p>{{ 'workflow.prompt.noHistory' | translateContent }}</p>
+        }
+      </section>
+
+      @if (viewedRevision(); as revision) {
+        <section class="wf-prompt__preview" aria-label="{{ 'workflow.prompt.revisionPreview' | translateContent }}">
+          <h3>{{ 'workflow.prompt.version' | translateContent }} {{ revision.version }}</h3>
+          <pre>{{ revision.text }}</pre>
+        </section>
+      } @else if (previewText(); as preview) {
+        <section class="wf-prompt__preview" aria-label="{{ 'workflow.prompt.fullPreview' | translateContent }}">
+          <h3>{{ 'workflow.prompt.fullPreview' | translateContent }}</h3>
+          <pre>{{ preview }}</pre>
+        </section>
+      }
+    </div>
+  }
+
+  <div drawer-footer class="wf-prompt__footer">
+    <app-button
+      label="workflow.prompt.fullPreview"
+      variant="secondary"
+      [loading]="previewLoading()"
+      [disabled]="!canEdit()"
+      (buttonClick)="preview()"
+    ></app-button>
+    <app-button
+      label="workflow.prompt.save"
+      variant="primary"
+      [loading]="saving()"
+      [disabled]="!canEdit() || !dirty()"
+      (buttonClick)="save()"
+    ></app-button>
+  </div>
+</app-drawer>

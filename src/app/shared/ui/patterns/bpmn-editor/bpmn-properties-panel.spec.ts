@@ -158,6 +158,19 @@ describe('BPMN properties panel with real bpmn-js', () => {
     expect(xml).not.toContain('dt:model=');
   });
 
+  it('moves and detaches the existing properties panel without recreating the modeler', async () => {
+    const { adapter: realAdapter, propertiesHost } = await createAdapter();
+    await realAdapter.importXml(LEGACY_XML);
+    const nextHost = document.createElement('div');
+
+    realAdapter.attachPropertiesPanel(nextHost);
+    expect(nextHost.querySelector('.bio-properties-panel-container')).not.toBeNull();
+    expect(propertiesHost.querySelector('.bio-properties-panel-container')).toBeNull();
+
+    realAdapter.detachPropertiesPanel();
+    expect(nextHost.querySelector('.bio-properties-panel-container')).toBeNull();
+  });
+
   it('offers the wrapper AI, prompt, implementation, sequence-flow, end-event, and rounds groups', async () => {
     const {
       adapter: realAdapter,

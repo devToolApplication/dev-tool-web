@@ -12,6 +12,7 @@ const meta: Meta<DrawerComponent> = {
     side: 'right',
     closeOnBackdrop: true,
     closeOnEsc: true,
+    closeGuard: async () => true,
     loading: false,
     empty: false,
   },
@@ -83,5 +84,11 @@ export const Empty: Story = {
   args: {
     empty: true,
     emptyDescription: 'No drawer metadata to show.',
+  },
+};
+
+export const GuardedClose: Story = {
+  args: {
+    closeGuard: async () => true,
   },
 };

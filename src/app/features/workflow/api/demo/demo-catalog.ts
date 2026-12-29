@@ -8,6 +8,7 @@ const translation = tag('translation', 'Bản dịch', 'Translation');
 const passed = tag('passed', 'Bản dịch đã đạt', 'Approved translation');
 const reviewNotes = tag('review-notes', 'Góp ý', 'Review notes');
 const summary = tag('summary', 'Tóm tắt chương', 'Chapter summary');
+const segments = tag('segments', 'Các đoạn cần xử lý', 'Segments to process');
 
 export const DEMO_ROLES: readonly ModelRoleDto[] = [
   { key: 'translate', name: text('Model dịch', 'Translation model'), hint: text('Dùng cho dịch và sửa', 'For translation and revisions') },
@@ -42,7 +43,7 @@ export const DEMO_BLOCKS: readonly BlockDto[] = [
   {
     key: 'translate', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
     name: text('Dịch chương', 'Translate chapter'), description: text('AI dịch chương từ câu gốc.', 'AI translates a chapter from its source text.'),
-    kind: 'service', needs: [source], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [], variables: [source, translation], live: true,
+    kind: 'service', needs: [source], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [{ key: 'translation.common', name: text('Chỉ dẫn dịch chung', 'Shared translation instructions') }], variables: [source, translation, segments], live: true,
   },
   {
     key: 'qa', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
@@ -57,7 +58,7 @@ export const DEMO_BLOCKS: readonly BlockDto[] = [
   {
     key: 'fix', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
     name: text('Sửa theo góp ý', 'Revise from feedback'), description: text('Chỉ sửa những câu bước chấm chỉ ra.', 'Revises only the sentences identified by review.'),
-    kind: 'service', needs: [translation, reviewNotes], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [], live: true,
+    kind: 'service', needs: [translation, reviewNotes], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [{ key: 'translation.common', name: text('Chỉ dẫn dịch chung', 'Shared translation instructions') }], variables: [translation, reviewNotes, segments], live: true,
   },
   {
     key: 'context', service: 'novel-translate-service', group: text('Ghi nhớ', 'Memory'),

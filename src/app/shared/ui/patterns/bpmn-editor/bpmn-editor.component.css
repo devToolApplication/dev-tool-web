@@ -47,8 +47,14 @@
   --bio-focus-ring: var(--app-primary);
 }
 
-.app-bpmn-editor__properties--hidden {
-  display: none;
+@media (max-width: 1279.98px) {
+  .app-bpmn-editor__frame {
+    min-width: 0;
+  }
+
+  .app-bpmn-editor__canvas {
+    min-width: 0;
+  }
 }
 
 :host ::ng-deep .bio-properties-panel {
@@ -72,6 +78,7 @@
 }
 
 :host ::ng-deep .app-bpmn-editor__prompt-entry {
+  padding: 0.5rem 0.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -80,6 +87,9 @@
 }
 
 :host ::ng-deep .app-bpmn-editor__prompt-button {
+  flex: 0 0 auto;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--app-radius-md);
   color: var(--app-primary);
   border: 1px solid var(--app-border);
   background: var(--app-surface);

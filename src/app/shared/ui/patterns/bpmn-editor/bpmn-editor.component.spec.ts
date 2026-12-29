@@ -1,7 +1,11 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
+import type { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '@core/i18n/i18n.service';
+import { SharedModule } from '@shared/shared.module';
+import { provideSharedTesting } from '@shared/testing/shared-test.providers';
+import { ViewportService } from '@core/browser/viewport.service';
 import { BpmnEditorComponent } from './bpmn-editor.component';
 import { BPMN_ADAPTER_FACTORY } from './bpmn-editor.adapter';
 import type { BpmnEditorAdapter } from './bpmn-editor.adapter';
@@ -11,6 +15,9 @@ import { EMPTY_BPMN_PANEL } from './bpmn-editor.models';
 
 type AdapterDouble = BpmnEditorAdapter & {
   readonly exportXml: ReturnType<typeof vi.fn<() => Promise<string>>>;
+  readonly attachPropertiesPanel: ReturnType<typeof vi.fn<(host: HTMLElement) => void>>;
+  readonly detachPropertiesPanel: ReturnType<typeof vi.fn<() => void>>;
+  readonly destroy: ReturnType<typeof vi.fn<() => void>>;
   readonly refreshLabels: ReturnType<typeof vi.fn<() => void>>;
   readonly setMarkers: ReturnType<typeof vi.fn<(ids: readonly string[]) => void>>;
 };
@@ -30,6 +37,8 @@ function createAdapter(
     remove: vi.fn(),
     undo: vi.fn(),
     zoom: vi.fn(),
+    attachPropertiesPanel: vi.fn<(host: HTMLElement) => void>(),
+    detachPropertiesPanel: vi.fn<() => void>(),
     setMarkers: vi.fn<(ids: readonly string[]) => void>(),
     refreshLabels: vi.fn<() => void>(),
     destroy: vi.fn(),
@@ -39,8 +48,15 @@ function createAdapter(
 function setup(factory: ReturnType<typeof vi.fn>) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
-    declarations: [BpmnEditorComponent],
-    providers: [{ provide: BPMN_ADAPTER_FACTORY, useValue: factory }],
+    imports: [SharedModule],
+    providers: [
+      ...provideSharedTesting(),
+      { provide: BPMN_ADAPTER_FACTORY, useValue: factory },
+      {
+        provide: ViewportService,
+        useValue: { isDesktop: signal(false), isTabletUp: signal(true) },
+      },
+    ],
   });
   const fixture = TestBed.createComponent(BpmnEditorComponent);
   fixture.componentRef.setInput('xml', '<definitions />');
@@ -82,11 +98,13 @@ describe('BpmnEditorComponent', () => {
     };
     let adapterOptions: BpmnEditorOptions | undefined;
     let adapterEvents: BpmnEditorEvents | undefined;
-    const factory = vi.fn(async (_host: HTMLElement, options: BpmnEditorOptions, events: BpmnEditorEvents) => {
-      adapterOptions = options;
-      adapterEvents = events;
-      return adapter;
-    });
+    const factory = vi.fn(
+      async (_host: HTMLElement, options: BpmnEditorOptions, events: BpmnEditorEvents) => {
+        adapterOptions = options;
+        adapterEvents = events;
+        return adapter;
+      },
+    );
     const fixture = setup(factory);
     fixture.componentRef.setInput('panel', panel);
     const requested = vi.fn();
@@ -216,6 +234,116 @@ describe('BpmnEditorComponent', () => {
     expect(factory.mock.calls[1]?.[1]).toEqual(expect.objectContaining({ readOnly: true }));
     expect(loaded).toHaveBeenCalledOnce();
     expect(first.destroy).toHaveBeenCalledOnce();
+    fixture.destroy();
+  });
+
+  it('attaches tablet properties to the drawer without recreating the adapter', async () => {
+    const adapter = createAdapter();
+    let adapterEvents: BpmnEditorEvents | undefined;
+    const factory = vi.fn(
+      async (_host: HTMLElement, _options: BpmnEditorOptions, events: BpmnEditorEvents) => {
+        adapterEvents = events;
+        return adapter;
+      },
+    );
+    const fixture = setup(factory);
+    await render(fixture);
+
+    adapterEvents?.selected('task-1');
+    await render(fixture);
+
+    expect(document.body.querySelector('.app-drawer__panel')).not.toBeNull();
+    const propertiesHost = document.body.querySelector<HTMLElement>('[data-bpmn-properties-host]');
+    expect(propertiesHost).toBeInstanceOf(HTMLElement);
+    expect(adapter.attachPropertiesPanel).toHaveBeenCalledWith(propertiesHost);
+    expect(factory).toHaveBeenCalledOnce();
+    fixture.destroy();
+  });
+
+  it('keeps the adapter and selection when the tablet properties drawer attaches', async () => {
+    const adapter = createAdapter();
+    let adapterEvents: BpmnEditorEvents | undefined;
+    const factory = vi.fn(
+      async (_host: HTMLElement, _options: BpmnEditorOptions, events: BpmnEditorEvents) => {
+        adapterEvents = events;
+        return adapter;
+      },
+    );
+    const fixture = setup(factory);
+    const selected = vi.fn();
+    fixture.componentInstance.selected.subscribe(selected);
+    await render(fixture);
+
+    adapterEvents?.selected('task-1');
+    await render(fixture);
+
+    expect(document.body.querySelector('.app-drawer__panel')).not.toBeNull();
+    expect(factory).toHaveBeenCalledOnce();
+    expect(selected).toHaveBeenLastCalledWith('task-1');
+    expect(adapter.destroy).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('keeps the adapter across tablet drawer close and desktop breakpoint changes', async () => {
+    const adapter = createAdapter();
+    let adapterEvents: BpmnEditorEvents | undefined;
+    const factory = vi.fn(
+      async (_host: HTMLElement, _options: BpmnEditorOptions, events: BpmnEditorEvents) => {
+        adapterEvents = events;
+        return adapter;
+      },
+    );
+    const fixture = setup(factory);
+    const viewport = TestBed.inject(ViewportService) as unknown as {
+      readonly isDesktop: WritableSignal<boolean>;
+    };
+    const selected = vi.fn();
+    fixture.componentInstance.selected.subscribe(selected);
+    await render(fixture);
+    adapterEvents?.selected('task-1');
+    await render(fixture);
+
+    viewport.isDesktop.set(true);
+    await render(fixture);
+    const desktopPropertiesHost = fixture.nativeElement.querySelector(
+      '.app-bpmn-editor__properties',
+    ) as HTMLElement | null;
+    expect(adapter.attachPropertiesPanel).toHaveBeenLastCalledWith(desktopPropertiesHost);
+    expect(factory).toHaveBeenCalledOnce();
+
+    viewport.isDesktop.set(false);
+    await render(fixture);
+    await render(fixture);
+    const drawerPropertiesHost = document.body.querySelector<HTMLElement>(
+      '[data-bpmn-properties-host]',
+    );
+    expect(adapter.attachPropertiesPanel).toHaveBeenLastCalledWith(drawerPropertiesHost);
+    expect(factory).toHaveBeenCalledOnce();
+
+    adapter.detachPropertiesPanel.mockClear();
+    fixture.componentInstance.onPropertiesDrawerChange(false);
+    await render(fixture);
+    expect(adapter.detachPropertiesPanel).toHaveBeenCalledOnce();
+    expect(factory).toHaveBeenCalledOnce();
+    expect(selected).toHaveBeenLastCalledWith('task-1');
+    fixture.destroy();
+  });
+
+  it('does not re-import after a panel rebuild when only markers change', async () => {
+    const first = createAdapter();
+    const second = createAdapter();
+    const factory = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const fixture = setup(factory);
+    await render(fixture);
+
+    fixture.componentRef.setInput('panel', { ...EMPTY_BPMN_PANEL });
+    await render(fixture);
+    await vi.waitFor(() => expect(second.importXml).toHaveBeenCalledTimes(1));
+    fixture.componentRef.setInput('markedIds', ['translate']);
+    await render(fixture);
+    await vi.waitFor(() => expect(second.setMarkers).toHaveBeenLastCalledWith(['translate']));
+
+    expect(second.importXml).toHaveBeenCalledTimes(1);
     fixture.destroy();
   });
 

@@ -123,6 +123,32 @@ describe('DemoWorkflowApiService', () => {
     }
   });
 
+  it('loads, previews, saves, and tracks demo prompt revisions', async () => {
+    const api = new DemoWorkflowApiService();
+    const initial = await firstValueFrom(api.getPrompt('translation.common'));
+    const preview = await firstValueFrom(api.previewPrompt('translate', 'novel-translate-service', {
+      'translation.common': 'Draft {{segments}}',
+    }));
+    const saved = await firstValueFrom(api.savePrompt('translation.common', {
+      text: 'Saved {{segments}}', baseVersion: initial.version,
+    }));
+
+    expect(preview.prompt).toContain('Draft [Sample source segments]');
+    expect(saved.version).toBe(initial.version + 1);
+    expect(saved.history[0]?.text).toBe(initial.text);
+  });
+
+  it('rejects unknown prompt variables and stale demo prompt versions', async () => {
+    const api = new DemoWorkflowApiService();
+
+    await expect(firstValueFrom(api.savePrompt('translation.common', {
+      text: 'Unknown {{mystery}}', baseVersion: 1,
+    }))).rejects.toMatchObject({ errorCode: 'AI_AGENT_PROMPT_UNKNOWN_VARIABLE' });
+    await expect(firstValueFrom(api.savePrompt('translation.common', {
+      text: 'Stale {{segments}}', baseVersion: 0,
+    }))).rejects.toMatchObject({ errorCode: 'AI_AGENT_PROMPT_CONFLICT' });
+  });
+
   it('discards a draft and returns the sample XML', async () => {
     const api = new DemoWorkflowApiService();
     const initialFlow = await firstValueFrom(api.getFlow('translation.chapter'));

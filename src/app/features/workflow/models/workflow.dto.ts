@@ -89,3 +89,24 @@ export interface WorkflowFieldErrorDto {
   readonly message: string;
   readonly allowed?: unknown;
 }
+
+export interface PromptRevisionDto {
+  readonly version: number;
+  readonly text: string;
+  readonly updatedBy: string | null;
+  readonly updatedAt: string | null;
+}
+
+export interface PromptDto extends PromptRevisionDto {
+  readonly key: string;
+  readonly history: readonly PromptRevisionDto[];
+}
+
+export interface SavePromptRequest {
+  readonly text: string;
+  readonly baseVersion: number;
+}
+
+export interface PromptPreviewDto {
+  readonly prompt: string;
+}
