@@ -1,5 +1,6 @@
 import type { FlowEdge, FlowGraph, FlowNode } from '../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 import type { BlockDto } from './workflow.dto';
+import { parseExpression } from './flow-expression';
 
 export type FlowProblemCode =
   | 'START_COUNT'
@@ -233,10 +234,18 @@ const checkBranchConditions = (graph: FlowGraph, outgoing: OutgoingMap, rules: F
       const defaults = edges.filter((edge) => edge.isDefault);
       const invalidDefaults = defaults.length === 0 ? edges.slice(0, 1) : defaults.length > 1 ? defaults : [];
       invalidDefaults.forEach((edge) => problems.push(makeProblem('DEFAULT_MISSING', edge.id)));
+      const results = new Set(possibleResults(sourceBlockOf(graph, node, rules)));
       for (const edge of edges) {
         if (edge.when !== null || (edge.order !== null && edge.order < 0) ||
           (edge.isDefault ? edge.condition !== null && edge.condition.trim() !== '' : !edge.condition?.trim())) {
           problems.push(makeProblem('EXPRESSION_INVALID', edge.id));
+          continue;
+        }
+        if (edge.isDefault) continue;
+        const parsed = parseExpression(edge.condition ?? '');
+        if (parsed.error !== null) problems.push(makeProblem(parsed.error, edge.id));
+        for (const result of parsed.expression?.comparedResults ?? []) {
+          if (!results.has(result)) problems.push(makeProblem('EXPRESSION_UNKNOWN_RESULT', edge.id, result));
         }
       }
       continue;
@@ -310,6 +319,46 @@ const transferNode = (node: FlowNode, input: ReadonlySet<string>, rules: FlowRul
   return output;
 };
 
+/** Khối đứng ngay trước ô rẽ nhánh; không xác định được nếu ô có không đúng một dây vào. */
+const sourceBlockOf = (graph: FlowGraph, branch: FlowNode, rules: FlowRules): BlockDto | undefined => {
+  const incoming = incomingEdges(graph, branch.id);
+  const source = incoming.length === 1 ? graph.nodes.find((node) => node.id === incoming[0]?.source) : undefined;
+  return source?.block ? rules.blocks.get(source.block) : undefined;
+};
+
+/** Các giá trị `result` có thể tới ô rẽ nhánh. */
+const possibleResults = (block: BlockDto | undefined): readonly string[] => [
+  'blocked',
+  'unusable',
+  ...(block?.outcomes.length ? block.outcomes.map((outcome) => outcome.key) : ['done']),
+];
+
+const parsedCondition = (edge: FlowEdge) =>
+  edge.condition === null ? null : parseExpression(edge.condition).expression;
+
+/**
+ * Kết quả nào có thể đi qua dây này. "unusable" không bao giờ tới ô rẽ nhánh, "blocked" chỉ tới khi có dây
+ * nêu tên nó, còn đường "Còn lại" nhận những gì không dây nào khác chắc chắn lấy.
+ */
+const resultsOnEdge = (
+  edge: FlowEdge,
+  siblings: readonly FlowEdge[],
+  block: BlockDto | undefined,
+): readonly string[] => {
+  if (edge.when !== null) return [edge.when];
+  const handlesBlocked = siblings.some((sibling) =>
+    sibling.when === 'blocked' || (parsedCondition(sibling)?.comparedResults.includes('blocked') ?? false));
+  const results = possibleResults(block).filter(
+    (result) => result !== 'unusable' && (result !== 'blocked' || handlesBlocked),
+  );
+  if (edge.isDefault) {
+    const taken = siblings.filter((sibling) => !sibling.isDefault).map(parsedCondition);
+    return results.filter((result) => !taken.some((expression) => expression?.mustMatch(result)));
+  }
+  const expression = parsedCondition(edge);
+  return expression === null ? results : results.filter((result) => expression.mayMatch(result));
+};
+
 const transferEdge = (
   graph: FlowGraph,
   edge: FlowEdge,
@@ -318,13 +367,15 @@ const transferEdge = (
   rules: FlowRules,
 ): Set<string> => {
   const result = new Set(output);
-  const sourceOfBranch = source && isBranch(source)
-    ? graph.nodes.find((node) => node.id === incomingEdges(graph, source.id)[0]?.source)
-    : undefined;
-  const sourceBlock = sourceOfBranch?.block ? rules.blocks.get(sourceOfBranch.block) : undefined;
-  for (const outcome of sourceBlock?.outcomes ?? []) {
-    if (outcome.key === edge.when) for (const tag of outcome.gives) result.add(tag.key);
-  }
+  if (!source || !isBranch(source)) return result;
+  const block = sourceBlockOf(graph, source, rules);
+  if (!block) return result;
+  // Chỉ dữ liệu mà mọi kết quả đi qua dây này đều cho mới được coi là chắc chắn có.
+  const siblings = graph.edges.filter((item) => item.source === source.id);
+  const given = resultsOnEdge(edge, siblings, block).map(
+    (key) => new Set(block.outcomes.find((outcome) => outcome.key === key)?.gives.map((tag) => tag.key)),
+  );
+  if (given.length > 0) for (const key of intersect(given)) result.add(key);
   return result;
 };
 

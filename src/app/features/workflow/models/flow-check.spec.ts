@@ -52,6 +52,33 @@ describe('checkFlow', () => {
   it('khối việc có hai dây ra', () =>
     expect(codes(addEdge(aFlow(), 'x', 'translate', 'done'))).toContain('MANY_OUTGOING:translate'));
 
+  const expressions = (pass: string, fail?: string): FlowGraph => {
+    const blocked = aFlow().edges.find((edge) => edge.when === 'blocked')?.id ?? '';
+    const graph = patchEdge(
+      patchEdge(aFlow(), blocked, { when: null, condition: 'result == "blocked"' }),
+      'pass', { when: null, condition: pass });
+    return patchEdge(graph, 'fail', fail === undefined
+      ? { when: null, isDefault: true }
+      : { when: null, condition: fail });
+  };
+
+  it('a branch routed by expressions keeps the data its outcome gives', () =>
+    expect(codes(expressions('result == "pass"'))).toEqual([]));
+
+  it('the otherwise edge only receives what the other edges leave, as after converting "fail"', () =>
+    expect(codes(expressions('result == "pass"'))).not.toContain('NEED_MISSING:fix'));
+
+  it('data is not guaranteed when an expression lets other outcomes through', () =>
+    expect(codes(expressions('result == "pass" || round > 2'))).toContain('NEED_MISSING:summary'));
+
+  it.each([
+    ['result == "pas', 'EXPRESSION_INVALID'],
+    ['score > 1', 'EXPRESSION_UNKNOWN_VARIABLE'],
+    ['round == "1"', 'EXPRESSION_TYPE'],
+    ['result == "passed"', 'EXPRESSION_UNKNOWN_RESULT'],
+  ])('reports %s on its edge as %s', (expression, code) =>
+    expect(codes(expressions(expression))).toContain(`${code}:pass`));
+
   it('accepts a wait event with an AI boundary and expiry route', () => {
     const graph = aFlow();
     const waitGraph: FlowGraph = {
