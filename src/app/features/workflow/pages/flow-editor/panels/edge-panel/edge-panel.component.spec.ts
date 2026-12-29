@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { describe, expect, it } from 'vitest';
 import type { EdgePanelVm } from '../../flow-editor.vm';
 import { WorkflowModule } from '../../../../workflow.module';
@@ -9,76 +8,65 @@ describe('EdgePanelComponent', () => {
   let fixture: ComponentFixture<EdgePanelComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [WorkflowModule],
-    }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [WorkflowModule] }).compileComponents();
     fixture = TestBed.createComponent(EdgePanelComponent);
   });
 
-  it('renders available conditions and emits selection and remove actions', () => {
-    const vm: EdgePanelVm = {
-      edgeId: 'pass',
-      fromName: 'Kiểm tra',
-      conditions: [{ value: 'pass', label: 'Đạt' }, { value: 'fail', label: 'Chưa đạt' }],
-      selected: 'pass',
-      targets: [{ value: 'done', label: 'Xong' }, { value: 'stop', label: 'Dừng' }],
-      targetId: 'done',
-    };
-    fixture.componentRef.setInput('vm', vm);
-    const changes: Array<{ edgeId: string; when: string }> = [];
+  it('renders the destination as text and emits expression changes and removal', () => {
+    fixture.componentRef.setInput('vm', {
+      edgeId: 'pass', fromName: 'Kiểm tra', targetName: 'Ghi ngữ cảnh',
+      condition: 'result == "pass"', isDefault: false, order: 1, expression: true, errorMessage: null,
+    } satisfies EdgePanelVm);
+    const changes: Array<{ edgeId: string; condition: string }> = [];
     const removed: string[] = [];
-    const targets: Array<{ edgeId: string; targetId: string }> = [];
-    fixture.componentInstance.whenChange.subscribe((value) => changes.push(value));
+    fixture.componentInstance.conditionChange.subscribe((value) => changes.push(value));
     fixture.componentInstance.removed.subscribe((value) => removed.push(value));
-    fixture.componentInstance.target.subscribe((value) => targets.push(value));
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Đường đi');
+    const input = element.querySelector('input');
     expect(element.textContent).toContain('Từ “Kiểm tra”');
-    expect(element.textContent).toContain('Đi tới');
-    expect(element.querySelectorAll('app-select')).toHaveLength(1);
-    expect(element.textContent).not.toContain('workflow.');
-    (fixture.nativeElement as HTMLElement).querySelectorAll('app-button button')[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    (fixture.debugElement.query(By.css('app-select')).componentInstance as { selectOption(value: string): void }).selectOption('stop');
+    expect(element.textContent).toContain('Đến “Ghi ngữ cảnh”');
+    expect(element.querySelector('app-select')).toBeNull();
+    expect(input?.value).toBe('result == "pass"');
+    if (input) {
+      input.value = 'result == "fail"';
+      input.dispatchEvent(new Event('input'));
+    }
     fixture.componentInstance.remove();
 
-    expect(changes).toEqual([{ edgeId: 'pass', when: 'fail' }]);
+    expect(changes).toEqual([{ edgeId: 'pass', condition: 'result == "fail"' }]);
     expect(removed).toEqual(['pass']);
-    expect(targets).toEqual([{ edgeId: 'pass', targetId: 'stop' }]);
   });
 
-  it('renders an empty state without editable conditions', () => {
-    fixture.componentRef.setInput('vm', null);
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Chọn một đường đi để chỉnh.');
-  });
-
-  it('omits conditions when the selected edge has none', () => {
+  it('shows a default route as non-editable and shows no destination selector', () => {
     fixture.componentRef.setInput('vm', {
-      edgeId: 'edge', fromName: 'Bắt đầu', conditions: [], selected: null,
-      targets: [{ value: 'task', label: 'Việc mới' }], targetId: 'task',
+      edgeId: 'fallback', fromName: 'Rẽ nhánh', targetName: 'Còn lượt sửa?',
+      condition: null, isDefault: true, order: 3, expression: true, errorMessage: null,
     } satisfies EdgePanelVm);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Đường đi');
-    expect(element.textContent).toContain('Đi tới');
-    expect(element.textContent).not.toContain('Khi nào đi theo đường này?');
-    expect(element.textContent).not.toContain('workflow.');
+    expect(element.textContent).toContain('Còn lại');
+    expect(element.querySelector('input')).toBeNull();
+    expect(element.querySelector('app-select')).toBeNull();
   });
 
   it('keeps route details visible and removes edit actions in read-only mode', () => {
     fixture.componentRef.setInput('readOnly', true);
     fixture.componentRef.setInput('vm', {
-      edgeId: 'pass', fromName: 'Kiểm tra', conditions: [{ value: 'done', label: 'Xong' }], selected: 'done',
-      targets: [{ value: 'done', label: 'Xong' }], targetId: 'done',
+      edgeId: 'pass', fromName: 'Kiểm tra', targetName: 'Xong', condition: 'result == "done"',
+      isDefault: false, order: 1, expression: true, errorMessage: null,
     } satisfies EdgePanelVm);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Từ “Kiểm tra”');
+    expect(element.textContent).toContain('Đến “Xong”');
     expect(element.querySelector('app-button[variant="destructive-outline"]')).toBeNull();
-    expect((fixture.debugElement.query(By.css('app-select')).componentInstance as { disabled: boolean }).disabled).toBe(true);
+    const input = element.querySelector('input') as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    fixture.componentInstance.onConditionChange('pass', 'result == "fail"');
+    fixture.componentInstance.remove();
+    expect(input.value).toBe('result == "done"');
   });
 });

@@ -58,3 +58,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: var(--app-space-2);
 }
+
+.node-panel__settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--app-space-3);
+}

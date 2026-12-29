@@ -19,7 +19,11 @@ export const DEVTOOL_MODDLE = {
     {
       name: 'Branch',
       extends: ['bpmn:SequenceFlow'],
-      properties: [{ name: 'when', isAttr: true, type: 'String' }],
+      properties: [
+        { name: 'when', isAttr: true, type: 'String' },
+        { name: 'condition', isAttr: true, type: 'String' },
+        { name: 'order', isAttr: true, type: 'Integer' },
+      ],
     },
   ],
 };

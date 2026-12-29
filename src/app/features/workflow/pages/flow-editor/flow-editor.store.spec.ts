@@ -50,7 +50,10 @@ const graph: FlowGraph = {
     { id: 'start', kind: 'start', name: 'Bắt đầu', block: null, modelRole: null, retry: null, maxRounds: null },
     { id: 'done', kind: 'end', name: 'Xong', block: 'done', modelRole: null, retry: null, maxRounds: null },
   ],
-  edges: [{ id: 'to-done', source: 'start', target: 'done', name: '', when: null }],
+  edges: [{
+    id: 'to-done', source: 'start', target: 'done', name: '', when: null,
+    condition: null, order: null, isDefault: false,
+  }],
 };
 
 const editedGraph: FlowGraph = {

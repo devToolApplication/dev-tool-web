@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { groupBlocks } from '../../flow-editor.vm';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { BlockGroupVm, PaletteEntryVm } from '../../flow-editor.vm';
 
 @Component({
@@ -11,16 +10,14 @@ import type { BlockGroupVm, PaletteEntryVm } from '../../flow-editor.vm';
 })
 export class BlockPaletteComponent {
   readonly groups = input<readonly BlockGroupVm[]>([]);
-  readonly query = input('');
-  readonly queryChange = output<string>();
   readonly pick = output<{ readonly block: string; readonly event: Event }>();
-  readonly visibleGroups = computed(() => groupBlocks(this.groups().flatMap((group) => group.entries), this.query()));
-
-  onQueryChange(value: string | null): void {
-    this.queryChange.emit(value ?? '');
-  }
+  readonly visibleGroups = this.groups;
 
   onPick(entry: PaletteEntryVm, event: Event): void {
+    if (entry.disabled) {
+      event.preventDefault();
+      return;
+    }
     this.pick.emit({ block: entry.block, event });
   }
 }

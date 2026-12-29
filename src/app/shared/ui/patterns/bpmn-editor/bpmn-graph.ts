@@ -13,6 +13,7 @@ interface ModdleElement {
   readonly participants?: readonly ModdleElement[];
   readonly sourceRef?: ModdleElement;
   readonly targetRef?: ModdleElement;
+  readonly default?: ModdleElement;
   readonly block?: string;
   readonly modelRole?: string;
   readonly retry?: number;
@@ -20,6 +21,8 @@ interface ModdleElement {
   readonly retryDelays?: string;
   readonly maxWaitMinutes?: number;
   readonly when?: string;
+  readonly condition?: string;
+  readonly order?: number;
 }
 
 export interface ModdleDefinitions extends ModdleElement {
@@ -77,6 +80,9 @@ function toEdge(element: ModdleElement): FlowEdge {
     target: element.targetRef?.id ?? '',
     name: element.name ?? '',
     when: element.when ?? null,
+    condition: element.condition ?? null,
+    order: element.order ?? null,
+    isDefault: element.sourceRef?.default?.id === element.id,
   };
 }
 

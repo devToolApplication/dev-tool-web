@@ -1,72 +1,96 @@
 :host,
-.routes,
-.routes__row {
+.routes {
   display: grid;
   min-width: 0;
-  gap: var(--app-space-2);
+  gap: var(--app-space-3);
 }
 
 .routes h3,
-.routes h4,
-.routes p,
-.routes__rounds h3,
-.routes__rounds p {
+.routes p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.routes h3,
-.routes h4,
-.routes__rounds h3 {
+.routes h3 {
   color: var(--app-text);
   font-size: var(--app-font-size-md);
 }
 
-.routes h4 {
+.routes__hint,
+.routes__destination {
+  color: var(--app-text-muted);
   font-size: var(--app-font-size-sm);
+}
+
+.routes__row {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-2);
+  padding: var(--app-space-3);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface);
+}
+
+.routes__row--default {
+  background: var(--app-surface-alt);
+}
+
+.routes__row-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}
+
+.routes__row-heading strong,
+.routes__destination strong {
+  color: var(--app-text);
+}
+
+.routes__default {
+  color: var(--app-primary);
   font-weight: var(--app-font-weight-medium);
 }
 
-.routes__hint {
-  color: var(--app-text-muted);
-  font-size: var(--app-font-size-sm);
+.routes__variables,
+.routes__actions,
+.routes__stepper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
 }
 
-.routes__condition {
-  color: var(--app-text-muted);
-  font-size: var(--app-font-size-sm);
+.routes__actions {
+  justify-content: flex-end;
+}
+
+.routes__error {
+  color: var(--app-bad-text);
+  font-size: var(--app-font-size-xs);
 }
 
 .routes__rounds {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--app-space-2);
-  min-width: 0;
-  margin: 0;
-  padding: var(--app-space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--app-border);
-}
-
-.routes__rounds legend {
-  grid-column: 1 / -1;
-  padding: 0;
-  color: var(--app-text);
-  font-size: var(--app-font-size-md);
-}
-
-.routes__rounds > p {
-  color: var(--app-text);
-  font-size: var(--app-font-size-md);
-  font-weight: var(--app-font-weight-medium);
-}
-
-.routes__stepper {
   display: flex;
-  gap: var(--app-space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+  margin: 0;
+  padding: var(--app-space-3);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
 }
 
-.routes__stepper app-button {
-  min-width: 44px;
+.routes__legend {
+  padding: 0 var(--app-space-1);
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}
+
+.routes__rounds p {
+  color: var(--app-text);
+  font-weight: var(--app-font-weight-medium);
 }

@@ -4,12 +4,11 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { I18nService } from '@core/i18n/i18n.service';
-import { ToastService } from '@core/notifications/toast.service';
 import { BpmnEditorComponent } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.component';
 import type { FlowNodePatch, NewFlowNode } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 import type { PageHeaderStatus } from '@shared/ui/layout/page-header/page-header.component';
+import { groupBlocks, problemLineText, toEdgePanelVm, toNodePanelVm, toPaletteEntries, toProblemLines, toValidationErrorLines } from './flow-editor.vm';
 import type { PaletteEntryVm } from './flow-editor.vm';
-import { groupBlocks, toEdgePanelVm, toNodePanelVm, toPaletteEntries, toProblemLines, toValidationErrorLines } from './flow-editor.vm';
 import { FlowEditorStore } from './flow-editor.store';
 import { FlowEditorCommands } from './flow-editor.commands';
 import type { HasUnsavedChanges } from '../../unsaved-changes.guard';
@@ -31,12 +30,10 @@ export class FlowEditorPage implements HasUnsavedChanges {
   protected readonly isTabletUp = this.viewport.isTabletUp;
   private readonly route = inject(ActivatedRoute);
   private readonly permissions = inject(PermissionService);
-  private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
   private readonly editor = viewChild(BpmnEditorComponent);
   private readonly selectedId = signal<string | null>(null);
   protected readonly panelRenderKey = signal(0);
-  private readonly paletteQuery = signal('');
   protected readonly paletteOpen = signal(false);
   protected readonly drawerOpen = signal(false);
 
@@ -74,25 +71,39 @@ export class FlowEditorPage implements HasUnsavedChanges {
     .filter((elementId, index, values) => values.indexOf(elementId) === index));
   protected readonly groups = computed(() => {
     const language = this.i18n.language();
-    const entries = toPaletteEntries(this.store.blocks(), language, (key) => this.i18n.t(key));
-    return groupBlocks(entries, this.paletteQuery());
+    const waitExists = this.store.graph()?.nodes.some((node) => node.kind === 'wait') ?? false;
+    const entries = toPaletteEntries(this.store.blocks(), language, (key) => this.i18n.t(key), waitExists);
+    return groupBlocks(entries, '');
+  });
+  private readonly edgeErrors = computed(() => {
+    const graph = this.store.graph();
+    if (!graph) return new Map<string, string>();
+    const edgeIds = new Set(graph.edges.map((edge) => edge.id));
+    return new Map(this.problemLines()
+      .filter((line) => line.elementId !== null && edgeIds.has(line.elementId))
+      .map((line) => [line.elementId as string, problemLineText(line, (key) => this.i18n.t(key))]));
   });
   protected readonly nodeVm = computed(() => {
     const graph = this.store.graph();
     const selectedId = this.selectedId();
     if (!graph || !selectedId) return null;
-    return toNodePanelVm(selectedId, graph, this.store.blocks(), this.store.roles(), this.i18n.language(), (key) => this.i18n.t(key));
+    return toNodePanelVm(selectedId, graph, this.store.blocks(), this.store.roles(), this.i18n.language(), (key) => this.i18n.t(key), this.edgeErrors());
   });
   protected readonly edgeVm = computed(() => {
     const graph = this.store.graph();
     const selectedId = this.selectedId();
     if (!graph || !selectedId) return null;
-    return toEdgePanelVm(selectedId, graph, this.store.blocks(), this.i18n.language(), (key) => this.i18n.t(key));
+    return toEdgePanelVm(selectedId, graph, this.store.blocks(), this.i18n.language(), (key) => this.i18n.t(key), this.edgeErrors().get(selectedId) ?? null);
   });
   protected readonly problemLines = computed(() => {
     const graph = this.store.graph();
     const local = graph ? toProblemLines(this.store.problems(), graph, this.store.blocks(), this.i18n.language()) : [];
-    return [...local, ...toValidationErrorLines(this.store.validationErrors())];
+    return [...local, ...toValidationErrorLines(
+      this.store.validationErrors(),
+      graph,
+      this.store.blocks(),
+      this.i18n.language(),
+    )];
   });
   protected readonly drawerTitle = computed(() => this.paletteOpen()
     ? 'workflow.palette.title'
@@ -145,10 +156,6 @@ export class FlowEditorPage implements HasUnsavedChanges {
     if (!this.readOnly()) this.editor()?.undo();
   }
 
-  setPaletteQuery(query: string): void {
-    this.paletteQuery.set(query);
-  }
-
   openPalette(): void {
     if (!this.editable()) return;
     this.paletteOpen.set(true);
@@ -180,16 +187,10 @@ export class FlowEditorPage implements HasUnsavedChanges {
     }
   }
 
-  onTargetChange(change: { readonly edgeId: string; readonly targetId: string }): void {
-    if (!this.editable()) return;
-    if (!this.editor()?.reconnect(change.edgeId, change.targetId)) {
-      this.toast.error('workflow.editor.target.invalid');
-      this.panelRenderKey.update((value) => value + 1);
-    }
-  }
-
   onBlockChosen(node: NewFlowNode): void {
-    const nodeId = this.nodeVm()?.node.id;
+    const panel = this.nodeVm();
+    if (panel?.node.kind === 'wait' || panel?.node.kind === 'waitBoundary') return;
+    const nodeId = panel?.node.id;
     if (nodeId && this.editable()) this.editor()?.setBlock(nodeId, node);
   }
 
@@ -199,10 +200,6 @@ export class FlowEditorPage implements HasUnsavedChanges {
 
   updateNode(id: string, patch: FlowNodePatch): void {
     this.commands.updateNode(id, patch, this.editable());
-  }
-
-  onEdgeWhenChange(change: { readonly edgeId: string; readonly when: string }): void {
-    this.commands.updateEdgeCondition(change, this.editable());
   }
 
   removeElement(id: string): void {

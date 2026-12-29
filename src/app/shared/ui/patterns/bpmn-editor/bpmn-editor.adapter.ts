@@ -16,8 +16,9 @@ interface BpmnElement {
   readonly source?: BpmnElement;
   readonly target?: BpmnElement;
   readonly businessObject: {
-    set(name: string, value: string | number): void;
+    set(name: string, value: unknown): void;
     readonly attachedToRef?: { readonly id: string };
+    readonly default?: { readonly id: string };
   };
 }
 
@@ -88,6 +89,7 @@ const BPMN_TYPES: Readonly<Record<NewFlowNode['kind'], string>> = {
   userTask: 'bpmn:UserTask',
   gateway: 'bpmn:ExclusiveGateway',
   end: 'bpmn:EndEvent',
+  wait: 'bpmn:IntermediateCatchEvent',
 };
 
 /** Host rộng hơn một thẻ bao ngoài nghĩa là trang đang cho cuộn ngang khung vẽ (màn hẹp). */
@@ -177,9 +179,9 @@ export class BpmnEditorAdapter {
       const { inner, outer } = canvas.viewbox(false);
       if (inner.width <= 0 || inner.height <= 0 || outer.width <= 0 || outer.height <= 0) return;
       const palette = this.host.querySelector<HTMLElement>('.djs-palette');
+      if (palette) palette.hidden = true;
       const hostBounds = this.host.getBoundingClientRect();
-      const paletteRight = palette ? palette.getBoundingClientRect().right - hostBounds.left : 0;
-      const marginLeft = palette ? paletteRight + 16 : 16;
+      const marginLeft = 16;
       const marginRight = 16;
       const marginTop = 16;
       const marginBottom = 64;
@@ -210,7 +212,7 @@ export class BpmnEditorAdapter {
 
   setBlock(id: string, node: NewFlowNode): void {
     const element = this.element(id);
-    if (!element) return;
+    if (!element || element.type === 'bpmn:IntermediateCatchEvent' || element.type === 'bpmn:BoundaryEvent') return;
     const type = BPMN_TYPES[node.kind];
     const updated = element.type === type
       ? element
@@ -239,11 +241,27 @@ export class BpmnEditorAdapter {
   updateEdge(id: string, patch: FlowEdgePatch): void {
     const element = this.element(id);
     if (!element) return;
-    const properties: Record<string, string> = {};
+    const properties: Record<string, unknown> = {};
     if (patch.name !== undefined) properties['name'] = patch.name;
     if (patch.when !== undefined) properties['dt:when'] = patch.when;
-    this.service<{ updateProperties(element: BpmnElement, properties: Record<string, string>): void }>('modeling')
-      .updateProperties(element, properties);
+    if (patch.condition !== undefined) {
+      properties['dt:condition'] = patch.condition;
+      properties['dt:when'] = null;
+    }
+    if (patch.order !== undefined) properties['dt:order'] = patch.order;
+    if (Object.keys(properties).length > 0) {
+      this.service<{ updateProperties(element: BpmnElement, properties: Record<string, unknown>): void }>('modeling')
+        .updateProperties(element, properties);
+    }
+
+    const source = element.source;
+    if (patch.isDefault === true && source) {
+      this.service<{ updateProperties(element: BpmnElement, properties: Record<string, unknown>): void }>('modeling')
+        .updateProperties(source, { default: element.businessObject });
+    } else if (patch.isDefault === false && source?.businessObject.default?.id === id) {
+      this.service<{ updateProperties(element: BpmnElement, properties: Record<string, unknown>): void }>('modeling')
+        .updateProperties(source, { default: null });
+    }
   }
 
   reconnect(edgeId: string, targetId: string): boolean {
@@ -259,12 +277,19 @@ export class BpmnEditorAdapter {
   }
 
   startCreate(node: NewFlowNode, event: Event): void {
+    if (node.kind === 'wait' && toFlowGraph(this.instance.getDefinitions()).nodes.some((candidate) => candidate.kind === 'wait')) {
+      return;
+    }
     const type = BPMN_TYPES[node.kind];
-    const businessObject = this.service<{
-      create(type: string, properties: { readonly name: string }): BpmnElement['businessObject'];
-    }>('bpmnFactory').create(type, { name: node.name });
+    const bpmnFactory = this.service<{
+      create(type: string, properties: Readonly<Record<string, unknown>>): BpmnElement['businessObject'];
+    }>('bpmnFactory');
+    const businessObject = bpmnFactory.create(type, { name: node.name });
     businessObject.set('dt:block', node.block);
     if (node.block === 'rounds') businessObject.set('dt:maxRounds', 5);
+    if (node.kind === 'wait') {
+      businessObject.set('eventDefinitions', [bpmnFactory.create('bpmn:SignalEventDefinition', {})]);
+    }
     const shape = this.service<{ createShape(properties: { type: string; businessObject: BpmnElement['businessObject'] }): unknown }>(
       'elementFactory',
     ).createShape({ type, businessObject });
@@ -309,7 +334,7 @@ export class BpmnEditorAdapter {
 
   remove(id: string): void {
     const element = this.element(id);
-    if (!element) return;
+    if (!element || element.type === 'bpmn:IntermediateCatchEvent' || element.type === 'bpmn:BoundaryEvent') return;
     const elements = [element];
     if (element.type === 'bpmn:Task' || element.type === 'bpmn:ServiceTask' || element.type === 'bpmn:UserTask') {
       const attachedBoundaries = this.service<{ getAll(): readonly BpmnElement[] }>('elementRegistry').getAll()

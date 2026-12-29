@@ -124,7 +124,7 @@
   .wf-editor__layout {
     height: auto;
     min-height: 0;
-    grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr) minmax(17rem, 19rem);
+    grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr) minmax(23rem, 27rem);
     align-items: stretch;
   }
 

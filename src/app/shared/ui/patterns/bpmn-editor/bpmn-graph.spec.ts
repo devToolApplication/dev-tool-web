@@ -52,6 +52,34 @@ describe('toFlowGraph', () => {
     });
   });
 
+  it('round-trips branch condition, order, and default without rewriting legacy when values', async () => {
+    const parsed = await parseDefinitions(definitions(`
+      <bpmn:process id="process">
+        <bpmn:exclusiveGateway id="branch" default="fallback" />
+        <bpmn:task id="pass" />
+        <bpmn:task id="fallbackTarget" />
+        <bpmn:sequenceFlow id="passRoute" sourceRef="branch" targetRef="pass" dt:condition="result == &quot;pass&quot;" dt:order="2" />
+        <bpmn:sequenceFlow id="fallback" sourceRef="branch" targetRef="fallbackTarget" dt:when="fail" />
+      </bpmn:process>`));
+
+    expect(parsed.graph.edges).toEqual([
+      {
+        id: 'passRoute', source: 'branch', target: 'pass', name: '', when: null,
+        condition: 'result == "pass"', order: 2, isDefault: false,
+      },
+      {
+        id: 'fallback', source: 'branch', target: 'fallbackTarget', name: '', when: 'fail',
+        condition: null, order: null, isDefault: true,
+      },
+    ]);
+
+    const saved = await parsed.moddle.toXML(parsed.rootElement);
+    expect(saved.xml).toContain('dt:condition="result == &#34;pass&#34;"');
+    expect(saved.xml).toContain('dt:order="2"');
+    expect(saved.xml).toContain('default="fallback"');
+    expect(saved.xml).toContain('dt:when="fail"');
+  });
+
   it('marks intermediate throw events as unsupported', async () => {
     const graph = await readGraph(definitions(`
       <bpmn:process id="process">

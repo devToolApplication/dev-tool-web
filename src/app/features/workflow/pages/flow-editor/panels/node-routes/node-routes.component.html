@@ -1,26 +1,89 @@
 @if (vm(); as routes) {
-  @if (routes.kind !== 'end' && routes.rows.length === 0) {
+  @if (routes.rows.length === 0) {
     <section class="routes">
-      <h3>{{ routes.kind === 'gateway' ? ('workflow.routes.gatewayTitle' | translateContent) : ('workflow.routes.nextTitle' | translateContent) }}</h3>
+      <h3>{{ routes.branch ? ('workflow.routes.branchTitle' | translateContent) : ('workflow.routes.gatewayTitle' | translateContent) }}</h3>
       <p class="routes__hint">{{ 'workflow.routes.unconnected' | translateContent }}</p>
     </section>
-  } @else if (routes.rows.length > 0) {
+  } @else if (routes.branch) {
+    <section class="routes" aria-labelledby="wf-branch-routes-title">
+      <h3 id="wf-branch-routes-title">{{ 'workflow.routes.branchTitle' | translateContent }}</h3>
+      <p class="routes__hint">{{ 'workflow.routes.branchHint' | translateContent }}</p>
+      <app-select
+        inputId="wf-route-preset"
+        label="workflow.routes.preset.label"
+        [options]="[{ label: 'workflow.routes.preset.result', value: 'outcomes' }]"
+        [disabled]="readOnly()"
+        (valueChange)="applyPreset($event)"
+      ></app-select>
+      @for (row of routes.rows; track row.edgeId; let index = $index) {
+        <article class="routes__row" [class.routes__row--default]="row.isDefault">
+          <div class="routes__row-heading">
+            <p>{{ 'workflow.routes.to' | translateContent }} <strong>{{ row.targetName }}</strong></p>
+            @if (row.isDefault) {
+              <span class="routes__default">{{ 'workflow.routes.defaultBadge' | translateContent }}</span>
+            }
+          </div>
+          @if (row.isDefault) {
+            <app-input-text
+              [inputId]="'wf-expression-' + row.edgeId"
+              label="workflow.routes.expression.label"
+              [value]="'workflow.routes.defaultExpression' | translateContent"
+              [disabled]="true"
+            ></app-input-text>
+          } @else {
+            <app-input-text
+              [inputId]="'wf-expression-' + row.edgeId"
+              label="workflow.routes.expression.label"
+              [value]="row.condition"
+              [disabled]="readOnly()"
+              styleClass="font-mono"
+              (valueChange)="onConditionChange(row.edgeId, $event)"
+            ></app-input-text>
+            @if (row.errorMessage) {
+              <p class="routes__error" role="alert">{{ row.errorMessage }}</p>
+            }
+            <div class="routes__variables" [attr.aria-label]="'workflow.routes.variables' | translateContent">
+              <app-button label="result" variant="secondary" size="sm" [disabled]="readOnly()" (buttonClick)="insertVariable(row.edgeId, 'result')"></app-button>
+              <app-button label="round" variant="secondary" size="sm" [disabled]="readOnly()" (buttonClick)="insertVariable(row.edgeId, 'round')"></app-button>
+            </div>
+            <div class="routes__actions">
+              <app-button
+                icon="pi pi-arrow-up"
+                ariaLabel="workflow.routes.moveUp"
+                variant="ghost"
+                size="sm"
+                [disabled]="readOnly() || index === 0"
+                (buttonClick)="move(row.edgeId, -1)"
+              ></app-button>
+              <app-button
+                icon="pi pi-arrow-down"
+                ariaLabel="workflow.routes.moveDown"
+                variant="ghost"
+                size="sm"
+                [disabled]="readOnly() || index === routes.rows.length - 1"
+                (buttonClick)="move(row.edgeId, 1)"
+              ></app-button>
+              <app-button
+                label="workflow.routes.makeDefault"
+                variant="ghost"
+                size="sm"
+                [disabled]="readOnly()"
+                (buttonClick)="setDefault(row.edgeId)"
+              ></app-button>
+            </div>
+          }
+        </article>
+      }
+      <p class="routes__hint">{{ 'workflow.routes.firstMatch' | translateContent }}</p>
+    </section>
+  } @else {
     <section class="routes">
-      <h3>{{ routes.kind === 'gateway' ? ('workflow.routes.gatewayTitle' | translateContent) : (routes.branched ? ('workflow.routes.branchTitle' | translateContent) : ('workflow.routes.nextTitle' | translateContent)) }}</h3>
+      <h3>{{ 'workflow.routes.gatewayTitle' | translateContent }}</h3>
       @for (row of routes.rows; track row.edgeId) {
-        <div class="routes__row">
-          <app-select
-            [inputId]="'wf-route-' + row.edgeId"
-            [label]="routes.branched
-              ? ('workflow.routes.ifLabel' | translateContent).replace('{name}', row.condition ?? ('workflow.routes.unnamedCondition' | translateContent))
-              : ('workflow.routes.completedMoves' | translateContent)"
-            [options]="row.targets"
-            [value]="row.targetId"
-            [disabled]="readOnly()"
-            styleClass="min-h-11 whitespace-normal break-words"
-            (valueChange)="onTargetChange(row.edgeId, $event)"
-          ></app-select>
-        </div>
+        <p class="routes__destination">
+          @if (row.condition) { <span>{{ row.condition }} → </span> }
+          <strong>{{ row.targetName }}</strong>
+        </p>
       }
     </section>
   }
@@ -34,7 +97,7 @@
           size="lg"
           variant="secondary"
           ariaLabel="workflow.routes.decreaseRounds"
-          [label]="'−'"
+          label="−"
           [disabled]="readOnly() || (routes.roundsValue ?? 5) <= 1"
           (buttonClick)="changeRounds(routes.roundsGateId, -1)"
         ></app-button>
@@ -42,7 +105,7 @@
           size="lg"
           variant="secondary"
           ariaLabel="workflow.routes.increaseRounds"
-          [label]="'+'"
+          label="+"
           [disabled]="readOnly() || (routes.roundsValue ?? 5) >= 10"
           (buttonClick)="changeRounds(routes.roundsGateId, 1)"
         ></app-button>

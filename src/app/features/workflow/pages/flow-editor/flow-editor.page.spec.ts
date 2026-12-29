@@ -17,13 +17,17 @@ import { WorkflowModule } from '../../workflow.module';
 import type { FlowDetailDto } from '../../models/workflow.dto';
 import { FlowEditorPage } from './flow-editor.page';
 import { FlowEditorStore } from './flow-editor.store';
+import { EdgePanelComponent } from './panels/edge-panel/edge-panel.component';
 
 const graph: FlowGraph = {
   nodes: [
     { id: 'start', kind: 'start', name: 'Bắt đầu', block: null, modelRole: null, retry: null, maxRounds: null },
     { id: 'done', kind: 'end', name: 'Xong', block: 'done', modelRole: null, retry: null, maxRounds: null },
   ],
-  edges: [{ id: 'to-done', source: 'start', target: 'done', name: '', when: null }],
+  edges: [{
+    id: 'to-done', source: 'start', target: 'done', name: '', when: null,
+    condition: null, order: null, isDefault: false,
+  }],
 };
 
 const flow: FlowDetailDto = {
@@ -227,24 +231,36 @@ describe('FlowEditorPage', () => {
     expect(element.textContent).not.toContain('Bỏ nháp');
   });
 
-  it('uses read-only mode on narrow screens', async () => {
+  it('uses read-only mode on phone screens', async () => {
     const { fixture } = await setup({ tablet: false, desktop: false });
+    const element = fixture.nativeElement as HTMLElement;
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).querySelector('wf-block-palette')).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.wf-editor__canvas--phone')).not.toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.wf-editor__zoom')).not.toBeNull();
+    expect(element.querySelector('wf-block-palette')).toBeNull();
+    expect(element.querySelector('.wf-editor__canvas--phone')).not.toBeNull();
+    expect(element.querySelector('.wf-editor__zoom')).not.toBeNull();
   });
 
   it('keeps the editor and zoom controls at tablet width while moving panels into a drawer', async () => {
-    const { fixture } = await setup({ tablet: true, desktop: false });
+    const { fixture, page } = await setup({ tablet: true, desktop: false });
     const element = fixture.nativeElement as HTMLElement;
+    const drawer = fixture.debugElement.query(By.css('app-drawer')).componentInstance as {
+      open: boolean;
+      side: 'left' | 'right';
+    };
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(false);
     expect(element.querySelector('.wf-editor__layout--desktop')).toBeNull();
     expect(element.querySelector('.wf-editor__canvas--palette')).not.toBeNull();
     expect(element.querySelector('app-drawer')).not.toBeNull();
     expect(element.querySelector('.wf-editor__zoom')).not.toBeNull();
+    page.openPalette();
+    fixture.detectChanges();
+    expect(drawer.open).toBe(true);
+    expect(drawer.side).toBe('left');
+    page.onSelected('done');
+    fixture.detectChanges();
+    expect(drawer.side).toBe('right');
   });
 
   it('locks publish in demo mode', async () => {
@@ -419,35 +435,8 @@ describe('FlowEditorPage', () => {
     expect(startCreate).toHaveBeenCalledTimes(2);
   });
 
-  it('shows a toast and preserves the selected target when reconnect fails', async () => {
-    const { page, toast, reconnect, store } = await setup();
-    reconnect.mockReturnValue(false);
-
-    page.onTargetChange({ edgeId: 'to-done', targetId: 'another' });
-
-    expect(toast.error).toHaveBeenCalledOnce();
-    expect(reconnect).toHaveBeenCalledWith('to-done', 'another');
-    expect(store.graph()?.edges[0]?.target).toBe('done');
-  });
-
-  it('restores the previous dropdown value when reconnect fails', async () => {
-    const { fixture, page, store, reconnect } = await setup();
-    const extraDone = { id: 'done-2', kind: 'end' as const, name: 'Dừng', block: 'stop', modelRole: null, retry: null, maxRounds: null };
-    store.graphLoaded({ ...graph, nodes: [...graph.nodes, extraDone] });
-    page.onSelected('to-done');
-    reconnect.mockReturnValue(false);
-    fixture.detectChanges();
-
-    const select = fixture.debugElement.query(By.css('app-select')).componentInstance as { selectOption(value: string): void; selectedLabel: string };
-    expect(select.selectedLabel).toBe('Xong');
-    select.selectOption('done-2');
-    fixture.detectChanges();
-
-    expect((fixture.debugElement.query(By.css('app-select')).componentInstance as { selectedLabel: string }).selectedLabel).toBe('Xong');
-  });
-
-  it('renames a condition edge to its selected condition label', async () => {
-    const { page, store, adapter } = await setup();
+  it('updates legacy branch edges to expressions when editing the branch', async () => {
+    const { fixture, page, store, adapter } = await setup();
     const conditionGraph: FlowGraph = {
       nodes: [
         { id: 'start', kind: 'start', name: 'Bắt đầu', block: null, modelRole: null, retry: null, maxRounds: null },
@@ -456,17 +445,47 @@ describe('FlowEditorPage', () => {
         { id: 'done', kind: 'end', name: 'Xong', block: 'done', modelRole: null, retry: null, maxRounds: null },
       ],
       edges: [
-        { id: 'to-task', source: 'start', target: 'task', name: '', when: null },
-        { id: 'to-branch', source: 'task', target: 'branch', name: '', when: null },
-        { id: 'branch-done', source: 'branch', target: 'done', name: '', when: null },
+        { id: 'to-task', source: 'start', target: 'task', name: '', when: null, condition: null, order: null, isDefault: false },
+        { id: 'to-branch', source: 'task', target: 'branch', name: '', when: null, condition: null, order: null, isDefault: false },
+        { id: 'branch-done', source: 'branch', target: 'done', name: '', when: 'done', condition: null, order: null, isDefault: false },
+        { id: 'branch-stop', source: 'branch', target: 'done', name: '', when: 'blocked', condition: null, order: null, isDefault: false },
       ],
     };
     store.graphLoaded(conditionGraph);
     page.onSelected('branch-done');
+    fixture.detectChanges();
+    fixture.debugElement.query(By.directive(EdgePanelComponent)).componentInstance.conditionChange.emit({
+      edgeId: 'branch-done',
+      condition: 'result == "done"',
+    });
 
-    page.onEdgeWhenChange({ edgeId: 'branch-done', when: 'done' });
+    expect(adapter.updateEdge).toHaveBeenCalledWith('branch-done', {
+      condition: 'result == "done"', order: 1, isDefault: false,
+    });
+    expect(adapter.updateEdge).toHaveBeenCalledWith('branch-stop', {
+      condition: null, order: 2, isDefault: true,
+    });
+  });
 
-    expect(adapter.updateEdge).toHaveBeenCalledWith('branch-done', { when: 'done', name: 'Xong' });
+  it('does not replace or remove wait and boundary nodes through page actions', async () => {
+    const protectedGraph: FlowGraph = {
+      nodes: [
+        { id: 'wait', kind: 'wait', name: 'Chờ model', block: 'wait', modelRole: null, retry: null, maxRounds: null },
+        { id: 'boundary', kind: 'waitBoundary', name: 'Chờ model', block: null, modelRole: null, retry: null, maxRounds: null },
+      ],
+      edges: [],
+    };
+    const { page, adapter, store } = await setup({ importXml: async () => protectedGraph });
+    await vi.waitFor(() => expect(store.graph()).toEqual(protectedGraph));
+
+    for (const id of ['wait', 'boundary']) {
+      page.onSelected(id);
+      page.onBlockChosen({ kind: 'task', block: 'translate', name: 'Dịch chương' });
+      page.removeElement(id);
+    }
+
+    expect(adapter.setBlock).not.toHaveBeenCalled();
+    expect(adapter.remove).not.toHaveBeenCalled();
   });
 
   it('renames the over route and connected stop block when the rounds count changes', async () => {
@@ -476,7 +495,10 @@ describe('FlowEditorPage', () => {
         { id: 'rounds', kind: 'gateway', name: 'Còn lượt sửa?', block: 'rounds', modelRole: null, retry: null, maxRounds: 5 },
         { id: 'stop', kind: 'end', name: 'Dừng', block: 'stop', modelRole: null, retry: null, maxRounds: null },
       ],
-      edges: [{ id: 'over', source: 'rounds', target: 'stop', name: '', when: 'over' }],
+      edges: [{
+        id: 'over', source: 'rounds', target: 'stop', name: '', when: 'over',
+        condition: null, order: null, isDefault: false,
+      }],
     };
     store.graphLoaded(roundsGraph);
 

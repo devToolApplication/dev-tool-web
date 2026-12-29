@@ -19,6 +19,9 @@ export interface FlowEdge {
   readonly target: string;
   readonly name: string;
   readonly when: string | null;
+  readonly condition: string | null;
+  readonly order: number | null;
+  readonly isDefault: boolean;
 }
 
 export interface FlowGraph {
@@ -37,11 +40,14 @@ export interface FlowNodePatch {
 
 export interface FlowEdgePatch {
   readonly name?: string;
-  readonly when?: string;
+  readonly when?: string | null;
+  readonly condition?: string | null;
+  readonly order?: number;
+  readonly isDefault?: boolean;
 }
 
 export interface NewFlowNode {
-  readonly kind: 'task' | 'userTask' | 'gateway' | 'end';
+  readonly kind: 'task' | 'userTask' | 'gateway' | 'end' | 'wait';
   readonly block: string;
   readonly name: string;
 }

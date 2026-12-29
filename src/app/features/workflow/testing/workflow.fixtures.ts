@@ -22,6 +22,9 @@ const edge = (id: string, source: string, target: string, when: string | null = 
   target,
   name: '',
   when,
+  condition: null,
+  order: null,
+  isDefault: false,
 });
 
 export const RULES: FlowRules = {

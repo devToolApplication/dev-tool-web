@@ -70,7 +70,7 @@
 
       <section class="wf-editor__layout" [class.wf-editor__layout--desktop]="isDesktop()">
         @if (editable() && isDesktop()) {
-          <aside class="wf-editor__palette"><wf-block-palette [groups]="groups()" (queryChange)="setPaletteQuery($event)" (pick)="onPalettePick($event)"></wf-block-palette></aside>
+          <aside class="wf-editor__palette"><wf-block-palette [groups]="groups()" (pick)="onPalettePick($event)"></wf-block-palette></aside>
         }
 
         <section
@@ -114,20 +114,22 @@
             <wf-node-panel
               [vm]="node"
               [readOnly]="readOnly()"
-              (rename)="updateNode(node.node.id, { name: $event })"
               (modelChange)="updateNode(node.node.id, { modelRole: $event })"
-              (retryChange)="updateNode(node.node.id, { retry: $event })"
+              (retryDelaysChange)="updateNode($event.nodeId, { retryDelays: $event.value })"
+              (maxWaitChange)="updateNode($event.nodeId, { maxWaitMinutes: $event.value })"
               (blockChosen)="onBlockChosen($event)"
               (removed)="removeElement($event)"
-              (target)="onTargetChange($event)"
+              (conditionChange)="commands.updateEdgeExpression($event, editable())"
+              (orderChange)="commands.updateBranchOrder($event, editable())"
+              (defaultChange)="commands.setDefaultRoute($event, editable())"
+              (presetChange)="commands.applyBranchPreset($event, editable())"
               (rounds)="onRoundsChange($event)"
             ></wf-node-panel>
           } @else if (edgeVm(); as edge) {
             <wf-edge-panel
               [vm]="edge"
               [readOnly]="readOnly()"
-              (whenChange)="onEdgeWhenChange($event)"
-              (target)="onTargetChange($event)"
+              (conditionChange)="commands.updateEdgeExpression($event, editable())"
               (removed)="removeElement($event)"
             ></wf-edge-panel>
           } @else {
@@ -139,13 +141,13 @@
       <app-drawer
         [open]="drawerOpen()"
         [title]="drawerTitle()"
-        side="right"
+        [side]="paletteOpen() ? 'left' : 'right'"
         size="lg"
         (closed)="closeDrawer()"
         (openChange)="onDrawerOpenChange($event)"
       >
         @if (paletteOpen()) {
-          <wf-block-palette [groups]="groups()" (queryChange)="setPaletteQuery($event)" (pick)="onPalettePick($event)"></wf-block-palette>
+          <wf-block-palette [groups]="groups()" (pick)="onPalettePick($event)"></wf-block-palette>
         } @else {
           <ng-container [ngTemplateOutlet]="panelContent"></ng-container>
         }

@@ -16,6 +16,11 @@ export type FlowProblemCode =
   | 'WHEN_DUPLICATE'
   | 'WHEN_INVALID'
   | 'WHEN_UNCOVERED'
+  | 'EXPRESSION_INVALID'
+  | 'EXPRESSION_UNKNOWN_VARIABLE'
+  | 'EXPRESSION_TYPE'
+  | 'EXPRESSION_UNKNOWN_RESULT'
+  | 'DEFAULT_MISSING'
   | 'LOOP_WITHOUT_LIMIT'
   | 'NEED_MISSING'
   | 'END_NEED_MISSING'
@@ -224,6 +229,18 @@ const checkBranchConditions = (graph: FlowGraph, outgoing: OutgoingMap, rules: F
   const problems: FlowProblem[] = [];
   for (const node of graph.nodes.filter((candidate) => isBranch(candidate) || isRounds(candidate))) {
     const edges = outgoing.get(node.id) ?? [];
+    if (isBranch(node) && usesExpressionRouting(edges)) {
+      const defaults = edges.filter((edge) => edge.isDefault);
+      const invalidDefaults = defaults.length === 0 ? edges.slice(0, 1) : defaults.length > 1 ? defaults : [];
+      invalidDefaults.forEach((edge) => problems.push(makeProblem('DEFAULT_MISSING', edge.id)));
+      for (const edge of edges) {
+        if (edge.when !== null || (edge.order !== null && edge.order < 0) ||
+          (edge.isDefault ? edge.condition !== null && edge.condition.trim() !== '' : !edge.condition?.trim())) {
+          problems.push(makeProblem('EXPRESSION_INVALID', edge.id));
+        }
+      }
+      continue;
+    }
     const expected = expectedOutcomes(graph, node, rules);
     const seen = new Set<string>();
     for (const edge of edges) {
@@ -243,6 +260,9 @@ const checkBranchConditions = (graph: FlowGraph, outgoing: OutgoingMap, rules: F
   }
   return problems;
 };
+
+const usesExpressionRouting = (edges: readonly FlowEdge[]): boolean =>
+  edges.some((edge) => edge.condition !== null || edge.isDefault);
 
 const checkLoops = (graph: FlowGraph): FlowProblem[] => {
   const roundIds = new Set(graph.nodes.filter(isRounds).map((node) => node.id));

@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_BLOCKS, DEMO_ROLES } from '../../api/demo/demo-catalog';
 import type { FlowGraph } from '../../../../shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 import type { FlowProblem } from '../../models/flow-check';
+import workflowTranslations from '@core/i18n/features/workflow.i18n.json';
 import {
   groupBlocks,
   orderRoles,
   plainText,
+  problemLineText,
   toEdgePanelVm,
   toNodePanelVm,
   toPaletteEntries,
   toProblemLines,
+  toValidationErrorLines,
 } from './flow-editor.vm';
 import { clampRounds } from './panels/node-routes/node-routes.component';
 
@@ -30,45 +33,75 @@ describe('flow editor view models', () => {
     const entries = toPaletteEntries(DEMO_BLOCKS, 'vi', (key) => key);
 
     expect(groupBlocks(entries, 'tom tat')).toEqual([
-      { name: 'Ghi nhớ', entries: [expect.objectContaining({ block: 'summary' })] },
+      { name: 'workflow.palette.group.ai', entries: [expect.objectContaining({ block: 'summary' })] },
     ]);
   });
 
-  it('adds all four control blocks and maps rounds to a gateway', () => {
+  it('adds control blocks and maps rounds and wait to their editor element kinds', () => {
     const entries = toPaletteEntries(DEMO_BLOCKS, 'vi', (key) => key);
 
-    expect(entries.filter((entry) => ['branch', 'rounds', 'stop', 'done'].includes(entry.block)).map((entry) => entry.block))
-      .toEqual(['branch', 'rounds', 'stop', 'done']);
+    expect(entries.filter((entry) => ['branch', 'rounds', 'wait', 'stop', 'done'].includes(entry.block)).map((entry) => entry.block))
+      .toEqual(['branch', 'rounds', 'wait', 'stop', 'done']);
     expect(entries.find((entry) => entry.block === 'rounds')?.kind).toBe('gateway');
+    expect(entries.find((entry) => entry.block === 'wait')?.kind).toBe('wait');
+    expect(entries.find((entry) => entry.block === 'wait')?.disabled).toBe(false);
+    expect(toPaletteEntries(DEMO_BLOCKS, 'vi', (key) => key, true).find((entry) => entry.block === 'wait')?.disabled).toBe(true);
   });
 
-  it('keeps the selected control entry and excludes start and self from node targets', () => {
+  it('keeps legacy retry routes but does not show destination selectors on regular tasks', () => {
     const controlGraph: FlowGraph = {
       nodes: [
         { id: 'start', kind: 'start', name: 'Bắt đầu', block: null, modelRole: null, retry: null, maxRounds: null },
         { id: 'rounds', kind: 'gateway', name: 'Còn lượt sửa?', block: 'rounds', modelRole: null, retry: null, maxRounds: 5 },
         { id: 'done', kind: 'end', name: 'Xong', block: 'done', modelRole: null, retry: null, maxRounds: null },
       ],
-      edges: [{ id: 'to-done', source: 'rounds', target: 'done', name: '', when: 'over' }],
+      edges: [{ id: 'to-done', source: 'rounds', target: 'done', name: '', when: 'over', condition: null, order: null, isDefault: false }],
     };
     const translate = (key: string) => key;
     const panel = toNodePanelVm('rounds', controlGraph, DEMO_BLOCKS, DEMO_ROLES, 'vi', translate);
 
     expect(panel?.selectedEntry?.block).toBe('rounds');
-    expect(panel?.routes?.rows[0]?.targets.map((target) => target.value)).toEqual(['done']);
+    expect(panel?.routes?.rows).toEqual([expect.objectContaining({ edgeId: 'to-done', targetName: 'Xong', legacyWhen: 'over' })]);
+    const taskPanel = toNodePanelVm('done', controlGraph, DEMO_BLOCKS, DEMO_ROLES, 'vi', translate);
+    expect(taskPanel?.routes).toBeNull();
   });
 
-  it('excludes the source node and start node from edge target options', () => {
+  it('renders edge destination as text and exposes its expression metadata', () => {
     const panel = toEdgePanelVm('to-done', {
       nodes: [
         { id: 'start', kind: 'start', name: 'Bắt đầu', block: null, modelRole: null, retry: null, maxRounds: null },
         { id: 'task', kind: 'task', name: 'Dịch', block: 'translate', modelRole: null, retry: null, maxRounds: null },
         { id: 'done', kind: 'end', name: 'Xong', block: 'done', modelRole: null, retry: null, maxRounds: null },
       ],
-      edges: [{ id: 'to-done', source: 'task', target: 'done', name: '', when: null }],
+      edges: [{ id: 'to-done', source: 'task', target: 'done', name: '', when: null, condition: 'result == "done"', order: 2, isDefault: false }],
     }, DEMO_BLOCKS, 'vi', (key) => key);
 
-    expect(panel?.targets.map((target) => target.value)).toEqual(['done']);
+    expect(panel).toMatchObject({ targetName: 'Xong', condition: 'result == "done"', order: 2, isDefault: false });
+    expect(panel).not.toHaveProperty('targets');
+  });
+
+  it('orders branch routes, marks the legacy last route as fallback, and converts prior outcomes', () => {
+    const branchGraph: FlowGraph = {
+      nodes: [
+        { id: 'qa', kind: 'task', name: 'Chấm bản dịch', block: 'qa', modelRole: 'review', retry: null, maxRounds: null, retryDelays: null, maxWaitMinutes: null },
+        { id: 'branch', kind: 'gateway', name: 'Kết quả?', block: 'branch', modelRole: null, retry: null, maxRounds: null },
+        { id: 'context', kind: 'task', name: 'Ghi ngữ cảnh', block: 'context', modelRole: 'translate', retry: null, maxRounds: null },
+        { id: 'blocked', kind: 'end', name: 'Dừng: bị chặn', block: 'stop', modelRole: null, retry: null, maxRounds: null },
+        { id: 'rounds', kind: 'gateway', name: 'Còn lượt sửa?', block: 'rounds', modelRole: null, retry: null, maxRounds: 5 },
+      ],
+      edges: [
+        { id: 'pass', source: 'branch', target: 'context', name: '', when: 'pass', condition: null, order: 1, isDefault: false },
+        { id: 'blockedEdge', source: 'branch', target: 'blocked', name: '', when: 'blocked', condition: null, order: 2, isDefault: false },
+        { id: 'fail', source: 'branch', target: 'rounds', name: '', when: 'fail', condition: null, order: 3, isDefault: false },
+      ],
+    };
+    const panel = toNodePanelVm('branch', branchGraph, DEMO_BLOCKS, DEMO_ROLES, 'vi', (key) => key);
+
+    expect(panel?.routes?.rows.map((row) => [row.edgeId, row.targetName, row.condition, row.isDefault])).toEqual([
+      ['pass', 'Ghi ngữ cảnh', 'result == "pass"', false],
+      ['blockedEdge', 'Dừng: bị chặn', 'result == "blocked"', false],
+      ['fail', 'Còn lượt sửa?', null, true],
+    ]);
   });
 
   it('keeps an unavailable chosen block selected while marking it missing', () => {
@@ -122,6 +155,37 @@ describe('flow editor view models', () => {
         elementId: 'unnamed',
       },
     ]);
+  });
+
+  it('localizes expression server errors and keeps each edge id for its route', () => {
+    const errorCodes = [
+      'EXPRESSION_INVALID',
+      'EXPRESSION_UNKNOWN_VARIABLE',
+      'EXPRESSION_TYPE',
+      'EXPRESSION_UNKNOWN_RESULT',
+      'DEFAULT_MISSING',
+    ] as const;
+    const graph: FlowGraph = {
+      nodes: [
+        { id: 'branch', kind: 'gateway', name: 'Rẽ nhánh', block: 'branch', modelRole: null, retry: null, maxRounds: null },
+        { id: 'target', kind: 'task', name: 'Ghi ngữ cảnh', block: 'context', modelRole: null, retry: null, maxRounds: null },
+      ],
+      edges: [{
+        id: 'route-pass', source: 'branch', target: 'target', name: '', when: null,
+        condition: 'result == "pass"', order: 1, isDefault: false,
+      }],
+    };
+    const errors = errorCodes.map((code) => ({ field: 'route-pass', code, message: 'Backend message' }));
+    const viLines = toValidationErrorLines(errors, graph, DEMO_BLOCKS, 'vi');
+    const enLines = toValidationErrorLines(errors, graph, DEMO_BLOCKS, 'en');
+    const viTranslation = (key: string) => workflowTranslations.vi[key as keyof typeof workflowTranslations.vi];
+    const enTranslation = (key: string) => workflowTranslations.en[key as keyof typeof workflowTranslations.en];
+
+    expect(viLines.map((line) => line.elementId)).toEqual(errorCodes.map(() => 'route-pass'));
+    expect(viLines.every((line) => problemLineText(line, viTranslation).includes('Ghi ngữ cảnh'))).toBe(true);
+    expect(problemLineText(viLines[0]!, viTranslation)).toContain('biểu thức sai cú pháp');
+    expect(problemLineText(enLines[0]!, enTranslation)).toContain('expression is invalid');
+    expect(enLines.every((line) => problemLineText(line, enTranslation).includes('Ghi ngữ cảnh'))).toBe(true);
   });
 
   it('clamps the rounds limit to one through ten', () => {

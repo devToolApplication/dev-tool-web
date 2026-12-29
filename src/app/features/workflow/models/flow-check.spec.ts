@@ -68,8 +68,8 @@ describe('checkFlow', () => {
       ],
       edges: [
         ...graph.edges,
-        { id: 'wait-boundary', source: 'waitTranslate', target: 'wait', name: '', when: null },
-        { id: 'wait-expired', source: 'wait', target: 'stopBlocked', name: '', when: null },
+        { id: 'wait-boundary', source: 'waitTranslate', target: 'wait', name: '', when: null, condition: null, order: null, isDefault: false },
+        { id: 'wait-expired', source: 'wait', target: 'stopBlocked', name: '', when: null, condition: null, order: null, isDefault: false },
       ],
     };
 
@@ -92,8 +92,8 @@ describe('checkFlow', () => {
       ],
       edges: [
         ...graph.edges,
-        { id: 'wait-boundary', source: 'waitTranslate', target: 'wait', name: '', when: null },
-        { id: 'wait-expired', source: 'wait', target: 'stopBlocked', name: '', when: null },
+        { id: 'wait-boundary', source: 'waitTranslate', target: 'wait', name: '', when: null, condition: null, order: null, isDefault: false },
+        { id: 'wait-expired', source: 'wait', target: 'stopBlocked', name: '', when: null, condition: null, order: null, isDefault: false },
       ],
     };
 
@@ -110,5 +110,45 @@ describe('checkFlow', () => {
     expect(isValidWaitMinutes(0)).toBe(false);
     expect(isValidWaitMinutes(1.5)).toBe(false);
     expect(isValidWaitMinutes(2147483648)).toBe(false);
+  });
+
+  it('requires a fallback for expression branches and reports invalid expressions by edge id', () => {
+    const graph = patchEdge(patchEdge(patchEdge(aFlow(), 'pass', {
+      when: null, condition: 'result == "pass"', order: 1,
+    }), 'blocked', {
+      when: null, condition: '', order: 2,
+    }), 'fail', {
+      when: null, condition: null, isDefault: false, order: 3,
+    });
+
+    expect(codes(graph)).toContain('EXPRESSION_INVALID:blocked');
+    expect(codes(graph)).toContain('DEFAULT_MISSING:pass');
+  });
+
+  it('reports missing and duplicate expression defaults on the affected edges', () => {
+    const graph = patchEdge(patchEdge(patchEdge(aFlow(), 'pass', {
+      when: null, condition: 'result == "pass"', isDefault: true, order: 1,
+    }), 'blocked', {
+      when: null, condition: 'result == "blocked"', isDefault: true, order: 2,
+    }), 'fail', {
+      when: null, condition: null, isDefault: false, order: 3,
+    });
+
+    expect(codes(graph)).toContain('DEFAULT_MISSING:pass');
+    expect(codes(graph)).toContain('DEFAULT_MISSING:blocked');
+  });
+
+  it('rejects a negative expression-route order on that edge', () => {
+    const graph = patchEdge(patchEdge(aFlow(), 'pass', {
+      when: null, condition: 'result == "pass"', order: -1,
+    }), 'fail', {
+      when: null, condition: null, isDefault: true,
+    });
+
+    expect(codes(graph)).toContain('EXPRESSION_INVALID:pass');
+  });
+
+  it('accepts a legacy when branch without changing its validation behavior', () => {
+    expect(codes(aFlow()).filter((code) => code.includes('WHEN_') || code.includes('DEFAULT_'))).toEqual([]);
   });
 });

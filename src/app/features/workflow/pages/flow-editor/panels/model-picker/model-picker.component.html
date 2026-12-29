@@ -1,12 +1,4 @@
-<section class="model-picker" aria-labelledby="wf-model-picker-title">
-  <h3 id="wf-model-picker-title">{{ 'workflow.node.model.title' | translateContent }}</h3>
-  <app-input-text
-    inputId="wf-model-search"
-    label="workflow.node.model.search"
-    styleClass="min-h-11"
-    [value]="query()"
-    (valueChange)="onQueryChange($event)"
-  ></app-input-text>
+<section class="model-picker" [attr.aria-label]="'workflow.node.model.title' | translateContent">
   @if (selectedRoleMissing()) {
     <app-alert
       variant="warning"
@@ -14,8 +6,7 @@
       [title]="selected() ?? undefined"
     ></app-alert>
   }
-
-  @if (visibleRoles().length === 0) {
+  @if (roles().length === 0) {
     <app-empty-state
       size="compact"
       align="start"
@@ -24,27 +15,13 @@
       description="workflow.model.empty.description"
     ></app-empty-state>
   } @else {
-    <div class="model-picker__roles">
-      @for (role of visibleRoles(); track role.key) {
-        <div class="model-picker__role">
-            <app-button
-              [block]="true"
-              size="lg"
-              [icon]="selected() === role.key ? 'pi pi-check' : undefined"
-              [variant]="selected() === role.key ? 'primary' : 'secondary'"
-            [label]="role.name[i18n.language()]"
-            [ariaLabel]="role.name[i18n.language()]"
-            [pressed]="selected() === role.key"
-            [disabled]="readOnly()"
-            styleClass="min-h-11 whitespace-normal break-words text-left"
-            (buttonClick)="choose(role.key)"
-          ></app-button>
-          <p>{{ role.hint[i18n.language()] }}</p>
-          @if (fallback() === role.key) {
-            <small>{{ 'workflow.node.model.default' | translateContent }}</small>
-          }
-        </div>
-      }
-    </div>
+    <app-select
+      inputId="wf-model-role"
+      label="workflow.node.model.title"
+      [options]="options()"
+      [value]="selected()"
+      [disabled]="readOnly()"
+      (valueChange)="onSelect($event)"
+    ></app-select>
   }
 </section>

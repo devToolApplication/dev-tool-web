@@ -12,8 +12,7 @@ import type { EdgePanelVm } from '../../flow-editor.vm';
 export class EdgePanelComponent {
   readonly vm = input<EdgePanelVm | null>(null);
   readonly readOnly = input(false);
-  readonly whenChange = output<{ readonly edgeId: string; readonly when: string }>();
-  readonly target = output<{ readonly edgeId: string; readonly targetId: string }>();
+  readonly conditionChange = output<{ readonly edgeId: string; readonly condition: string }>();
   readonly removed = output<string>();
   private readonly i18n = inject(I18nService);
 
@@ -21,16 +20,16 @@ export class EdgePanelComponent {
     return this.i18n.t('workflow.edge.from').replace('{name}', name);
   }
 
-  onWhenChange(edgeId: string, value: unknown): void {
-    if (typeof value === 'string') this.whenChange.emit({ edgeId, when: value });
+  onConditionChange(edgeId: string, value: string | null): void {
+    if (!this.readOnly() && value !== null) this.conditionChange.emit({ edgeId, condition: value });
   }
 
-  onTargetChange(edgeId: string, value: unknown): void {
-    if (typeof value === 'string') this.target.emit({ edgeId, targetId: value });
+  toLabel(name: string): string {
+    return this.i18n.t('workflow.edge.to').replace('{name}', name);
   }
 
   remove(): void {
     const edgeId = this.vm()?.edgeId;
-    if (edgeId) this.removed.emit(edgeId);
+    if (edgeId && !this.readOnly()) this.removed.emit(edgeId);
   }
 }

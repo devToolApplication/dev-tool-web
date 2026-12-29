@@ -4,8 +4,9 @@ import { BpmnEditorComponent } from '@shared/ui/patterns/bpmn-editor/bpmn-editor
 import { ToastService } from '@core/notifications/toast.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { FlowNodePatch } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.models';
+import type { NodeRoutesVm } from './flow-editor.vm';
 import { FlowEditorStore } from './flow-editor.store';
-import { toEdgePanelVm } from './flow-editor.vm';
+import type { FlowGraph } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.models';
 
 @Injectable()
 export class FlowEditorCommands {
@@ -93,13 +94,40 @@ export class FlowEditorCommands {
     if (editable) this.editor?.updateNode(id, patch);
   }
 
-  updateEdgeCondition(change: { readonly edgeId: string; readonly when: string }, editable: boolean): void {
+  updateEdgeExpression(change: { readonly edgeId: string; readonly condition: string }, editable: boolean): void {
     if (!editable) return;
     const graph = this.store.graph();
     if (!graph) return;
-    const edgeVm = toEdgePanelVm(change.edgeId, graph, this.store.blocks(), this.i18n.language(), (key) => this.i18n.t(key));
-    const condition = edgeVm?.conditions.find((item) => item.value === change.when);
-    this.editor?.updateEdge(change.edgeId, { when: change.when, name: condition?.label ?? change.when });
+    this.prepareLegacyBranch(graph, change.edgeId);
+    this.editor?.updateEdge(change.edgeId, { condition: change.condition });
+  }
+
+  updateBranchOrder(changes: readonly { readonly edgeId: string; readonly order: number }[], editable: boolean): void {
+    if (!editable || changes.length === 0) return;
+    const graph = this.store.graph();
+    if (!graph) return;
+    this.prepareLegacyBranch(graph, changes[0]?.edgeId ?? '');
+    for (const change of changes) this.editor?.updateEdge(change.edgeId, { order: change.order });
+  }
+
+  setDefaultRoute(edgeId: string, editable: boolean): void {
+    if (!editable) return;
+    const graph = this.store.graph();
+    if (!graph) return;
+    this.prepareLegacyBranch(graph, edgeId);
+    this.editor?.updateEdge(edgeId, { isDefault: true, condition: null });
+  }
+
+  applyBranchPreset(preset: NodeRoutesVm['preset'], editable: boolean): void {
+    if (!editable || preset.length === 0) return;
+    const graph = this.store.graph();
+    if (!graph) return;
+    this.prepareLegacyBranch(graph, preset[0]?.edgeId ?? '');
+    preset.forEach((route, index) => this.editor?.updateEdge(route.edgeId, {
+      condition: route.condition,
+      order: index + 1,
+      isDefault: route.isDefault,
+    }));
   }
 
   updateRounds(change: { readonly gateId: string; readonly value: number }, editable: boolean): void {
@@ -118,7 +146,10 @@ export class FlowEditorCommands {
   }
 
   remove(id: string, editable: boolean): void {
-    if (editable) this.editor?.remove(id);
+    if (!editable) return;
+    const node = this.store.graph()?.nodes.find((candidate) => candidate.id === id);
+    if (node?.kind === 'wait' || node?.kind === 'waitBoundary') return;
+    this.editor?.remove(id);
   }
 
   private async exportXml(): Promise<string | null> {
@@ -128,5 +159,19 @@ export class FlowEditorCommands {
       this.toast.error('workflow.editor.xml.failed');
       return null;
     }
+  }
+
+  private prepareLegacyBranch(graph: FlowGraph, edgeId: string): void {
+    const selectedEdge = graph.edges.find((edge) => edge.id === edgeId);
+    const source = graph.nodes.find((node) => node.id === selectedEdge?.source);
+    if (!source || (source.block !== null && source.block !== 'branch')) return;
+    const outgoing = graph.edges.filter((edge) => edge.source === source.id);
+    if (outgoing.length === 0 || !outgoing.every((edge) => edge.when !== null && edge.condition === null && !edge.isDefault)) return;
+    const fallback = outgoing.find((edge) => edge.when === 'fail') ?? outgoing.at(-1);
+    outgoing.forEach((edge, index) => this.editor?.updateEdge(edge.id, {
+      condition: edge === fallback ? null : `result == ${JSON.stringify(edge.when)}`,
+      order: edge.order ?? index + 1,
+      isDefault: edge === fallback,
+    }));
   }
 }

@@ -173,6 +173,40 @@ describe('BpmnEditorAdapter', () => {
     expect(modelerLib.Viewer).not.toHaveBeenCalled();
   });
 
+  it('writes expression metadata to the edge and its gateway default reference', () => {
+    const { instance, elements, services } = createInstance();
+    const { lib } = createLib(instance);
+    const { adapter } = createAdapter(lib);
+    const gateway = {
+      id: 'branch',
+      type: 'bpmn:ExclusiveGateway',
+      businessObject: { set: vi.fn(), default: undefined },
+    } as unknown as TestElement;
+    const edge = {
+      id: 'pass',
+      type: 'bpmn:SequenceFlow',
+      source: gateway,
+      businessObject: { set: vi.fn() },
+    } as unknown as TestElement;
+    elements.set(gateway.id, gateway);
+    elements.set(edge.id, edge);
+
+    adapter.updateEdge(edge.id, {
+      condition: 'result == "pass"',
+      order: 2,
+      isDefault: true,
+    });
+
+    expect(services.modeling.updateProperties).toHaveBeenNthCalledWith(1, edge, {
+      'dt:condition': 'result == "pass"',
+      'dt:order': 2,
+      'dt:when': null,
+    });
+    expect(services.modeling.updateProperties).toHaveBeenNthCalledWith(2, gateway, {
+      default: edge.businessObject,
+    });
+  });
+
   it('emits a FlowGraph when commandStack.changed fires', () => {
     const definitions: ModdleDefinitions = {
       $type: 'bpmn:Definitions',
@@ -226,6 +260,51 @@ describe('BpmnEditorAdapter', () => {
     expect(services.bpmnFactory.create).toHaveBeenCalledWith('bpmn:ServiceTask', { name: 'Còn lượt sửa?' });
     const businessObject = services.bpmnFactory.create.mock.results[0]?.value as { set: ReturnType<typeof vi.fn> };
     expect(businessObject.set).toHaveBeenCalledWith('dt:maxRounds', 5);
+  });
+
+  it.each(['bpmn:IntermediateCatchEvent', 'bpmn:BoundaryEvent'])(
+    'does not replace or remove protected %s elements',
+    (type) => {
+      const protectedElement: TestElement = {
+        id: 'protected',
+        type,
+        businessObject: {},
+      };
+      const { instance, elements, services } = createInstance();
+      elements.set(protectedElement.id, protectedElement);
+      const { lib } = createLib(instance);
+      const { adapter } = createAdapter(lib);
+
+      adapter.setBlock(protectedElement.id, { kind: 'task', block: 'translate', name: 'Dịch chương' });
+      adapter.remove(protectedElement.id);
+
+      expect(services.bpmnReplace.replaceElement).not.toHaveBeenCalled();
+      expect(services.modeling.updateProperties).not.toHaveBeenCalled();
+      expect(services.modeling.removeElements).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not create another wait node when the diagram already has one', () => {
+    const definitions: ModdleDefinitions = {
+      $type: 'bpmn:Definitions',
+      rootElements: [{
+        $type: 'bpmn:Process',
+        flowElements: [{
+          $type: 'bpmn:IntermediateCatchEvent',
+          id: 'existingWait',
+          block: 'wait',
+          eventDefinitions: [{ $type: 'bpmn:SignalEventDefinition' }],
+        }],
+      }],
+    };
+    const { instance, services } = createInstance(definitions);
+    const { lib } = createLib(instance);
+    const { adapter } = createAdapter(lib);
+
+    adapter.startCreate({ kind: 'wait', block: 'wait', name: 'Chờ model' }, new Event('pointerdown'));
+
+    expect(services.create.start).not.toHaveBeenCalled();
+    expect(services.modeling.createShape).not.toHaveBeenCalled();
   });
 
   it('moves a palette drop to the middle of the longest target wire segment', () => {
@@ -403,7 +482,7 @@ describe('BpmnEditorAdapter', () => {
     expect(services.canvas.scroll).not.toHaveBeenCalled();
   });
 
-  it('fits content inside the palette-aware area with 16px side/top and 64px bottom margins', async () => {
+  it('hides the native palette and fits content with 16px side/top and 64px bottom margins', async () => {
     const { instance, services } = createInstance();
     const { lib } = createLib(instance);
     const { adapter, host, palette } = createAdapter(lib);
@@ -424,6 +503,7 @@ describe('BpmnEditorAdapter', () => {
         typeof box === 'object' && box !== null);
 
     expect(fittedBoxes).toHaveLength(2);
+    expect(palette.hidden).toBe(true);
     for (const fitted of fittedBoxes) {
       const scale = 1000 / fitted.width;
       const screenRect = {
@@ -434,7 +514,7 @@ describe('BpmnEditorAdapter', () => {
       };
 
       expect(scale).toBeLessThanOrEqual(1);
-      expect(screenRect.left).toBeGreaterThanOrEqual(84);
+      expect(screenRect.left).toBeGreaterThanOrEqual(16);
       expect(screenRect.right).toBeLessThanOrEqual(984);
       expect(screenRect.top).toBeGreaterThanOrEqual(16);
       expect(screenRect.bottom).toBeLessThanOrEqual(536);
