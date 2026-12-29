@@ -161,4 +161,19 @@ describe('DemoWorkflowApiService', () => {
 
     expect(TestBed.inject(WorkflowApi)).toBeInstanceOf(WorkflowApiService);
   });
+
+  it('provides blocks, models, aliases, and functions for the requested service', async () => {
+    const api = new DemoWorkflowApiService();
+    const [blocks, models, functions] = await Promise.all([
+      firstValueFrom(api.listBlocks('novel-translate-service')),
+      firstValueFrom(api.listBlockModels('translate', 'novel-translate-service')),
+      firstValueFrom(api.listFunctions('novel-translate-service')),
+    ]);
+
+    expect(blocks.find((block) => block.key === 'translate')?.variables?.length).toBeGreaterThan(0);
+    expect(blocks.every((block) => Array.isArray(block.variables))).toBe(true);
+    expect(models.models.length).toBeGreaterThan(0);
+    expect(models.aliases['translate']).toEqual(expect.objectContaining({ provider: expect.any(String), model: expect.any(String) }));
+    expect(functions).toContain('translate');
+  });
 });

@@ -1,4 +1,4 @@
-import type { BlockDto, DataTagDto, LocalizedText, ModelRoleDto } from '../../models/workflow.dto';
+import type { BlockDto, BlockModelsDto, DataTagDto, LocalizedText, ModelRoleDto } from '../../models/workflow.dto';
 
 const text = (vi: string, en: string): LocalizedText => ({ vi, en });
 const tag = (key: string, vi: string, en: string): DataTagDto => ({ key, label: text(vi, en) });
@@ -16,11 +16,33 @@ export const DEMO_ROLES: readonly ModelRoleDto[] = [
   { key: 'fast', name: text('Model nhanh', 'Fast model'), hint: text('Khi cần kết quả sớm', 'When results are needed quickly') },
 ];
 
+export const DEMO_BLOCK_MODELS: Readonly<Record<string, BlockModelsDto>> = {
+  translate: {
+    models: [
+      { provider: 'demo-provider', model: 'demo-translate-v1' },
+      { provider: 'demo-provider', model: 'demo-balanced-v2' },
+    ],
+    aliases: {
+      translate: { provider: 'demo-provider', model: 'demo-translate-v1' },
+      fast: { provider: 'demo-provider', model: 'demo-translate-v1' },
+    },
+  },
+  qa: {
+    models: [
+      { provider: 'demo-provider', model: 'demo-review-v1' },
+      { provider: 'demo-provider', model: 'demo-balanced-v2' },
+    ],
+    aliases: { review: { provider: 'demo-provider', model: 'demo-review-v1' } },
+  },
+};
+
+export const DEMO_FUNCTIONS = ['translate', 'summarize', 'review', 'extract'];
+
 export const DEMO_BLOCKS: readonly BlockDto[] = [
   {
     key: 'translate', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
     name: text('Dịch chương', 'Translate chapter'), description: text('AI dịch chương từ câu gốc.', 'AI translates a chapter from its source text.'),
-    kind: 'service', needs: [source], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [], live: true,
+    kind: 'service', needs: [source], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [], variables: [source, translation], live: true,
   },
   {
     key: 'qa', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
@@ -30,7 +52,7 @@ export const DEMO_BLOCKS: readonly BlockDto[] = [
       { key: 'pass', label: text('Đạt', 'Pass'), gives: [passed] },
       { key: 'fail', label: text('Chưa đạt', 'Needs revision'), gives: [reviewNotes] },
     ],
-    usesAi: true, defaultModelRole: 'review', prompts: [], live: true,
+    usesAi: true, defaultModelRole: 'review', prompts: [], variables: [source, translation, passed, reviewNotes], live: true,
   },
   {
     key: 'fix', service: 'novel-translate-service', group: text('Dịch', 'Translation'),

@@ -47,6 +47,10 @@
   --bio-focus-ring: var(--app-primary);
 }
 
+.app-bpmn-editor__properties--hidden {
+  display: none;
+}
+
 :host ::ng-deep .bio-properties-panel {
   color: var(--app-text);
   background: var(--app-surface);

@@ -20,6 +20,7 @@ const flow: FlowDetailDto = {
   revision: 1,
   startGives: [],
   endNeeds: [],
+  service: 'translation',
 };
 
 const block: BlockDto = {
@@ -33,7 +34,7 @@ const block: BlockDto = {
   gives: [],
   revokes: [],
   outcomes: [],
-  usesAi: false,
+  usesAi: true,
   defaultModelRole: null,
   prompts: [],
   live: true,
@@ -71,6 +72,8 @@ function setup(api: Partial<Record<keyof WorkflowApi, unknown>> = {}) {
         useValue: {
           isDemo: false,
           listBlocks: () => of([block]),
+          listBlockModels: () => of({ models: [], aliases: {} }),
+          listFunctions: () => of([]),
           listModelRoles: () => of([role]),
           getFlow: () => of(flow),
           saveDraft: () => of({ revision: 2 }),
@@ -90,7 +93,97 @@ function loadEditor(store: FlowEditorStore): void {
 }
 
 describe('FlowEditorStore', () => {
-  it('loads flow, blocks, and roles together and stops loading only after all three succeed', () => {
+  it('loads flow before service catalogs and loads models for AI blocks in the graph', () => {
+    const calls: string[] = [];
+    const models = { models: [{ provider: 'test', model: 'small' }], aliases: {} };
+    const store = setup({
+      getFlow: (key: string) => {
+        calls.push(`flow:${key}`);
+        return of(flow);
+      },
+      listBlocks: (service: string) => {
+        calls.push(`blocks:${service}`);
+        return of([block]);
+      },
+      listFunctions: (service: string) => {
+        calls.push(`functions:${service}`);
+        return of(['translate']);
+      },
+      listBlockModels: (blockKey: string, service: string) => {
+        calls.push(`models:${blockKey}:${service}`);
+        return of(models);
+      },
+    });
+
+    store.load(flow.key);
+    expect(calls.slice(0, 3)).toEqual([
+      `flow:${flow.key}`,
+      'blocks:translation',
+      'functions:translation',
+    ]);
+    store.graphLoaded({
+      ...graph,
+      nodes: [...graph.nodes, {
+        id: 'ai', kind: 'task', name: 'Translate', block: 'translate',
+        modelRole: null, retry: null, maxRounds: null,
+      }],
+    });
+
+    expect(store.modelsByBlock().get('translate')).toEqual(models);
+    expect(store.functions()).toEqual(['translate']);
+    expect(calls).toContain('models:translate:translation');
+
+    store.blockChosen('translate');
+    expect(calls.filter((call) => call === 'models:translate:translation')).toHaveLength(2);
+  });
+
+  it('uses the legacy service and tolerates model and function catalog failures', () => {
+    const legacyFlow = { ...flow, service: undefined };
+    const listBlocks = vi.fn(() => of([block]));
+    const store = setup({
+      getFlow: () => of(legacyFlow),
+      listBlocks,
+      listBlockModels: () => throwError(() => new Error('models unavailable')),
+      listFunctions: () => throwError(() => new Error('functions unavailable')),
+    });
+
+    store.load(flow.key);
+    store.graphLoaded({
+      ...graph,
+      nodes: [...graph.nodes, {
+        id: 'ai', kind: 'task', name: 'Translate', block: 'translate',
+        modelRole: null, retry: null, maxRounds: null,
+      }],
+    });
+
+    expect(listBlocks).toHaveBeenCalledWith('novel-translate-service');
+    expect(store.detail()?.key).toBe(flow.key);
+    expect(store.loadError()).toBeNull();
+    expect(store.functions()).toEqual([]);
+    expect(store.modelsByBlock().get('translate')).toEqual({ models: [], aliases: {} });
+  });
+
+  it('ignores a model response after another flow is loaded', () => {
+    const modelsResponse = new Subject<{ models: readonly { provider: string; model: string }[]; aliases: Record<string, { provider: string; model: string }> }>();
+    const store = setup({
+      listBlockModels: () => modelsResponse,
+      getFlow: (key: string) => of({ ...flow, key }),
+    });
+    store.load(flow.key);
+    store.graphLoaded({
+      ...graph,
+      nodes: [...graph.nodes, {
+        id: 'ai', kind: 'task', name: 'Translate', block: 'translate',
+        modelRole: null, retry: null, maxRounds: null,
+      }],
+    });
+    store.load('flow-b');
+    modelsResponse.next({ models: [{ provider: 'old', model: 'stale' }], aliases: {} });
+
+    expect(store.modelsByBlock().size).toBe(0);
+  });
+
+  it('loads flow before blocks and roles and stops loading only after required catalogs succeed', () => {
     const flowResponse = new Subject<FlowDetailDto>();
     const blocksResponse = new Subject<readonly BlockDto[]>();
     const rolesResponse = new Subject<readonly ModelRoleDto[]>();
@@ -102,11 +195,12 @@ describe('FlowEditorStore', () => {
     store.load(flow.key);
 
     expect(getFlow).toHaveBeenCalledWith(flow.key);
-    expect(listBlocks).toHaveBeenCalledOnce();
-    expect(listModelRoles).toHaveBeenCalledOnce();
-    expect(store.isLoading()).toBe(true);
+    expect(listBlocks).not.toHaveBeenCalled();
     flowResponse.next(flow);
     flowResponse.complete();
+    expect(listBlocks).toHaveBeenCalledWith('translation');
+    expect(listModelRoles).toHaveBeenCalledOnce();
+    expect(store.isLoading()).toBe(true);
     blocksResponse.next([block]);
     blocksResponse.complete();
     expect(store.isLoading()).toBe(true);

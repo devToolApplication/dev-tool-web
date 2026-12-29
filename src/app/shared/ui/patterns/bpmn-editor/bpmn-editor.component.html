@@ -5,5 +5,9 @@
     role="application"
     [attr.aria-label]="canvasLabel()"
   ></div>
-  <div #propertiesHost class="app-bpmn-editor__properties bio-theme-parent"></div>
+  <div
+    #propertiesHost
+    class="app-bpmn-editor__properties bio-theme-parent"
+    [class.app-bpmn-editor__properties--hidden]="readOnly()"
+  ></div>
 </div>

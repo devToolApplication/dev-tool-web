@@ -2,10 +2,11 @@
 import { Injectable } from '@angular/core';
 import { Observable, defer, of, throwError } from 'rxjs';
 import { ApiEnvelopeError } from '../../../../core/http/error-message';
-import { DEMO_BLOCKS, DEMO_ROLES } from './demo-catalog';
+import { DEMO_BLOCKS, DEMO_BLOCK_MODELS, DEMO_FUNCTIONS, DEMO_ROLES } from './demo-catalog';
 import { DEMO_FLOW_XML } from './demo-flow.xml';
 import type {
   BlockDto,
+  BlockModelsDto,
   FlowDetailDto,
   FlowSummaryDto,
   ModelRoleDto,
@@ -16,6 +17,7 @@ import { WorkflowApi } from '../workflow-api';
 
 const DEMO_FLOW_KEY = 'translation.chapter';
 const DEMO_FLOW_NAME = 'Dịch một chương';
+const DEMO_FLOW_SERVICE = 'novel-translate-service';
 const DRAFT_STORAGE_PREFIX = 'workflow-demo-draft:';
 
 function assertDemoFlowKey(key: string): void {
@@ -55,8 +57,22 @@ function parseDraft(serialized: string | null): DemoDraft | null {
 export class DemoWorkflowApiService extends WorkflowApi {
   override readonly isDemo = true;
 
-  override listBlocks(): Observable<readonly BlockDto[]> {
-    return of(DEMO_BLOCKS);
+  override listBlocks(service: string): Observable<readonly BlockDto[]> {
+    return of(DEMO_BLOCKS
+      .filter((block) => block.service === service)
+      .map((block) => ({ ...block, variables: block.variables ?? [] })));
+  }
+
+  override listBlockModels(blockKey: string, service: string): Observable<BlockModelsDto> {
+    const block = DEMO_BLOCKS.find((candidate) => candidate.key === blockKey && candidate.service === service);
+    return of(block?.usesAi ? DEMO_BLOCK_MODELS[blockKey] ?? { models: [], aliases: {} } : {
+      models: [],
+      aliases: {},
+    });
+  }
+
+  override listFunctions(service: string): Observable<readonly string[]> {
+    return of(service === DEMO_FLOW_SERVICE ? DEMO_FUNCTIONS : []);
   }
 
   override listModelRoles(): Observable<readonly ModelRoleDto[]> {
@@ -70,6 +86,7 @@ export class DemoWorkflowApiService extends WorkflowApi {
       publishedVersion: 1,
       hasDraft: parseDraft(localStorage.getItem(`${DRAFT_STORAGE_PREFIX}${DEMO_FLOW_KEY}`)) !== null,
       updatedAt: null,
+      service: DEMO_FLOW_SERVICE,
     }]);
   }
 
@@ -86,6 +103,7 @@ export class DemoWorkflowApiService extends WorkflowApi {
         revision: draft?.revision ?? 0,
         startGives: ['source'],
         endNeeds: ['translation'],
+        service: DEMO_FLOW_SERVICE,
       });
     });
   }

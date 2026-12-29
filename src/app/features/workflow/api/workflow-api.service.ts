@@ -6,6 +6,7 @@ import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import type {
   BlockDto,
+  BlockModelsDto,
   FlowDetailDto,
   FlowSummaryDto,
   ModelRoleDto,
@@ -22,9 +23,31 @@ export class WorkflowApiService extends WorkflowApi {
   override readonly isDemo = false;
   private readonly http = inject(HttpClient);
 
-  override listBlocks(): Observable<readonly BlockDto[]> {
+  override listBlocks(service: string): Observable<readonly BlockDto[]> {
     return this.http
-      .get<BaseResponse<readonly BlockDto[]>>(`${environment.apiUrl.adminAiGenerator}/workflow-blocks`)
+      .get<BaseResponse<readonly BlockDto[]>>(`${environment.apiUrl.adminAiGenerator}/workflow-blocks`, {
+        params: { service },
+      })
+      .pipe(
+        map(unwrapData),
+        map((blocks) => blocks.map((block) => ({ ...block, variables: block.variables ?? [] }))),
+      );
+  }
+
+  override listBlockModels(blockKey: string, service: string): Observable<BlockModelsDto> {
+    return this.http
+      .get<BaseResponse<BlockModelsDto>>(
+        `${environment.apiUrl.adminAiGenerator}/workflow-blocks/${encodeURIComponent(blockKey)}/models`,
+        { params: { service } },
+      )
+      .pipe(map(unwrapData));
+  }
+
+  override listFunctions(service: string): Observable<readonly string[]> {
+    return this.http
+      .get<BaseResponse<readonly string[]>>(`${environment.apiUrl.adminAiGenerator}/workflow-functions`, {
+        params: { service },
+      })
       .pipe(map(unwrapData));
   }
 

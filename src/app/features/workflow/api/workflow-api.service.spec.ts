@@ -36,16 +36,59 @@ describe('WorkflowApiService', () => {
       usesAi: true,
       defaultModelRole: 'translate',
       prompts: [{ key: 'chapter', name: { vi: 'Chương', en: 'Chapter' } }],
+      variables: [{ key: 'source', label: { vi: 'Câu gốc', en: 'Source text' } }],
       live: true,
     };
-    const result = firstValueFrom(api.listBlocks());
-    const request = http.expectOne(`${baseUrl}/workflow-blocks`);
+    const result = firstValueFrom(api.listBlocks('novel-translate-service'));
+    const request = http.expectOne(`${baseUrl}/workflow-blocks?service=novel-translate-service`);
 
     expect(request.request.method).toBe('GET');
     expect(request.request.body).toBeNull();
     request.flush({ status: 200, data: [block] });
 
     await expect(result).resolves.toEqual([block]);
+  });
+
+  it('lists block model options and aliases for a service', async () => {
+    const data = {
+      models: [{ provider: 'openai', model: 'gpt-test' }],
+      aliases: { translate: { provider: 'openai', model: 'gpt-test' } },
+    };
+    const result = firstValueFrom(api.listBlockModels('translate/chapter', 'novel-translate-service'));
+    const request = http.expectOne(
+      `${baseUrl}/workflow-blocks/translate%2Fchapter/models?service=novel-translate-service`,
+    );
+
+    expect(request.request.method).toBe('GET');
+    request.flush({ status: 200, data });
+
+    await expect(result).resolves.toEqual(data);
+  });
+
+  it('normalizes variables missing from legacy block responses to an empty list', async () => {
+    const block: Omit<BlockDto, 'variables'> = {
+      key: 'legacy', service: 'novel-translate-service',
+      group: { vi: 'Dịch', en: 'Translation' },
+      name: { vi: 'Dịch', en: 'Translate' },
+      description: { vi: 'Dịch', en: 'Translate' }, kind: 'service',
+      needs: [], gives: [], revokes: [], outcomes: [], usesAi: false,
+      defaultModelRole: null, prompts: [], live: true,
+    };
+    const result = firstValueFrom(api.listBlocks('novel-translate-service'));
+    const request = http.expectOne(`${baseUrl}/workflow-blocks?service=novel-translate-service`);
+    request.flush({ status: 200, data: [block] });
+
+    await expect(result).resolves.toEqual([{ ...block, variables: [] }]);
+  });
+
+  it('lists workflow functions for a service', async () => {
+    const result = firstValueFrom(api.listFunctions('novel-translate-service'));
+    const request = http.expectOne(`${baseUrl}/workflow-functions?service=novel-translate-service`);
+
+    expect(request.request.method).toBe('GET');
+    request.flush({ status: 200, data: ['translate', 'summarize'] });
+
+    await expect(result).resolves.toEqual(['translate', 'summarize']);
   });
 
   it('lists model roles', async () => {
@@ -117,8 +160,8 @@ describe('WorkflowApiService', () => {
   });
 
   it('throws ApiEnvelopeError when the envelope contains an errorCode', async () => {
-    const result = firstValueFrom(api.listBlocks());
-    const request = http.expectOne(`${baseUrl}/workflow-blocks`);
+    const result = firstValueFrom(api.listBlocks('novel-translate-service'));
+    const request = http.expectOne(`${baseUrl}/workflow-blocks?service=novel-translate-service`);
 
     request.flush({ status: 200, errorCode: 'WORKFLOW_INVALID', errorMessage: 'Invalid workflow', data: [] });
 

@@ -3,9 +3,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
+import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { BPMN_ADAPTER_FACTORY } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.adapter';
@@ -14,10 +15,9 @@ import type { FlowGraph } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.mode
 import { ViewportService } from '@core/browser/viewport.service';
 import { WorkflowApi } from '../../api/workflow-api';
 import { WorkflowModule } from '../../workflow.module';
-import type { FlowDetailDto } from '../../models/workflow.dto';
+import type { BlockDto, FlowDetailDto } from '../../models/workflow.dto';
 import { FlowEditorPage } from './flow-editor.page';
 import { FlowEditorStore } from './flow-editor.store';
-import { EdgePanelComponent } from './panels/edge-panel/edge-panel.component';
 
 const graph: FlowGraph = {
   nodes: [
@@ -52,6 +52,7 @@ async function setup(options: {
   readonly publishFlow?: WorkflowApi['publishFlow'];
   readonly waitForEditor?: boolean;
   readonly importXml?: () => Promise<FlowGraph>;
+  readonly blocks?: readonly BlockDto[];
 } = {}) {
   TestBed.resetTestingModule();
   const routeParams = new BehaviorSubject(convertToParamMap({ key: 'flow-a' }));
@@ -61,7 +62,9 @@ async function setup(options: {
   const publishFlow = vi.fn(options.publishFlow ?? (() => of({ version: 2 })));
   const api = {
     isDemo: options.demo ?? false,
-    listBlocks: vi.fn(() => of([])),
+    listBlocks: vi.fn(() => of(options.blocks ?? [])),
+    listBlockModels: vi.fn(() => of({ models: [], aliases: {} })),
+    listFunctions: vi.fn(() => of([])),
     listModelRoles: vi.fn(() => of([])),
     listFlows: vi.fn(() => of([])),
     getFlow,
@@ -72,12 +75,10 @@ async function setup(options: {
   const confirm = { confirm: vi.fn().mockResolvedValue(true) };
   const toast = { error: vi.fn(), success: vi.fn(), info: vi.fn() };
   const reconnect = vi.fn().mockReturnValue(true);
-  const startCreate = vi.fn();
   const adapter = {
     importXml: vi.fn(options.importXml ?? (async () => graph)),
     exportXml: vi.fn().mockResolvedValue('<definitions id="edited" />'),
     setMarkers: vi.fn(),
-    startCreate,
     setBlock: vi.fn(),
     updateNode: vi.fn(),
     updateEdge: vi.fn(),
@@ -109,14 +110,68 @@ async function setup(options: {
   if (options.waitForEditor !== false && !options.getFlow) {
     await vi.waitFor(() => expect(store.graph()).not.toBeNull());
   }
-  return { fixture, page: fixture.componentInstance, store, confirm, toast, adapter, reconnect, startCreate, createAdapter, routeParams, api };
+  return { fixture, page: fixture.componentInstance, store, confirm, toast, adapter, reconnect, createAdapter, routeParams, api };
 }
 
 describe('FlowEditorPage', () => {
+  it('passes stable localized BPMN panel context and handles panel outputs', async () => {
+    const block: BlockDto = {
+      key: 'translate', service: 'novel-translate-service',
+      group: { vi: 'Dịch', en: 'Translation' },
+      name: { vi: 'Dịch chương', en: 'Translate chapter' },
+      description: { vi: 'Dịch', en: 'Translate' }, kind: 'service',
+      needs: [{ key: 'source', label: { vi: 'Câu gốc', en: 'Source text' } }],
+      gives: [{ key: 'translation', label: { vi: 'Bản dịch', en: 'Translation' } }],
+      revokes: [], outcomes: [], usesAi: true, defaultModelRole: 'translate',
+      prompts: [{ key: 'chapter', name: { vi: 'Chương', en: 'Chapter' } }], live: true,
+    };
+    const { fixture, page, api, store } = await setup({ blocks: [block] });
+    const i18n = TestBed.inject(I18nService);
+    const previousLanguage = i18n.language();
+    i18n.setLanguage('vi');
+    fixture.detectChanges();
+    const editor = fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance;
+    const panel = editor.panel();
+
+    expect(panel.blocks['Dịch tiểu thuyết'][0]).toMatchObject({
+      key: 'translate', name: 'Dịch chương', needs: [{ label: 'Câu gốc' }],
+      gives: [{ label: 'Bản dịch' }], prompts: [{ key: 'chapter', name: 'Chương' }],
+    });
+    expect(panel.labels.ai).toBe('AI');
+    expect(panel.labels.rounds).toBe('Số lượt sửa');
+    fixture.detectChanges();
+    expect(editor.panel()).toBe(panel);
+
+    i18n.setLanguage('en');
+    fixture.detectChanges();
+    const englishPanel = editor.panel();
+    expect(englishPanel.blocks['Novel translation']?.[0]?.name).toBe('Translate chapter');
+    expect(englishPanel.labels.rounds).toBe('Revision rounds');
+    fixture.detectChanges();
+    expect(editor.panel()).toBe(englishPanel);
+    i18n.setLanguage(previousLanguage);
+
+    editor.promptRequested.emit({ nodeId: 'task-1', promptKey: 'chapter' });
+    expect(page.promptRequested()).toEqual({ nodeId: 'task-1', promptKey: 'chapter' });
+    editor.blockChosen.emit('translate');
+    expect(api.listBlockModels).toHaveBeenCalledWith('translate', 'novel-translate-service');
+    editor.edited.emit({
+      ...graph,
+      nodes: [...graph.nodes, { ...graph.nodes[1], id: 'edited', kind: 'unsupported', name: 'Updated' }],
+    });
+    expect(page.hasUnsavedChanges()).toBe(true);
+    expect(store.problems().length).toBeGreaterThan(0);
+    expect((fixture.nativeElement as HTMLElement).querySelector('wf-check-bar')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('wf-node-panel')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('wf-edge-panel')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('wf-block-palette')).toBeNull();
+    i18n.setLanguage(previousLanguage);
+  });
+
   it('renders loading, error, and loaded states', async () => {
-    const response = new BehaviorSubject<FlowDetailDto | null>(null);
+    const response = new Subject<FlowDetailDto>();
     const context = await setup({
-      getFlow: () => response as ReturnType<WorkflowApi['getFlow']>,
+      getFlow: () => response,
       waitForEditor: false,
     });
     expect(context.store.isLoading()).toBe(true);
@@ -226,6 +281,7 @@ describe('FlowEditorPage', () => {
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(true);
     const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.app-bpmn-editor__properties--hidden')).not.toBeNull();
     expect(element.querySelector('wf-block-palette')).toBeNull();
     expect(element.textContent).not.toContain('Lưu nháp');
     expect(element.textContent).not.toContain('Bỏ nháp');
@@ -236,31 +292,22 @@ describe('FlowEditorPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(true);
+    expect(element.querySelector('.app-bpmn-editor__properties--hidden')).not.toBeNull();
     expect(element.querySelector('wf-block-palette')).toBeNull();
     expect(element.querySelector('.wf-editor__canvas--phone')).not.toBeNull();
     expect(element.querySelector('.wf-editor__zoom')).not.toBeNull();
   });
 
-  it('keeps the editor and zoom controls at tablet width while moving panels into a drawer', async () => {
-    const { fixture, page } = await setup({ tablet: true, desktop: false });
+  it('keeps the editor editable at tablet width without mounting legacy panels', async () => {
+    const { fixture } = await setup({ tablet: true, desktop: false });
     const element = fixture.nativeElement as HTMLElement;
-    const drawer = fixture.debugElement.query(By.css('app-drawer')).componentInstance as {
-      open: boolean;
-      side: 'left' | 'right';
-    };
 
     expect(fixture.debugElement.query(By.css('app-bpmn-editor')).componentInstance.readOnly()).toBe(false);
-    expect(element.querySelector('.wf-editor__layout--desktop')).toBeNull();
-    expect(element.querySelector('.wf-editor__canvas--palette')).not.toBeNull();
-    expect(element.querySelector('app-drawer')).not.toBeNull();
+    expect(element.querySelector('wf-node-panel')).toBeNull();
+    expect(element.querySelector('wf-edge-panel')).toBeNull();
+    expect(element.querySelector('wf-block-palette')).toBeNull();
+    expect(element.querySelector('app-drawer')).toBeNull();
     expect(element.querySelector('.wf-editor__zoom')).not.toBeNull();
-    page.openPalette();
-    fixture.detectChanges();
-    expect(drawer.open).toBe(true);
-    expect(drawer.side).toBe('left');
-    page.onSelected('done');
-    fixture.detectChanges();
-    expect(drawer.side).toBe('right');
   });
 
   it('locks publish in demo mode', async () => {
@@ -423,89 +470,4 @@ describe('FlowEditorPage', () => {
     expect(fixture.nativeElement.querySelector('app-bpmn-editor')).not.toBe(firstEditor);
   });
 
-  it('prevents native drag before starting create and keeps keyboard click activation', async () => {
-    const { page, startCreate } = await setup();
-    const dragEvent = new Event('dragstart', { cancelable: true });
-
-    page.onPalettePick({ block: 'done', event: dragEvent });
-    expect(dragEvent.defaultPrevented).toBe(true);
-    expect(startCreate).toHaveBeenCalledOnce();
-
-    page.onPalettePick({ block: 'done', event: new MouseEvent('click', { detail: 0 }) });
-    expect(startCreate).toHaveBeenCalledTimes(2);
-  });
-
-  it('updates legacy branch edges to expressions when editing the branch', async () => {
-    const { fixture, page, store, adapter } = await setup();
-    const conditionGraph: FlowGraph = {
-      nodes: [
-        { id: 'start', kind: 'start', name: 'Bắt đầu', block: null, modelRole: null, retry: null, maxRounds: null },
-        { id: 'task', kind: 'task', name: 'Kiểm tra', block: 'translate', modelRole: null, retry: null, maxRounds: null },
-        { id: 'branch', kind: 'gateway', name: 'Rẽ nhánh', block: 'branch', modelRole: null, retry: null, maxRounds: null },
-        { id: 'done', kind: 'end', name: 'Xong', block: 'done', modelRole: null, retry: null, maxRounds: null },
-      ],
-      edges: [
-        { id: 'to-task', source: 'start', target: 'task', name: '', when: null, condition: null, order: null, isDefault: false },
-        { id: 'to-branch', source: 'task', target: 'branch', name: '', when: null, condition: null, order: null, isDefault: false },
-        { id: 'branch-done', source: 'branch', target: 'done', name: '', when: 'done', condition: null, order: null, isDefault: false },
-        { id: 'branch-stop', source: 'branch', target: 'done', name: '', when: 'blocked', condition: null, order: null, isDefault: false },
-      ],
-    };
-    store.graphLoaded(conditionGraph);
-    page.onSelected('branch-done');
-    fixture.detectChanges();
-    fixture.debugElement.query(By.directive(EdgePanelComponent)).componentInstance.conditionChange.emit({
-      edgeId: 'branch-done',
-      condition: 'result == "done"',
-    });
-
-    expect(adapter.updateEdge).toHaveBeenCalledWith('branch-done', {
-      condition: 'result == "done"', order: 1, isDefault: false,
-    });
-    expect(adapter.updateEdge).toHaveBeenCalledWith('branch-stop', {
-      condition: null, order: 2, isDefault: true,
-    });
-  });
-
-  it('does not replace or remove wait and boundary nodes through page actions', async () => {
-    const protectedGraph: FlowGraph = {
-      nodes: [
-        { id: 'wait', kind: 'wait', name: 'Chờ model', block: 'wait', modelRole: null, retry: null, maxRounds: null },
-        { id: 'boundary', kind: 'waitBoundary', name: 'Chờ model', block: null, modelRole: null, retry: null, maxRounds: null },
-      ],
-      edges: [],
-    };
-    const { page, adapter, store } = await setup({ importXml: async () => protectedGraph });
-    await vi.waitFor(() => expect(store.graph()).toEqual(protectedGraph));
-
-    for (const id of ['wait', 'boundary']) {
-      page.onSelected(id);
-      page.onBlockChosen({ kind: 'task', block: 'translate', name: 'Dịch chương' });
-      page.removeElement(id);
-    }
-
-    expect(adapter.setBlock).not.toHaveBeenCalled();
-    expect(adapter.remove).not.toHaveBeenCalled();
-  });
-
-  it('renames the over route and connected stop block when the rounds count changes', async () => {
-    const { page, store, adapter } = await setup();
-    const roundsGraph: FlowGraph = {
-      nodes: [
-        { id: 'rounds', kind: 'gateway', name: 'Còn lượt sửa?', block: 'rounds', modelRole: null, retry: null, maxRounds: 5 },
-        { id: 'stop', kind: 'end', name: 'Dừng', block: 'stop', modelRole: null, retry: null, maxRounds: null },
-      ],
-      edges: [{
-        id: 'over', source: 'rounds', target: 'stop', name: '', when: 'over',
-        condition: null, order: null, isDefault: false,
-      }],
-    };
-    store.graphLoaded(roundsGraph);
-
-    page.onRoundsChange({ gateId: 'rounds', value: 3 });
-
-    expect(adapter.updateNode).toHaveBeenCalledWith('rounds', { maxRounds: 3 });
-    expect(adapter.updateEdge).toHaveBeenCalledWith('over', { name: 'Quá 3 lượt' });
-    expect(adapter.updateNode).toHaveBeenCalledWith('stop', { name: 'Dừng: quá 3 lượt' });
-  });
 });

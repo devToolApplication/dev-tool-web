@@ -1,6 +1,7 @@
 import type { Observable } from 'rxjs';
 import type {
   BlockDto,
+  BlockModelsDto,
   FlowDetailDto,
   FlowSummaryDto,
   ModelRoleDto,
@@ -10,7 +11,9 @@ import type {
 
 export abstract class WorkflowApi {
   abstract readonly isDemo: boolean;
-  abstract listBlocks(): Observable<readonly BlockDto[]>;
+  abstract listBlocks(service: string): Observable<readonly BlockDto[]>;
+  abstract listBlockModels(blockKey: string, service: string): Observable<BlockModelsDto>;
+  abstract listFunctions(service: string): Observable<readonly string[]>;
   abstract listModelRoles(): Observable<readonly ModelRoleDto[]>;
   abstract listFlows(): Observable<readonly FlowSummaryDto[]>;
   abstract getFlow(key: string): Observable<FlowDetailDto>;
