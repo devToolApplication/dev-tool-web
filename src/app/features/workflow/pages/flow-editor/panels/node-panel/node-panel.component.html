@@ -126,7 +126,7 @@
         ></wf-node-routes>
       }
     }
-    @if (panel.node.kind !== 'start' && !readOnly()) {
+    @if (panel.node.kind !== 'start' && panel.node.kind !== 'wait' && panel.node.kind !== 'waitBoundary' && !readOnly()) {
       <app-button
         variant="destructive-outline"
         size="lg"
