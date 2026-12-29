@@ -52,6 +52,10 @@
   min-width: 0;
 }
 
+.palette__entry ::ng-deep .app-button--block {
+  justify-content: flex-start;
+}
+
 .palette__icon {
   display: grid;
   flex: 0 0 2.25rem;

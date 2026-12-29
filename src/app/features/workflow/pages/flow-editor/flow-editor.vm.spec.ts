@@ -37,6 +37,15 @@ describe('flow editor view models', () => {
     ]);
   });
 
+  it('offers service blocks that do not use AI and hides human blocks the engine cannot run', () => {
+    const service = { ...DEMO_BLOCKS[0]!, key: 'publish', usesAi: false };
+
+    const offered = toPaletteEntries([...DEMO_BLOCKS, service], 'vi', (key) => key).map((entry) => entry.block);
+
+    expect(offered).toContain('publish');
+    expect(offered).not.toContain('approve');
+  });
+
   it('adds control blocks and maps rounds and wait to their editor element kinds', () => {
     const entries = toPaletteEntries(DEMO_BLOCKS, 'vi', (key) => key);
 

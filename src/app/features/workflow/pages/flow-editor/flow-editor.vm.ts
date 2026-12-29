@@ -130,7 +130,7 @@ export function toPaletteEntries(
     relations: 'pi pi-users',
     events: 'pi pi-flag',
   };
-  const serviceEntries = blocks.filter((block) => block.usesAi).map((block): PaletteEntryVm => ({
+  const serviceEntries = blocks.filter((block) => block.kind !== 'human').map((block): PaletteEntryVm => ({
     block: block.key,
     kind: block.kind === 'human' ? 'userTask' : 'task',
     name: block.name[lang],
