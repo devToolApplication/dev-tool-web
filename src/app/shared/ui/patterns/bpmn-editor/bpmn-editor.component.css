@@ -6,12 +6,77 @@
   min-height: 24rem;
 }
 
+.app-bpmn-editor__frame {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 24rem;
+}
+
 .app-bpmn-editor__canvas {
   flex: 1 1 auto;
   position: relative;
-  width: 100%;
   min-width: 0;
   min-height: 24rem;
   overflow: hidden;
+  background: var(--app-surface);
+}
+
+.app-bpmn-editor__properties {
+  flex: 0 0 20rem;
+  min-width: 0;
+  overflow: auto;
+  border-left: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+  --bio-surface: var(--app-surface);
+  --bio-surface-overlay: var(--app-surface);
+  --bio-surface-subtle: var(--app-surface-alt);
+  --bio-surface-medium: var(--app-surface-soft);
+  --bio-surface-strong: var(--app-border-strong);
+  --bio-text: var(--app-text);
+  --bio-text-subtle: var(--app-text-muted);
+  --bio-text-subtlest: var(--app-text-muted);
+  --bio-border: var(--app-border);
+  --bio-border-subtle: var(--app-border-soft);
+  --bio-border-input: var(--app-input-border);
+  --bio-primary: var(--app-primary);
+  --bio-primary-hover: var(--app-primary-hover);
+  --bio-primary-surface: var(--app-active-bg);
+  --bio-focus: var(--app-primary);
+  --bio-focus-ring: var(--app-primary);
+}
+
+:host ::ng-deep .bio-properties-panel {
+  color: var(--app-text);
+  background: var(--app-surface);
+}
+
+:host ::ng-deep .bio-properties-panel-group-header,
+:host ::ng-deep .bio-properties-panel-group-header:hover {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background: var(--app-surface);
+}
+
+:host ::ng-deep .bio-properties-panel-input,
+:host ::ng-deep .bio-properties-panel-textfield input,
+:host ::ng-deep .bio-properties-panel-select select {
+  color: var(--app-text);
+  border-color: var(--app-input-border);
+  background: var(--app-input-bg);
+}
+
+:host ::ng-deep .app-bpmn-editor__prompt-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--app-text);
+}
+
+:host ::ng-deep .app-bpmn-editor__prompt-button {
+  color: var(--app-primary);
+  border: 1px solid var(--app-border);
   background: var(--app-surface);
 }

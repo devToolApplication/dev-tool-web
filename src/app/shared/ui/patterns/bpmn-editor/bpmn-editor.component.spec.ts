@@ -5,6 +5,9 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { BpmnEditorComponent } from './bpmn-editor.component';
 import { BPMN_ADAPTER_FACTORY } from './bpmn-editor.adapter';
 import type { BpmnEditorAdapter } from './bpmn-editor.adapter';
+import type { BpmnEditorEvents, BpmnEditorOptions } from './bpmn-editor.adapter';
+import type { BpmnPanelContext } from './bpmn-editor.models';
+import { EMPTY_BPMN_PANEL } from './bpmn-editor.models';
 
 type AdapterDouble = BpmnEditorAdapter & {
   readonly exportXml: ReturnType<typeof vi.fn<() => Promise<string>>>;
@@ -12,7 +15,9 @@ type AdapterDouble = BpmnEditorAdapter & {
   readonly setMarkers: ReturnType<typeof vi.fn<(ids: readonly string[]) => void>>;
 };
 
-function createAdapter(importResult: Promise<unknown> = Promise.resolve({ nodes: [], edges: [] })): AdapterDouble {
+function createAdapter(
+  importResult: Promise<unknown> = Promise.resolve({ nodes: [], edges: [] }),
+): AdapterDouble {
   return {
     importXml: vi.fn(() => importResult),
     exportXml: vi.fn<() => Promise<string>>(async () => '<definitions id="edited" />'),
@@ -69,9 +74,42 @@ describe('BpmnEditorComponent', () => {
     fixture.destroy();
   });
 
+  it('passes panel context into the adapter and forwards prompt and block events', async () => {
+    const adapter = createAdapter();
+    const panel: BpmnPanelContext = {
+      ...EMPTY_BPMN_PANEL,
+      labels: { ...EMPTY_BPMN_PANEL.labels, ai: 'AI' },
+    };
+    let adapterOptions: BpmnEditorOptions | undefined;
+    let adapterEvents: BpmnEditorEvents | undefined;
+    const factory = vi.fn(async (_host: HTMLElement, options: BpmnEditorOptions, events: BpmnEditorEvents) => {
+      adapterOptions = options;
+      adapterEvents = events;
+      return adapter;
+    });
+    const fixture = setup(factory);
+    fixture.componentRef.setInput('panel', panel);
+    const requested = vi.fn();
+    const chosen = vi.fn();
+    fixture.componentInstance.promptRequested.subscribe(requested);
+    fixture.componentInstance.blockChosen.subscribe(chosen);
+    await render(fixture);
+
+    expect(adapterOptions?.panel).toBe(panel);
+    adapterEvents?.promptRequested?.({ nodeId: 'task-1', promptKey: 'draft' });
+    adapterEvents?.blockChosen?.('writer');
+    expect(requested).toHaveBeenCalledWith({ nodeId: 'task-1', promptKey: 'draft' });
+    expect(chosen).toHaveBeenCalledWith('writer');
+    fixture.destroy();
+  });
+
   it('emits failed on import error, suppresses loaded, and rejects exportXml', async () => {
     const failure = new Error('Invalid BPMN');
-    const adapter = createAdapter(Promise.resolve().then(() => { throw failure; }));
+    const adapter = createAdapter(
+      Promise.resolve().then(() => {
+        throw failure;
+      }),
+    );
     const factory = vi.fn(async () => adapter);
     const fixture = setup(factory);
     const loaded = vi.fn();
@@ -124,7 +162,9 @@ describe('BpmnEditorComponent', () => {
 
   it('does not emit failed when marker setup throws', async () => {
     const adapter = createAdapter();
-    adapter.setMarkers.mockImplementation(() => { throw new Error('Unknown element'); });
+    adapter.setMarkers.mockImplementation(() => {
+      throw new Error('Unknown element');
+    });
     const fixture = setup(vi.fn(async () => adapter));
     const failed = vi.fn();
     fixture.componentInstance.failed.subscribe(failed);
@@ -151,7 +191,9 @@ describe('BpmnEditorComponent', () => {
     const failed = vi.fn();
     fixture.componentInstance.failed.subscribe(failed);
     await render(fixture);
-    adapter.refreshLabels.mockImplementation(() => { throw new Error('Label refresh failed'); });
+    adapter.refreshLabels.mockImplementation(() => {
+      throw new Error('Label refresh failed');
+    });
     TestBed.inject(I18nService).setLanguage('en');
     await render(fixture);
     expect(failed).not.toHaveBeenCalled();
@@ -179,7 +221,12 @@ describe('BpmnEditorComponent', () => {
 
   it('destroys an adapter that resolves after the component was destroyed', async () => {
     let resolveFactory: ((adapter: BpmnEditorAdapter) => void) | undefined;
-    const factory = vi.fn(() => new Promise<BpmnEditorAdapter>((resolve) => { resolveFactory = resolve; }));
+    const factory = vi.fn(
+      () =>
+        new Promise<BpmnEditorAdapter>((resolve) => {
+          resolveFactory = resolve;
+        }),
+    );
     const fixture = setup(factory);
     fixture.detectChanges();
     TestBed.inject(ApplicationRef).tick();

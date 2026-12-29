@@ -9,6 +9,9 @@ export const DEVTOOL_MODDLE = {
       extends: ['bpmn:FlowNode'],
       properties: [
         { name: 'block', isAttr: true, type: 'String' },
+        { name: 'aiTask', isAttr: true, type: 'Boolean' },
+        { name: 'provider', isAttr: true, type: 'String' },
+        { name: 'model', isAttr: true, type: 'String' },
         { name: 'modelRole', isAttr: true, type: 'String' },
         { name: 'retry', isAttr: true, type: 'Integer' },
         { name: 'maxRounds', isAttr: true, type: 'Integer' },

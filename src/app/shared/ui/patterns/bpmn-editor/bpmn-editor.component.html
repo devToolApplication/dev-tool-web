@@ -1,6 +1,9 @@
-<div
-  #host
-  class="app-bpmn-editor__canvas"
-  role="application"
-  [attr.aria-label]="canvasLabel()"
-></div>
+<div class="app-bpmn-editor__frame">
+  <div
+    #host
+    class="app-bpmn-editor__canvas"
+    role="application"
+    [attr.aria-label]="canvasLabel()"
+  ></div>
+  <div #propertiesHost class="app-bpmn-editor__properties bio-theme-parent"></div>
+</div>

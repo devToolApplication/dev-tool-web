@@ -27,10 +27,12 @@ interface TestBpmnEvent {
   y?: number;
 }
 
-function createInstance(definitions: ModdleDefinitions = {
-  $type: 'bpmn:Definitions',
-  rootElements: [],
-}) {
+function createInstance(
+  definitions: ModdleDefinitions = {
+    $type: 'bpmn:Definitions',
+    rootElements: [],
+  },
+) {
   const listeners = new Map<string, (event: TestBpmnEvent) => void>();
   const elements = new Map<string, TestElement>();
   const markers = new Map<string, Set<string>>();
@@ -39,10 +41,16 @@ function createInstance(definitions: ModdleDefinitions = {
     listeners.get(name)?.(event);
   };
   const eventBus = {
-    on: vi.fn((name: string, priorityOrListener: number | ((event: TestBpmnEvent) => void), listener?: (event: TestBpmnEvent) => void) => {
-      const callback = typeof priorityOrListener === 'number' ? listener : priorityOrListener;
-      if (callback) listeners.set(name, callback);
-    }),
+    on: vi.fn(
+      (
+        name: string,
+        priorityOrListener: number | ((event: TestBpmnEvent) => void),
+        listener?: (event: TestBpmnEvent) => void,
+      ) => {
+        const callback = typeof priorityOrListener === 'number' ? listener : priorityOrListener;
+        if (callback) listeners.set(name, callback);
+      },
+    ),
     fire: vi.fn((name: string) => dispatch(name)),
   };
   const selection = { select: vi.fn() };
@@ -87,16 +95,33 @@ function createInstance(definitions: ModdleDefinitions = {
     zoom: vi.fn(),
     scroll: vi.fn(),
     scrollToElement: vi.fn(),
-    viewbox: vi.fn((box?: false | { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) =>
-      box && typeof box === 'object' ? box : {
-        x: 0,
-        y: 0,
-        width: 500,
-        height: 300,
-        inner: { x: 100, y: 50, width: 1200, height: 800 },
-        outer: { width: 1000, height: 600 },
-      }),
-    getRootElement: vi.fn(() => ({ id: 'root', type: 'bpmn:Process', businessObject: { set: vi.fn() } })),
+    viewbox: vi.fn(
+      (
+        box?:
+          | false
+          | {
+              readonly x: number;
+              readonly y: number;
+              readonly width: number;
+              readonly height: number;
+            },
+      ) =>
+        box && typeof box === 'object'
+          ? box
+          : {
+              x: 0,
+              y: 0,
+              width: 500,
+              height: 300,
+              inner: { x: 100, y: 50, width: 1200, height: 800 },
+              outer: { width: 1000, height: 600 },
+            },
+    ),
+    getRootElement: vi.fn(() => ({
+      id: 'root',
+      type: 'bpmn:Process',
+      businessObject: { set: vi.fn() },
+    })),
   };
   const create = { start: vi.fn() };
   const bpmnFactory = { create: vi.fn(() => ({ set: vi.fn() })) };
@@ -129,8 +154,12 @@ function createInstance(definitions: ModdleDefinitions = {
 }
 
 function createLib(instance: ReturnType<typeof createInstance>['instance']) {
-  const Modeler = vi.fn(function Modeler() { return instance; });
-  const Viewer = vi.fn(function Viewer() { return instance; });
+  const Modeler = vi.fn(function Modeler() {
+    return instance;
+  });
+  const Viewer = vi.fn(function Viewer() {
+    return instance;
+  });
   return { lib: { Modeler, Viewer } as unknown as BpmnLib, Modeler, Viewer };
 }
 
@@ -140,14 +169,26 @@ function createAdapter(lib: BpmnLib) {
   const palette = document.createElement('div');
   palette.className = 'djs-palette';
   vi.spyOn(palette, 'getBoundingClientRect').mockReturnValue({
-    x: 20, y: 20, width: 48, height: 200, top: 20, right: 68, bottom: 220, left: 20,
+    x: 20,
+    y: 20,
+    width: 48,
+    height: 200,
+    top: 20,
+    right: 68,
+    bottom: 220,
+    left: 20,
     toJSON: () => ({}),
   });
   host.append(palette);
-  const adapter = new BpmnEditorAdapter(lib, host, {
-    readOnly: false,
-    translate: (template: string) => template,
-  }, events);
+  const adapter = new BpmnEditorAdapter(
+    lib,
+    host,
+    {
+      readOnly: false,
+      translate: (template: string) => template,
+    },
+    events,
+  );
   return { adapter, events, host, palette };
 }
 
@@ -157,18 +198,28 @@ describe('BpmnEditorAdapter', () => {
   it('uses Viewer in read-only mode and Modeler otherwise', () => {
     const viewerInstance = createInstance().instance;
     const viewerLib = createLib(viewerInstance);
-    new BpmnEditorAdapter(viewerLib.lib, document.createElement('div'), {
-      readOnly: true,
-      translate: (template: string) => template,
-    }, { changed: vi.fn(), selected: vi.fn() });
+    new BpmnEditorAdapter(
+      viewerLib.lib,
+      document.createElement('div'),
+      {
+        readOnly: true,
+        translate: (template: string) => template,
+      },
+      { changed: vi.fn(), selected: vi.fn() },
+    );
     expect(viewerLib.Viewer).toHaveBeenCalledOnce();
     expect(viewerLib.Modeler).not.toHaveBeenCalled();
 
     const modelerLib = createLib(createInstance().instance);
-    new BpmnEditorAdapter(modelerLib.lib, document.createElement('div'), {
-      readOnly: false,
-      translate: (template: string) => template,
-    }, { changed: vi.fn(), selected: vi.fn() });
+    new BpmnEditorAdapter(
+      modelerLib.lib,
+      document.createElement('div'),
+      {
+        readOnly: false,
+        translate: (template: string) => template,
+      },
+      { changed: vi.fn(), selected: vi.fn() },
+    );
     expect(modelerLib.Modeler).toHaveBeenCalledOnce();
     expect(modelerLib.Viewer).not.toHaveBeenCalled();
   });
@@ -210,20 +261,34 @@ describe('BpmnEditorAdapter', () => {
   it('emits a FlowGraph when commandStack.changed fires', () => {
     const definitions: ModdleDefinitions = {
       $type: 'bpmn:Definitions',
-      rootElements: [{
-        $type: 'bpmn:Process',
-        flowElements: [{ $type: 'bpmn:Task', id: 'task-1', name: 'Việc' }],
-      }],
+      rootElements: [
+        {
+          $type: 'bpmn:Process',
+          flowElements: [{ $type: 'bpmn:Task', id: 'task-1', name: 'Việc' }],
+        },
+      ],
     };
     const { instance, listeners } = createInstance(definitions);
     const { lib } = createLib(instance);
     const { events } = createAdapter(lib);
     listeners.get('commandStack.changed')?.({});
     expect(events.changed).toHaveBeenCalledWith({
-      nodes: [{
-        id: 'task-1', kind: 'task', name: 'Việc', block: null, modelRole: null, retry: null, maxRounds: null,
-        retryDelays: null, maxWaitMinutes: null, attachedToRef: null,
-      }],
+      nodes: [
+        {
+          id: 'task-1',
+          kind: 'task',
+          name: 'Việc',
+          block: null,
+          provider: null,
+          model: null,
+          modelRole: null,
+          retry: null,
+          maxRounds: null,
+          retryDelays: null,
+          maxWaitMinutes: null,
+          attachedToRef: null,
+        },
+      ],
       edges: [],
     });
   });
@@ -244,7 +309,9 @@ describe('BpmnEditorAdapter', () => {
     const { adapter } = createAdapter(lib);
     const node: NewFlowNode = { kind: 'task', block: 'rounds', name: 'Còn lượt sửa?' };
     adapter.setBlock(task.id, node);
-    expect(services.bpmnReplace.replaceElement).toHaveBeenCalledWith(task, { type: 'bpmn:ServiceTask' });
+    expect(services.bpmnReplace.replaceElement).toHaveBeenCalledWith(task, {
+      type: 'bpmn:ServiceTask',
+    });
     expect(services.modeling.updateProperties).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'bpmn:ServiceTask' }),
       { name: 'Còn lượt sửa?', 'dt:block': 'rounds', 'dt:maxRounds': 5 },
@@ -257,9 +324,32 @@ describe('BpmnEditorAdapter', () => {
     const { adapter } = createAdapter(lib);
     const node: NewFlowNode = { kind: 'task', block: 'rounds', name: 'Còn lượt sửa?' };
     adapter.startCreate(node, new Event('pointerdown'));
-    expect(services.bpmnFactory.create).toHaveBeenCalledWith('bpmn:ServiceTask', { name: 'Còn lượt sửa?' });
-    const businessObject = services.bpmnFactory.create.mock.results[0]?.value as { set: ReturnType<typeof vi.fn> };
+    expect(services.bpmnFactory.create).toHaveBeenCalledWith('bpmn:ServiceTask', {
+      name: 'Còn lượt sửa?',
+    });
+    const businessObject = services.bpmnFactory.create.mock.results[0]?.value as {
+      set: ReturnType<typeof vi.fn>;
+    };
     expect(businessObject.set).toHaveBeenCalledWith('dt:maxRounds', 5);
+  });
+
+  it('writes provider and model attributes through updateNode', () => {
+    const task: TestElement = {
+      id: 'ai-task',
+      type: 'bpmn:ServiceTask',
+      businessObject: {},
+    };
+    const { instance, elements, services } = createInstance();
+    elements.set(task.id, task);
+    const { lib } = createLib(instance);
+    const { adapter } = createAdapter(lib);
+
+    adapter.updateNode(task.id, { provider: 'provider-x', model: 'model-y' });
+
+    expect(services.modeling.updateProperties).toHaveBeenCalledWith(task, {
+      'dt:provider': 'provider-x',
+      'dt:model': 'model-y',
+    });
   });
 
   it.each(['bpmn:IntermediateCatchEvent', 'bpmn:BoundaryEvent'])(
@@ -275,7 +365,11 @@ describe('BpmnEditorAdapter', () => {
       const { lib } = createLib(instance);
       const { adapter } = createAdapter(lib);
 
-      adapter.setBlock(protectedElement.id, { kind: 'task', block: 'translate', name: 'Dịch chương' });
+      adapter.setBlock(protectedElement.id, {
+        kind: 'task',
+        block: 'translate',
+        name: 'Dịch chương',
+      });
       adapter.remove(protectedElement.id);
 
       expect(services.bpmnReplace.replaceElement).not.toHaveBeenCalled();
@@ -287,21 +381,28 @@ describe('BpmnEditorAdapter', () => {
   it('does not create another wait node when the diagram already has one', () => {
     const definitions: ModdleDefinitions = {
       $type: 'bpmn:Definitions',
-      rootElements: [{
-        $type: 'bpmn:Process',
-        flowElements: [{
-          $type: 'bpmn:IntermediateCatchEvent',
-          id: 'existingWait',
-          block: 'wait',
-          eventDefinitions: [{ $type: 'bpmn:SignalEventDefinition' }],
-        }],
-      }],
+      rootElements: [
+        {
+          $type: 'bpmn:Process',
+          flowElements: [
+            {
+              $type: 'bpmn:IntermediateCatchEvent',
+              id: 'existingWait',
+              block: 'wait',
+              eventDefinitions: [{ $type: 'bpmn:SignalEventDefinition' }],
+            },
+          ],
+        },
+      ],
     };
     const { instance, services } = createInstance(definitions);
     const { lib } = createLib(instance);
     const { adapter } = createAdapter(lib);
 
-    adapter.startCreate({ kind: 'wait', block: 'wait', name: 'Chờ model' }, new Event('pointerdown'));
+    adapter.startCreate(
+      { kind: 'wait', block: 'wait', name: 'Chờ model' },
+      new Event('pointerdown'),
+    );
 
     expect(services.create.start).not.toHaveBeenCalled();
     expect(services.modeling.createShape).not.toHaveBeenCalled();
@@ -311,9 +412,20 @@ describe('BpmnEditorAdapter', () => {
     const { instance, services } = createInstance();
     const { lib } = createLib(instance);
     createAdapter(lib);
-    const createEndHandler = services.eventBus.on.mock.calls.find((call) => call[0] === 'create.end')?.[2];
+    const createEndHandler = services.eventBus.on.mock.calls.find(
+      (call) => call[0] === 'create.end',
+    )?.[2];
     const event: TestBpmnEvent = {
-      context: { target: { waypoints: [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 80 }, { x: 120, y: 80 }] } },
+      context: {
+        target: {
+          waypoints: [
+            { x: 0, y: 0 },
+            { x: 60, y: 0 },
+            { x: 60, y: 80 },
+            { x: 120, y: 80 },
+          ],
+        },
+      },
       x: 12,
       y: 14,
     };
@@ -330,7 +442,13 @@ describe('BpmnEditorAdapter', () => {
     const { adapter } = createAdapter(lib);
     const event = new MouseEvent('click', { detail: 0 });
     const created: TestElement = {
-      id: 'created-1', type: 'bpmn:EndEvent', x: 700, y: 930, width: 36, height: 36, businessObject: {},
+      id: 'created-1',
+      type: 'bpmn:EndEvent',
+      x: 700,
+      y: 930,
+      width: 36,
+      height: 36,
+      businessObject: {},
     };
     services.modeling.createShape.mockReturnValueOnce(created);
 
@@ -348,10 +466,22 @@ describe('BpmnEditorAdapter', () => {
 
   it('rejects reconnect when rules.allowed is false without reconnectEnd', () => {
     const edge: TestElement = {
-      id: 'flow-1', type: 'bpmn:SequenceFlow', x: 0, y: 0, width: 0, height: 0, businessObject: {},
+      id: 'flow-1',
+      type: 'bpmn:SequenceFlow',
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      businessObject: {},
     };
     const target: TestElement = {
-      id: 'target-1', type: 'bpmn:Task', x: 0, y: 0, width: 80, height: 60, businessObject: {},
+      id: 'target-1',
+      type: 'bpmn:Task',
+      x: 0,
+      y: 0,
+      width: 80,
+      height: 60,
+      businessObject: {},
     };
     const { instance, elements, services } = createInstance();
     elements.set(edge.id, edge);
@@ -378,7 +508,12 @@ describe('BpmnEditorAdapter', () => {
     const { adapter } = createAdapter(lib);
     adapter.select(task.id);
     expect(services.selection.select).toHaveBeenCalledWith(task);
-    expect(services.canvas.viewbox).toHaveBeenCalledWith({ x: 100, y: 130, width: 500, height: 300 });
+    expect(services.canvas.viewbox).toHaveBeenCalledWith({
+      x: 100,
+      y: 130,
+      width: 500,
+      height: 300,
+    });
   });
 
   it('selects a connection without centering it when it has no shape bounds', () => {
@@ -453,10 +588,22 @@ describe('BpmnEditorAdapter', () => {
 
   it('ignores a desired marker id removed from the element registry', () => {
     const plain: TestElement = {
-      id: 'plain', type: 'bpmn:Task', x: 0, y: 0, width: 100, height: 80, businessObject: {},
+      id: 'plain',
+      type: 'bpmn:Task',
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 80,
+      businessObject: {},
     };
     const translate: TestElement = {
-      id: 'translate', type: 'bpmn:Task', x: 120, y: 0, width: 100, height: 80, businessObject: {},
+      id: 'translate',
+      type: 'bpmn:Task',
+      x: 120,
+      y: 0,
+      width: 100,
+      height: 80,
+      businessObject: {},
     };
     const { instance, elements, services } = createInstance();
     elements.set(plain.id, plain);
@@ -474,7 +621,9 @@ describe('BpmnEditorAdapter', () => {
     const { instance, services } = createInstance();
     const { lib } = createLib(instance);
     const { adapter } = createAdapter(lib);
-    services.canvas.viewbox.mockImplementation(() => { throw new Error('Host has zero size'); });
+    services.canvas.viewbox.mockImplementation(() => {
+      throw new Error('Host has zero size');
+    });
 
     await expect(adapter.importXml('<definitions />')).resolves.toEqual({ nodes: [], edges: [] });
     expect(services.canvas.viewbox).toHaveBeenCalled();
@@ -482,16 +631,30 @@ describe('BpmnEditorAdapter', () => {
     expect(services.canvas.scroll).not.toHaveBeenCalled();
   });
 
-  it('hides the native palette and fits content with 16px side/top and 64px bottom margins', async () => {
+  it('keeps the native palette visible and fits content with 16px side/top and 64px bottom margins', async () => {
     const { instance, services } = createInstance();
     const { lib } = createLib(instance);
     const { adapter, host, palette } = createAdapter(lib);
     vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
-      x: 20, y: 0, width: 1000, height: 600, top: 0, right: 1020, bottom: 600, left: 20,
+      x: 20,
+      y: 0,
+      width: 1000,
+      height: 600,
+      top: 0,
+      right: 1020,
+      bottom: 600,
+      left: 20,
       toJSON: () => ({}),
     });
     vi.spyOn(palette, 'getBoundingClientRect').mockReturnValue({
-      x: 20, y: 20, width: 68, height: 200, top: 20, right: 88, bottom: 220, left: 20,
+      x: 20,
+      y: 20,
+      width: 68,
+      height: 200,
+      top: 20,
+      right: 88,
+      bottom: 220,
+      left: 20,
       toJSON: () => ({}),
     });
 
@@ -499,11 +662,19 @@ describe('BpmnEditorAdapter', () => {
     adapter.zoom('fit');
     const fittedBoxes = services.canvas.viewbox.mock.calls
       .map(([box]) => box)
-      .filter((box): box is { readonly x: number; readonly y: number; readonly width: number; readonly height: number } =>
-        typeof box === 'object' && box !== null);
+      .filter(
+        (
+          box,
+        ): box is {
+          readonly x: number;
+          readonly y: number;
+          readonly width: number;
+          readonly height: number;
+        } => typeof box === 'object' && box !== null,
+      );
 
     expect(fittedBoxes).toHaveLength(2);
-    expect(palette.hidden).toBe(true);
+    expect(palette.hidden).toBe(false);
     for (const fitted of fittedBoxes) {
       const scale = 1000 / fitted.width;
       const screenRect = {
@@ -514,7 +685,7 @@ describe('BpmnEditorAdapter', () => {
       };
 
       expect(scale).toBeLessThanOrEqual(1);
-      expect(screenRect.left).toBeGreaterThanOrEqual(16);
+      expect(screenRect.left).toBeGreaterThanOrEqual(84);
       expect(screenRect.right).toBeLessThanOrEqual(984);
       expect(screenRect.top).toBeGreaterThanOrEqual(16);
       expect(screenRect.bottom).toBeLessThanOrEqual(536);
@@ -534,23 +705,52 @@ describe('BpmnEditorAdapter', () => {
     editorElement.append(host);
     scrollContainer.append(editorElement);
     vi.spyOn(editorElement, 'getBoundingClientRect').mockReturnValue({
-      x: 20, y: 0, width: 1000, height: 600, top: 0, right: 1020, bottom: 600, left: 20,
+      x: 20,
+      y: 0,
+      width: 1000,
+      height: 600,
+      top: 0,
+      right: 1020,
+      bottom: 600,
+      left: 20,
       toJSON: () => ({}),
     });
     vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue({
-      x: 20, y: 0, width: 340, height: 448, top: 0, right: 360, bottom: 448, left: 20,
+      x: 20,
+      y: 0,
+      width: 340,
+      height: 448,
+      top: 0,
+      right: 360,
+      bottom: 448,
+      left: 20,
       toJSON: () => ({}),
     });
     vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
-      x: 20, y: 0, width: 1000, height: 600, top: 0, right: 1020, bottom: 600, left: 20,
+      x: 20,
+      y: 0,
+      width: 1000,
+      height: 600,
+      top: 0,
+      right: 1020,
+      bottom: 600,
+      left: 20,
       toJSON: () => ({}),
     });
 
     await adapter.importXml('<definitions />');
     const fitted = services.canvas.viewbox.mock.calls
       .map(([box]) => box)
-      .find((box): box is { readonly x: number; readonly y: number; readonly width: number; readonly height: number } =>
-        typeof box === 'object' && box !== null);
+      .find(
+        (
+          box,
+        ): box is {
+          readonly x: number;
+          readonly y: number;
+          readonly width: number;
+          readonly height: number;
+        } => typeof box === 'object' && box !== null,
+      );
 
     expect(fitted).toBeDefined();
     if (!fitted) return;
