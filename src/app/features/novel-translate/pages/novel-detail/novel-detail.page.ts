@@ -97,6 +97,7 @@ export class NovelDetailPage {
   protected readonly target = signal<number | null>(null);
   protected readonly runHistoryOpen = signal(false);
   protected readonly runHistoryChapter = signal<ChapterStatusRow | null>(null);
+  protected readonly stoppingAll = signal(false);
 
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
 
@@ -366,6 +367,58 @@ export class NovelDetailPage {
 
   protected retryRunHistory(): void {
     this.runHistory.retry();
+  }
+
+  protected async onCancelRun(run: WorkflowRunDto): Promise<void> {
+    if (!this.canExecute() || run.status !== 'RUNNING') return;
+    const confirmed = await this.confirm.confirm({
+      title: 'novelTranslate.runHistory.cancelTitle',
+      message: 'novelTranslate.runHistory.cancelBody',
+      confirmText: 'novelTranslate.runHistory.cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    try {
+      await this.pipelineStore.cancelRun(this.novelId, run.runId);
+      this.runHistory.retry();
+      this.toast.success('novelTranslate.runHistory.cancelSent');
+    } catch (error: unknown) {
+      this.toast.error(
+        extractErrorMessage(error) ?? this.i18n.t('novelTranslate.runHistory.cancelFailed'),
+      );
+    }
+  }
+
+  protected async onStopAll(): Promise<void> {
+    if (!this.canExecute() || this.stoppingAll()) return;
+    const confirmed = await this.confirm.confirm({
+      title: 'novelTranslate.stopAll.title',
+      message: 'novelTranslate.stopAll.body',
+      confirmText: 'novelTranslate.stopAll.action',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.stoppingAll.set(true);
+    try {
+      const result = await this.pipelineStore.stopNovel(this.novelId);
+      if (result.failed > 0) {
+        const detail = this.i18n
+          .t('novelTranslate.stopAll.failedCount')
+          .replace('{count}', String(result.failed));
+        this.toast.error('novelTranslate.stopAll.partial', detail);
+      } else {
+        this.toast.success('novelTranslate.stopAll.sent');
+      }
+      this.load(true);
+    } catch (error: unknown) {
+      this.toast.error(
+        extractErrorMessage(error) ?? this.i18n.t('novelTranslate.stopAll.failed'),
+      );
+    } finally {
+      this.stoppingAll.set(false);
+    }
   }
 
   protected openRunTimeline(run: WorkflowRunDto): void {

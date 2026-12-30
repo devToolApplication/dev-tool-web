@@ -10,6 +10,10 @@ export interface WorkflowRunDto {
   readonly waitingUntil: string | null;
 }
 
+export interface WorkflowRunTimelineRunDto extends WorkflowRunDto {
+  readonly businessKey: string;
+}
+
 export type WorkflowStepState = 'DONE' | 'RUNNING' | 'WAITING' | 'FAILED' | 'SKIPPED';
 export type WorkflowStepKind = 'TASK' | 'BRANCH' | 'ROUNDS' | 'DONE' | 'STOP';
 
@@ -47,7 +51,7 @@ export interface WorkflowStepDto {
 }
 
 export interface WorkflowRunTimelineDto {
-  readonly run: WorkflowRunDto;
+  readonly run: WorkflowRunTimelineRunDto;
   readonly xml: string;
   readonly steps: readonly WorkflowStepDto[];
 }

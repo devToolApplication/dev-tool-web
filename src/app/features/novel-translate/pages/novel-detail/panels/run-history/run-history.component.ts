@@ -13,11 +13,13 @@ export class RunHistoryComponent {
   readonly open = input(false);
   readonly chapterTitle = input('');
   readonly runs = input<readonly WorkflowRunDto[]>([]);
+  readonly canExecute = input(false);
   readonly loading = input(false);
   readonly error = input<string | null>(null);
 
   readonly openChange = output<boolean>();
   readonly retry = output<void>();
+  readonly cancelRun = output<WorkflowRunDto>();
   readonly viewTimeline = output<WorkflowRunDto>();
 
   protected readonly views = computed(() => toWorkflowRunHistoryViews(this.runs()));

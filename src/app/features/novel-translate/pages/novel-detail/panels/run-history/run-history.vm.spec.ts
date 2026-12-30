@@ -36,6 +36,12 @@ describe('run-history.vm', () => {
     );
   });
 
+  it('maps USER_CANCELLED to the shared run-reason translation key', () => {
+    expect(toWorkflowRunHistoryViews([run({ status: 'STOPPED', reason: 'USER_CANCELLED' })])[0]?.reasonLabel).toBe(
+      'workflow.runs.reason.USER_CANCELLED',
+    );
+  });
+
   it('shows a running run with a wait reason as waiting', () => {
     expect(
       toWorkflowRunHistoryViews([

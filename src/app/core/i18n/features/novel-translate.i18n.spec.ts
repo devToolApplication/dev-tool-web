@@ -26,6 +26,10 @@ describe('novel-translate translations', () => {
       'novelTranslate.runHistory.title',
       'novelTranslate.runHistory.viewTimeline',
       'novelTranslate.runHistory.empty.description',
+      'novelTranslate.runHistory.cancel',
+      'novelTranslate.runHistory.cancelSent',
+      'novelTranslate.stopAll.action',
+      'novelTranslate.stopAll.failedCount',
     ]) {
       expect(vi[key]).toBeTruthy();
       expect(en[key]).toBeTruthy();

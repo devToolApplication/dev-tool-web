@@ -1,6 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
+import { ToastService } from '@core/notifications/toast.service';
+import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { formatDateTime } from '@shared/utils/date-time';
 import { RunTimelineStore } from './run-timeline.store';
 import {
@@ -25,8 +29,14 @@ import {
 })
 export class RunTimelinePage {
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly permissions = inject(PermissionService);
+  private readonly confirm = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
   protected readonly store = inject(RunTimelineStore);
+  protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
   protected readonly runId = this.route.snapshot.paramMap.get('runId') ?? '';
+  protected readonly cancelling = signal(false);
   protected readonly tab = signal<'timeline' | 'diagram'>('timeline');
   protected readonly steps = computed(() => toWorkflowStepViews(this.store.timeline()?.steps ?? []));
   protected readonly timelineView = computed(() => {
@@ -66,6 +76,15 @@ export class RunTimelinePage {
   });
   protected readonly dateTime = formatDateTime;
   protected readonly timelineDuration = formatTimelineDuration;
+  protected readonly canCancel = computed(() => {
+    const run = this.store.timeline()?.run;
+    return (
+      this.canExecute() &&
+      run?.status === 'RUNNING' &&
+      run.flowKey.startsWith('translation.') &&
+      !!run.businessKey.split('/')[0]
+    );
+  });
 
   constructor() {
     if (this.runId) this.store.load(this.runId);
@@ -73,6 +92,40 @@ export class RunTimelinePage {
 
   retry(): void {
     if (this.runId) this.store.load(this.runId);
+  }
+
+  async cancelRun(): Promise<void> {
+    const run = this.store.timeline()?.run;
+    if (!this.canCancel() || !run || this.cancelling()) return;
+
+    const confirmed = await this.confirm.confirm({
+      title: 'novelTranslate.runHistory.cancelTitle',
+      message: 'novelTranslate.runHistory.cancelBody',
+      confirmText: 'novelTranslate.runHistory.cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    const novelId = run.businessKey.split('/')[0];
+    if (!novelId) return;
+
+    this.cancelling.set(true);
+    this.store
+      .cancelRun(novelId, run.runId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.cancelling.set(false);
+          this.toast.info('novelTranslate.runHistory.cancelSent');
+          this.store.load(this.runId);
+        },
+        error: (error: unknown) => {
+          this.cancelling.set(false);
+          this.toast.error(
+            extractErrorMessage(error) ?? 'novelTranslate.runHistory.cancelFailed',
+          );
+        },
+      });
   }
 
   setTab(value: string): void {

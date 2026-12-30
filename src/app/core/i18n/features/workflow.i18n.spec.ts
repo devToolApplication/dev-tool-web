@@ -79,6 +79,7 @@ describe('workflow translations', () => {
       'UNUSABLE_RESULT',
       'PROVIDER_UNREACHABLE',
       'ENGINE_ERROR',
+      'USER_CANCELLED',
     ];
     const waitReasons = ['MODEL_UNAVAILABLE', 'AI_RETRY'];
 
@@ -96,6 +97,11 @@ describe('workflow translations', () => {
     expect(en['workflow.runs.waitReason.UNKNOWN']).toBeTruthy();
     expect(vi['workflow.runs.error.UNKNOWN']).toBeTruthy();
     expect(en['workflow.runs.error.UNKNOWN']).toBeTruthy();
+  });
+
+  it('labels user-cancelled runs in both languages', () => {
+    expect(translations.vi['workflow.runs.reason.USER_CANCELLED']).toBe('Người dùng huỷ');
+    expect(translations.en['workflow.runs.reason.USER_CANCELLED']).toBe('Cancelled by user');
   });
 
   it('translates review outcomes and unknown outcomes', () => {

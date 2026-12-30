@@ -51,6 +51,15 @@
           icon="pi pi-clock"
           (buttonClick)="viewTimeline.emit(run)"
         ></app-button>
+        @if (canExecute() && run.status === 'RUNNING') {
+          <app-button
+            size="sm"
+            variant="destructive"
+            label="novelTranslate.runHistory.cancel"
+            icon="pi pi-stop-circle"
+            (buttonClick)="cancelRun.emit(run)"
+          ></app-button>
+        }
       </article>
     }
   </div>

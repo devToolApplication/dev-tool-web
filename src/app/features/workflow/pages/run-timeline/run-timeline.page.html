@@ -6,6 +6,16 @@
       <div class="wf-run-summary__identity">
         <p>{{ timeline.run.flowKey }}</p>
         <app-badge [label]="statusKey()" [variant]="statusVariant()" [dot]="true"></app-badge>
+        @if (canCancel()) {
+          <app-button
+            size="sm"
+            variant="destructive"
+            label="novelTranslate.runHistory.cancel"
+            icon="pi pi-times"
+            [loading]="cancelling()"
+            (buttonClick)="cancelRun()"
+          ></app-button>
+        }
         @if (timeline.run.reason) {
           <app-badge [label]="reasonKey() ?? 'workflow.runs.reason.UNKNOWN'" variant="muted"></app-badge>
         }

@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import type { Observable } from 'rxjs';
 import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
 import type { WorkflowRunTimelineDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
 
@@ -14,6 +15,10 @@ export class RunTimelineStore {
   readonly timeline = computed(() => this.timelineState());
   readonly loading = computed(() => this.loadingState());
   readonly error = computed(() => this.errorState());
+
+  cancelRun(novelId: string, runId: string): Observable<void> {
+    return this.api.cancelRun(novelId, runId);
+  }
 
   load(runId: string): void {
     this.loadingState.set(true);

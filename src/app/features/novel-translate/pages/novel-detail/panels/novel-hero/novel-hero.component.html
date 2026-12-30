@@ -32,6 +32,15 @@
           [disabled]="busy() || !progress()?.pending"
           (buttonClick)="translateNext.emit()"
         />
+        <app-button
+          class="nt-head__stop-all"
+          [block]="true"
+          variant="destructive"
+          label="novelTranslate.stopAll.action"
+          icon="pi pi-stop-circle"
+          [disabled]="stopAllBusy()"
+          (buttonClick)="stopAll.emit()"
+        />
       }
     </section>
 }
