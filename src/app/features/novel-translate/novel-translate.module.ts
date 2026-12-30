@@ -21,7 +21,6 @@ import { ProgressComponent } from './components/progress/progress.component';
 import { GlossaryTabComponent } from './components/glossary-tab/glossary-tab.component';
 import { SelectionBarComponent } from './components/selection-bar/selection-bar.component';
 import { TermHistoryComponent } from './components/term-history/term-history.component';
-import { FactsTabComponent } from './components/facts-tab/facts-tab.component';
 import { GenresTabComponent } from './components/genres-tab/genres-tab.component';
 import { StyleTabComponent } from './components/style-tab/style-tab.component';
 import { StyleSuggestionComponent } from './components/style-suggestion/style-suggestion.component';
@@ -50,7 +49,6 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     GlossaryTabComponent,
     SelectionBarComponent,
     TermHistoryComponent,
-    FactsTabComponent,
     GenresTabComponent,
     StyleTabComponent,
     StyleSuggestionComponent,

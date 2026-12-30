@@ -7,7 +7,8 @@ import type {
 } from './novel.model';
 
 type Dto = Record<string, unknown>;
-const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
+const dto = (v: unknown): Dto =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {};
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const WAITING_REASONS: readonly ChapterWaitingReason[] = ['MODEL_UNAVAILABLE', 'AI_RETRY'];
@@ -45,9 +46,5 @@ export function toChapterStatusRow(raw: unknown): ChapterStatusRow {
     issueCount: num(d['issueCount']),
     hasTranslation: d['hasTranslation'] === true,
     ...(d['queued'] === true ? { queued: true } : {}),
-    ...(typeof d['memoryDone'] === 'number' ? { memoryDone: d['memoryDone'] } : {}),
-    ...(typeof d['memoryTotal'] === 'number' && Number.isFinite(d['memoryTotal'])
-      ? { memoryTotal: d['memoryTotal'] }
-      : {}),
   };
 }

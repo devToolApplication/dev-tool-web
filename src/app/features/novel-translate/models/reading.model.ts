@@ -34,7 +34,7 @@ export interface Approval {
 }
 
 export interface MemoryStep {
-  readonly step: 'CONTEXT' | 'SUMMARY' | 'RELATIONS' | 'EVENTS';
+  readonly step: 'CONTEXT' | 'SUMMARY' | 'RELATIONS' | 'EVENTS' | 'TERMS';
   readonly status: 'DONE' | 'RUNNING' | 'FAILED' | 'WAITING';
   readonly name?: Readonly<{ vi: string; en: string }>;
 }
@@ -60,6 +60,6 @@ export interface ChapterReading {
   readonly draftJobId: string | null;
   readonly notes: readonly ReviewNote[];
   readonly approval: Approval | null;
-  /** Các bước ghi nhớ của bản đang xem; null khi bản đó chưa đạt. */
+  /** Các bước cuối của bản đang xem; null khi bản đó chưa đạt. */
   readonly memory: readonly MemoryStep[] | null;
 }

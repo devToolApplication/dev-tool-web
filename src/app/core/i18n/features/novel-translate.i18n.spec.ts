@@ -36,4 +36,13 @@ describe('novel-translate translations', () => {
     expect(translations.vi['novelTranslate.batch.reason.NOT_CHECKED']).toBe('Chưa chấm');
     expect(translations.en['novelTranslate.batch.reason.NOT_CHECKED']).toBe('Not reviewed');
   });
+
+  it('has localized labels for rerunning terms and the new batch step', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    expect(vi['novelTranslate.reading.rerunTerms']).toBe('Chạy lại thuật ngữ và tóm tắt');
+    expect(en['novelTranslate.reading.rerunTerms']).toBe('Re-run terms and summary');
+    expect(vi['novelTranslate.batch.step.TERMS']).toBe('đang làm Thuật ngữ và tóm tắt');
+    expect(en['novelTranslate.batch.step.TERMS']).toBe('is updating terms and summary');
+  });
 });

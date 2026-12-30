@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
-import type { ChapterReading, MemoryStep } from '../../../../models/reading.model';
+import type { ChapterReading } from '../../../../models/reading.model';
 import { hasTranslation, issueCount, shortTitle } from '../../chapter-reading.vm';
 
 @Component({
@@ -41,6 +41,17 @@ export class ReadingToolbarComponent {
   readonly approve = output<void>();
   readonly resumeMemory = output<void>();
 
+  /** Bản đã đạt mới có `memory`; còn bước chưa xong (kể cả chưa chạy) thì cho chạy lại. */
+  protected readonly canRerunTerms = computed(() => {
+    const reading = this.reading();
+    if (!reading || !this.canExecute() || reading.running || reading.queued) return false;
+    const steps = reading.memory ?? [];
+    return (
+      steps.some((step) => step.status !== 'DONE') &&
+      !steps.some((step) => step.status === 'RUNNING')
+    );
+  });
+
   protected readonly view = computed(() => {
     const reading = this.reading();
     if (!reading) return null;
@@ -48,8 +59,6 @@ export class ReadingToolbarComponent {
       title: shortTitle(reading.title),
       translated: hasTranslation(reading),
       issues: issueCount(reading),
-      memoryDone:
-        !!reading.memory?.length && reading.memory.every((step: MemoryStep) => step.status === 'DONE'),
     };
   });
   protected readonly unsent = computed(
@@ -59,15 +68,6 @@ export class ReadingToolbarComponent {
     const label = this.i18n.t('novelTranslate.reading.send');
     return this.unsent() ? `${label} (${this.unsent()})` : label;
   });
-  protected readonly stepMark = { DONE: '✔', RUNNING: '…', FAILED: '✖', WAITING: '○' } as const;
-
-  protected memoryStepName(step: MemoryStep): string {
-    return (
-      step.name?.[this.i18n.language()] ??
-      this.i18n.t(`novelTranslate.reading.memoryStep.${step.step}`)
-    );
-  }
-
   constructor() {
     fromEvent(inject(DOCUMENT), 'click')
       .pipe(takeUntilDestroyed())

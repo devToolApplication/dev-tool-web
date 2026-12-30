@@ -417,31 +417,33 @@ describe('ChapterReadingPage', () => {
     expect(setup(empty, admin).button('Duyệt chương')).toBeUndefined();
   });
 
-  const steps = (...statuses: ('DONE' | 'RUNNING' | 'FAILED' | 'WAITING')[]) =>
-    (['CONTEXT', 'SUMMARY', 'RELATIONS', 'EVENTS'] as const).map((step, i) => ({
-      step,
-      status: statuses[i]!,
-    }));
-
-  it('shows where the memory steps stand and runs the rest', () => {
+  it('runs the terms and summary step again when terms failed', () => {
     const { click, text, reviewApi } = setup(
-      () => of({ ...reading, memory: steps('DONE', 'DONE', 'FAILED', 'WAITING') }),
+      () =>
+        of({
+          ...reading,
+          state: 'QA_PASSED',
+          memory: [{ step: 'TERMS' as const, status: 'FAILED' as const }],
+        }),
       { granted: ['NOVEL_TRANSLATE_EXECUTE'] },
     );
-    const shown = text().replace(/\s+/g, ' ');
-    for (const part of ['✔ 1. Ngữ cảnh', '✖ 3. Quan hệ nhân vật', '○ 4. Sự kiện'])
-      expect(shown).toContain(part);
-    click('Chạy tiếp ghi nhớ');
+    click('Chạy lại thuật ngữ và tóm tắt');
     expect(reviewApi.resumeMemory).toHaveBeenCalledWith('n1', 'c1');
+    expect(text()).not.toContain('Ghi nhớ');
   });
 
-  it('offers no run while the chapter is running, and a full rerun when all are done', () => {
+  it('offers no terms rerun while the chapter is running or terms are done', () => {
     const granted = { granted: ['NOVEL_TRANSLATE_EXECUTE'] };
     const busy = () =>
-      of({ ...reading, running: true, memory: steps('DONE', 'RUNNING', 'WAITING', 'WAITING') });
-    expect(setup(busy, granted).button('Chạy tiếp ghi nhớ')).toBeUndefined();
-    const finished = () => of({ ...reading, memory: steps('DONE', 'DONE', 'DONE', 'DONE') });
-    expect(setup(finished, granted).button('Chạy lại ghi nhớ')).toBeDefined();
+      of({
+        ...reading,
+        running: true,
+        memory: [{ step: 'TERMS' as const, status: 'FAILED' as const }],
+      });
+    expect(setup(busy, granted).button('Chạy lại thuật ngữ và tóm tắt')).toBeUndefined();
+    const finished = () =>
+      of({ ...reading, memory: [{ step: 'TERMS' as const, status: 'DONE' as const }] });
+    expect(setup(finished, granted).button('Chạy lại thuật ngữ và tóm tắt')).toBeUndefined();
   });
 
   it('says why an action was refused', () => {

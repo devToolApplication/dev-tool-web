@@ -2,19 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { toChapterStatusRow } from './chapter-status.mapper';
 
 describe('toChapterStatusRow', () => {
-  it('keeps the workflow step name, memory total, and NOT_CHECKED reason', () => {
+  it('keeps the workflow step name and NOT_CHECKED reason without memory progress', () => {
     expect(
       toChapterStatusRow({
         chapterId: 'c1',
         reason: 'NOT_CHECKED',
         stepName: 'Review block',
-        memoryTotal: 1,
       }),
     ).toMatchObject({
       reason: 'NOT_CHECKED',
       stepName: 'Review block',
-      memoryTotal: 1,
     });
+    expect(toChapterStatusRow({ memoryDone: 1, memoryTotal: 1 })).not.toHaveProperty('memoryTotal');
   });
 
   it('maps the wait block shown in chapter status rows', () => {
