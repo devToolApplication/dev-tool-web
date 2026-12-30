@@ -9,7 +9,9 @@ describe('novel-detail.vm', () => {
 
   it('chỉ hiện các tab ngữ cảnh khi được đọc', () => {
     expect(toDetailTabs(false)).toHaveLength(1);
-    expect(toDetailTabs(true).map((t) => t.value)).toContain('rules');
+    const tabs = toDetailTabs(true);
+    expect(tabs.map((tab) => tab.value)).toContain('rules');
+    expect(tabs.map((tab) => tab.value)).not.toContain('facts');
   });
 
   it('formats a valid wait time in the browser timezone and omits invalid times', () => {

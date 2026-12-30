@@ -34,6 +34,18 @@ describe('BatchProgressComponent', () => {
     expect(host.textContent).toContain('đang chấm QA');
   });
 
+  it.each(['MEANING', 'STYLE'])('shows %s in the QA step group', (step) => {
+    const host = setup({ ...batch.running, step });
+
+    expect(host.textContent).toContain('đang chấm QA');
+  });
+
+  it('shows TERMS as the terms and summary step', () => {
+    const host = setup({ ...batch.running, step: 'TERMS' });
+
+    expect(host.textContent).toContain('đang làm Thuật ngữ và tóm tắt');
+  });
+
   it('shows the waiting state, step, and retry time for the running chapter', () => {
     const host = setup({
       ...batch.running,

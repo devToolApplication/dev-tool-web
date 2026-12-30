@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
 import { GenreApiService } from '../../api/genre-api.service';
 import { GlossaryApiService } from '../../api/glossary-api.service';
-import { MemoryApiService } from '../../api/memory-api.service';
 import { NovelsApiService } from '../../api/novels-api.service';
 import { PublicationApiService } from '../../api/publication-api.service';
 import { toNovelRow } from '../../models/novel.mapper';
@@ -42,6 +41,7 @@ function setup(
   options: {
     canRead?: boolean;
     canExecute?: boolean;
+    queryTab?: string;
     list?: (...args: unknown[]) => Observable<unknown>;
   } = {},
 ) {
@@ -90,10 +90,6 @@ function setup(
             }),
         },
       },
-      {
-        provide: MemoryApiService,
-        useValue: { list: () => of({ entities: [], totalElements: 0 }) },
-      },
       { provide: ChapterStatusApiService, useValue: { list } },
       {
         provide: TranslationPipelineApiService,
@@ -114,7 +110,12 @@ function setup(
       },
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ novelId: 'n1' }) } },
+        useValue: {
+          snapshot: {
+            paramMap: convertToParamMap({ novelId: 'n1' }),
+            queryParamMap: convertToParamMap(options.queryTab ? { tab: options.queryTab } : {}),
+          },
+        },
       },
     ],
   });
@@ -178,12 +179,11 @@ describe('NovelDetailPage', () => {
     expect(translate).toHaveBeenCalledWith('n1', '000002', false);
   });
 
-  it('has a tab each for terms, memory, genres and publishing, only for readers', () => {
+  it('has a tab each for terms, genres and publishing, only for readers', () => {
     expect(setup().text()).not.toContain('Thuật ngữ');
     const { fixture, text } = setup({ canRead: true });
     for (const [tab, shown] of [
       ['terms', 'nt-glossary-tab'],
-      ['facts', 'nt-facts-tab'],
       ['genres', 'nt-genres-tab'],
       ['publish', 'nt-publish-tab'],
     ]) {
@@ -192,6 +192,14 @@ describe('NovelDetailPage', () => {
       expect((fixture.nativeElement as HTMLElement).querySelector(shown)).not.toBeNull();
     }
     expect(text()).toContain('Thể loại');
+  });
+
+  it('falls back to the chapter table for the removed facts tab URL', () => {
+    const { fixture } = setup({ canRead: true, queryTab: 'facts' });
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('nt-chapter-table')).not.toBeNull();
+    expect(host.querySelector('nt-facts-tab')).toBeNull();
   });
 
   it('asks for the first page again when the state filter changes', () => {

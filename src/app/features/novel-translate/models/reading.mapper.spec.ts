@@ -20,4 +20,10 @@ describe('toChapterReading', () => {
     expect(reading).not.toHaveProperty('stepName');
     expect(reading.memory).toEqual([{ step: 'CONTEXT', status: 'DONE' }]);
   });
+
+  it('maps the terms and summary step status', () => {
+    expect(toChapterReading({ memory: [{ step: 'TERMS', status: 'FAILED' }] }).memory).toEqual([
+      { step: 'TERMS', status: 'FAILED' },
+    ]);
+  });
 });

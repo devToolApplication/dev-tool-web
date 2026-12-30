@@ -28,7 +28,10 @@ const chapter = (overrides: Record<string, unknown> = {}) => ({
 describe('ChapterTableComponent', () => {
   const setup = (overrides: Record<string, unknown> = {}) => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ imports: [NovelTranslateModule], providers: [{ provide: TranslationPipelineStore, useValue: store }] });
+    TestBed.configureTestingModule({
+      imports: [NovelTranslateModule],
+      providers: [{ provide: TranslationPipelineStore, useValue: store }],
+    });
     const fixture = TestBed.createComponent(ChapterTableComponent);
     for (const [key, value] of Object.entries({ ...{ rows: [], page }, ...overrides })) {
       fixture.componentRef.setInput(key, value);
@@ -56,23 +59,16 @@ describe('ChapterTableComponent', () => {
     expect(host.textContent).not.toContain('novelTranslate.chapters.step.QA');
   });
 
-  it('hides memory dots when the workflow has no memory blocks', () => {
-    const { host } = setup({ rows: [chapter({ memoryTotal: 0 })] });
+  it('removes the memory column and progress dots', () => {
+    const { host } = setup({ rows: [chapter()] });
+    const header = host.querySelector('.nt-chapter--head');
+    const row = host.querySelector('.nt-chapter:not(.nt-chapter--head)');
 
-    expect(host.querySelectorAll('.nt-chapter:not(.nt-chapter--head) .nt-dots')).toHaveLength(0);
-  });
-
-  it('shows only the configured number of memory dots', () => {
-    const { host } = setup({ rows: [chapter({ memoryTotal: 1 })] });
-
-    expect(host.querySelectorAll('.nt-chapter:not(.nt-chapter--head) .nt-dots i')).toHaveLength(1);
-  });
-
-  it('keeps the legacy step label and four memory dots when new fields are absent', () => {
-    const { host } = setup({ rows: [chapter({ step: 'QA', memoryDone: 2 })] });
-
-    expect(host.textContent).toContain('Đang chấm QA');
-    expect(host.querySelectorAll('.nt-chapter:not(.nt-chapter--head) .nt-dots i')).toHaveLength(4);
+    expect(header?.textContent).not.toContain('Ghi nhớ');
+    expect(row?.querySelector('.nt-dots')).toBeNull();
+    expect(row?.textContent).not.toContain('Ghi nhớ');
+    expect(header?.children).toHaveLength(5);
+    expect(row?.children).toHaveLength(5);
   });
 
   it('shows the wait step and retry time with actions for a waiting chapter', () => {
@@ -97,9 +93,11 @@ describe('ChapterTableComponent', () => {
     expect(host.textContent).toContain('Dừng chờ');
 
     const buttons = fixture.debugElement.queryAll(By.directive(Button));
-    buttons.find((button) => button.componentInstance.label === 'novelTranslate.waiting.retry')
+    buttons
+      .find((button) => button.componentInstance.label === 'novelTranslate.waiting.retry')
       ?.componentInstance.buttonClick.emit();
-    buttons.find((button) => button.componentInstance.label === 'novelTranslate.waiting.stop')
+    buttons
+      .find((button) => button.componentInstance.label === 'novelTranslate.waiting.stop')
       ?.componentInstance.buttonClick.emit();
     expect(retryEvents).toEqual(['c1']);
     expect(stopEvents).toEqual(['c1']);

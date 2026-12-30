@@ -88,7 +88,6 @@
               <span>#</span>
               <span>{{ 'novelTranslate.chapters.col.chapter' | translateContent }}</span>
               <span>{{ 'novelTranslate.chapters.col.issues' | translateContent }}</span>
-              <span>{{ 'novelTranslate.chapters.col.memory' | translateContent }}</span>
               <span>{{ 'novelTranslate.chapters.col.state' | translateContent }}</span>
               <span></span>
             </li>
@@ -158,23 +157,6 @@
                     <span class="nt-muted">—</span>
                   }
                 </span>
-                @let memoryTotal = row.memoryTotal ?? 4;
-                @if (memoryTotal > 0) {
-                  <span
-                    class="nt-dots"
-                    [title]="
-                      ('novelTranslate.chapters.memory' | translateContent) +
-                      ' ' +
-                      (row.memoryDone ?? 0) +
-                      '/' +
-                      memoryTotal
-                    "
-                  >
-                    @for (step of memorySteps(row); track step) {
-                      <i [class.is-done]="step < (row.memoryDone ?? 0)"></i>
-                    }
-                  </span>
-                }
                 @if (row.waiting; as waiting) {
                   <span class="nt-chapter__state nt-chapter__waiting" role="status" aria-live="polite">
                     <app-chip

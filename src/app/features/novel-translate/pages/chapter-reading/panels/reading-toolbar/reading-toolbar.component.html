@@ -35,50 +35,20 @@
         <span class="nt-bar__step-name" [title]="r.stepName">{{ r.stepName }}</span>
       }
       <span class="nt-bar__space"></span>
-      @if (r.memory?.length) {
-        @let steps = r.memory ?? [];
-        <details class="nt-menu nt-memory">
-          <summary class="nt-summary">
-            <span class="nt-memory__label">{{
-              'novelTranslate.reading.memory' | translateContent
-            }}</span>
-            <span class="nt-dots" aria-hidden="true">
-              @for (step of steps; track step.step) {
-                <i [attr.data-status]="step.status"></i>
-              }
-            </span>
-          </summary>
-          <div class="nt-menu__body">
-            @for (step of steps; track step.step) {
-              <span class="nt-step" [class.nt-step--failed]="step.status === 'FAILED'">
-                {{ stepMark[step.status] }} {{ $index + 1 }}.
-                {{ memoryStepName(step) }}
-              </span>
-            }
-            @if (canExecute() && !r.running && !r.queued) {
-              <app-button
-                size="sm"
-                variant="secondary"
-                [block]="true"
-                [label]="
-                  v.memoryDone
-                    ? 'novelTranslate.reading.rerunMemory'
-                    : 'novelTranslate.reading.resumeMemory'
-                "
-                [disabled]="acting()"
-                (buttonClick)="resumeMemory.emit()"
-              />
-            }
-          </div>
-        </details>
+      @if (canRerunTerms()) {
+        <app-button
+          size="sm"
+          variant="secondary"
+          label="novelTranslate.reading.rerunTerms"
+          [disabled]="acting()"
+          (buttonClick)="resumeMemory.emit()"
+        />
       }
       <app-button
         size="sm"
         variant="secondary"
         [label]="
-          showSource()
-            ? 'novelTranslate.reading.hideSource'
-            : 'novelTranslate.reading.showSource'
+          showSource() ? 'novelTranslate.reading.hideSource' : 'novelTranslate.reading.showSource'
         "
         [pressed]="showSource()"
         (buttonClick)="sourceToggle.emit()"
