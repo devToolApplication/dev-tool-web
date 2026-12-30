@@ -1,4 +1,4 @@
-import type { BlockDto, DataTagDto, LocalizedText, ModelRoleDto } from '../../models/workflow.dto';
+import type { BlockDto, BlockModelsDto, DataTagDto, LocalizedText, ModelRoleDto } from '../../models/workflow.dto';
 
 const text = (vi: string, en: string): LocalizedText => ({ vi, en });
 const tag = (key: string, vi: string, en: string): DataTagDto => ({ key, label: text(vi, en) });
@@ -8,6 +8,7 @@ const translation = tag('translation', 'Bản dịch', 'Translation');
 const passed = tag('passed', 'Bản dịch đã đạt', 'Approved translation');
 const reviewNotes = tag('review-notes', 'Góp ý', 'Review notes');
 const summary = tag('summary', 'Tóm tắt chương', 'Chapter summary');
+const segments = tag('segments', 'Các đoạn cần xử lý', 'Segments to process');
 
 export const DEMO_ROLES: readonly ModelRoleDto[] = [
   { key: 'translate', name: text('Model dịch', 'Translation model'), hint: text('Dùng cho dịch và sửa', 'For translation and revisions') },
@@ -16,11 +17,33 @@ export const DEMO_ROLES: readonly ModelRoleDto[] = [
   { key: 'fast', name: text('Model nhanh', 'Fast model'), hint: text('Khi cần kết quả sớm', 'When results are needed quickly') },
 ];
 
+export const DEMO_BLOCK_MODELS: Readonly<Record<string, BlockModelsDto>> = {
+  translate: {
+    models: [
+      { provider: 'demo-provider', model: 'demo-translate-v1' },
+      { provider: 'demo-provider', model: 'demo-balanced-v2' },
+    ],
+    aliases: {
+      translate: { provider: 'demo-provider', model: 'demo-translate-v1' },
+      fast: { provider: 'demo-provider', model: 'demo-translate-v1' },
+    },
+  },
+  qa: {
+    models: [
+      { provider: 'demo-provider', model: 'demo-review-v1' },
+      { provider: 'demo-provider', model: 'demo-balanced-v2' },
+    ],
+    aliases: { review: { provider: 'demo-provider', model: 'demo-review-v1' } },
+  },
+};
+
+export const DEMO_FUNCTIONS = ['translate', 'summarize', 'review', 'extract'];
+
 export const DEMO_BLOCKS: readonly BlockDto[] = [
   {
     key: 'translate', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
     name: text('Dịch chương', 'Translate chapter'), description: text('AI dịch chương từ câu gốc.', 'AI translates a chapter from its source text.'),
-    kind: 'service', needs: [source], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [], live: true,
+    kind: 'service', needs: [source], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [{ key: 'translation.common', name: text('Chỉ dẫn dịch chung', 'Shared translation instructions') }], variables: [source, translation, segments], live: true,
   },
   {
     key: 'qa', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
@@ -30,12 +53,12 @@ export const DEMO_BLOCKS: readonly BlockDto[] = [
       { key: 'pass', label: text('Đạt', 'Pass'), gives: [passed] },
       { key: 'fail', label: text('Chưa đạt', 'Needs revision'), gives: [reviewNotes] },
     ],
-    usesAi: true, defaultModelRole: 'review', prompts: [], live: true,
+    usesAi: true, defaultModelRole: 'review', prompts: [], variables: [source, translation, passed, reviewNotes], live: true,
   },
   {
     key: 'fix', service: 'novel-translate-service', group: text('Dịch', 'Translation'),
     name: text('Sửa theo góp ý', 'Revise from feedback'), description: text('Chỉ sửa những câu bước chấm chỉ ra.', 'Revises only the sentences identified by review.'),
-    kind: 'service', needs: [translation, reviewNotes], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [], live: true,
+    kind: 'service', needs: [translation, reviewNotes], gives: [translation], revokes: ['passed'], outcomes: [], usesAi: true, defaultModelRole: 'translate', prompts: [{ key: 'translation.common', name: text('Chỉ dẫn dịch chung', 'Shared translation instructions') }], variables: [translation, reviewNotes, segments], live: true,
   },
   {
     key: 'context', service: 'novel-translate-service', group: text('Ghi nhớ', 'Memory'),

@@ -13,10 +13,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
+import { ViewportService } from '@core/browser/viewport.service';
 import { BPMN_ADAPTER_FACTORY } from './bpmn-editor.adapter';
 import type { BpmnEditorAdapter, BpmnEditorEvents, BpmnEditorOptions } from './bpmn-editor.adapter';
 import { BPMN_LABEL_KEYS } from './bpmn-labels';
 import type { FlowEdgePatch, FlowGraph, FlowNodePatch, NewFlowNode } from './bpmn-editor.models';
+import { EMPTY_BPMN_PANEL } from './bpmn-editor.models';
+import type { BpmnPanelContext } from './bpmn-editor.models';
 
 @Component({
   selector: 'app-bpmn-editor',
@@ -29,18 +32,28 @@ export class BpmnEditorComponent {
   readonly xml = input.required<string>();
   readonly readOnly = input(false);
   readonly markedIds = input<readonly string[]>([]);
+  readonly panel = input<BpmnPanelContext>(EMPTY_BPMN_PANEL);
 
   readonly loaded = output<FlowGraph>();
   readonly edited = output<FlowGraph>();
   readonly selected = output<string | null>();
   readonly failed = output<void>();
+  readonly promptRequested = output<{ readonly nodeId: string; readonly promptKey: string }>();
+  readonly blockChosen = output<string>();
 
   private readonly host = viewChild<ElementRef<HTMLElement>>('host');
+  private readonly desktopPropertiesHost =
+    viewChild<ElementRef<HTMLElement>>('desktopPropertiesHost');
   private readonly createAdapter = inject(BPMN_ADAPTER_FACTORY);
   private readonly i18n = inject(I18nService);
+  private readonly viewport = inject(ViewportService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly adapter = signal<BpmnEditorAdapter | null>(null);
   private readonly viewReady = signal(false);
+  private readonly selectedElementId = signal<string | null>(null);
+  private readonly drawerAttachmentVersion = signal(0);
+  protected readonly isDesktop = this.viewport.isDesktop;
+  readonly propertiesDrawerOpen = signal(false);
   protected readonly canvasLabel = computed(() => {
     this.i18n.language();
     return this.i18n.t('shared.bpmn.canvasLabel');
@@ -50,6 +63,8 @@ export class BpmnEditorComponent {
   private currentReadOnly: boolean | null = null;
   private currentMarkedIds: readonly string[] = [];
   private currentLanguage: string | null = null;
+  private currentPanel: BpmnPanelContext | null = null;
+  private currentPropertiesHost: HTMLElement | undefined;
   private isImportFailed = false;
   private importError: unknown = null;
   private destroyed = false;
@@ -68,9 +83,22 @@ export class BpmnEditorComponent {
       const readOnly = this.readOnly();
       const markedIds = this.markedIds();
       const language = this.i18n.language();
+      const panel = this.panel();
+      const drawerOpen = this.propertiesDrawerOpen();
+      this.drawerAttachmentVersion();
+      const propertiesHost = readOnly
+        ? undefined
+        : this.isDesktop()
+          ? this.desktopPropertiesHost()?.nativeElement
+          : drawerOpen
+            ? (document.body.querySelector<HTMLElement>('[data-bpmn-properties-host]') ?? undefined)
+            : undefined;
+      if (!readOnly && !this.isDesktop() && drawerOpen && !propertiesHost && this.adapter()) return;
       if (!host || this.destroyed) return;
       this.syncQueue = this.syncQueue
-        .then(() => this.synchronize(host, xml, readOnly, markedIds, language))
+        .then(() =>
+          this.synchronize(host, xml, readOnly, markedIds, language, panel, propertiesHost),
+        )
         .catch(() => undefined);
     });
   }
@@ -119,22 +147,69 @@ export class BpmnEditorComponent {
     this.adapter()?.zoom(action);
   }
 
+  onPropertiesDrawerChange(open: boolean): void {
+    this.propertiesDrawerOpen.set(open);
+  }
+
+  onPropertiesDrawerAttached(): void {
+    this.drawerAttachmentVersion.update((version) => version + 1);
+  }
+
   private async synchronize(
     host: HTMLElement,
     xml: string,
     readOnly: boolean,
     markedIds: readonly string[],
     language: string,
+    panel: BpmnPanelContext,
+    propertiesHost: HTMLElement | undefined,
   ): Promise<void> {
     if (this.destroyed) return;
     const activeAdapter = this.adapter();
     if (!activeAdapter) {
-      await this.createAndImport(host, xml, readOnly, markedIds, language, true);
+      await this.createAndImport(
+        host,
+        xml,
+        readOnly,
+        markedIds,
+        language,
+        panel,
+        propertiesHost,
+        true,
+      );
       return;
     }
     if (readOnly !== this.currentReadOnly) {
-      await this.recreate(host, xml, readOnly, markedIds, language, activeAdapter);
+      await this.recreate(
+        host,
+        xml,
+        readOnly,
+        markedIds,
+        language,
+        panel,
+        propertiesHost,
+        activeAdapter,
+      );
       return;
+    }
+    if (!readOnly && panel !== this.currentPanel) {
+      await this.recreate(
+        host,
+        xml,
+        readOnly,
+        markedIds,
+        language,
+        panel,
+        propertiesHost,
+        activeAdapter,
+        xml === this.currentXml,
+      );
+      return;
+    }
+    if (propertiesHost !== this.currentPropertiesHost) {
+      if (propertiesHost) activeAdapter.attachPropertiesPanel(propertiesHost);
+      else if (this.currentPropertiesHost) activeAdapter.detachPropertiesPanel();
+      this.currentPropertiesHost = propertiesHost;
     }
     if (xml !== this.currentXml) {
       this.currentXml = xml;
@@ -165,11 +240,17 @@ export class BpmnEditorComponent {
     readOnly: boolean,
     markedIds: readonly string[],
     language: string,
+    panel: BpmnPanelContext,
+    propertiesHost: HTMLElement | undefined,
     emitLoaded: boolean,
   ): Promise<void> {
     let adapter: BpmnEditorAdapter;
     try {
-      adapter = await this.createAdapter(host, this.options(readOnly), this.events());
+      adapter = await this.createAdapter(
+        host,
+        this.options(readOnly, panel, propertiesHost),
+        this.events(),
+      );
     } catch (error) {
       this.fail(error);
       return;
@@ -181,8 +262,12 @@ export class BpmnEditorComponent {
     this.adapter.set(adapter);
     this.currentReadOnly = readOnly;
     this.currentXml = xml;
+    this.currentPanel = panel;
+    this.currentPropertiesHost = propertiesHost;
     if (xml !== '') await this.importInto(adapter, xml, emitLoaded);
     if (this.destroyed || this.isImportFailed) return;
+    const selectedElementId = propertiesHost ? this.selectedElementId() : null;
+    if (selectedElementId) adapter.select(selectedElementId);
     this.currentMarkedIds = [...markedIds];
     this.currentLanguage = language;
     try {
@@ -198,19 +283,37 @@ export class BpmnEditorComponent {
     readOnly: boolean,
     markedIds: readonly string[],
     language: string,
+    panel: BpmnPanelContext,
+    propertiesHost: HTMLElement | undefined,
     current: BpmnEditorAdapter,
+    preserveCurrent = true,
   ): Promise<void> {
-    let preservedXml = this.currentXml ?? xml;
-    if (!this.isImportFailed) preservedXml = await current.exportXml();
+    let preservedXml = preserveCurrent ? (this.currentXml ?? xml) : xml;
+    if (preserveCurrent && !this.isImportFailed) preservedXml = await current.exportXml();
     if (this.destroyed) return;
     current.destroy();
     this.adapter.set(null);
     this.isImportFailed = false;
     this.importError = null;
-    await this.createAndImport(host, preservedXml, readOnly, markedIds, language, false);
+    await this.createAndImport(
+      host,
+      preservedXml,
+      readOnly,
+      markedIds,
+      language,
+      panel,
+      propertiesHost,
+      false,
+    );
+    // preservedXml là bản đã xuất lại; so sánh lần sau phải theo input, nếu không sẽ nạp lại và mất lựa chọn.
+    if (!this.destroyed && preserveCurrent) this.currentXml = xml;
   }
 
-  private async importInto(adapter: BpmnEditorAdapter, xml: string, emitLoaded: boolean): Promise<void> {
+  private async importInto(
+    adapter: BpmnEditorAdapter,
+    xml: string,
+    emitLoaded: boolean,
+  ): Promise<void> {
     this.isImportFailed = false;
     this.importError = null;
     let graph: FlowGraph;
@@ -224,9 +327,15 @@ export class BpmnEditorComponent {
     if (emitLoaded) this.loaded.emit(graph);
   }
 
-  private options(readOnly: boolean): BpmnEditorOptions {
+  private options(
+    readOnly: boolean,
+    panel: BpmnPanelContext,
+    propertiesHost: HTMLElement | undefined,
+  ): BpmnEditorOptions {
     return {
       readOnly,
+      propertiesHost,
+      panel,
       translate: (template) => {
         const key = BPMN_LABEL_KEYS[template];
         return key ? this.i18n.t(key) : template;
@@ -237,7 +346,13 @@ export class BpmnEditorComponent {
   private events(): BpmnEditorEvents {
     return {
       changed: (graph) => this.edited.emit(graph),
-      selected: (id) => this.selected.emit(id),
+      selected: (id) => {
+        this.selectedElementId.set(id);
+        this.selected.emit(id);
+        if (!this.isDesktop()) this.propertiesDrawerOpen.set(id !== null);
+      },
+      promptRequested: (event) => this.promptRequested.emit(event),
+      blockChosen: (blockKey) => this.blockChosen.emit(blockKey),
     };
   }
 

@@ -1,9 +1,20 @@
+import '@bpmn-io/properties-panel/assets/properties-panel.css';
 import { InjectionToken } from '@angular/core';
 import { toFlowGraph } from './bpmn-graph';
 import type { ModdleDefinitions } from './bpmn-graph';
 import { DEVTOOL_MODDLE } from './dt-moddle';
 import type { FlowEdgePatch, FlowGraph, FlowNodePatch, NewFlowNode } from './bpmn-editor.models';
 import { BPMN_LABEL_KEYS } from './bpmn-labels';
+import { AI_TASK_PROPERTIES_MODULE } from './properties/ai-task.provider';
+import { END_EVENT_PROPERTIES_MODULE } from './properties/end-event.provider';
+import { WAIT_EVENT_PROPERTIES_MODULE } from './properties/wait-event.provider';
+import { FILTER_GROUPS_MODULE } from './properties/filter-groups.provider';
+import { BPMN_EDITOR_PALETTE_MODULE } from './properties/bpmn-editor.palette';
+import { ERROR_BOUNDARY_CONTEXT_PAD_MODULE } from './properties/error-boundary.context-pad';
+import { SEQUENCE_FLOW_PROPERTIES_MODULE } from './properties/sequence-flow.provider';
+import { SERVICE_TASK_PROPERTIES_MODULE } from './properties/service-task.provider';
+import { EMPTY_BPMN_PANEL } from './bpmn-editor.models';
+import type { BpmnPanelContext } from './bpmn-editor.models';
 
 interface BpmnElement {
   readonly id: string;
@@ -19,6 +30,10 @@ interface BpmnElement {
     set(name: string, value: unknown): void;
     readonly attachedToRef?: { readonly id: string };
     readonly default?: { readonly id: string };
+    readonly provider?: string;
+    readonly model?: string;
+    readonly aiTask?: boolean;
+    readonly modelRole?: string;
   };
 }
 
@@ -30,10 +45,16 @@ interface BpmnInstance {
   destroy(): void;
 }
 
+interface BpmnPropertiesPanel {
+  attachTo(container: HTMLElement): void;
+  detach(): void;
+}
+
 interface BpmnConstructorOptions {
   readonly container: HTMLElement;
   readonly moddleExtensions: { readonly dt: typeof DEVTOOL_MODDLE };
-  readonly additionalModules: readonly [{ readonly translate: readonly ['value', (template: string) => string] }];
+  readonly additionalModules: readonly unknown[];
+  readonly propertiesPanel?: { readonly parent: HTMLElement };
   readonly bpmnRenderer: {
     readonly defaultFillColor: string;
     readonly defaultStrokeColor: string;
@@ -46,16 +67,24 @@ type BpmnConstructor = new (options: BpmnConstructorOptions) => BpmnInstance;
 export interface BpmnLib {
   readonly Modeler: BpmnConstructor;
   readonly Viewer: BpmnConstructor;
+  readonly propertiesModules?: readonly unknown[];
 }
 
 export interface BpmnEditorOptions {
   readonly readOnly: boolean;
   readonly translate: (template: string) => string;
+  readonly propertiesHost?: HTMLElement;
+  readonly panel?: BpmnPanelContext;
 }
 
 export interface BpmnEditorEvents {
   readonly changed: (graph: FlowGraph) => void;
   readonly selected: (id: string | null) => void;
+  readonly promptRequested?: (event: {
+    readonly nodeId: string;
+    readonly promptKey: string;
+  }) => void;
+  readonly blockChosen?: (blockKey: string) => void;
 }
 
 export type BpmnEditorAdapterFactory = (
@@ -74,13 +103,26 @@ export const BPMN_ADAPTER_FACTORY = new InjectionToken<BpmnEditorAdapterFactory>
 );
 
 export async function loadBpmnLib(): Promise<BpmnLib> {
-  const [modelerModule, viewerModule] = await Promise.all([
+  const [modelerModule, viewerModule, propertiesPanelModule] = await Promise.all([
     import('bpmn-js/lib/Modeler'),
     import('bpmn-js/lib/NavigatedViewer'),
+    import('bpmn-js-properties-panel'),
   ]);
   return {
     Modeler: modelerModule.default as unknown as BpmnConstructor,
     Viewer: viewerModule.default as unknown as BpmnConstructor,
+    propertiesModules: [
+      propertiesPanelModule.BpmnPropertiesPanelModule,
+      propertiesPanelModule.BpmnPropertiesProviderModule,
+      AI_TASK_PROPERTIES_MODULE,
+      SERVICE_TASK_PROPERTIES_MODULE,
+      SEQUENCE_FLOW_PROPERTIES_MODULE,
+      END_EVENT_PROPERTIES_MODULE,
+      WAIT_EVENT_PROPERTIES_MODULE,
+      FILTER_GROUPS_MODULE,
+      BPMN_EDITOR_PALETTE_MODULE,
+      ERROR_BOUNDARY_CONTEXT_PAD_MODULE,
+    ],
   };
 }
 
@@ -116,10 +158,40 @@ export class BpmnEditorAdapter {
     this.instance = new Constructor({
       container: this.host,
       moddleExtensions: { dt: DEVTOOL_MODDLE },
-      additionalModules: [{ translate: ['value', (template) => {
-        const key = BPMN_LABEL_KEYS[template];
-        return key ? options.translate(key) : template;
-      }] }],
+      ...(options.propertiesHost && !options.readOnly && lib.propertiesModules
+        ? { propertiesPanel: { parent: options.propertiesHost } }
+        : {}),
+      additionalModules: [
+        {
+          translate: [
+            'value',
+            (template: string) => {
+              const key = BPMN_LABEL_KEYS[template];
+              return key
+                ? options.translate(key)
+                : options.panel?.labels.bpmn[template] || template;
+            },
+          ],
+        },
+        ...(!options.readOnly && lib.propertiesModules
+          ? [
+              { bpmnEditorPanel: ['value', options.panel ?? EMPTY_BPMN_PANEL] },
+              {
+                bpmnEditorPanelEvents: [
+                  'value',
+                  {
+                    blockChosen: (blockKey: string) => this.events.blockChosen?.(blockKey),
+                    promptRequested: (event: {
+                      readonly nodeId: string;
+                      readonly promptKey: string;
+                    }) => this.events.promptRequested?.(event),
+                  },
+                ],
+              },
+              ...(lib.propertiesModules ?? []),
+            ]
+          : []),
+      ],
       bpmnRenderer: {
         defaultFillColor: 'var(--app-surface)',
         defaultStrokeColor: 'var(--app-text)',
@@ -127,13 +199,19 @@ export class BpmnEditorAdapter {
       },
     });
     const eventBus = this.service<{
-      on(name: string, priorityOrListener: number | ((event: BpmnEvent) => void), listener?: (event: BpmnEvent) => void): void;
+      on(
+        name: string,
+        priorityOrListener: number | ((event: BpmnEvent) => void),
+        listener?: (event: BpmnEvent) => void,
+      ): void;
     }>('eventBus');
     eventBus.on('commandStack.changed', () => {
       this.applyMarkers();
       this.events.changed(toFlowGraph(this.instance.getDefinitions()));
     });
-    eventBus.on('selection.changed', (event) => this.events.selected(event.newSelection?.[0]?.id ?? null));
+    eventBus.on('selection.changed', (event) =>
+      this.events.selected(event.newSelection?.[0]?.id ?? null),
+    );
     eventBus.on('create.end', 1500, (event) => {
       const waypoints = event.context?.target?.waypoints;
       if (!waypoints || waypoints.length < 2) return;
@@ -163,25 +241,48 @@ export class BpmnEditorAdapter {
     return toFlowGraph(this.instance.getDefinitions());
   }
 
+  attachPropertiesPanel(container: HTMLElement): void {
+    this.instance.get<BpmnPropertiesPanel>('propertiesPanel').attachTo(container);
+  }
+
+  detachPropertiesPanel(): void {
+    this.instance.get<BpmnPropertiesPanel>('propertiesPanel').detach();
+  }
+
   private fitCanvas(): void {
     try {
       const canvas = this.service<{
         viewbox(): {
-          readonly inner: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+          readonly inner: {
+            readonly x: number;
+            readonly y: number;
+            readonly width: number;
+            readonly height: number;
+          };
           readonly outer: { readonly width: number; readonly height: number };
         };
         viewbox(refresh: false): {
-          readonly inner: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+          readonly inner: {
+            readonly x: number;
+            readonly y: number;
+            readonly width: number;
+            readonly height: number;
+          };
           readonly outer: { readonly width: number; readonly height: number };
         };
-        viewbox(box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void;
+        viewbox(box: {
+          readonly x: number;
+          readonly y: number;
+          readonly width: number;
+          readonly height: number;
+        }): void;
       }>('canvas');
       const { inner, outer } = canvas.viewbox(false);
       if (inner.width <= 0 || inner.height <= 0 || outer.width <= 0 || outer.height <= 0) return;
-      const palette = this.host.querySelector<HTMLElement>('.djs-palette');
-      if (palette) palette.hidden = true;
       const hostBounds = this.host.getBoundingClientRect();
-      const marginLeft = 16;
+      const palette = this.host.querySelector<HTMLElement>('.djs-palette');
+      const paletteWidth = palette && !palette.hidden ? palette.getBoundingClientRect().width : 0;
+      const marginLeft = 16 + paletteWidth;
       const marginRight = 16;
       const marginTop = 16;
       const marginBottom = 64;
@@ -212,16 +313,33 @@ export class BpmnEditorAdapter {
 
   setBlock(id: string, node: NewFlowNode): void {
     const element = this.element(id);
-    if (!element || element.type === 'bpmn:IntermediateCatchEvent' || element.type === 'bpmn:BoundaryEvent') return;
+    if (
+      !element ||
+      element.type === 'bpmn:IntermediateCatchEvent' ||
+      element.type === 'bpmn:BoundaryEvent'
+    )
+      return;
     const type = BPMN_TYPES[node.kind];
-    const updated = element.type === type
-      ? element
-      : this.service<{ replaceElement(element: BpmnElement, replacement: { readonly type: string }): BpmnElement }>('bpmnReplace')
-        .replaceElement(element, { type });
-    const properties: Record<string, string | number | null> = { name: node.name, 'dt:block': node.block };
+    const updated =
+      element.type === type
+        ? element
+        : this.service<{
+            replaceElement(
+              element: BpmnElement,
+              replacement: { readonly type: string },
+            ): BpmnElement;
+          }>('bpmnReplace').replaceElement(element, { type });
+    const properties: Record<string, string | number | null> = {
+      name: node.name,
+      'dt:block': node.block,
+    };
     if (node.block === 'rounds') properties['dt:maxRounds'] = 5;
-    this.service<{ updateProperties(element: BpmnElement, properties: Record<string, string | number | null>): void }>('modeling')
-      .updateProperties(updated, properties);
+    this.service<{
+      updateProperties(
+        element: BpmnElement,
+        properties: Record<string, string | number | null>,
+      ): void;
+    }>('modeling').updateProperties(updated, properties);
   }
 
   updateNode(id: string, patch: FlowNodePatch): void {
@@ -229,13 +347,19 @@ export class BpmnEditorAdapter {
     if (!element) return;
     const properties: Record<string, string | number | null> = {};
     if (patch.name !== undefined) properties['name'] = patch.name;
+    if (patch.provider !== undefined) properties['dt:provider'] = patch.provider;
+    if (patch.model !== undefined) properties['dt:model'] = patch.model;
     if (patch.modelRole !== undefined) properties['dt:modelRole'] = patch.modelRole;
     if (patch.retry !== undefined) properties['dt:retry'] = patch.retry;
     if (patch.maxRounds !== undefined) properties['dt:maxRounds'] = patch.maxRounds;
     if (patch.retryDelays !== undefined) properties['dt:retryDelays'] = patch.retryDelays;
     if (patch.maxWaitMinutes !== undefined) properties['dt:maxWaitMinutes'] = patch.maxWaitMinutes;
-    this.service<{ updateProperties(element: BpmnElement, properties: Record<string, string | number | null>): void }>('modeling')
-      .updateProperties(element, properties);
+    this.service<{
+      updateProperties(
+        element: BpmnElement,
+        properties: Record<string, string | number | null>,
+      ): void;
+    }>('modeling').updateProperties(element, properties);
   }
 
   updateEdge(id: string, patch: FlowEdgePatch): void {
@@ -250,17 +374,20 @@ export class BpmnEditorAdapter {
     }
     if (patch.order !== undefined) properties['dt:order'] = patch.order;
     if (Object.keys(properties).length > 0) {
-      this.service<{ updateProperties(element: BpmnElement, properties: Record<string, unknown>): void }>('modeling')
-        .updateProperties(element, properties);
+      this.service<{
+        updateProperties(element: BpmnElement, properties: Record<string, unknown>): void;
+      }>('modeling').updateProperties(element, properties);
     }
 
     const source = element.source;
     if (patch.isDefault === true && source) {
-      this.service<{ updateProperties(element: BpmnElement, properties: Record<string, unknown>): void }>('modeling')
-        .updateProperties(source, { default: element.businessObject });
+      this.service<{
+        updateProperties(element: BpmnElement, properties: Record<string, unknown>): void;
+      }>('modeling').updateProperties(source, { default: element.businessObject });
     } else if (patch.isDefault === false && source?.businessObject.default?.id === id) {
-      this.service<{ updateProperties(element: BpmnElement, properties: Record<string, unknown>): void }>('modeling')
-        .updateProperties(source, { default: null });
+      this.service<{
+        updateProperties(element: BpmnElement, properties: Record<string, unknown>): void;
+      }>('modeling').updateProperties(source, { default: null });
     }
   }
 
@@ -268,45 +395,76 @@ export class BpmnEditorAdapter {
     const edge = this.element(edgeId);
     const target = this.element(targetId);
     if (!edge || !target || !hasBounds(target)) return false;
-    const allowed = this.service<{ allowed(action: string, context: unknown): boolean | null }>('rules')
-      .allowed('connection.reconnect', { connection: edge, source: edge.source, target });
+    const allowed = this.service<{ allowed(action: string, context: unknown): boolean | null }>(
+      'rules',
+    ).allowed('connection.reconnect', { connection: edge, source: edge.source, target });
     if (!allowed) return false;
-    this.service<{ reconnectEnd(edge: BpmnElement, target: BpmnElement, point: { x: number; y: number }): void }>('modeling')
-      .reconnectEnd(edge, target, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
+    this.service<{
+      reconnectEnd(edge: BpmnElement, target: BpmnElement, point: { x: number; y: number }): void;
+    }>('modeling').reconnectEnd(edge, target, {
+      x: target.x + target.width / 2,
+      y: target.y + target.height / 2,
+    });
     return true;
   }
 
   startCreate(node: NewFlowNode, event: Event): void {
-    if (node.kind === 'wait' && toFlowGraph(this.instance.getDefinitions()).nodes.some((candidate) => candidate.kind === 'wait')) {
+    if (
+      node.kind === 'wait' &&
+      toFlowGraph(this.instance.getDefinitions()).nodes.some(
+        (candidate) => candidate.kind === 'wait',
+      )
+    ) {
       return;
     }
     const type = BPMN_TYPES[node.kind];
     const bpmnFactory = this.service<{
-      create(type: string, properties: Readonly<Record<string, unknown>>): BpmnElement['businessObject'];
+      create(
+        type: string,
+        properties: Readonly<Record<string, unknown>>,
+      ): BpmnElement['businessObject'];
     }>('bpmnFactory');
     const businessObject = bpmnFactory.create(type, { name: node.name });
     businessObject.set('dt:block', node.block);
     if (node.block === 'rounds') businessObject.set('dt:maxRounds', 5);
     if (node.kind === 'wait') {
-      businessObject.set('eventDefinitions', [bpmnFactory.create('bpmn:SignalEventDefinition', {})]);
+      businessObject.set('eventDefinitions', [
+        bpmnFactory.create('bpmn:SignalEventDefinition', {}),
+      ]);
     }
-    const shape = this.service<{ createShape(properties: { type: string; businessObject: BpmnElement['businessObject'] }): unknown }>(
-      'elementFactory',
-    ).createShape({ type, businessObject });
+    const shape = this.service<{
+      createShape(properties: {
+        type: string;
+        businessObject: BpmnElement['businessObject'];
+      }): unknown;
+    }>('elementFactory').createShape({ type, businessObject });
     if (event instanceof MouseEvent && event.type === 'click' && event.detail === 0) {
       const canvas = this.service<{
         getRootElement(): BpmnElement;
         viewbox(): {
-          readonly inner: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+          readonly inner: {
+            readonly x: number;
+            readonly y: number;
+            readonly width: number;
+            readonly height: number;
+          };
         };
       }>('canvas');
       const viewbox = canvas.viewbox();
       const created = this.service<{
-        createShape(shape: unknown, position: { readonly x: number; readonly y: number }, parent: BpmnElement): BpmnElement;
-      }>('modeling').createShape(shape, {
-        x: viewbox.inner.x + viewbox.inner.width / 2,
-        y: viewbox.inner.y + viewbox.inner.height + 80,
-      }, canvas.getRootElement());
+        createShape(
+          shape: unknown,
+          position: { readonly x: number; readonly y: number },
+          parent: BpmnElement,
+        ): BpmnElement;
+      }>('modeling').createShape(
+        shape,
+        {
+          x: viewbox.inner.x + viewbox.inner.width / 2,
+          y: viewbox.inner.y + viewbox.inner.height + 80,
+        },
+        canvas.getRootElement(),
+      );
       this.fitCanvas();
       this.service<{ select(element: BpmnElement): void }>('selection').select(created);
       return;
@@ -319,8 +477,18 @@ export class BpmnEditorAdapter {
     if (!element) return;
     this.service<{ select(element: BpmnElement): void }>('selection').select(element);
     const canvas = this.service<{
-      viewbox(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-      viewbox(box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void;
+      viewbox(): {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+      };
+      viewbox(box: {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+      }): void;
     }>('canvas');
     if (!hasBounds(element)) return;
     const viewbox = canvas.viewbox();
@@ -334,14 +502,32 @@ export class BpmnEditorAdapter {
 
   remove(id: string): void {
     const element = this.element(id);
-    if (!element || element.type === 'bpmn:IntermediateCatchEvent' || element.type === 'bpmn:BoundaryEvent') return;
+    if (
+      !element ||
+      element.type === 'bpmn:IntermediateCatchEvent' ||
+      element.type === 'bpmn:BoundaryEvent'
+    )
+      return;
     const elements = [element];
-    if (element.type === 'bpmn:Task' || element.type === 'bpmn:ServiceTask' || element.type === 'bpmn:UserTask') {
-      const attachedBoundaries = this.service<{ getAll(): readonly BpmnElement[] }>('elementRegistry').getAll()
-        .filter((candidate) => candidate.type === 'bpmn:BoundaryEvent' && candidate.businessObject.attachedToRef?.id === id);
+    if (
+      element.type === 'bpmn:Task' ||
+      element.type === 'bpmn:ServiceTask' ||
+      element.type === 'bpmn:UserTask'
+    ) {
+      const attachedBoundaries = this.service<{ getAll(): readonly BpmnElement[] }>(
+        'elementRegistry',
+      )
+        .getAll()
+        .filter(
+          (candidate) =>
+            candidate.type === 'bpmn:BoundaryEvent' &&
+            candidate.businessObject.attachedToRef?.id === id,
+        );
       elements.push(...attachedBoundaries);
     }
-    this.service<{ removeElements(elements: readonly BpmnElement[]): void }>('modeling').removeElements(elements);
+    this.service<{ removeElements(elements: readonly BpmnElement[]): void }>(
+      'modeling',
+    ).removeElements(elements);
   }
 
   undo(): void {
@@ -353,7 +539,9 @@ export class BpmnEditorAdapter {
       this.fitCanvas();
       return;
     }
-    this.service<{ stepZoom(direction: number): void }>('zoomScroll').stepZoom(action === 'in' ? 1 : -1);
+    this.service<{ stepZoom(direction: number): void }>('zoomScroll').stepZoom(
+      action === 'in' ? 1 : -1,
+    );
   }
 
   setMarkers(ids: readonly string[]): void {
@@ -362,8 +550,10 @@ export class BpmnEditorAdapter {
       if (!next.has(id)) {
         try {
           if (this.element(id)) {
-            this.service<{ removeMarker(id: string, marker: string): void }>('canvas')
-              .removeMarker(id, 'app-bpmn-problem');
+            this.service<{ removeMarker(id: string, marker: string): void }>('canvas').removeMarker(
+              id,
+              'app-bpmn-problem',
+            );
           }
         } catch {
           continue;
@@ -393,8 +583,10 @@ export class BpmnEditorAdapter {
     for (const id of this.markers) {
       try {
         if (!this.element(id)) continue;
-        this.service<{ addMarker(id: string, marker: string): void }>('canvas')
-          .addMarker(id, 'app-bpmn-problem');
+        this.service<{ addMarker(id: string, marker: string): void }>('canvas').addMarker(
+          id,
+          'app-bpmn-problem',
+        );
       } catch {
         continue;
       }
@@ -419,6 +611,7 @@ function hasBounds(element: BpmnElement): element is BpmnElement & {
   readonly width: number;
   readonly height: number;
 } {
-  return [element.x, element.y, element.width, element.height]
-    .every((value) => typeof value === 'number' && Number.isFinite(value));
+  return [element.x, element.y, element.width, element.height].every(
+    (value) => typeof value === 'number' && Number.isFinite(value),
+  );
 }

@@ -33,7 +33,18 @@ export interface BlockDto {
   readonly usesAi: boolean;
   readonly defaultModelRole: string | null;
   readonly prompts: readonly PromptRefDto[];
+  readonly variables?: readonly DataTagDto[];
   readonly live: boolean;
+}
+
+export interface WorkflowModelDto {
+  readonly provider: string;
+  readonly model: string;
+}
+
+export interface BlockModelsDto {
+  readonly models: readonly WorkflowModelDto[];
+  readonly aliases: Readonly<Record<string, WorkflowModelDto>>;
 }
 
 export interface ModelRoleDto {
@@ -48,6 +59,7 @@ export interface FlowSummaryDto {
   readonly publishedVersion: number | null;
   readonly hasDraft: boolean;
   readonly updatedAt: string | null;
+  readonly service?: string;
 }
 
 export interface FlowDetailDto {
@@ -59,6 +71,7 @@ export interface FlowDetailDto {
   readonly revision: number;
   readonly startGives: readonly string[];
   readonly endNeeds: readonly string[];
+  readonly service?: string;
 }
 
 export interface SaveDraftRequest {
@@ -75,4 +88,25 @@ export interface WorkflowFieldErrorDto {
   readonly code: string;
   readonly message: string;
   readonly allowed?: unknown;
+}
+
+export interface PromptRevisionDto {
+  readonly version: number;
+  readonly text: string;
+  readonly updatedBy: string | null;
+  readonly updatedAt: string | null;
+}
+
+export interface PromptDto extends PromptRevisionDto {
+  readonly key: string;
+  readonly history: readonly PromptRevisionDto[];
+}
+
+export interface SavePromptRequest {
+  readonly text: string;
+  readonly baseVersion: number;
+}
+
+export interface PromptPreviewDto {
+  readonly prompt: string;
 }

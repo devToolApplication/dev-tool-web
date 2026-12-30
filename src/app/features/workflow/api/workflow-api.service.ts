@@ -6,10 +6,14 @@ import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import type {
   BlockDto,
+  BlockModelsDto,
   FlowDetailDto,
   FlowSummaryDto,
   ModelRoleDto,
+  PromptDto,
+  PromptPreviewDto,
   PublishRequest,
+  SavePromptRequest,
   SaveDraftRequest,
 } from '../models/workflow.dto';
 import { WorkflowApi } from './workflow-api';
@@ -22,9 +26,31 @@ export class WorkflowApiService extends WorkflowApi {
   override readonly isDemo = false;
   private readonly http = inject(HttpClient);
 
-  override listBlocks(): Observable<readonly BlockDto[]> {
+  override listBlocks(service: string): Observable<readonly BlockDto[]> {
     return this.http
-      .get<BaseResponse<readonly BlockDto[]>>(`${environment.apiUrl.adminAiGenerator}/workflow-blocks`)
+      .get<BaseResponse<readonly BlockDto[]>>(`${environment.apiUrl.adminAiGenerator}/workflow-blocks`, {
+        params: { service },
+      })
+      .pipe(
+        map(unwrapData),
+        map((blocks) => blocks.map((block) => ({ ...block, variables: block.variables ?? [] }))),
+      );
+  }
+
+  override listBlockModels(blockKey: string, service: string): Observable<BlockModelsDto> {
+    return this.http
+      .get<BaseResponse<BlockModelsDto>>(
+        `${environment.apiUrl.adminAiGenerator}/workflow-blocks/${encodeURIComponent(blockKey)}/models`,
+        { params: { service } },
+      )
+      .pipe(map(unwrapData));
+  }
+
+  override listFunctions(service: string): Observable<readonly string[]> {
+    return this.http
+      .get<BaseResponse<readonly string[]>>(`${environment.apiUrl.adminAiGenerator}/workflow-functions`, {
+        params: { service },
+      })
       .pipe(map(unwrapData));
   }
 
@@ -67,6 +93,35 @@ export class WorkflowApiService extends WorkflowApi {
   ): Observable<{ readonly version: number }> {
     return this.http
       .post<BaseResponse<{ readonly version: number }>>(`${flowUrl(key)}/publish`, request)
+      .pipe(map(unwrapData));
+  }
+
+  override getPrompt(key: string): Observable<PromptDto> {
+    return this.http
+      .get<BaseResponse<PromptDto>>(`${environment.apiUrl.adminAiGenerator}/workflow-prompts/${encodeURIComponent(key)}`)
+      .pipe(map(unwrapData));
+  }
+
+  override savePrompt(key: string, request: SavePromptRequest): Observable<PromptDto> {
+    return this.http
+      .put<BaseResponse<PromptDto>>(
+        `${environment.apiUrl.adminAiGenerator}/workflow-prompts/${encodeURIComponent(key)}`,
+        request,
+      )
+      .pipe(map(unwrapData));
+  }
+
+  override previewPrompt(
+    blockKey: string,
+    service: string,
+    drafts: Readonly<Record<string, string>>,
+  ): Observable<PromptPreviewDto> {
+    return this.http
+      .post<BaseResponse<PromptPreviewDto>>(
+        `${environment.apiUrl.adminAiGenerator}/workflow-blocks/${encodeURIComponent(blockKey)}/prompt-preview`,
+        { drafts },
+        { params: { service } },
+      )
       .pipe(map(unwrapData));
   }
 }

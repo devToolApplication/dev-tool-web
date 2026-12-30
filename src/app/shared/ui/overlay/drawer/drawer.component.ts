@@ -57,6 +57,7 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
   @Input() side: DrawerSide = 'right';
   @Input() closeOnBackdrop = true;
   @Input() closeOnEsc = true;
+  @Input() closeGuard?: () => Promise<boolean>;
   /** false: không có backdrop, không giữ focus (ngăn tra cứu song song với trang). */
   @Input() modal = true;
   @Input() loading = false;
@@ -66,6 +67,7 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
   @Input() emptyDescription?: string;
 
   @Output() openChange = new EventEmitter<boolean>();
+  @Output() attached = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
   @Output() retry = new EventEmitter<void>();
 
@@ -74,6 +76,7 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
   private overlayRef?: OverlayRef;
   private overlayKeydownSubscription?: Subscription;
   private viewReady = false;
+  private closePending = false;
 
   ngAfterViewInit(): void {
     this.viewReady = true;
@@ -99,10 +102,28 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
   }
 
   close(): void {
-    if (this.loading) {
+    if (this.loading || this.closePending) {
       return;
     }
 
+    if (this.closeGuard) {
+      this.closePending = true;
+      void this.closeAfterGuard();
+      return;
+    }
+
+    this.finishClose();
+  }
+
+  private async closeAfterGuard(): Promise<void> {
+    try {
+      if (await this.closeGuard?.()) this.finishClose();
+    } finally {
+      this.closePending = false;
+    }
+  }
+
+  private finishClose(): void {
     this.open = false;
     this.openChange.emit(false);
     this.closed.emit();
@@ -129,6 +150,7 @@ export class DrawerComponent implements OnChanges, OnDestroy, AfterViewInit {
     const overlayRef = this.ensureOverlay();
     if (!overlayRef.hasAttached()) {
       overlayRef.attach(new TemplatePortal(this.drawerTemplate, this.viewContainerRef));
+      this.attached.emit();
     }
   }
 

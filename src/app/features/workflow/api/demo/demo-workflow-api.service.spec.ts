@@ -123,6 +123,32 @@ describe('DemoWorkflowApiService', () => {
     }
   });
 
+  it('loads, previews, saves, and tracks demo prompt revisions', async () => {
+    const api = new DemoWorkflowApiService();
+    const initial = await firstValueFrom(api.getPrompt('translation.common'));
+    const preview = await firstValueFrom(api.previewPrompt('translate', 'novel-translate-service', {
+      'translation.common': 'Draft {{segments}}',
+    }));
+    const saved = await firstValueFrom(api.savePrompt('translation.common', {
+      text: 'Saved {{segments}}', baseVersion: initial.version,
+    }));
+
+    expect(preview.prompt).toContain('Draft [Sample source segments]');
+    expect(saved.version).toBe(initial.version + 1);
+    expect(saved.history[0]?.text).toBe(initial.text);
+  });
+
+  it('rejects unknown prompt variables and stale demo prompt versions', async () => {
+    const api = new DemoWorkflowApiService();
+
+    await expect(firstValueFrom(api.savePrompt('translation.common', {
+      text: 'Unknown {{mystery}}', baseVersion: 1,
+    }))).rejects.toMatchObject({ errorCode: 'AI_AGENT_PROMPT_UNKNOWN_VARIABLE' });
+    await expect(firstValueFrom(api.savePrompt('translation.common', {
+      text: 'Stale {{segments}}', baseVersion: 0,
+    }))).rejects.toMatchObject({ errorCode: 'AI_AGENT_PROMPT_CONFLICT' });
+  });
+
   it('discards a draft and returns the sample XML', async () => {
     const api = new DemoWorkflowApiService();
     const initialFlow = await firstValueFrom(api.getFlow('translation.chapter'));
@@ -160,5 +186,20 @@ describe('DemoWorkflowApiService', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), ...provideWorkflowApi(false)] });
 
     expect(TestBed.inject(WorkflowApi)).toBeInstanceOf(WorkflowApiService);
+  });
+
+  it('provides blocks, models, aliases, and functions for the requested service', async () => {
+    const api = new DemoWorkflowApiService();
+    const [blocks, models, functions] = await Promise.all([
+      firstValueFrom(api.listBlocks('novel-translate-service')),
+      firstValueFrom(api.listBlockModels('translate', 'novel-translate-service')),
+      firstValueFrom(api.listFunctions('novel-translate-service')),
+    ]);
+
+    expect(blocks.find((block) => block.key === 'translate')?.variables?.length).toBeGreaterThan(0);
+    expect(blocks.every((block) => Array.isArray(block.variables))).toBe(true);
+    expect(models.models.length).toBeGreaterThan(0);
+    expect(models.aliases['translate']).toEqual(expect.objectContaining({ provider: expect.any(String), model: expect.any(String) }));
+    expect(functions).toContain('translate');
   });
 });

@@ -1,0 +1,94 @@
+:host,
+.wf-prompt {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-4);
+}
+
+.wf-prompt h3,
+.wf-prompt p {
+  margin: 0;
+}
+
+.wf-prompt h3 {
+  color: var(--app-text);
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-medium);
+}
+
+.wf-prompt__editor,
+.wf-prompt__variables,
+.wf-prompt__history,
+.wf-prompt__preview {
+  display: grid;
+  min-width: 0;
+  gap: var(--app-space-2);
+}
+
+.wf-prompt__variable-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.wf-prompt__variable-label,
+.wf-prompt__used,
+.wf-prompt__history p {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}
+
+.wf-prompt__used {
+  padding: 0.125rem var(--app-space-2);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-ok-bg);
+  color: var(--app-ok-text);
+}
+
+.wf-prompt__revision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+  padding: var(--app-space-2) 0;
+  border-bottom: 1px solid var(--app-border-soft);
+}
+
+.wf-prompt__revision > span {
+  flex: 1 1 auto;
+  min-width: 4rem;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-sm);
+}
+
+.wf-prompt__preview pre {
+  max-width: 100%;
+  margin: 0;
+  overflow: auto;
+  padding: var(--app-space-3);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-soft);
+  color: var(--app-text);
+  font-family: var(--app-font-mono);
+  font-size: var(--app-font-size-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wf-prompt__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-2);
+  width: 100%;
+}
+
+@media (max-width: 479.98px) {
+  .wf-prompt__footer app-button {
+    flex: 1 1 100%;
+  }
+}

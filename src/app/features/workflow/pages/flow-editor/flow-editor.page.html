@@ -55,28 +55,12 @@
         @if (!store.hasConflict() && store.actionError(); as actionError) {
           <app-alert variant="danger" [message]="actionError"></app-alert>
         }
-        @if (editable() && !isDesktop()) {
-          <div class="wf-editor__mobile-actions">
-            <app-button
-              icon="pi pi-th-large"
-              label="workflow.palette.open"
-              ariaLabel="workflow.palette.open"
-              variant="secondary"
-              (buttonClick)="openPalette()"
-            ></app-button>
-          </div>
-        }
       </div>
 
-      <section class="wf-editor__layout" [class.wf-editor__layout--desktop]="isDesktop()">
-        @if (editable() && isDesktop()) {
-          <aside class="wf-editor__palette"><wf-block-palette [groups]="groups()" (pick)="onPalettePick($event)"></wf-block-palette></aside>
-        }
-
+      <section class="wf-editor__layout">
         <section
           class="wf-editor__canvas"
           [class.wf-editor__canvas--phone]="!isTabletUp()"
-          [class.wf-editor__canvas--palette]="editable()"
           [attr.aria-label]="'workflow.editor.diagram' | translateContent"
         >
           @for (diagramKey of [store.diagramKey()]; track diagramKey) {
@@ -84,9 +68,12 @@
               [xml]="store.xml()"
               [readOnly]="readOnly()"
               [markedIds]="markedIds()"
+              [panel]="panelContext()"
               (loaded)="store.graphLoaded($event)"
               (edited)="store.graphEdited($event)"
-              (selected)="onSelected($event)"
+              (selected)="onEditorSelection($event)"
+              (promptRequested)="onPromptRequested($event)"
+              (blockChosen)="onBlockChosen($event)"
               (failed)="store.importFailed()"
             ></app-bpmn-editor>
           }
@@ -96,62 +83,28 @@
             <app-button label="workflow.editor.zoom.fit" ariaLabel="workflow.editor.zoom.fit" variant="secondary" (buttonClick)="zoom('fit')"></app-button>
           </div>
         </section>
-
-        @if (isDesktop()) {
-          <aside class="wf-editor__inspector">
-            <ng-container [ngTemplateOutlet]="panelContent"></ng-container>
-          </aside>
-        }
       </section>
-
+      @if (!editable() && selectedPromptBlock(); as block) {
+        <app-drawer
+          [open]="readOnlyPromptPickerOpen()"
+          title="workflow.prompt.readOnlyList"
+          [subtitle]="block.name[language()]"
+          size="sm"
+          (openChange)="readOnlyPromptPickerOpen.set($event)"
+        >
+          @for (prompt of block.prompts; track prompt.key) {
+            <app-button
+              [label]="prompt.name[language()]"
+              [block]="true"
+              variant="secondary"
+              (buttonClick)="requestReadOnlyPrompt(prompt.key)"
+            ></app-button>
+          }
+        </app-drawer>
+      }
       @if (store.graph() !== null) {
         <wf-check-bar class="wf-editor__check" [lines]="problemLines()" (focus)="focusElement($event)"></wf-check-bar>
       }
-
-      <ng-template #panelContent>
-        @for (panelKey of [panelRenderKey()]; track panelKey) {
-          @if (nodeVm(); as node) {
-            <wf-node-panel
-              [vm]="node"
-              [readOnly]="readOnly()"
-              (modelChange)="updateNode(node.node.id, { modelRole: $event })"
-              (retryDelaysChange)="updateNode($event.nodeId, { retryDelays: $event.value })"
-              (maxWaitChange)="updateNode($event.nodeId, { maxWaitMinutes: $event.value })"
-              (blockChosen)="onBlockChosen($event)"
-              (removed)="removeElement($event)"
-              (conditionChange)="commands.updateEdgeExpression($event, editable())"
-              (orderChange)="commands.updateBranchOrder($event, editable())"
-              (defaultChange)="commands.setDefaultRoute($event, editable())"
-              (presetChange)="commands.applyBranchPreset($event, editable())"
-              (rounds)="onRoundsChange($event)"
-            ></wf-node-panel>
-          } @else if (edgeVm(); as edge) {
-            <wf-edge-panel
-              [vm]="edge"
-              [readOnly]="readOnly()"
-              (conditionChange)="commands.updateEdgeExpression($event, editable())"
-              (removed)="removeElement($event)"
-            ></wf-edge-panel>
-          } @else {
-            <wf-node-panel [vm]="null" [readOnly]="readOnly()"></wf-node-panel>
-          }
-        }
-      </ng-template>
-
-      <app-drawer
-        [open]="drawerOpen()"
-        [title]="drawerTitle()"
-        [side]="paletteOpen() ? 'left' : 'right'"
-        size="lg"
-        (closed)="closeDrawer()"
-        (openChange)="onDrawerOpenChange($event)"
-      >
-        @if (paletteOpen()) {
-          <wf-block-palette [groups]="groups()" (pick)="onPalettePick($event)"></wf-block-palette>
-        } @else {
-          <ng-container [ngTemplateOutlet]="panelContent"></ng-container>
-        }
-      </app-drawer>
     </div>
   }
 
@@ -161,4 +114,9 @@
   @if (!activeDetail() && store.loadError(); as loadError) {
     <app-error-state [message]="loadError" retryLabel="retry" (retry)="store.load(key())"></app-error-state>
   }
+  <wf-prompt-drawer
+    [context]="promptContext()"
+    [canEdit]="promptCanEdit()"
+    (closed)="closePrompt()"
+  ></wf-prompt-drawer>
 </app-page-shell>

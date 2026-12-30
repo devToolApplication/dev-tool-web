@@ -15,6 +15,8 @@ interface ModdleElement {
   readonly targetRef?: ModdleElement;
   readonly default?: ModdleElement;
   readonly block?: string;
+  readonly provider?: string;
+  readonly model?: string;
   readonly modelRole?: string;
   readonly retry?: number;
   readonly maxRounds?: number;
@@ -45,14 +47,19 @@ function nodeKind(element: ModdleElement): FlowNodeKind {
     element.block === 'wait' &&
     element.eventDefinitions?.length === 1 &&
     element.eventDefinitions[0]?.$type === 'bpmn:SignalEventDefinition'
-  ) return 'wait';
+  )
+    return 'wait';
   if (
     element.$type === 'bpmn:BoundaryEvent' &&
     element.eventDefinitions?.length === 1 &&
     element.eventDefinitions[0]?.$type === 'bpmn:ErrorEventDefinition'
-  ) return 'waitBoundary';
+  )
+    return 'waitBoundary';
   const kind = NODE_KINDS[element.$type];
-  if (!kind || ((kind === 'start' || kind === 'end') && (element.eventDefinitions?.length ?? 0) > 0)) {
+  if (
+    !kind ||
+    ((kind === 'start' || kind === 'end') && (element.eventDefinitions?.length ?? 0) > 0)
+  ) {
     return 'unsupported';
   }
   return kind;
@@ -64,6 +71,8 @@ function toNode(element: ModdleElement): FlowNode {
     kind: nodeKind(element),
     name: element.name ?? element.text ?? '',
     block: element.block ?? null,
+    provider: element.provider ?? null,
+    model: element.model ?? null,
     modelRole: element.modelRole ?? null,
     retry: element.retry ?? null,
     maxRounds: element.maxRounds ?? null,
@@ -97,7 +106,8 @@ export function toFlowGraph(definitions: ModdleDefinitions): FlowGraph {
           element.$type === 'bpmn:DataObject' ||
           element.$type === 'bpmn:DataObjectReference' ||
           element.$type === 'bpmn:Association'
-        ) continue;
+        )
+          continue;
         if (element.$type === 'bpmn:SequenceFlow') {
           edges.push(toEdge(element));
         } else {
