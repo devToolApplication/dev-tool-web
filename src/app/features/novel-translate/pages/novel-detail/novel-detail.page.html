@@ -116,6 +116,7 @@
           (filterChange)="onFilter($event || null)"
           (jump)="jump($event)"
           (read)="openReading($event)"
+          (history)="openRunHistory($event)"
           (translate)="onTranslate($event)"
           (retry)="load()"
           (paginate)="onPaginate($event)"
@@ -182,3 +183,14 @@
     ></app-button>
   </div>
 </app-dialog>
+
+<nt-run-history
+  [open]="runHistoryOpen()"
+  [chapterTitle]="runHistoryChapter()?.title ?? ''"
+  [runs]="runHistory.runs()"
+  [loading]="runHistory.loading()"
+  [error]="runHistory.error()"
+  (openChange)="onRunHistoryOpenChange($event)"
+  (retry)="retryRunHistory()"
+  (viewTimeline)="openRunTimeline($event)"
+></nt-run-history>

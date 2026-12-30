@@ -43,4 +43,83 @@ describe('workflow translations', () => {
     expect(translations.en['workflow.editor.importFailed.phoneDraft']).toBeTruthy();
     expect(translations.en['workflow.editor.importFailed.published']).toBeTruthy();
   });
+
+  it('includes bilingual run timeline and diagram labels', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    for (const key of [
+      'workflow.runs.title',
+      'workflow.runs.tab.timeline',
+      'workflow.runs.tab.diagram',
+      'workflow.runs.stepState.FAILED',
+      'workflow.runs.note.model',
+      'workflow.runs.diagramUnavailable',
+    ]) {
+      expect(vi[key]).toBeTruthy();
+      expect(en[key]).toBeTruthy();
+    }
+  });
+
+  it('translates the backend STOPPED run status in both languages', () => {
+    expect(translations.vi['workflow.runs.status.STOPPED']).toBe('Đã dừng');
+    expect(translations.en['workflow.runs.status.STOPPED']).toBe('Stopped');
+  });
+
+  it('translates every run and wait reason without exposing enum codes', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    const reasons = [
+      'COMPLETED',
+      'BLOCKED',
+      'ROUNDS_EXCEEDED',
+      'FLOW_STOP',
+      'PROVIDER_STOP',
+      'AI_ERROR',
+      'AI_TIMEOUT',
+      'UNUSABLE_RESULT',
+      'PROVIDER_UNREACHABLE',
+      'ENGINE_ERROR',
+    ];
+    const waitReasons = ['MODEL_UNAVAILABLE', 'AI_RETRY'];
+
+    for (const reason of reasons) {
+      expect(vi[`workflow.runs.reason.${reason}`]).toBeTruthy();
+      expect(en[`workflow.runs.reason.${reason}`]).toBeTruthy();
+    }
+    for (const reason of waitReasons) {
+      expect(vi[`workflow.runs.waitReason.${reason}`]).toBeTruthy();
+      expect(en[`workflow.runs.waitReason.${reason}`]).toBeTruthy();
+    }
+    expect(vi['workflow.runs.reason.UNKNOWN']).toBeTruthy();
+    expect(en['workflow.runs.reason.UNKNOWN']).toBeTruthy();
+    expect(vi['workflow.runs.waitReason.UNKNOWN']).toBeTruthy();
+    expect(en['workflow.runs.waitReason.UNKNOWN']).toBeTruthy();
+    expect(vi['workflow.runs.error.UNKNOWN']).toBeTruthy();
+    expect(en['workflow.runs.error.UNKNOWN']).toBeTruthy();
+  });
+
+  it('translates review outcomes and unknown outcomes', () => {
+    expect(translations.vi['workflow.runs.outcome.success']).toBe('Đạt');
+    expect(translations.en['workflow.runs.outcome.success']).toBe('Passed');
+    expect(translations.vi['workflow.runs.outcome.fail']).toBe('Chưa đạt');
+    expect(translations.en['workflow.runs.outcome.fail']).toBe('Not passed');
+    expect(translations.vi['workflow.runs.outcome.UNKNOWN']).toBe('Kết quả không xác định');
+    expect(translations.en['workflow.runs.outcome.UNKNOWN']).toBe('Unknown outcome');
+  });
+
+  it('provides bilingual labels for timeline totals and error filtering', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    for (const key of [
+      'workflow.runs.workingTime',
+      'workflow.runs.waitingTime',
+      'workflow.runs.totalTime',
+      'workflow.runs.errorCount',
+      'workflow.runs.onlyErrorsAndWaits',
+      'workflow.runs.attemptLabel',
+    ]) {
+      expect(vi[key]).toBeTruthy();
+      expect(en[key]).toBeTruthy();
+    }
+  });
 });

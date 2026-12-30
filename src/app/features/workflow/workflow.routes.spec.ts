@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { permissionGuard } from '@core/auth/permission.guard';
 import { FlowListPage } from './pages/flow-list/flow-list.page';
 import { FlowEditorPage } from './pages/flow-editor/flow-editor.page';
+import { RunTimelinePage } from './pages/run-timeline/run-timeline.page';
 import { unsavedChangesGuard } from './unsaved-changes.guard';
 import { workflowRoutes } from './workflow.routes';
 import { WORKFLOW_ROUTES } from './workflow.constants';
@@ -29,5 +30,16 @@ describe('workflow routes', () => {
     const editorRoute = workflowRoutes.find((route) => route.path === 'flows/:key');
     expect(editorRoute?.component).toBe(FlowEditorPage);
     expect(editorRoute?.canDeactivate).toEqual([unsavedChangesGuard]);
+  });
+
+  it('allows workflow or translation readers to open a run timeline', () => {
+    const route = workflowRoutes.find((candidate) => candidate.path === 'runs/:runId');
+
+    expect(route?.component).toBe(RunTimelinePage);
+    expect(route?.canActivate).toEqual([permissionGuard]);
+    expect(route?.data).toMatchObject({
+      permissions: ['AI_AGENT_READ', 'NOVEL_TRANSLATE_READ'],
+      permissionsMode: 'any',
+    });
   });
 });

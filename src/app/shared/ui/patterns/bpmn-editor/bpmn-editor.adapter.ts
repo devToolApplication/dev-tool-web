@@ -87,6 +87,17 @@ export interface BpmnEditorEvents {
   readonly blockChosen?: (blockKey: string) => void;
 }
 
+export interface BpmnElementMarker {
+  readonly id: string;
+  readonly marker: string;
+}
+
+export interface BpmnElementOverlay {
+  readonly id: string;
+  readonly label: string;
+  readonly className?: string;
+}
+
 export type BpmnEditorAdapterFactory = (
   host: HTMLElement,
   options: BpmnEditorOptions,
@@ -146,6 +157,8 @@ function hasNarrowerAncestor(host: HTMLElement, width: number): boolean {
 export class BpmnEditorAdapter {
   private readonly instance: BpmnInstance;
   private readonly markers = new Set<string>();
+  private readonly elementMarkers = new Map<string, string>();
+  private readonly overlayIds = new Set<string>();
   private destroyed = false;
 
   constructor(
@@ -207,6 +220,7 @@ export class BpmnEditorAdapter {
     }>('eventBus');
     eventBus.on('commandStack.changed', () => {
       this.applyMarkers();
+      this.applyElementMarkers();
       this.events.changed(toFlowGraph(this.instance.getDefinitions()));
     });
     eventBus.on('selection.changed', (event) =>
@@ -237,6 +251,7 @@ export class BpmnEditorAdapter {
   async importXml(xml: string): Promise<FlowGraph> {
     await this.instance.importXML(xml);
     this.applyMarkers();
+    this.applyElementMarkers();
     this.fitCanvas();
     return toFlowGraph(this.instance.getDefinitions());
   }
@@ -563,6 +578,71 @@ export class BpmnEditorAdapter {
     this.markers.clear();
     for (const id of next) this.markers.add(id);
     this.applyMarkers();
+  }
+
+  setElementMarkers(markers: readonly BpmnElementMarker[]): void {
+    const canvas = this.service<{
+      addMarker(id: string, marker: string): void;
+      removeMarker(id: string, marker: string): void;
+    }>('canvas');
+    for (const [id, marker] of this.elementMarkers) {
+      try {
+        if (this.element(id)) canvas.removeMarker(id, marker);
+      } catch {
+        continue;
+      }
+    }
+    this.elementMarkers.clear();
+    for (const item of markers) this.elementMarkers.set(item.id, item.marker);
+    this.applyElementMarkers();
+  }
+
+  private applyElementMarkers(): void {
+    const canvas = this.service<{
+      addMarker(id: string, marker: string): void;
+    }>('canvas');
+    for (const [id, marker] of this.elementMarkers) {
+      try {
+        if (this.element(id)) canvas.addMarker(id, marker);
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  setOverlays(overlays: readonly BpmnElementOverlay[]): void {
+    const overlayService = this.service<{
+      add(
+        element: string,
+        type: string,
+        overlay: { html: HTMLElement; position: { top: number; left: number } },
+      ): string;
+      remove(id: string): void;
+    }>('overlays');
+    for (const id of this.overlayIds) {
+      try {
+        overlayService.remove(id);
+      } catch {
+        continue;
+      }
+    }
+    this.overlayIds.clear();
+    for (const overlay of overlays) {
+      try {
+        if (!this.element(overlay.id)) continue;
+        const element = document.createElement('span');
+        element.className = `app-bpmn-overlay ${overlay.className ?? ''}`.trim();
+        element.textContent = overlay.label;
+        this.overlayIds.add(
+          overlayService.add(overlay.id, 'app-bpmn-run-overlay', {
+            html: element,
+            position: { top: -11, left: 8 },
+          }),
+        );
+      } catch {
+        continue;
+      }
+    }
   }
 
   refreshLabels(): void {

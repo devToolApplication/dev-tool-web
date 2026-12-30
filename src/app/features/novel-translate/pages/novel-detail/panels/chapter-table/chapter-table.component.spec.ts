@@ -112,4 +112,20 @@ describe('ChapterTableComponent', () => {
     expect(host.textContent).toContain('Dịch');
     expect(host.textContent).not.toContain('thử lại lúc');
   });
+
+  it('shows run history only for chapters whose state is not NOT_TRANSLATED', () => {
+    const { fixture, host } = setup({
+      rows: [chapter({ state: 'NOT_TRANSLATED' }), chapter({ chapterId: 'c2', state: 'TRANSLATING' })],
+    });
+    const historyButtons = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .filter((button) => button.componentInstance.ariaLabel === 'novelTranslate.runHistory.open');
+    const selected: string[] = [];
+    fixture.componentInstance.history.subscribe((row) => selected.push(row.chapterId));
+
+    expect(historyButtons).toHaveLength(1);
+    historyButtons[0]?.componentInstance.buttonClick.emit();
+    expect(selected).toEqual(['c2']);
+    expect(host.querySelectorAll('.nt-chapter')).toHaveLength(3);
+  });
 });

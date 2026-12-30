@@ -9,6 +9,9 @@ import { FlowEditorPage } from './pages/flow-editor/flow-editor.page';
 import { CheckBarComponent } from './pages/flow-editor/panels/check-bar/check-bar.component';
 import { EditorToolbarComponent } from './pages/flow-editor/panels/editor-toolbar/editor-toolbar.component';
 import { PromptDrawerComponent } from './components/prompt-drawer/prompt-drawer.component';
+import { RunTimelinePage } from './pages/run-timeline/run-timeline.page';
+import { RunTimelineStepsTabComponent } from './pages/run-timeline/tabs/run-timeline-steps-tab.component';
+import { RunTimelineDiagramTabComponent } from './pages/run-timeline/tabs/run-timeline-diagram-tab.component';
 
 @NgModule({
   declarations: [
@@ -17,6 +20,9 @@ import { PromptDrawerComponent } from './components/prompt-drawer/prompt-drawer.
     EditorToolbarComponent,
     PromptDrawerComponent,
     CheckBarComponent,
+    RunTimelinePage,
+    RunTimelineStepsTabComponent,
+    RunTimelineDiagramTabComponent,
   ],
   imports: [CommonModule, SharedModule, RouterModule.forChild(workflowRoutes)],
   providers: provideWorkflowApi(),

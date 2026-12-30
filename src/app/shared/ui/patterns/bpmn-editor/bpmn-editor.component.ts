@@ -15,7 +15,13 @@ import {
 import { I18nService } from '@core/i18n/i18n.service';
 import { ViewportService } from '@core/browser/viewport.service';
 import { BPMN_ADAPTER_FACTORY } from './bpmn-editor.adapter';
-import type { BpmnEditorAdapter, BpmnEditorEvents, BpmnEditorOptions } from './bpmn-editor.adapter';
+import type {
+  BpmnEditorAdapter,
+  BpmnEditorEvents,
+  BpmnEditorOptions,
+  BpmnElementMarker,
+  BpmnElementOverlay,
+} from './bpmn-editor.adapter';
 import { BPMN_LABEL_KEYS } from './bpmn-labels';
 import type { FlowEdgePatch, FlowGraph, FlowNodePatch, NewFlowNode } from './bpmn-editor.models';
 import { EMPTY_BPMN_PANEL } from './bpmn-editor.models';
@@ -32,6 +38,8 @@ export class BpmnEditorComponent {
   readonly xml = input.required<string>();
   readonly readOnly = input(false);
   readonly markedIds = input<readonly string[]>([]);
+  readonly elementMarkers = input<readonly BpmnElementMarker[]>([]);
+  readonly overlays = input<readonly BpmnElementOverlay[]>([]);
   readonly panel = input<BpmnPanelContext>(EMPTY_BPMN_PANEL);
 
   readonly loaded = output<FlowGraph>();
@@ -62,6 +70,8 @@ export class BpmnEditorComponent {
   private currentXml: string | null = null;
   private currentReadOnly: boolean | null = null;
   private currentMarkedIds: readonly string[] = [];
+  private currentElementMarkers: readonly BpmnElementMarker[] = [];
+  private currentOverlays: readonly BpmnElementOverlay[] = [];
   private currentLanguage: string | null = null;
   private currentPanel: BpmnPanelContext | null = null;
   private currentPropertiesHost: HTMLElement | undefined;
@@ -82,6 +92,8 @@ export class BpmnEditorComponent {
       const xml = this.xml();
       const readOnly = this.readOnly();
       const markedIds = this.markedIds();
+      const elementMarkers = this.elementMarkers();
+      const overlays = this.overlays();
       const language = this.i18n.language();
       const panel = this.panel();
       const drawerOpen = this.propertiesDrawerOpen();
@@ -97,7 +109,17 @@ export class BpmnEditorComponent {
       if (!host || this.destroyed) return;
       this.syncQueue = this.syncQueue
         .then(() =>
-          this.synchronize(host, xml, readOnly, markedIds, language, panel, propertiesHost),
+          this.synchronize(
+            host,
+            xml,
+            readOnly,
+            markedIds,
+            elementMarkers,
+            overlays,
+            language,
+            panel,
+            propertiesHost,
+          ),
         )
         .catch(() => undefined);
     });
@@ -160,6 +182,8 @@ export class BpmnEditorComponent {
     xml: string,
     readOnly: boolean,
     markedIds: readonly string[],
+    elementMarkers: readonly BpmnElementMarker[],
+    overlays: readonly BpmnElementOverlay[],
     language: string,
     panel: BpmnPanelContext,
     propertiesHost: HTMLElement | undefined,
@@ -172,6 +196,8 @@ export class BpmnEditorComponent {
         xml,
         readOnly,
         markedIds,
+        elementMarkers,
+        overlays,
         language,
         panel,
         propertiesHost,
@@ -185,6 +211,8 @@ export class BpmnEditorComponent {
         xml,
         readOnly,
         markedIds,
+        elementMarkers,
+        overlays,
         language,
         panel,
         propertiesHost,
@@ -198,6 +226,8 @@ export class BpmnEditorComponent {
         xml,
         readOnly,
         markedIds,
+        elementMarkers,
+        overlays,
         language,
         panel,
         propertiesHost,
@@ -213,7 +243,12 @@ export class BpmnEditorComponent {
     }
     if (xml !== this.currentXml) {
       this.currentXml = xml;
-      if (xml !== '') await this.importInto(activeAdapter, xml, true);
+      if (xml !== '') {
+        await this.importInto(activeAdapter, xml, true);
+        if (this.destroyed || this.isImportFailed) return;
+        activeAdapter.setElementMarkers?.(elementMarkers);
+        activeAdapter.setOverlays?.(overlays);
+      }
     }
     if (this.destroyed) return;
     if (!sameIds(this.currentMarkedIds, markedIds)) {
@@ -223,6 +258,14 @@ export class BpmnEditorComponent {
       } catch {
         return;
       }
+    }
+    if (!sameElementMarkers(this.currentElementMarkers, elementMarkers)) {
+      this.currentElementMarkers = [...elementMarkers];
+      activeAdapter.setElementMarkers?.(elementMarkers);
+    }
+    if (!sameElementOverlays(this.currentOverlays, overlays)) {
+      this.currentOverlays = [...overlays];
+      activeAdapter.setOverlays?.(overlays);
     }
     if (language !== this.currentLanguage) {
       this.currentLanguage = language;
@@ -239,6 +282,8 @@ export class BpmnEditorComponent {
     xml: string,
     readOnly: boolean,
     markedIds: readonly string[],
+    elementMarkers: readonly BpmnElementMarker[],
+    overlays: readonly BpmnElementOverlay[],
     language: string,
     panel: BpmnPanelContext,
     propertiesHost: HTMLElement | undefined,
@@ -264,6 +309,8 @@ export class BpmnEditorComponent {
     this.currentXml = xml;
     this.currentPanel = panel;
     this.currentPropertiesHost = propertiesHost;
+    this.currentElementMarkers = [...elementMarkers];
+    this.currentOverlays = [...overlays];
     if (xml !== '') await this.importInto(adapter, xml, emitLoaded);
     if (this.destroyed || this.isImportFailed) return;
     const selectedElementId = propertiesHost ? this.selectedElementId() : null;
@@ -272,6 +319,8 @@ export class BpmnEditorComponent {
     this.currentLanguage = language;
     try {
       adapter.setMarkers(markedIds);
+      adapter.setElementMarkers?.(elementMarkers);
+      adapter.setOverlays?.(overlays);
     } catch {
       return;
     }
@@ -282,6 +331,8 @@ export class BpmnEditorComponent {
     xml: string,
     readOnly: boolean,
     markedIds: readonly string[],
+    elementMarkers: readonly BpmnElementMarker[],
+    overlays: readonly BpmnElementOverlay[],
     language: string,
     panel: BpmnPanelContext,
     propertiesHost: HTMLElement | undefined,
@@ -300,6 +351,8 @@ export class BpmnEditorComponent {
       preservedXml,
       readOnly,
       markedIds,
+      elementMarkers,
+      overlays,
       language,
       panel,
       propertiesHost,
@@ -366,4 +419,29 @@ export class BpmnEditorComponent {
 
 function sameIds(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
+function sameElementMarkers(
+  left: readonly BpmnElementMarker[],
+  right: readonly BpmnElementMarker[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((item, index) => item.id === right[index]?.id && item.marker === right[index]?.marker)
+  );
+}
+
+function sameElementOverlays(
+  left: readonly BpmnElementOverlay[],
+  right: readonly BpmnElementOverlay[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (item, index) =>
+        item.id === right[index]?.id &&
+        item.label === right[index]?.label &&
+        item.className === right[index]?.className,
+    )
+  );
 }

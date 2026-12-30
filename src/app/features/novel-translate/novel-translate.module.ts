@@ -31,6 +31,7 @@ import { PublishTabComponent } from './components/publish-tab/publish-tab.compon
 import { PublicationFormComponent } from './components/publication-form/publication-form.component';
 import { PublicationStatusComponent } from './components/publication-status/publication-status.component';
 import { SourceSearchPage } from './pages/source-search/source-search.page';
+import { RunHistoryComponent } from './pages/novel-detail/panels/run-history/run-history.component';
 
 @NgModule({
   declarations: [
@@ -40,6 +41,7 @@ import { SourceSearchPage } from './pages/source-search/source-search.page';
     CoverComponent,
     NovelHeroComponent,
     ChapterTableComponent,
+    RunHistoryComponent,
     BatchProgressComponent,
     ReviewProgressComponent,
     ProposalsTabComponent,

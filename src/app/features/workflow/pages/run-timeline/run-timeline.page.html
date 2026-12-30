@@ -1,0 +1,85 @@
+<app-page-shell title="workflow.runs.title" layout="wide" [loading]="store.loading()" [error]="null">
+  @if (store.error()) {
+    <app-error-state [message]="errorMessage()" retryLabel="retry" (retry)="retry()"></app-error-state>
+  } @else if (store.timeline(); as timeline) {
+    <section class="wf-run-summary" aria-label="{{ 'workflow.runs.summary' | translateContent }}">
+      <div class="wf-run-summary__identity">
+        <p>{{ timeline.run.flowKey }}</p>
+        <app-badge [label]="statusKey()" [variant]="statusVariant()" [dot]="true"></app-badge>
+        @if (timeline.run.reason) {
+          <app-badge [label]="reasonKey() ?? 'workflow.runs.reason.UNKNOWN'" variant="muted"></app-badge>
+        }
+      </div>
+      <dl class="wf-run-summary__facts">
+        <div>
+          <dt>{{ 'workflow.runs.version' | translateContent }}</dt>
+          <dd>{{ timeline.run.version }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'workflow.runs.started' | translateContent }}</dt>
+          <dd>{{ dateTime(timeline.run.createdAt) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'workflow.runs.finished' | translateContent }}</dt>
+          <dd>{{ timeline.run.finishedAt ? dateTime(timeline.run.finishedAt) : '—' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'workflow.runs.duration' | translateContent }}</dt>
+          <dd>{{ runDuration() ?? '—' }}</dd>
+        </div>
+      </dl>
+      @if (timeline.run.waitingReason || timeline.run.waitingUntil) {
+        <app-alert
+          variant="info"
+          [message]="
+            (waitingReasonKey() ?? 'workflow.runs.waitReason.UNKNOWN') +
+            (timeline.run.waitingUntil ? ' · ' + ('workflow.runs.waitingUntil' | translateContent) + ' ' + dateTime(timeline.run.waitingUntil) : '')
+          "
+        ></app-alert>
+      }
+      @if (timelineView(); as totals) {
+        <dl class="wf-run-summary__totals" aria-label="{{ 'workflow.runs.summary' | translateContent }}">
+          <div>
+            <dt>{{ 'workflow.runs.workingTime' | translateContent }}</dt>
+            <dd>{{ timelineDuration(totals.workingTimeMs) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'workflow.runs.waitingTime' | translateContent }}</dt>
+            <dd>{{ timelineDuration(totals.waitingTimeMs) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'workflow.runs.totalTime' | translateContent }}</dt>
+            <dd>{{ timelineDuration(totals.totalTimeMs) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'workflow.runs.errorCount' | translateContent }}</dt>
+            <dd>{{ totals.errorCount }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
+
+    <app-tabs
+      idPrefix="workflow-run"
+      [tabs]="[
+        { value: 'timeline', label: 'workflow.runs.tab.timeline' },
+        { value: 'diagram', label: 'workflow.runs.tab.diagram' },
+      ]"
+      [value]="tab()"
+      (valueChange)="setTab($event)"
+    ></app-tabs>
+
+    @if (tab() === 'timeline') {
+      <wf-run-timeline-steps-tab
+        [steps]="steps()"
+        [projection]="timelineView()"
+      ></wf-run-timeline-steps-tab>
+    } @else {
+      <wf-run-timeline-diagram-tab
+        [xml]="timeline.xml"
+        [markers]="diagramView().markers"
+        [overlays]="diagramView().overlays"
+      ></wf-run-timeline-diagram-tab>
+    }
+  }
+</app-page-shell>

@@ -34,3 +34,11 @@ type Story = StoryObj<BpmnEditorComponent>;
 export const Editable: Story = { args: { xml } };
 export const ReadOnly: Story = { args: { xml, readOnly: true } };
 export const MarkedProblem: Story = { args: { xml, markedIds: ['Task_1'] } };
+export const RunMarkers: Story = {
+  args: {
+    xml,
+    readOnly: true,
+    elementMarkers: [{ id: 'Task_1', marker: 'app-bpmn-run-running' }],
+    overlays: [{ id: 'Task_1', label: '×2', className: 'app-bpmn-overlay--running' }],
+  },
+};

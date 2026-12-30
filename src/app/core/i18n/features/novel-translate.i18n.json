@@ -1,5 +1,14 @@
 {
   "vi": {
+    "novelTranslate.runHistory.open": "Xem lịch sử chạy chương",
+    "novelTranslate.runHistory.title": "Lịch sử chạy",
+    "novelTranslate.runHistory.version": "Phiên bản",
+    "novelTranslate.runHistory.started": "Bắt đầu",
+    "novelTranslate.runHistory.duration": "Thời lượng",
+    "novelTranslate.runHistory.viewTimeline": "Xem timeline",
+    "novelTranslate.runHistory.loadFailed": "Không tải được lịch sử chạy chương.",
+    "novelTranslate.runHistory.empty.title": "Chưa có lần chạy",
+    "novelTranslate.runHistory.empty.description": "Chương này chưa có lịch sử chạy quy trình.",
     "novelTranslate.selection.clear": "Bỏ chọn",
     "novelTranslate.glossary.filterAll": "Tất cả",
     "novelTranslate.glossary.filterProposed": "Chờ duyệt",
@@ -532,6 +541,15 @@
     "novelTranslate.audio.noCharacters": "Chưa có thuật ngữ loại nhân vật nào. Câu thoại sẽ dùng giọng thoại."
   },
   "en": {
+    "novelTranslate.runHistory.open": "View chapter run history",
+    "novelTranslate.runHistory.title": "Run history",
+    "novelTranslate.runHistory.version": "Version",
+    "novelTranslate.runHistory.started": "Started",
+    "novelTranslate.runHistory.duration": "Duration",
+    "novelTranslate.runHistory.viewTimeline": "View timeline",
+    "novelTranslate.runHistory.loadFailed": "Could not load chapter run history.",
+    "novelTranslate.runHistory.empty.title": "No runs yet",
+    "novelTranslate.runHistory.empty.description": "This chapter has no workflow run history.",
     "novelTranslate.selection.clear": "Clear",
     "novelTranslate.glossary.filterAll": "All",
     "novelTranslate.glossary.filterProposed": "Pending",

@@ -1,0 +1,118 @@
+.wf-run-timeline {
+  /* Heading and rows share these fixed columns, so every bar sits on the same time axis. */
+  --wf-run-columns: 1.25rem minmax(10rem, 1.2fr) 8rem minmax(10rem, 2fr) 5.5rem 7rem;
+
+  display: grid;
+  gap: var(--app-space-2);
+  min-width: 0;
+  padding: var(--app-space-2) 0;
+}
+
+.wf-run-timeline__columns,
+.wf-run-step__time,
+.wf-run-step__duration,
+.wf-run-muted {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}
+
+.wf-run-timeline__tools {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--app-space-2);
+}
+
+.wf-run-timeline__columns {
+  display: grid;
+  grid-template-columns: var(--wf-run-columns);
+  gap: var(--app-space-2);
+  align-items: end;
+  padding: var(--app-space-2) var(--app-space-3);
+  border-bottom: 1px solid var(--app-border);
+  font-weight: var(--app-font-weight-medium);
+}
+
+.wf-run-timeline__axis {
+  position: relative;
+  height: 1.25rem;
+}
+
+.wf-run-timeline__axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.wf-run-timeline__axis span:first-child { transform: none; }
+.wf-run-timeline__axis span:last-child { transform: translateX(-100%); white-space: nowrap; }
+/* The right-aligned end label would run into the one before it. */
+.wf-run-timeline__axis span:nth-last-child(2) { visibility: hidden; }
+.wf-run-timeline__duration-head { text-align: right; }
+.wf-run-step app-badge { justify-self: start; }
+
+.wf-run-step {
+  min-width: 0;
+  border-bottom: 1px solid var(--app-border-soft);
+  background: var(--app-surface);
+}
+
+.wf-run-step__toggle {
+  display: grid;
+  grid-template-columns: var(--wf-run-columns);
+  gap: var(--app-space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 0;
+  background: transparent;
+  color: var(--app-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wf-run-step__toggle:hover { background: var(--app-surface-alt); }
+.wf-run-step__toggle:focus-visible { outline: var(--app-focus-width) solid var(--app-focus-ring); outline-offset: -2px; }
+
+.wf-run-step__marker {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--app-border-strong);
+  border-radius: 50%;
+  background: var(--app-surface);
+}
+
+.wf-run-step--done .wf-run-step__marker { border-color: var(--app-ok); background: var(--app-ok-bg); }
+.wf-run-step--failed .wf-run-step__marker { border-color: var(--app-bad); background: var(--app-bad-bg); }
+.wf-run-step--waiting .wf-run-step__marker { border-color: var(--app-warn-border); background: var(--app-warn-bg); }
+.wf-run-step--running .wf-run-step__marker { border-color: var(--app-ai-text); background: var(--app-ai-bg); }
+
+.wf-run-step__main { display: grid; min-width: 0; gap: 0.125rem; }
+.wf-run-step__main strong { overflow-wrap: anywhere; }
+.wf-run-step__main small { color: var(--app-text-muted); font-size: var(--app-font-size-xs); }
+.wf-run-step--failed .wf-run-step__main small { color: var(--app-bad-text); }
+.wf-run-step__main i { width: fit-content; padding: 0 var(--app-space-2); border: 1px solid var(--app-border-strong); border-radius: 999px; color: var(--app-text-muted); font-size: var(--app-font-size-xs); font-style: normal; }
+.wf-run-step__time, .wf-run-step__duration { font-variant-numeric: tabular-nums; }
+.wf-run-step__duration { text-align: right; }
+.wf-run-step__track { position: relative; height: 1.125rem; background: repeating-linear-gradient(90deg, var(--app-border) 0 1px, transparent 1px 16.66%); }
+.wf-run-step__bar { position: absolute; top: 0.1875rem; min-width: 0.25rem; height: 0.75rem; border-radius: var(--app-radius-sm); background: var(--app-primary); }
+.wf-run-step--failed .wf-run-step__bar { background: var(--app-bad); }
+.wf-run-step--wait .wf-run-step__bar { background: repeating-linear-gradient(135deg, var(--app-warn-text) 0 0.375rem, var(--app-warn-border) 0.375rem 0.75rem); }
+.wf-run-step--running .wf-run-step__bar { box-shadow: 0 0 0 3px var(--app-active-border); }
+
+.wf-run-step__notes { margin: 0 0 var(--app-space-2); padding: 0 var(--app-space-3) var(--app-space-3) 2.25rem; }
+.wf-run-note { display: grid; gap: var(--app-space-2); margin: 0; padding: var(--app-space-3); border-radius: var(--app-radius-md); background: var(--app-surface-alt); }
+.wf-run-note + .wf-run-note { margin-top: var(--app-space-2); }
+.wf-run-note dt { color: var(--app-text-muted); font-size: var(--app-font-size-xs); }
+.wf-run-note dd { margin: var(--app-space-1) 0 0; overflow-wrap: anywhere; color: var(--app-text); font-size: var(--app-font-size-sm); white-space: pre-wrap; }
+
+@media (max-width: 700px) {
+  .wf-run-timeline__columns { grid-template-columns: minmax(0, 1fr) 5rem; }
+  .wf-run-timeline__columns > span:not(.wf-run-timeline__name-head, .wf-run-timeline__duration-head) { display: none; }
+  .wf-run-step__toggle { grid-template-columns: 1rem minmax(0, 1fr) auto; }
+  .wf-run-step__time,
+  .wf-run-step__track,
+  .wf-run-step__toggle app-badge { display: none; }
+  .wf-run-step__duration { text-align: right; }
+}

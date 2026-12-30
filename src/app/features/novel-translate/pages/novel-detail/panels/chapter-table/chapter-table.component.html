@@ -189,6 +189,16 @@
                   ></app-chip>
                 }
                 <div class="nt-row nt-chapter__actions">
+                  @if (row.state !== 'NOT_TRANSLATED') {
+                    <app-button
+                      size="sm"
+                      variant="ghost"
+                      icon="pi pi-history"
+                      [iconOnly]="true"
+                      ariaLabel="novelTranslate.runHistory.open"
+                      (buttonClick)="history.emit(row)"
+                    ></app-button>
+                  }
                   @if (row.hasTranslation) {
                     <app-button
                       size="sm"

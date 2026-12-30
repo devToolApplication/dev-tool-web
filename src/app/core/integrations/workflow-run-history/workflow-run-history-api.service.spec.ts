@@ -1,0 +1,72 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ApiEnvelopeError } from '@core/http/error-message';
+import { WorkflowRunHistoryApiService } from './workflow-run-history-api.service';
+import type { WorkflowRunDto, WorkflowRunTimelineDto } from './workflow-run-history.dto';
+
+const run: WorkflowRunDto = {
+  runId: 'run/1',
+  flowKey: 'translation.chapter',
+  version: 3,
+  status: 'DONE',
+  reason: 'COMPLETED',
+  createdAt: '2026-12-30T10:00:00Z',
+  finishedAt: '2026-12-30T10:02:00Z',
+  waitingReason: null,
+  waitingUntil: null,
+};
+
+describe('WorkflowRunHistoryApiService', () => {
+  let service: WorkflowRunHistoryApiService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(WorkflowRunHistoryApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('lists recent runs using the chapter business key and unwraps the response', () => {
+    let result: readonly WorkflowRunDto[] | undefined;
+    service.listRuns('novel/7/chapter/61').subscribe((value) => (result = value));
+
+    const request = http.expectOne(
+      (candidate) =>
+        candidate.url.endsWith('/workflow-runs') &&
+        candidate.params.get('businessKey') === 'novel/7/chapter/61',
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({ data: [run] });
+
+    expect(result).toEqual([run]);
+  });
+
+  it('loads one timeline with an encoded run ID', () => {
+    const timeline: WorkflowRunTimelineDto = { run, xml: '<definitions />', steps: [] };
+    let result: WorkflowRunTimelineDto | undefined;
+    service.getTimeline('run/1').subscribe((value) => (result = value));
+
+    const request = http.expectOne((candidate) => candidate.url.endsWith('/workflow-runs/run%2F1/timeline'));
+    expect(request.request.method).toBe('GET');
+    request.flush({ data: timeline });
+
+    expect(result).toEqual(timeline);
+  });
+
+  it('preserves API envelope errors', () => {
+    let error: unknown;
+    service.listRuns('n1/c1').subscribe({ error: (value: unknown) => (error = value) });
+    http.expectOne((request) => request.url.endsWith('/workflow-runs')).flush({
+      data: null,
+      errorCode: 'RUN_HISTORY_UNAVAILABLE',
+      errorMessage: 'History is unavailable.',
+      status: 503,
+    });
+
+    expect(error).toBeInstanceOf(ApiEnvelopeError);
+    expect(error).toMatchObject({ errorCode: 'RUN_HISTORY_UNAVAILABLE', errorMessage: 'History is unavailable.' });
+  });
+});

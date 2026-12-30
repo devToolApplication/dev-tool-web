@@ -23,6 +23,7 @@ import type { ToolEventMessage } from '@core/notifications/tool-event.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
 import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '@core/notifications/retry-reload';
 import { NovelDetailPage } from './novel-detail.page';
+import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
 
 const row: ChapterStatusRow = {
   chapterId: '000001',
@@ -43,6 +44,7 @@ function setup(
     canExecute?: boolean;
     queryTab?: string;
     list?: (...args: unknown[]) => Observable<unknown>;
+    runHistory?: () => Observable<unknown>;
   } = {},
 ) {
   const list = vi.fn(options.list ?? (() => page([row])));
@@ -51,6 +53,7 @@ function setup(
   );
   const retryWaiting = vi.fn((_novelId: string, _chapterId: string) => of(undefined));
   const stopWaiting = vi.fn((_novelId: string, _chapterId: string) => of(undefined));
+  const listRunHistory = vi.fn(options.runHistory ?? (() => of([])));
   const socket = {
     status: signal<SocketStatus>('disconnected'),
     events$: new Subject<ToolEventMessage>(),
@@ -91,6 +94,7 @@ function setup(
         },
       },
       { provide: ChapterStatusApiService, useValue: { list } },
+      { provide: WorkflowRunHistoryApiService, useValue: { listRuns: listRunHistory } },
       {
         provide: TranslationPipelineApiService,
         useValue: {
@@ -130,6 +134,7 @@ function setup(
     translate,
     retryWaiting,
     stopWaiting,
+    listRunHistory,
     text: () => (fixture.nativeElement as HTMLElement).textContent ?? '',
   };
 }
@@ -154,6 +159,51 @@ describe('NovelDetailPage', () => {
     expect(text()).toContain('Cần xem');
     expect(text()).toContain('QA chưa đạt');
     expect(text()).toContain('2 lỗi');
+  });
+
+  it('loads chapter run history only after its button is opened', () => {
+    const { fixture, listRunHistory } = setup();
+    expect(listRunHistory).not.toHaveBeenCalled();
+
+    fixture.componentInstance['openRunHistory'](row);
+    fixture.detectChanges();
+
+    expect(listRunHistory).toHaveBeenCalledOnce();
+    expect(listRunHistory).toHaveBeenCalledWith('n1/000001');
+  });
+
+  it('does not open history for a chapter that has never been translated', () => {
+    const { fixture, listRunHistory } = setup();
+    fixture.componentInstance['openRunHistory']({ ...row, state: 'NOT_TRANSLATED' });
+    fixture.detectChanges();
+
+    expect(listRunHistory).not.toHaveBeenCalled();
+    expect(fixture.componentInstance['runHistoryOpen']()).toBe(false);
+  });
+
+  it('clears loaded history and selected chapter when the drawer closes', () => {
+    const historyRun = {
+      runId: 'run-1',
+      flowKey: 'translation.chapter',
+      version: 3,
+      status: 'FAILED',
+      reason: 'AI_ERROR',
+      createdAt: '2026-12-30T10:00:00Z',
+      finishedAt: '2026-12-30T10:02:00Z',
+      waitingReason: null,
+      waitingUntil: null,
+    };
+    const { fixture } = setup({ runHistory: () => of([historyRun]) } as Parameters<typeof setup>[0]);
+    fixture.componentInstance['openRunHistory'](row);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['runHistory'].runs()).toEqual([historyRun]);
+
+    fixture.componentInstance['onRunHistoryOpenChange'](false);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['runHistoryOpen']()).toBe(false);
+    expect(fixture.componentInstance['runHistoryChapter']()).toBeNull();
+    expect(fixture.componentInstance['runHistory'].runs()).toEqual([]);
   });
 
   it('reads the chapter filter from status and preserves tab when changing filters', () => {
@@ -396,5 +446,23 @@ describe('NovelDetailPage', () => {
     fixture.detectChanges();
     expect(list).toHaveBeenLastCalledWith('n1', 2, 20, null);
     expect(host.querySelector('.nt-chapter.is-target')).not.toBeNull();
+  });
+
+  it('opens the history from the chapter row and goes to the chosen timeline', () => {
+    const run = { runId: 'run-1', flowKey: 'translation.chapter', version: 3, status: 'DONE', reason: 'COMPLETED',
+      createdAt: '2026-12-30T10:00:00Z', finishedAt: '2026-12-30T10:02:00Z', waitingReason: null, waitingUntil: null };
+    const { fixture, listRunHistory } = setup({ runHistory: () => of([run]) });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button[aria-label="Xem lịch sử chạy chương"]',
+    );
+    button?.click();
+    fixture.detectChanges();
+    expect(listRunHistory).toHaveBeenCalledWith('n1/000001');
+
+    fixture.debugElement.query(By.css('nt-run-history')).triggerEventHandler('viewTimeline', run);
+
+    expect(navigate).toHaveBeenCalledWith(['/workflow/runs', 'run-1']);
   });
 });

@@ -1,0 +1,57 @@
+<app-drawer
+  [open]="open()"
+  title="novelTranslate.runHistory.title"
+  [subtitle]="chapterTitle()"
+  size="comfortable"
+  [loading]="loading()"
+  [error]="error()"
+  [empty]="!loading() && !error() && !views().length"
+  emptyTitle="novelTranslate.runHistory.empty.title"
+  emptyDescription="novelTranslate.runHistory.empty.description"
+  (openChange)="openChange.emit($event)"
+  (retry)="retry.emit()"
+>
+  <div class="nt-run-history__list">
+    @for (run of views(); track run.runId) {
+      <article class="nt-run-history__item">
+        <div class="nt-run-history__heading">
+          <strong>{{ run.flowKey }}</strong>
+          <app-badge [label]="run.statusLabel" [variant]="run.statusVariant"></app-badge>
+        </div>
+        <dl>
+          <div>
+            <dt>{{ 'novelTranslate.runHistory.version' | translateContent }}</dt>
+            <dd>{{ run.version }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'novelTranslate.runHistory.started' | translateContent }}</dt>
+            <dd>{{ run.dateLabel }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'novelTranslate.runHistory.duration' | translateContent }}</dt>
+            <dd>{{ run.durationLabel | translateContent }}</dd>
+          </div>
+          @if (run.reasonLabel) {
+            <div>
+              <dt>{{ 'workflow.runs.reasonLabel' | translateContent }}</dt>
+              <dd>{{ run.reasonLabel | translateContent }}</dd>
+            </div>
+          }
+          @if (run.waitingReasonLabel) {
+            <div>
+              <dt>{{ 'workflow.runs.waitReasonLabel' | translateContent }}</dt>
+              <dd>{{ run.waitingReasonLabel | translateContent }}</dd>
+            </div>
+          }
+        </dl>
+        <app-button
+          size="sm"
+          variant="secondary"
+          label="novelTranslate.runHistory.viewTimeline"
+          icon="pi pi-clock"
+          (buttonClick)="viewTimeline.emit(run)"
+        ></app-button>
+      </article>
+    }
+  </div>
+</app-drawer>

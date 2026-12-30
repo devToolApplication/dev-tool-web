@@ -1,0 +1,28 @@
+<section class="wf-run-diagram" role="tabpanel" aria-label="{{ 'workflow.runs.tab.diagram' | translateContent }}">
+  <div class="wf-run-diagram__toolbar">
+    <span>{{ 'workflow.runs.diagramLegend' | translateContent }}</span>
+    <div class="wf-run-diagram__zoom">
+      <app-button icon="pi pi-minus" [iconOnly]="true" ariaLabel="workflow.runs.zoomOut" variant="secondary" size="sm" (buttonClick)="diagram()?.zoom('out')"></app-button>
+      <app-button icon="pi pi-plus" [iconOnly]="true" ariaLabel="workflow.runs.zoomIn" variant="secondary" size="sm" (buttonClick)="diagram()?.zoom('in')"></app-button>
+      <app-button icon="pi pi-expand" [iconOnly]="true" ariaLabel="workflow.runs.zoomFit" variant="secondary" size="sm" (buttonClick)="diagram()?.zoom('fit')"></app-button>
+    </div>
+  </div>
+  @if (!xml() || importFailed()) {
+    <app-alert variant="warning" [message]="'workflow.runs.diagramUnavailable' | translateContent"></app-alert>
+  } @else {
+    <app-bpmn-editor
+      #diagram
+      [xml]="xml()"
+      [readOnly]="true"
+      [elementMarkers]="markers()"
+      [overlays]="overlays()"
+      (failed)="onFailed()"
+    ></app-bpmn-editor>
+  }
+  <div class="wf-run-diagram__legend">
+    @for (state of legend; track state.key) {
+      <app-badge [label]="state.label" [variant]="state.variant" [dot]="true"></app-badge>
+    }
+    <span>{{ 'workflow.runs.diagramRepeat' | translateContent }}</span>
+  </div>
+</section>

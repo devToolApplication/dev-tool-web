@@ -18,6 +18,20 @@ describe('novel-translate translations', () => {
     }
   });
 
+  it('includes bilingual chapter run-history labels', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    for (const key of [
+      'novelTranslate.runHistory.open',
+      'novelTranslate.runHistory.title',
+      'novelTranslate.runHistory.viewTimeline',
+      'novelTranslate.runHistory.empty.description',
+    ]) {
+      expect(vi[key]).toBeTruthy();
+      expect(en[key]).toBeTruthy();
+    }
+  });
+
   it('has NOT_CHECKED translations for chapter and batch review prompts', () => {
     expect(translations.vi['novelTranslate.chapters.reason.NOT_CHECKED']).toBe('Chưa chấm');
     expect(translations.en['novelTranslate.chapters.reason.NOT_CHECKED']).toBe('Not reviewed');

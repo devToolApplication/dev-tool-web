@@ -39,6 +39,8 @@ import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-
 import { audioSelection } from '../../models/audio-view';
 import { AudioStore } from '../../stores/audio.store';
 import { ProposalStore } from '../../stores/proposal.store';
+import type { WorkflowRunDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import { ChapterRunHistoryStore } from '../../stores/chapter-run-history.store';
 
 /** Số chương tối đa một lần soát ngữ cảnh. */
 const MAX_REVIEWED = 50;
@@ -49,7 +51,14 @@ const PAGE_SIZE = 20;
   selector: 'nt-novel-detail-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [TranslationPipelineStore, BatchStore, ChapterSelectionStore, ProposalStore, AudioStore],
+  providers: [
+    TranslationPipelineStore,
+    BatchStore,
+    ChapterSelectionStore,
+    ProposalStore,
+    AudioStore,
+    ChapterRunHistoryStore,
+  ],
   templateUrl: './novel-detail.page.html',
   styleUrl: './novel-detail.page.css',
 })
@@ -66,6 +75,7 @@ export class NovelDetailPage {
   protected readonly selection = inject(ChapterSelectionStore);
   protected readonly proposals = inject(ProposalStore);
   protected readonly audio = inject(AudioStore);
+  protected readonly runHistory = inject(ChapterRunHistoryStore);
   private readonly confirm = inject(ConfirmDialogService);
   private readonly toast = inject(ToastService);
   private readonly socket = inject(NOTIFICATION_SOCKET);
@@ -85,6 +95,8 @@ export class NovelDetailPage {
 
   /** Chương vừa nhảy tới. */
   protected readonly target = signal<number | null>(null);
+  protected readonly runHistoryOpen = signal(false);
+  protected readonly runHistoryChapter = signal<ChapterStatusRow | null>(null);
 
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
 
@@ -335,6 +347,32 @@ export class NovelDetailPage {
 
   protected openReading(row: ChapterStatusRow): void {
     void this.router.navigate([NOVEL_TRANSLATE_ROUTES.reading(this.novelId, row.chapterId)]);
+  }
+
+  protected openRunHistory(row: ChapterStatusRow): void {
+    if (row.state === 'NOT_TRANSLATED') return;
+    this.runHistoryChapter.set(row);
+    this.runHistoryOpen.set(true);
+    this.runHistory.load(this.novelId, row.chapterId);
+  }
+
+  protected onRunHistoryOpenChange(open: boolean): void {
+    this.runHistoryOpen.set(open);
+    if (!open) {
+      this.runHistoryChapter.set(null);
+      this.runHistory.clear();
+    }
+  }
+
+  protected retryRunHistory(): void {
+    this.runHistory.retry();
+  }
+
+  protected openRunTimeline(run: WorkflowRunDto): void {
+    this.runHistoryOpen.set(false);
+    this.runHistoryChapter.set(null);
+    this.runHistory.clear();
+    void this.router.navigate(['/workflow/runs', run.runId]);
   }
 
   /** Khi mất kênh sự kiện: tự tải lại cả danh sách và trạng thái pipeline. */

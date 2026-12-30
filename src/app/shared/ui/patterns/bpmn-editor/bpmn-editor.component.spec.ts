@@ -20,6 +20,8 @@ type AdapterDouble = BpmnEditorAdapter & {
   readonly destroy: ReturnType<typeof vi.fn<() => void>>;
   readonly refreshLabels: ReturnType<typeof vi.fn<() => void>>;
   readonly setMarkers: ReturnType<typeof vi.fn<(ids: readonly string[]) => void>>;
+  readonly setElementMarkers: ReturnType<typeof vi.fn>;
+  readonly setOverlays: ReturnType<typeof vi.fn>;
 };
 
 function createAdapter(
@@ -40,6 +42,8 @@ function createAdapter(
     attachPropertiesPanel: vi.fn<(host: HTMLElement) => void>(),
     detachPropertiesPanel: vi.fn<() => void>(),
     setMarkers: vi.fn<(ids: readonly string[]) => void>(),
+    setElementMarkers: vi.fn(),
+    setOverlays: vi.fn(),
     refreshLabels: vi.fn<() => void>(),
     destroy: vi.fn(),
   } as unknown as AdapterDouble;
@@ -118,6 +122,21 @@ describe('BpmnEditorComponent', () => {
     adapterEvents?.blockChosen?.('writer');
     expect(requested).toHaveBeenCalledWith({ nodeId: 'task-1', promptKey: 'draft' });
     expect(chosen).toHaveBeenCalledWith('writer');
+    fixture.destroy();
+  });
+
+  it('forwards run diagram markers and overlays to the shared adapter', async () => {
+    const adapter = createAdapter();
+    const factory = vi.fn(async () => adapter);
+    const fixture = setup(factory);
+    fixture.componentRef.setInput('elementMarkers', [{ id: 'Task_1', marker: 'app-bpmn-run-done' }]);
+    fixture.componentRef.setInput('overlays', [{ id: 'Task_1', label: '×2' }]);
+    await render(fixture);
+
+    expect(adapter.setElementMarkers).toHaveBeenCalledWith([
+      { id: 'Task_1', marker: 'app-bpmn-run-done' },
+    ]);
+    expect(adapter.setOverlays).toHaveBeenCalledWith([{ id: 'Task_1', label: '×2' }]);
     fixture.destroy();
   });
 
@@ -365,5 +384,21 @@ describe('BpmnEditorComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(lateAdapter.destroy).toHaveBeenCalledOnce();
     expect(lateAdapter.importXml).not.toHaveBeenCalled();
+  });
+
+  it('forwards markers and overlays that change after the diagram is drawn', async () => {
+    const adapter = createAdapter();
+    const fixture = setup(vi.fn(async () => adapter));
+    await render(fixture);
+
+    fixture.componentRef.setInput('elementMarkers', [{ id: 'Task_1', marker: 'app-bpmn-run-failed' }]);
+    fixture.componentRef.setInput('overlays', [{ id: 'Task_1', label: '×3' }]);
+    await render(fixture);
+
+    expect(adapter.setElementMarkers).toHaveBeenLastCalledWith([
+      { id: 'Task_1', marker: 'app-bpmn-run-failed' },
+    ]);
+    expect(adapter.setOverlays).toHaveBeenLastCalledWith([{ id: 'Task_1', label: '×3' }]);
+    fixture.destroy();
   });
 });

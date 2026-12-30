@@ -81,6 +81,11 @@ function createInstance(
     }),
   };
   const zoomScroll = { stepZoom: vi.fn() };
+  let nextOverlayId = 0;
+  const overlays = {
+    add: vi.fn((_element: string, _type: string, _overlay: { html: HTMLElement }) => `overlay-${++nextOverlayId}`),
+    remove: vi.fn(),
+  };
   const canvas = {
     addMarker: vi.fn((id: string, marker: string) => {
       if (!elements.has(id)) throw new Error(`Unknown element: ${id}`);
@@ -135,6 +140,7 @@ function createInstance(
     rules,
     commandStack,
     zoomScroll,
+    overlays,
     canvas,
     create,
     bpmnFactory,
@@ -615,6 +621,33 @@ describe('BpmnEditorAdapter', () => {
 
     expect(() => adapter.setMarkers(['translate'])).not.toThrow();
     expect(services.canvas.removeMarker).not.toHaveBeenCalledWith('plain', 'app-bpmn-problem');
+  });
+
+  it('applies execution marker classes and text-only repeat overlays', () => {
+    const task: TestElement = {
+      id: 'task-1',
+      type: 'bpmn:Task',
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 80,
+      businessObject: {},
+    };
+    const { instance, elements, markers, services } = createInstance();
+    elements.set(task.id, task);
+    const { adapter } = createAdapter(createLib(instance).lib);
+
+    adapter.setElementMarkers([{ id: task.id, marker: 'app-bpmn-run-done' }]);
+    adapter.setOverlays([{ id: task.id, label: '<safe-text>' }]);
+
+    expect(markers.get(task.id)?.has('app-bpmn-run-done')).toBe(true);
+    const overlayElement = services.overlays.add.mock.calls[0]?.[2].html;
+    expect(overlayElement?.textContent).toBe('<safe-text>');
+    adapter.setElementMarkers([{ id: task.id, marker: 'app-bpmn-run-failed' }]);
+    expect(services.canvas.removeMarker).toHaveBeenCalledWith(task.id, 'app-bpmn-run-done');
+    expect(markers.get(task.id)?.has('app-bpmn-run-failed')).toBe(true);
+    adapter.setOverlays([]);
+    expect(services.overlays.remove).toHaveBeenCalledWith('overlay-1');
   });
 
   it('fits the viewport after import and ignores a fit failure', async () => {

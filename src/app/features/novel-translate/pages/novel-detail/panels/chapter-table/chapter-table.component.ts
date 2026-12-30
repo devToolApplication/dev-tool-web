@@ -45,6 +45,7 @@ export class ChapterTableComponent {
   readonly filterChange = output<FilterValue>();
   readonly jump = output<number>();
   readonly read = output<ChapterStatusRow>();
+  readonly history = output<ChapterStatusRow>();
   readonly translate = output<ChapterStatusRow>();
   readonly retry = output<void>();
   readonly paginate = output<AppPaginatorState>();
