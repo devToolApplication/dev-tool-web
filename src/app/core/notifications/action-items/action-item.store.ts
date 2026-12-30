@@ -2,7 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { Subscription, filter } from 'rxjs';
+import { filter, finalize, throttleTime } from 'rxjs';
 
 import { PermissionService } from '../../auth/permission.service';
 import { SKIP_UNAUTHORIZED_LOGOUT } from '../../http/auth-context';
@@ -21,6 +21,7 @@ interface NovelDto {
 }
 
 const base = `${environment.apiUrl.novelTranslateUrl}/novels`;
+const EVENT_RELOAD_GAP_MS = 30_000;
 const numberOf = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : 0;
 const objectOf = (value: unknown): Record<string, unknown> =>
@@ -40,7 +41,8 @@ export class ActionItemStore {
   private readonly titlesState = signal<ReadonlyMap<string, string>>(new Map());
   private readonly loadingState = signal(false);
   private readonly errorState = signal<string | null>(null);
-  private request: Subscription | null = null;
+  private inFlight = false;
+  private reloadAgain = false;
   private started = false;
   private lastUrl = '';
 
@@ -64,21 +66,38 @@ export class ActionItemStore {
       });
     this.refreshes
       .watch('translation.pipeline')
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        throttleTime(EVENT_RELOAD_GAP_MS, undefined, { leading: true, trailing: true }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(() => this.reload());
     this.reload();
   }
 
   reload(): void {
     if (!this.available()) return;
-    this.request?.unsubscribe();
+    // API danh sách truyện có thể rất chậm: huỷ rồi gọi lại thì không bao giờ xong, server vẫn chạy.
+    if (this.inFlight) {
+      this.reloadAgain = true;
+      return;
+    }
+    this.inFlight = true;
     this.loadingState.set(true);
     this.errorState.set(null);
-    this.request = this.http
+    this.http
       .get<BaseResponse<unknown>>(base, {
         context: new HttpContext().set(SKIP_UNAUTHORIZED_LOGOUT, true),
       })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.inFlight = false;
+          if (this.reloadAgain) {
+            this.reloadAgain = false;
+            this.reload();
+          }
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (response) => {
           const rawNovels = unwrapData(response);

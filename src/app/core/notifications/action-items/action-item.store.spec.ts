@@ -86,4 +86,19 @@ describe('ActionItemStore', () => {
     request.flush({ data: [] });
     http.verify();
   });
+
+  it('does not restart a slow request, and reloads once after it finishes', () => {
+    const { http, store } = setup();
+    store.start();
+    const first = http.expectOne(base);
+    store.reload();
+    store.reload();
+    expect(first.cancelled).toBe(false);
+    http.expectNone(base);
+
+    first.flush({ data: [novel('n1', 1)] });
+    http.expectOne(base).flush({ data: [novel('n1', 2)] });
+    expect(store.items()[0].review).toBe(2);
+    http.verify();
+  });
 });
