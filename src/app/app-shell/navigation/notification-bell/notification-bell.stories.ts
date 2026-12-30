@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
 import type { SocketStatus } from '@core/integrations/notification-socket/notification-socket';
 import { NotificationStore } from '@core/notifications/notification.store';
+import { ActionItemStore } from '@core/notifications/action-items/action-item.store';
 import { AppShellModule } from '../../app-shell.module';
 import { NotificationBellComponent } from './notification-bell.component';
 
@@ -28,6 +29,13 @@ function fake(unread: number, status: SocketStatus) {
         },
       },
       { provide: NOTIFICATION_SOCKET, useValue: { status: signal(status) } },
+      {
+        provide: ActionItemStore,
+        useValue: {
+          available: signal(true), count: signal(unread), items: signal([]), novelTitles: signal(new Map()),
+          isLoading: signal(false), error: signal(null), start: noop, reload: noop,
+        },
+      },
     ],
   });
 }

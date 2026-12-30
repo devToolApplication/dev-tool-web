@@ -1,0 +1,29 @@
+@if (loading() && !rows().length) {
+  <app-loading-skeleton type="detail" [rows]="4"></app-loading-skeleton>
+} @else if (error() && !rows().length) {
+  <app-error-state [message]="error() ?? ''" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
+} @else {
+  @for (group of groups(); track $index) {
+    @if (group.label) { <h3 class="history__day">{{ group.label | translateContent }}</h3> }
+    <div class="history__list">
+      @for (row of group.rows; track row.id) {
+        <button class="history__row" type="button" [class.history__row--unread]="!row.read" (click)="picked.emit(row)">
+          <span class="history__icon" [class]="'history__icon history__icon--' + row.severity">
+            <i [class]="icon(row.severity)" aria-hidden="true"></i>
+            <span class="sr-only">{{ severityLabel(row.severity) | translateContent }}</span>
+          </span>
+          <span class="history__content">
+            <span class="history__title">{{ title(row) }}</span>
+            @if (titleFor(row); as title) { <span class="history__novel">{{ title }}</span> }
+          </span>
+          <span class="history__meta">
+            <time>{{ time(row.createdAt) }}</time>
+            @if (!row.read) { <span class="history__unread" aria-hidden="true"></span><span class="sr-only">{{ 'notification.unread' | translateContent }}</span> }
+          </span>
+        </button>
+      }
+    </div>
+  }
+  @if (error() && rows().length) { <app-error-state [message]="error() ?? ''" [compact]="true" retryLabel="retry" (retry)="retry.emit()"></app-error-state> }
+  @if (hasMore()) { <app-button label="notification.loadMore" variant="secondary" [loading]="loading()" (buttonClick)="loadMore.emit()"></app-button> }
+}

@@ -9,6 +9,10 @@ const DASH = '—';
 
 type DateTimeValue = string | Date | null | undefined;
 
+export function formatTime(value: DateTimeValue): string {
+  return parse(value)?.toFormat('HH:mm') ?? DASH;
+}
+
 function parse(value: DateTimeValue, zone: TimeZoneMode = 'local'): DateTime | null {
   if (!value) {
     return null;

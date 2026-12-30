@@ -10,6 +10,8 @@ import { NavGroupsComponent } from './navigation/nav-groups/nav-groups.component
 import { MobileNavComponent } from './navigation/mobile-nav/mobile-nav.component';
 import { ThemeSwitchComponent } from './navigation/theme-switch/theme-switch.component';
 import { NotificationBellComponent } from './navigation/notification-bell/notification-bell.component';
+import { ActionItemListComponent } from './navigation/notification-bell/action-item-list.component';
+import { NotificationHistoryComponent } from './navigation/notification-bell/notification-history.component';
 
 const APP_SHELL_COMPONENTS = [
   BaseLayoutComponent,
@@ -20,6 +22,8 @@ const APP_SHELL_COMPONENTS = [
   MobileNavComponent,
   ThemeSwitchComponent,
   NotificationBellComponent,
+  ActionItemListComponent,
+  NotificationHistoryComponent,
 ];
 
 @NgModule({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatDateTimeSeconds } from './date-time';
+import { formatDate, formatDateTime, formatDateTimeSeconds, formatTime } from './date-time';
 
 describe('date-time formatting', () => {
   const value = new Date(2026, 11, 25, 17, 5, 9);
@@ -22,5 +22,10 @@ describe('date-time formatting', () => {
       expect(formatDateTimeSeconds(invalid)).toBe('—');
       expect(formatDate(invalid)).toBe('—');
     }
+  });
+
+  it('formats time for notification rows', () => {
+    expect(formatTime(value)).toBe('17:05');
+    expect(formatTime(null)).toBe('—');
   });
 });

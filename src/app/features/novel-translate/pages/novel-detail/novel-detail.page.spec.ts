@@ -155,6 +155,16 @@ describe('NovelDetailPage', () => {
     expect(text()).toContain('2 lỗi');
   });
 
+  it('reads the chapter filter from status and preserves tab when changing filters', () => {
+    const { fixture, list } = setup();
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture.componentInstance['onFilter']('NEEDS_REVIEW');
+    expect(list).toHaveBeenLastCalledWith('n1', 0, 20, 'NEEDS_REVIEW');
+    expect(navigation).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { status: 'NEEDS_REVIEW' }, queryParamsHandling: 'merge', replaceUrl: true }));
+    fixture.componentInstance['jump'](1);
+    expect(navigation).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { status: null } }));
+  });
+
   it('translates the first chapter that has no translation yet', () => {
     const next: ChapterStatusRow = {
       ...row,

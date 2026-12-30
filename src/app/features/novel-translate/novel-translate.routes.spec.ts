@@ -18,6 +18,10 @@ describe('novelTranslateRoutes', () => {
     expect(route?.data?.['permissions']).toContain('NOVEL_TRANSLATE_EXECUTE');
   });
 
+  it('recreates the novel detail component when its novel id changes', () => {
+    expect(novelTranslateRoutes.find((r) => r.path === 'novels/:novelId')?.data?.['recreateOnParamChange']).toBe(true);
+  });
+
   it('the old context and glossary addresses lead to the novel page, which now has those tabs', () => {
     for (const path of ['novels/:novelId/context', 'novels/:novelId/glossary']) {
       expect(novelTranslateRoutes.find((r) => r.path === path)?.redirectTo).toBe('novels/:novelId');

@@ -27,13 +27,21 @@ function guarded(
 export const novelTranslateRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'novels' },
   guarded('novels', NOVEL_TRANSLATE_READ, 'novelTranslate.nav.novels', NovelListPage),
-  guarded(
-    'novels/:novelId',
-    ['NOVEL_TRANSLATE_READ', 'NOVEL_TRANSLATE_EXECUTE'],
-    'novelTranslate.chapters.title',
-    NovelDetailPage,
-    'any',
-  ),
+  {
+    ...guarded(
+      'novels/:novelId',
+      ['NOVEL_TRANSLATE_READ', 'NOVEL_TRANSLATE_EXECUTE'],
+      'novelTranslate.chapters.title',
+      NovelDetailPage,
+      'any',
+    ),
+    data: {
+      permissions: ['NOVEL_TRANSLATE_READ', 'NOVEL_TRANSLATE_EXECUTE'],
+      permissionsMode: 'any',
+      title: 'novelTranslate.chapters.title',
+      recreateOnParamChange: true,
+    },
+  },
   guarded(
     'novels/:novelId/chapters/:chapterId',
     NOVEL_TRANSLATE_READ,

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, identity } from 'rxjs';
+import { Subscription, distinctUntilChanged, identity } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -79,7 +79,9 @@ export class NovelDetailPage {
   protected readonly error = signal<string | null>(null);
   protected readonly translatingChapterId = signal<string | null>(null);
   protected readonly page = signal<TablePage>({ page: 0, size: PAGE_SIZE, totalElements: 0 });
-  protected readonly state = signal<ChapterFilter | null>(null);
+  protected readonly state = signal<ChapterFilter | null>(
+    this.filterFromQuery(this.route.snapshot.queryParamMap?.get('status') ?? null),
+  );
 
   /** Chương vừa nhảy tới. */
   protected readonly target = signal<number | null>(null);
@@ -125,6 +127,19 @@ export class NovelDetailPage {
       .watch('translation.pipeline')
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.load(!this.loading()));
+    this.route.queryParamMap
+      ?.pipe(
+        distinctUntilChanged((left, right) => left.get('status') === right.get('status')),
+        takeUntilDestroyed(),
+      )
+      .subscribe((params) => {
+        const next = this.filterFromQuery(params.get('status'));
+        if (next !== this.state()) {
+          this.state.set(next);
+          this.page.update((current) => ({ ...current, page: 0 }));
+          this.load();
+        }
+      });
   }
 
   /** Chương đã duyệt chờ người dùng xác nhận trước khi dịch đè. */
@@ -286,6 +301,7 @@ export class NovelDetailPage {
     const position = Math.min(Math.max(1, chapter), total);
     this.target.set(position);
     this.state.set(null);
+    this.syncStatusUrl(null);
     this.page.update((p) => ({ ...p, page: Math.floor((position - 1) / p.size) }));
     this.load();
   }
@@ -294,6 +310,27 @@ export class NovelDetailPage {
     this.state.set(status);
     this.page.update((p) => ({ ...p, page: 0 }));
     this.load();
+    this.syncStatusUrl(status);
+  }
+
+  private syncStatusUrl(status: ChapterFilter | null): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { status },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private filterFromQuery(value: string | null): ChapterFilter | null {
+    return value === 'NOT_TRANSLATED' ||
+      value === 'TRANSLATING' ||
+      value === 'NEEDS_REVIEW' ||
+      value === 'QA_PASSED' ||
+      value === 'APPROVED' ||
+      value === 'QA_PASSED,APPROVED'
+      ? value
+      : null;
   }
 
   protected openReading(row: ChapterStatusRow): void {

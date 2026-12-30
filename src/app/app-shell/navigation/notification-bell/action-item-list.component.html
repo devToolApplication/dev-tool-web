@@ -1,0 +1,23 @@
+@if (loading && !items.length) {
+  <app-loading-skeleton type="detail" [rows]="3"></app-loading-skeleton>
+} @else if (error && !items.length) {
+  <app-error-state [message]="error" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
+} @else if (!items.length) {
+  <app-empty-state title="notification.todo.empty" description="notification.todo.emptyHint" size="compact"></app-empty-state>
+} @else {
+  <div class="action-items__list">
+    @for (item of items; track item.id) {
+      <button class="action-items__row" type="button" (click)="picked.emit(item)">
+        <span class="action-items__icon" aria-hidden="true"><i class="pi pi-exclamation-circle"></i></span>
+        <span class="action-items__body">
+          <strong>{{ item.title }}</strong>
+          <span><b>{{ reviewLabel(item.review) }}</b> · {{ doneLabel(item.done, item.total) }}</span>
+        </span>
+        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+  @if (error) {
+    <app-error-state [message]="error" [compact]="true" retryLabel="retry" (retry)="retry.emit()"></app-error-state>
+  }
+}

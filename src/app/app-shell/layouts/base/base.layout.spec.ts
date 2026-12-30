@@ -3,6 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { KeycloakService } from '@core/auth/keycloak.service';
 import { PermissionService } from '@core/auth/permission.service';
 import { NOTIFICATION_SOCKET } from '@core/integrations/notification-socket/notification-socket';
+import { ActionItemStore } from '@core/notifications/action-items/action-item.store';
 import { NotificationStore } from '@core/notifications/notification.store';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,6 +16,7 @@ function setup() {
     providers: [
       ...provideSharedTesting(),
       { provide: NotificationStore, useValue: { unreadCount: () => 0, items: () => [], isLoading: () => false, error: () => null, hasMore: () => false, start: vi.fn() } },
+      { provide: ActionItemStore, useValue: { items: () => [], count: () => 0, novelTitles: () => new Map(), isLoading: () => false, error: () => null, available: () => false, start: vi.fn(), reload: vi.fn() } },
       { provide: NOTIFICATION_SOCKET, useValue: { status: () => 'connected' } },
       provideRouter([]),
       { provide: PermissionService, useValue: { has: () => true } },

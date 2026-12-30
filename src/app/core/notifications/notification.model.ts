@@ -5,7 +5,7 @@ export interface NotificationItem {
   readonly source: string;
   readonly type: string;
   readonly resource: { readonly kind: string; readonly id: string };
-  readonly severity: NotificationSeverity;
+  readonly severity: NotificationSeverity | 'warning';
   readonly titleKey: string;
   readonly params: Readonly<Record<string, string>>;
   readonly link: string | null;
