@@ -4,7 +4,7 @@
     @if (state.step === 'EXPIRED') { <app-alert variant="warning" [title]="'aiAgent.login.expired'"></app-alert> }
     <div class="aa-form">
       <app-input-text name="label" [label]="'aiAgent.field.label'" [(value)]="label" [required]="true"></app-input-text>
-      @if (!initialLabel) { <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="50"></app-input-number> }
+      @if (!initialLabel) { <app-input-number [label]="'aiAgent.field.maxConcurrent'" [(value)]="maxConcurrent" [min]="1" [max]="100"></app-input-number> }
       @if (!initialLabel) { <app-select-button [label]="'aiAgent.login.provider'" [options]="[{ label: 'aiAgent.provider.codex', value: 'CODEX' }, { label: 'aiAgent.provider.claude', value: 'CLAUDE' }, { label: 'aiAgent.provider.agy', value: 'AGY' }]" [allowEmpty]="false" [(value)]="provider"></app-select-button> }
       @if (provider === 'CODEX') { <app-select-button [label]="'aiAgent.login.method'" [options]="[{ label: 'aiAgent.login.methodCallback', value: 'CALLBACK' }, { label: 'aiAgent.login.methodDevice', value: 'DEVICE' }]" [allowEmpty]="false" [(value)]="method"></app-select-button> }
     </div>

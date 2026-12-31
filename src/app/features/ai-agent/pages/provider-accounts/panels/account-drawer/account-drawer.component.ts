@@ -22,7 +22,7 @@ export class AccountDrawerComponent implements OnChanges {
   save(): void {
     if (!this.account) return;
     const label = this.label.trim();
-    if (!label || !Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 50) return;
+    if (!label || !Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 100) return;
     const changes: AccountChanges = {
       ...(label !== this.account.label ? { label } : {}),
       ...(this.enabled !== (this.account.status === 'ACTIVE') ? { enabled: this.enabled } : {}),
