@@ -1,4 +1,56 @@
-@if (loading()) {
+@if (storyLayout()) {
+  <div class="nt-publish-tab__layout">
+    <div class="nt-publish-tab__info">
+      @if (loading()) {
+        <app-loading-skeleton></app-loading-skeleton>
+      } @else if (loadError(); as message) {
+        <app-error-state [message]="message"></app-error-state>
+      } @else if (view()) {
+        @if (error(); as message) {
+          <app-alert variant="danger" [message]="message"></app-alert>
+        }
+        <app-card>
+          <div class="nt-context__form">
+            <h2 class="nt-publish-tab__title">{{ 'novelTranslate.publish.storyInfoTitle' | translateContent }}</h2>
+            <nt-publication-form
+              [form]="form()"
+              [errors]="errors()"
+              [disabled]="!canWrite() || saving()"
+              (patch)="patch($event)"
+            ></nt-publication-form>
+            @if (canWrite()) {
+              <div class="nt-context__actions">
+                <app-button
+                  variant="secondary"
+                  label="novelTranslate.publish.save"
+                  [disabled]="!dirty() || saving()"
+                  (buttonClick)="save()"
+                ></app-button>
+              </div>
+            }
+          </div>
+        </app-card>
+      }
+      <ng-content select="[story-genres]"></ng-content>
+    </div>
+
+    <div class="nt-publish-tab__side">
+      @if (loading()) {
+        <app-loading-skeleton></app-loading-skeleton>
+      } @else if (view(); as current) {
+        <nt-publication-status
+          [view]="current"
+          [notice]="notice()"
+          [canWrite]="canWrite()"
+          [busy]="saving()"
+          (publish)="publish()"
+          (unpublish)="confirming.set(true)"
+        ></nt-publication-status>
+      }
+      <ng-content select="[story-audio]"></ng-content>
+    </div>
+  </div>
+} @else if (loading()) {
   <app-loading-skeleton></app-loading-skeleton>
 } @else if (loadError(); as message) {
   <app-error-state [message]="message"></app-error-state>

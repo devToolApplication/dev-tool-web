@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.nt-publish-tab__layout,
+.nt-publish-tab__info,
+.nt-publish-tab__side {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nt-publish-tab__title {
+  margin: 0 0 1rem;
+  color: var(--app-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+@media (min-width: 1024px) {
+  .nt-publish-tab__layout {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    align-items: start;
+  }
+}

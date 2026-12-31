@@ -1,16 +1,54 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { PermissionService } from '@core/auth/permission.service';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it } from 'vitest';
+import { AudioApiService } from '../../../../api/audio-api.service';
+import { GenreApiService } from '../../../../api/genre-api.service';
+import { GlossaryApiService } from '../../../../api/glossary-api.service';
+import { PublicationApiService } from '../../../../api/publication-api.service';
+import { NovelTranslateModule } from '../../../../novel-translate.module';
 import { StoryTabComponent } from './story-tab.component';
 
 function renderStoryTab(): HTMLElement {
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ declarations: [StoryTabComponent] });
+  TestBed.configureTestingModule({
+    imports: [NovelTranslateModule],
+    providers: [
+      {
+        provide: PublicationApiService,
+        useValue: {
+          get: () => of({
+            publication: null,
+            rightsStatus: 'UNKNOWN',
+            published: { slug: 'fixture', chapterCount: 1, updatedAt: null },
+            readerAvailable: true,
+          }),
+        },
+      },
+      { provide: GenreApiService, useValue: { list: () => of([]), ofNovel: () => of([]) } },
+      {
+        provide: AudioApiService,
+        useValue: {
+          profiles: () =>
+            throwError(
+              () => new HttpErrorResponse({ error: { errorMessage: 'Audio settings failed' } }),
+            ),
+          settings: () => of(null),
+        },
+      },
+      { provide: GlossaryApiService, useValue: { list: () => of([]) } },
+      { provide: PermissionService, useValue: { has: () => true } },
+    ],
+  });
   const fixture = TestBed.createComponent(StoryTabComponent);
   fixture.componentRef.setInput('novelId', 'n1');
   fixture.componentRef.setInput('defaultTitle', 'Tên truyện');
   fixture.componentRef.setInput('defaultAuthor', 'Tác giả');
   fixture.detectChanges();
-  return fixture.nativeElement as HTMLElement;
+  const host = fixture.nativeElement as HTMLElement;
+  host.addEventListener('click', () => fixture.detectChanges());
+  return host;
 }
 
 describe('StoryTabComponent', () => {

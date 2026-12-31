@@ -19,6 +19,7 @@ import { toFormErrors, toPublicationForm } from './publish-tab.vm';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './publish-tab.component.html',
+  styleUrl: './publish-tab.component.css',
 })
 export class PublishTabComponent extends ContextTab<PublicationView> {
   private readonly api = inject(PublicationApiService);
@@ -26,6 +27,7 @@ export class PublishTabComponent extends ContextTab<PublicationView> {
   /** Điền sẵn khi truyện chưa có thông tin đăng. */
   readonly defaultTitle = input('');
   readonly defaultAuthor = input('');
+  readonly storyLayout = input(false);
 
   protected readonly loadFailed = 'novelTranslate.publish.loadFailed';
   protected readonly view = signal<PublicationView | null>(null);

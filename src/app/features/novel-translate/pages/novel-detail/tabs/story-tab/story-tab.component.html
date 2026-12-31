@@ -1,0 +1,17 @@
+<nt-publish-tab
+  [novelId]="novelId()"
+  [defaultTitle]="defaultTitle()"
+  [defaultAuthor]="defaultAuthor()"
+  [storyLayout]="true"
+>
+  <nt-genres-tab
+    story-genres
+    [novelId]="novelId()"
+    [manageInDialog]="true"
+  ></nt-genres-tab>
+
+  <app-card story-audio>
+    <h2 class="nt-story-tab__title">{{ 'novelTranslate.audio.title' | translateContent }}</h2>
+    <nt-audio-settings-tab [novelId]="novelId()"></nt-audio-settings-tab>
+  </app-card>
+</nt-publish-tab>

@@ -1,3 +1,10 @@
+.nt-publication-status__title {
+  margin: 0 0 1rem;
+  color: var(--app-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 .nt-publish {
   display: flex;
   flex-direction: column;

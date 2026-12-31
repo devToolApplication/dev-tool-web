@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.nt-story-tab__title {
+  margin: 0 0 1rem;
+  color: var(--app-text);
+  font-size: 1rem;
+  font-weight: 700;
+}

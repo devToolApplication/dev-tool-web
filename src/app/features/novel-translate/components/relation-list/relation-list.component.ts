@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { RELATION_TYPES, RelationApiService, RelationInput, RelationRow } from '../../api/relation-api.service';
 import { ContextTab } from '../context-tab';
 
@@ -16,12 +18,50 @@ interface RelationForm extends RelationInput {
 })
 export class RelationListComponent extends ContextTab<RelationRow[]> {
   private readonly api = inject(RelationApiService);
+  private readonly translator = inject(I18nService);
 
   protected readonly loadFailed = 'novelTranslate.context.relation.loadFailed';
   protected readonly types = RELATION_TYPES.map((type) => ({ label: type, value: type }));
   protected readonly rows = signal<readonly RelationRow[]>([]);
   protected readonly form = signal<RelationForm | null>(null);
   protected readonly removing = signal<RelationRow | null>(null);
+  protected readonly tableConfig = computed<TableConfig<RelationRow>>(() => {
+    this.translator.language();
+    return {
+      rowKey: (row) => row.id,
+      mobileLayout: 'cards',
+      columns: [
+        {
+          key: 'characters',
+          header: 'novelTranslate.context.relation.characterA',
+          type: 'text',
+          value: (row) => `${row.characterAName} – ${row.characterBName}`,
+          mobilePriority: 1,
+        },
+        {
+          key: 'relation',
+          header: 'novelTranslate.context.relation.type',
+          type: 'text',
+          value: (row) => `${row.type}${row.note ? ` · ${row.note}` : ''}`,
+          mobilePriority: 2,
+        },
+        {
+          key: 'fromChapter',
+          header: 'novelTranslate.context.address.from',
+          type: 'text',
+          value: (row) => `${this.translator.t('novelTranslate.context.address.from')} ${row.fromChapter} · ${this.translator.t(`novelTranslate.context.by.${row.by}`)}`,
+          mobilePriority: 3,
+        },
+      ],
+      ...(this.canWrite() && {
+        rowActions: [
+          { id: 'edit', icon: 'pi pi-pencil', label: 'novelTranslate.context.edit' },
+          { id: 'delete', icon: 'pi pi-trash', label: 'novelTranslate.context.delete', danger: true },
+        ],
+      }),
+      emptyTitle: 'novelTranslate.context.relation.empty',
+    };
+  });
 
   protected fetch() {
     return this.api.list(this.novelId());
@@ -29,6 +69,11 @@ export class RelationListComponent extends ContextTab<RelationRow[]> {
 
   protected show(rows: RelationRow[]): void {
     this.rows.set(rows);
+  }
+
+  protected onRowAction(event: { id: string; row: RelationRow }): void {
+    if (event.id === 'edit') this.edit(event.row);
+    if (event.id === 'delete') this.askRemove(event.row);
   }
 
   protected add(): void {

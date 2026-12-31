@@ -1,14 +1,41 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { PermissionService } from '@core/auth/permission.service';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it } from 'vitest';
+import { AddressApiService } from '../../../../api/address-api.service';
+import { RelationApiService } from '../../../../api/relation-api.service';
+import { RulesApiService } from '../../../../api/rules-api.service';
+import { StyleGuideApiService } from '../../../../api/style-guide-api.service';
+import { NovelTranslateModule } from '../../../../novel-translate.module';
 import { VoiceTabComponent } from './voice-tab.component';
 
-function renderVoiceTab(): HTMLElement {
+function renderVoiceTab(options: { readonly write?: boolean } = {}): HTMLElement {
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ declarations: [VoiceTabComponent] });
+  TestBed.configureTestingModule({
+    imports: [NovelTranslateModule],
+    providers: [
+      {
+        provide: StyleGuideApiService,
+        useValue: {
+          get: () =>
+            throwError(
+              () => new HttpErrorResponse({ error: { errorMessage: 'style section failed' } }),
+            ),
+        },
+      },
+      { provide: RulesApiService, useValue: { list: () => of([]) } },
+      { provide: AddressApiService, useValue: { list: () => of([]) } },
+      { provide: RelationApiService, useValue: { list: () => of([]) } },
+      { provide: PermissionService, useValue: { has: () => options.write ?? true } },
+    ],
+  });
   const fixture = TestBed.createComponent(VoiceTabComponent);
   fixture.componentRef.setInput('novelId', 'n1');
   fixture.detectChanges();
-  return fixture.nativeElement as HTMLElement;
+  const host = fixture.nativeElement as HTMLElement;
+  host.addEventListener('click', () => fixture.detectChanges());
+  return host;
 }
 
 describe('VoiceTabComponent', () => {
@@ -42,7 +69,7 @@ describe('VoiceTabComponent', () => {
   });
 
   it('shows empty state and no write actions for a read-only empty fixture', () => {
-    const host = renderVoiceTab();
+    const host = renderVoiceTab({ write: false });
     expect(host.querySelector('app-empty-state')).not.toBeNull();
     expect(host.querySelectorAll('button')).toHaveLength(0);
   });

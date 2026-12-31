@@ -38,7 +38,6 @@ export function toChapterFilters(progress: Progress | null) {
 }
 
 export function toDetailTabs(canRead: boolean, proposals = 0): AppTabItem[] {
-  const context = ['audio', 'terms', 'genres', 'style', 'address', 'rules', 'publish'];
   return [
     { label: 'novelTranslate.chapters.title', value: 'chapters' },
     ...(canRead
@@ -48,14 +47,26 @@ export function toDetailTabs(canRead: boolean, proposals = 0): AppTabItem[] {
             value: 'proposals',
             ...(proposals && { count: proposals }),
           },
-        ]
+      ]
       : []),
     ...(canRead
-      ? context.map((value) => ({ label: `novelTranslate.context.tab.${value}`, value }))
+      ? [
+          { label: 'novelTranslate.context.tab.terms', value: 'terms' },
+          { label: 'novelTranslate.context.tab.style', value: 'style' },
+          { label: 'novelTranslate.context.tab.publish', value: 'publish' },
+        ]
       : []),
   ];
 }
 
-export function toDetailTab(_query: string | null, _canRead: boolean): string {
+export function toDetailTab(query: string | null, canRead: boolean): string {
+  if (!canRead) return 'chapters';
+
+  if (query === 'address' || query === 'rules') return 'style';
+  if (query === 'genres' || query === 'audio') return 'publish';
+  if (query === 'proposals' || query === 'terms' || query === 'style' || query === 'publish') {
+    return query;
+  }
+
   return 'chapters';
 }

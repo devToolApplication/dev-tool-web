@@ -32,6 +32,8 @@ import { PublicationFormComponent } from './components/publication-form/publicat
 import { PublicationStatusComponent } from './components/publication-status/publication-status.component';
 import { SourceSearchPage } from './pages/source-search/source-search.page';
 import { RunHistoryComponent } from './pages/novel-detail/panels/run-history/run-history.component';
+import { VoiceTabComponent } from './pages/novel-detail/tabs/voice-tab/voice-tab.component';
+import { StoryTabComponent } from './pages/novel-detail/tabs/story-tab/story-tab.component';
 
 @NgModule({
   declarations: [
@@ -63,6 +65,8 @@ import { RunHistoryComponent } from './pages/novel-detail/panels/run-history/run
     SourceSearchPage,
     ChapterReadingPage,
     SentenceNotesComponent,
+    VoiceTabComponent,
+    StoryTabComponent,
   ],
   imports: [FormsModule, CommonModule, SharedModule, RouterModule.forChild(novelTranslateRoutes)],
   // Storybook dựng hai component này từ ngoài module.
