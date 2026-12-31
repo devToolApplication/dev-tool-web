@@ -45,7 +45,8 @@ describe('workflow-run-history.vm', () => {
 
     expect(workflowRunReasonKey('FUTURE_REASON')).toBe('workflow.runs.reason.UNKNOWN');
     expect(workflowWaitReasonKey('FUTURE_WAIT')).toBe('workflow.runs.waitReason.UNKNOWN');
-    expect(workflowRunErrorCodeKey('FUTURE_ERROR')).toBe('workflow.runs.error.UNKNOWN');
+    expect(workflowRunErrorCodeKey('FUTURE_ERROR')).toBe('FUTURE_ERROR');
+    expect(workflowRunErrorCodeKey(null)).toBe('workflow.runs.error.UNKNOWN');
     expect(workflowRunErrorCodeKey('MODEL_UNAVAILABLE')).toBe('workflow.runs.waitReason.MODEL_UNAVAILABLE');
   });
 

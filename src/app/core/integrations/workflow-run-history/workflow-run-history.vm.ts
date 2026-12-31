@@ -129,5 +129,5 @@ export function workflowRunErrorCodeKey(errorCode: string | null | undefined): s
   if (RUN_REASON_KEYS.has(errorCode)) return workflowRunReasonKey(errorCode);
   return ERROR_KEYS.has(errorCode)
     ? `workflow.runs.error.${errorCode}`
-    : 'workflow.runs.error.UNKNOWN';
+    : errorCode;
 }

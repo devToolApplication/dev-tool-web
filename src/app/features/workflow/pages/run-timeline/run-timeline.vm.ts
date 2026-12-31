@@ -312,7 +312,7 @@ function makeTimelineRow(input: {
   const durationMs = endedMs - startedMs;
   const notes = input.notes ?? [];
   const errorCodeLabel = input.errorCode ? workflowRunErrorCodeKey(input.errorCode) : null;
-  const errorMessage = errorCodeLabel === 'workflow.runs.error.UNKNOWN'
+  const errorMessage = input.errorCode
     ? notes.find((note) => note.errorCode === input.errorCode && note.message)?.message ?? null
     : null;
   return {

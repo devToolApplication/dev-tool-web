@@ -119,7 +119,7 @@ describe('RunTimelineStepsTabComponent', () => {
     expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).toContain('Kết thúc');
   });
 
-  it('shows the note message instead of the unknown error label in a collapsed row', () => {
+  it('shows the raw error code and message instead of the unknown error label', () => {
     TestBed.configureTestingModule({ imports: [WorkflowModule] });
     const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
     fixture.componentRef.setInput('steps', [
@@ -130,9 +130,20 @@ describe('RunTimelineStepsTabComponent', () => {
     ]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent)
-      .toContain('The service returned a new failure');
+    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent.replace(/\s+/g, ' '))
+      .toContain('FUTURE_ERROR · The service returned a new failure');
     expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent).not.toContain('Lỗi không xác định');
+  });
+
+  it('keeps the original message next to a known error label in a collapsed row', () => {
+    TestBed.configureTestingModule({ imports: [WorkflowModule] });
+    const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
+    fixture.componentRef.setInput('steps', [
+      { ...step, notes: [{ errorCode: 'NETWORK_ERROR', message: 'socket hang up' }] },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent).toContain('socket hang up');
   });
 
   it('translates wait reasons and error codes in expanded notes', () => {

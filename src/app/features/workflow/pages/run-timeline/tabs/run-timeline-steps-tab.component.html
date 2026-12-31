@@ -44,11 +44,8 @@
             @if (row.until) { · {{ 'workflow.runs.waitingUntil' | translateContent }} {{ dateTime(row.until) }} }
             @if (row.errorCodeLabel) {
               @if (row.outcomeLabel || row.waitReasonLabel) { · }
-              @if (row.errorCodeLabel === 'workflow.runs.error.UNKNOWN' && row.errorMessage) {
-                {{ row.errorMessage }}
-              } @else {
-                {{ row.errorCodeLabel | translateContent }}
-              }
+              {{ row.errorCodeLabel | translateContent }}
+              @if (row.errorMessage) { · {{ row.errorMessage }} }
             }
           </small>
         </span>
