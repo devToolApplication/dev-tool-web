@@ -70,6 +70,7 @@ export interface BpmnPanelBlock {
   readonly service: string;
   readonly name: string;
   readonly usesAi: boolean;
+  readonly defaultModelRole: string | null;
   readonly needs: readonly { readonly key: string; readonly label: string }[];
   readonly gives: readonly { readonly key: string; readonly label: string }[];
   readonly prompts: readonly { readonly key: string; readonly name: string }[];
@@ -91,8 +92,13 @@ export interface BpmnPanelLabels {
   readonly aiTask: string;
   readonly prompt: string;
   readonly block: string;
+  readonly provider: string;
   readonly maxWait: string;
   readonly model: string;
+  readonly noModelsAvailable: string;
+  readonly claude: string;
+  readonly codex: string;
+  readonly agy: string;
   readonly retryDelays: string;
   readonly needs: string;
   readonly gives: string;
@@ -127,8 +133,13 @@ export const EMPTY_BPMN_PANEL: BpmnPanelContext = {
     aiTask: '',
     prompt: '',
     block: '',
+    provider: '',
     maxWait: '',
     model: '',
+    noModelsAvailable: '',
+    claude: '',
+    codex: '',
+    agy: '',
     retryDelays: '',
     needs: '',
     gives: '',

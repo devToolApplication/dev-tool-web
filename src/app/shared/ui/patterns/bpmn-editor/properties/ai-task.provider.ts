@@ -1,7 +1,7 @@
 import { Group, NumberFieldEntry, SelectEntry, TextFieldEntry } from '@bpmn-io/properties-panel';
 import { jsx } from '@bpmn-io/properties-panel/preact/jsx-runtime';
 import type { BpmnPanelContext } from '../bpmn-editor.models';
-import { getBlockName, modelValue, parseModelValue, propertyGroup } from './provider.types';
+import { getBlockName, propertyGroup } from './provider.types';
 import type {
   PropertiesElement,
   PropertiesPanelEvents,
@@ -68,9 +68,10 @@ export class AiTaskPropertiesProvider {
 
       const block = element.businessObject.block ?? '';
       const blockModels = this.panel.modelsByBlock.get(block);
-      const storedPair = this.resolveModel(element);
-      const selectedModel = storedPair ? modelValue(storedPair.provider, storedPair.model) : '';
-      const modelOptions = this.modelOptions(element);
+      const selectedProvider = this.selectedProvider(element);
+      const hasOfferedModels = blockModels?.models.some(
+        (option) => option.provider === selectedProvider,
+      ) ?? false;
 
       const blockOptions: Array<
         | { readonly label: string; readonly value: string }
@@ -117,24 +118,49 @@ export class AiTaskPropertiesProvider {
             }),
         },
         {
-          id: 'ai-model',
+          id: 'ai-provider',
           component: (props: { readonly element: PropertiesElement }) =>
             SelectEntry({
               ...props,
-              id: 'ai-model',
-              label: labels.model,
-              getValue: () =>
-                selectedModel ||
-                (element.businessObject.modelRole
-                  ? `role:${element.businessObject.modelRole}`
-                  : ''),
-              getOptions: () => modelOptions,
-              disabled: !blockModels?.models.length,
+              id: 'ai-provider',
+              label: labels.provider,
+              getValue: (target: PropertiesElement) => this.selectedProvider(target),
+              getOptions: () => this.providerOptions(props.element),
               setValue: (value: string) => {
-                const model = parseModelValue(value);
-                if (!model) return;
-                this.chooseModel(props.element, model);
+                this.chooseProvider(props.element, value);
               },
+            }),
+        },
+        {
+          id: 'ai-model',
+          component: (props: { readonly element: PropertiesElement }) =>
+            jsx('div', {
+              children: [
+                SelectEntry({
+                  ...props,
+                  id: 'ai-model',
+                  label: labels.model,
+                  getValue: (target: PropertiesElement) =>
+                    this.selectedModel(target, this.selectedProvider(target)),
+                  getOptions: (target: PropertiesElement) =>
+                    this.modelOptions(target, this.selectedProvider(target)),
+                  disabled: !hasOfferedModels,
+                  setValue: (value: string) => {
+                    const currentProvider = this.selectedProvider(props.element);
+                    if (!value || currentProvider.startsWith('role:')) return;
+                    this.chooseModel(props.element, {
+                      provider: currentProvider,
+                      model: value,
+                    });
+                  },
+                }),
+                blockModels && selectedProvider && !selectedProvider.startsWith('role:') && !hasOfferedModels
+                  ? jsx('small', {
+                      class: 'bio-properties-panel-description',
+                      children: labels.noModelsAvailable,
+                    })
+                  : null,
+              ],
             }),
         },
         {
@@ -196,45 +222,102 @@ export class AiTaskPropertiesProvider {
     this.events.blockChosen(blockKey);
   }
 
-  resolveModel(element: PropertiesElement) {
-    if (element.businessObject.provider && element.businessObject.model) {
-      return { provider: element.businessObject.provider, model: element.businessObject.model };
+  selectedProvider(element: PropertiesElement): string {
+    const storedPair = this.resolveExplicitModel(element);
+    if (storedPair) return storedPair.provider;
+    const role = element.businessObject.modelRole ?? this.defaultModelRole(element);
+    return role ? `role:${role}` : '';
+  }
+
+  private selectedModel(element: PropertiesElement, provider: string): string {
+    return element.businessObject.provider === provider ? (element.businessObject.model ?? '') : '';
+  }
+
+  providerOptions(
+    element: PropertiesElement,
+  ): readonly { readonly label: string; readonly value: string }[] {
+    const labels = this.panel.labels;
+    const defaultRole = this.defaultModelRole(element);
+    const options = defaultRole ? [{ label: defaultRole, value: `role:${defaultRole}` }] : [];
+    options.push(
+      { label: labels.claude, value: 'claude' },
+      { label: labels.codex, value: 'codex' },
+      { label: labels.agy, value: 'agy' },
+    );
+    const storedRole = element.businessObject.modelRole;
+    if (storedRole && storedRole !== defaultRole) {
+      options.push({ label: storedRole, value: `role:${storedRole}` });
     }
-    const alias = element.businessObject.modelRole;
-    const aliases = this.panel.modelsByBlock.get(element.businessObject.block ?? '')?.aliases;
-    return alias && aliases && Object.hasOwn(aliases, alias) ? (aliases[alias] ?? null) : null;
+    const storedPair = this.resolveExplicitModel(element);
+    if (storedPair && !options.some((option) => option.value === storedPair.provider)) {
+      options.push({ label: storedPair.provider, value: storedPair.provider });
+    }
+    return options;
   }
 
   modelOptions(
     element: PropertiesElement,
+    provider = this.selectedProvider(element),
   ): readonly { readonly label: string; readonly value: string }[] {
     const blockModels = this.panel.modelsByBlock.get(element.businessObject.block ?? '');
-    const options = (blockModels?.models ?? []).map((option) => ({
-      label: `${option.provider} / ${option.model}`,
-      value: modelValue(option.provider, option.model),
-    }));
-    const resolved = this.resolveModel(element);
-    const selectedModel = resolved ? modelValue(resolved.provider, resolved.model) : '';
-    if (resolved && !options.some((option) => option.value === selectedModel)) {
-      options.push({ label: `${resolved.provider} / ${resolved.model}`, value: selectedModel });
-    } else if (element.businessObject.modelRole && !resolved) {
-      options.push({
-        label: element.businessObject.modelRole,
-        value: `role:${element.businessObject.modelRole}`,
-      });
+    if (!provider || provider.startsWith('role:')) return [];
+    const options = (blockModels?.models ?? [])
+      .filter((option) => option.provider === provider)
+      .map((option) => ({ label: option.model, value: option.model }));
+    const resolved = this.resolveExplicitModel(element);
+    if (
+      resolved?.provider === provider &&
+      !options.some((option) => option.value === resolved.model)
+    ) {
+      options.push({ label: resolved.model, value: resolved.model });
     }
     return options;
+  }
+
+  chooseProvider(element: PropertiesElement, provider: string): void {
+    if (provider.startsWith('role:')) {
+      const role = provider.slice('role:'.length);
+      if (!role) return;
+      this.modeling.updateProperties(element, {
+        'dt:provider': null,
+        'dt:model': null,
+        'dt:modelRole': role,
+      });
+      return;
+    }
+    const firstModel = this.panel.modelsByBlock
+      .get(element.businessObject.block ?? '')
+      ?.models.find((option) => option.provider === provider);
+    if (!firstModel) return;
+    this.chooseModel(element, firstModel);
   }
 
   chooseModel(
     element: PropertiesElement,
     model: { readonly provider: string; readonly model: string },
   ): void {
+    if (!model.provider || !model.model) return;
     this.modeling.updateProperties(element, {
       'dt:provider': model.provider,
       'dt:model': model.model,
       'dt:modelRole': null,
     });
+  }
+
+  private resolveExplicitModel(element: PropertiesElement) {
+    if (element.businessObject.provider && element.businessObject.model) {
+      return { provider: element.businessObject.provider, model: element.businessObject.model };
+    }
+    return null;
+  }
+
+  private defaultModelRole(element: PropertiesElement): string | null {
+    const blockKey = element.businessObject.block ?? '';
+    for (const blocks of Object.values(this.panel.blocks)) {
+      const block = blocks.find((candidate) => candidate.key === blockKey);
+      if (block) return block.defaultModelRole ?? null;
+    }
+    return null;
   }
 
   setRetryDelays(element: PropertiesElement, retryDelays: string): void {

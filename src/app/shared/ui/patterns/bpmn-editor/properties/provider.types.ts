@@ -71,28 +71,6 @@ export function propertyGroup(
   return { id, label, entries, component };
 }
 
-export function modelValue(provider: string, model: string): string {
-  return JSON.stringify([provider, model]);
-}
-
-export function parseModelValue(
-  value: string,
-): { readonly provider: string; readonly model: string } | null {
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (
-      Array.isArray(parsed) &&
-      parsed.length === 2 &&
-      parsed.every((part) => typeof part === 'string')
-    ) {
-      return { provider: parsed[0], model: parsed[1] };
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 export function getBlockName(
   panel: import('../bpmn-editor.models').BpmnPanelContext,
   blockKey: string,
