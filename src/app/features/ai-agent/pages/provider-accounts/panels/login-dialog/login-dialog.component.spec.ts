@@ -281,8 +281,8 @@ describe('LoginDialogComponent', () => {
     expect(fixture.componentInstance.method).toBe('CALLBACK');
   });
 
-  it('requires maxConcurrent between 1 and 50', async () => {
-    for (const maxConcurrent of [0, 51]) {
+  it('requires maxConcurrent between 1 and 100', async () => {
+    for (const maxConcurrent of [0, 101]) {
       const fixture = TestBed.createComponent(LoginDialogComponent);
       fixture.componentRef.setInput('open', true);
       fixture.detectChanges();
@@ -301,6 +301,29 @@ describe('LoginDialogComponent', () => {
       fixture.detectChanges();
       fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
       expect(started).not.toHaveBeenCalled();
+    }
+  });
+
+  it('accepts 100 concurrent tasks', async () => {
+    for (const maxConcurrent of [100]) {
+      const fixture = TestBed.createComponent(LoginDialogComponent);
+      fixture.componentRef.setInput('open', true);
+      fixture.detectChanges();
+      const started = vi.fn();
+      fixture.componentInstance.started.subscribe(started);
+      const label = fixture.nativeElement.querySelector('input[name="label"]') as HTMLInputElement | null;
+      const max = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement | null;
+      expect(label).not.toBeNull();
+      expect(max).not.toBeNull();
+      if (!label || !max) return;
+      label.value = 'Work';
+      label.dispatchEvent(new Event('input'));
+      max.value = String(maxConcurrent);
+      max.dispatchEvent(new Event('input'));
+      await Promise.resolve();
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('app-button[data-testid="aa-login-start"] button')?.click();
+      expect(started).toHaveBeenCalled();
     }
   });
 

@@ -15,7 +15,7 @@ export class ApiKeyDialogComponent {
   save(): void {
     const label = this.label.trim();
     const key = this.apiKey;
-    if (!label || !key || !Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 50) return;
+    if (!label || !key || !Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 100) return;
     this.saved.emit({ provider: this.provider, label, apiKey: key, maxConcurrent: this.maxConcurrent });
     this.clear();
   }

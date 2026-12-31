@@ -51,7 +51,7 @@ export class LoginDialogComponent implements OnChanges, OnDestroy {
 
   start(): void {
     const label = this.label.trim();
-    if (!label || (!this.initialLabel && (!Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 50))) return;
+    if (!label || (!this.initialLabel && (!Number.isInteger(this.maxConcurrent) || this.maxConcurrent < 1 || this.maxConcurrent > 100))) return;
     const method = this.provider === 'CODEX' ? this.method : 'CODE';
     this.started.emit(this.initialLabel
       ? { provider: this.provider, label, method }
