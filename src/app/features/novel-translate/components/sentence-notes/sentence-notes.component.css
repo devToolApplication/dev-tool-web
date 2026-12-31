@@ -25,6 +25,15 @@
   white-space: pre-wrap;
 }
 
+.nt-note__text--jumpable {
+  cursor: pointer;
+}
+
+.nt-note__text--jumpable:focus-visible {
+  outline: var(--app-focus-width, 2px) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset, 2px);
+}
+
 .nt-note-form {
   display: flex;
   flex-direction: column;

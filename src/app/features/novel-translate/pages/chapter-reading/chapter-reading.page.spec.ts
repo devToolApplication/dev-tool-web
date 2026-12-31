@@ -612,4 +612,16 @@ describe('ChapterReadingPage: nhảy tới dòng lỗi', () => {
 
     expect(scroll).toHaveBeenCalledTimes(2);
   });
+
+  it('bấm chữ ghi chú trong cột lỗi thì cuộn tới câu chứa ghi chú', () => {
+    const page = setup(() => of({ ...reading, notes: [note] }));
+    const line = page.host.querySelector<HTMLElement>('[data-segment="s2"]')!;
+    const scroll = vi.fn();
+    line.scrollIntoView = scroll;
+    page.host.querySelector<HTMLElement>('.nt-note__text')!.click();
+    page.fixture.detectChanges();
+
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(line.classList).toContain('nt-active');
+  });
 });

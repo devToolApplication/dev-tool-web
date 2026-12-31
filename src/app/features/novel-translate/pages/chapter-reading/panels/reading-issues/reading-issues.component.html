@@ -90,7 +90,9 @@
               [quote]="quoteFor(entry.segment.id)"
               [editable]="canExecute()"
               [canAdd]="entry.segment.translated !== null && active() === entry.segment.id"
+              [jumpToSentence]="true"
               (changed)="changed.emit()"
+              (sentenceSelect)="segmentSelect.emit($event)"
             ></nt-sentence-notes>
           </div>
         }
