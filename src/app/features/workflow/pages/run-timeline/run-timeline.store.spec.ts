@@ -8,6 +8,7 @@ const timeline: WorkflowRunTimelineDto = {
   run: {
     runId: 'r1',
     flowKey: 'translation.chapter',
+    businessKey: 'n1/c1',
     version: 3,
     status: 'DONE',
     reason: 'COMPLETED',

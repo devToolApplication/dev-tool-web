@@ -25,4 +25,17 @@ describe('NovelHeroComponent', () => {
     expect(button(2).disabled).toBe(false);
     expect(button(0).disabled).toBe(true);
   });
+
+  it('shows the stop-all action to users with execution permission', () => {
+    const { fixture, host } = setup();
+    const stopButton = host.querySelector<HTMLButtonElement>('.nt-head__stop-all button');
+    const stopped: string[] = [];
+    fixture.componentInstance.stopAll.subscribe(() => stopped.push('stop'));
+
+    expect(stopButton).not.toBeNull();
+    stopButton?.click();
+    expect(stopped).toEqual(['stop']);
+
+    expect(setup({ canExecute: false }).host.querySelector('.nt-head__stop-all')).toBeNull();
+  });
 });

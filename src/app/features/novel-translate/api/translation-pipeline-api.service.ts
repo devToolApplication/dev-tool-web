@@ -4,6 +4,8 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
+import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
+import type { TranslationRunKind } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
 import type { PipelineJob, PipelineStatus } from '../models/pipeline.model';
 
 const novelsBase = () => `${environment.apiUrl.novelTranslateUrl}/novels`;
@@ -29,6 +31,7 @@ function toPipelineStatus(raw: unknown): PipelineStatus {
 @Injectable({ providedIn: 'root' })
 export class TranslationPipelineApiService {
   private readonly http = inject(HttpClient);
+  private readonly workflowRuns = inject(WorkflowRunHistoryApiService);
 
   /** Không có `pipelineId` khi chương còn chờ tới lượt. */
   translate(novelId: string, chapterId: string, confirm = false): Observable<{ pipelineId?: string }> {
@@ -47,6 +50,25 @@ export class TranslationPipelineApiService {
     return this.http
       .post<BaseResponse<unknown>>(waitingUrl(novelId, chapterId, 'stop'), {})
       .pipe(map(() => undefined));
+  }
+
+  runKinds(
+    novelId: string,
+    chapterId: string,
+  ): Observable<readonly { runId: string; kind: TranslationRunKind }[]> {
+    return this.http
+      .get<BaseResponse<{ runId: string; kind: TranslationRunKind }[]>>(
+        `${novelsBase()}/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}/workflow-runs`,
+      )
+      .pipe(map(unwrapData));
+  }
+
+  cancelRun(novelId: string, runId: string): Observable<void> {
+    return this.workflowRuns.cancelRun(novelId, runId);
+  }
+
+  stopNovel(novelId: string): Observable<{ dequeued: number; cancelled: number; failed: number }> {
+    return this.workflowRuns.stopNovel(novelId);
   }
 
   getStatus(pipelineId: string): Observable<PipelineStatus> {

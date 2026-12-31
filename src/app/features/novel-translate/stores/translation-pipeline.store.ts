@@ -17,6 +17,8 @@ export class TranslationPipelineStore {
   private watch: Subscription | null = null;
   private request: Subscription | null = null;
   private pipelineId: string | null = null;
+  private readonly cancelRequests = new Map<string, Promise<void>>();
+  private readonly stopRequests = new Map<string, Promise<{ dequeued: number; cancelled: number; failed: number }>>();
 
   private readonly _pipeline = signal<PipelineStatus | null>(null);
   readonly pipeline: Signal<PipelineStatus | null> = this._pipeline.asReadonly();
@@ -68,6 +70,29 @@ export class TranslationPipelineStore {
 
   stopWaiting(novelId: string, chapterId: string): Promise<void> {
     return this.runWaitingAction(chapterId, () => this.api.stopWaiting(novelId, chapterId));
+  }
+
+  cancelRun(novelId: string, runId: string): Promise<void> {
+    const key = JSON.stringify([novelId, runId]);
+    const pending = this.cancelRequests.get(key);
+    if (pending) return pending;
+
+    const request = firstValueFrom(this.api.cancelRun(novelId, runId)).finally(() => {
+      this.cancelRequests.delete(key);
+    });
+    this.cancelRequests.set(key, request);
+    return request;
+  }
+
+  stopNovel(novelId: string): Promise<{ dequeued: number; cancelled: number; failed: number }> {
+    const pending = this.stopRequests.get(novelId);
+    if (pending) return pending;
+
+    const request = firstValueFrom(this.api.stopNovel(novelId)).finally(() => {
+      this.stopRequests.delete(novelId);
+    });
+    this.stopRequests.set(novelId, request);
+    return request;
   }
 
   /** Người dùng tự tải lại khi không nhận được sự kiện. */

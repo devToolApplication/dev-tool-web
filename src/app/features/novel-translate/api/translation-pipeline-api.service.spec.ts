@@ -46,6 +46,34 @@ describe('TranslationPipelineApiService', () => {
     http.verify();
   });
 
+  it('cancels a workflow run through the novel workflow-runs endpoint', async () => {
+    const http = setupHttp();
+    const api = TestBed.inject(TranslationPipelineApiService);
+    const result = firstValueFrom(api.cancelRun('n 1', 'run/1'));
+    const request = http.expectOne(
+      (candidate) =>
+        candidate.url === `${novelsBase}/n%201/workflow-runs/run%2F1/cancel` &&
+        candidate.method === 'POST',
+    );
+    expect(request.request.body).toEqual({});
+    request.flush(envelope({ runId: 'run/1' }));
+    await expect(result).resolves.toBeUndefined();
+    http.verify();
+  });
+
+  it('stops all workflow runs for a novel and returns the cancellation counts', async () => {
+    const http = setupHttp();
+    const api = TestBed.inject(TranslationPipelineApiService);
+    const result = firstValueFrom(api.stopNovel('n 1'));
+    const request = http.expectOne(
+      (candidate) => candidate.url === `${novelsBase}/n%201/stop` && candidate.method === 'POST',
+    );
+    expect(request.request.body).toEqual({});
+    request.flush(envelope({ dequeued: 4, cancelled: 2, failed: 1 }));
+    await expect(result).resolves.toEqual({ dequeued: 4, cancelled: 2, failed: 1 });
+    http.verify();
+  });
+
   it('getStatus() GETs the pipeline status and maps jobs', async () => {
     const http = setupHttp();
     const api = TestBed.inject(TranslationPipelineApiService);

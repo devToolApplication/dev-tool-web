@@ -25,6 +25,8 @@
       [canExecute]="canExecute()"
       [busy]="pipelineStore.isTriggering()"
       (translateNext)="translateNext()"
+      [stopAllBusy]="stoppingAll()"
+      (stopAll)="onStopAll()"
     />
   }
 
@@ -190,7 +192,9 @@
   [runs]="runHistory.runs()"
   [loading]="runHistory.loading()"
   [error]="runHistory.error()"
+  [canExecute]="canExecute()"
   (openChange)="onRunHistoryOpenChange($event)"
   (retry)="retryRunHistory()"
   (viewTimeline)="openRunTimeline($event)"
+  (cancelRun)="onCancelRun($event)"
 ></nt-run-history>

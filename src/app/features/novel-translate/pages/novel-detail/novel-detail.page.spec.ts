@@ -24,6 +24,7 @@ import { TranslationPipelineStore } from '../../stores/translation-pipeline.stor
 import { RELOAD_RETRY_DELAY_MS as REFRESH_INTERVAL_MS } from '@core/notifications/retry-reload';
 import { NovelDetailPage } from './novel-detail.page';
 import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
+import { ToastService } from '@core/notifications/toast.service';
 
 const row: ChapterStatusRow = {
   chapterId: '000001',
@@ -53,6 +54,10 @@ function setup(
   );
   const retryWaiting = vi.fn((_novelId: string, _chapterId: string) => of(undefined));
   const stopWaiting = vi.fn((_novelId: string, _chapterId: string) => of(undefined));
+  const cancelRun = vi.fn((_novelId: string, _runId: string) => of(undefined));
+  const stopNovel = vi.fn((_novelId: string) =>
+    of({ dequeued: 0, cancelled: 1, failed: 0 }),
+  );
   const listRunHistory = vi.fn(options.runHistory ?? (() => of([])));
   const socket = {
     status: signal<SocketStatus>('disconnected'),
@@ -98,9 +103,12 @@ function setup(
       {
         provide: TranslationPipelineApiService,
         useValue: {
+          runKinds: vi.fn(() => of([])),
           translate,
           retryWaiting,
           stopWaiting,
+          cancelRun,
+          stopNovel,
           getStatus: () => of({ pipelineId: 'p1', jobs: [{ workflow: 'QA', status: 'PASSED' }] }),
         },
       },
@@ -134,6 +142,8 @@ function setup(
     translate,
     retryWaiting,
     stopWaiting,
+    cancelRun,
+    stopNovel,
     listRunHistory,
     text: () => (fixture.nativeElement as HTMLElement).textContent ?? '',
   };
@@ -179,6 +189,102 @@ describe('NovelDetailPage', () => {
 
     expect(listRunHistory).not.toHaveBeenCalled();
     expect(fixture.componentInstance['runHistoryOpen']()).toBe(false);
+  });
+
+  it('confirms a run cancellation, sends it, and reloads chapter history', async () => {
+    const activeRun = {
+      runId: 'run-1',
+      flowKey: 'translation.chapter',
+      version: 3,
+      status: 'RUNNING',
+      reason: null,
+      createdAt: '2026-12-30T10:00:00Z',
+      finishedAt: null,
+      waitingReason: null,
+      waitingUntil: null,
+    };
+    const { fixture, listRunHistory, cancelRun } = setup({
+      canExecute: true,
+      runHistory: () => of([activeRun]),
+    });
+    const confirm = vi
+      .spyOn(TestBed.inject(ConfirmDialogService), 'confirm')
+      .mockResolvedValue(true);
+    const cancel = Reflect.get(fixture.componentInstance, 'onCancelRun') as (
+      run: typeof activeRun,
+    ) => Promise<void>;
+
+    fixture.componentInstance['openRunHistory'](row);
+    await cancel.call(fixture.componentInstance, activeRun);
+
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'novelTranslate.runHistory.cancelTitle',
+        confirmText: 'novelTranslate.runHistory.cancel',
+        variant: 'danger',
+      }),
+    );
+    expect(cancelRun).toHaveBeenCalledWith('n1', 'run-1');
+    expect(listRunHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not send a run cancellation when confirmation is declined', async () => {
+    const activeRun = {
+      runId: 'run-1',
+      flowKey: 'translation.chapter',
+      version: 3,
+      status: 'RUNNING',
+      reason: null,
+      createdAt: '2026-12-30T10:00:00Z',
+      finishedAt: null,
+      waitingReason: null,
+      waitingUntil: null,
+    };
+    const { fixture, cancelRun } = setup({ canExecute: true });
+    vi.spyOn(TestBed.inject(ConfirmDialogService), 'confirm').mockResolvedValue(false);
+    const cancel = Reflect.get(fixture.componentInstance, 'onCancelRun') as (
+      run: typeof activeRun,
+    ) => Promise<void>;
+
+    await cancel.call(fixture.componentInstance, activeRun);
+
+    expect(cancelRun).not.toHaveBeenCalled();
+  });
+
+  it('confirms stopping all and reports how many runs could not be cancelled', async () => {
+    const { fixture, stopNovel } = setup({ canExecute: true });
+    const confirm = vi
+      .spyOn(TestBed.inject(ConfirmDialogService), 'confirm')
+      .mockResolvedValue(true);
+    stopNovel.mockReturnValue(of({ dequeued: 2, cancelled: 3, failed: 2 }));
+    const stopAll = Reflect.get(fixture.componentInstance, 'onStopAll') as () => Promise<void>;
+
+    await stopAll.call(fixture.componentInstance);
+
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'novelTranslate.stopAll.title',
+        confirmText: 'novelTranslate.stopAll.action',
+        variant: 'danger',
+      }),
+    );
+    expect(stopNovel).toHaveBeenCalledWith('n1');
+    expect(TestBed.inject(ToastService).messages()).toContainEqual(
+      expect.objectContaining({
+        severity: 'error',
+        detail: 'Không huỷ được 2 lượt.',
+      }),
+    );
+  });
+
+  it('does not stop a novel when confirmation is declined', async () => {
+    const { fixture, stopNovel } = setup({ canExecute: true });
+    vi.spyOn(TestBed.inject(ConfirmDialogService), 'confirm').mockResolvedValue(false);
+    const stopAll = Reflect.get(fixture.componentInstance, 'onStopAll') as () => Promise<void>;
+
+    await stopAll.call(fixture.componentInstance);
+
+    expect(stopNovel).not.toHaveBeenCalled();
   });
 
   it('clears loaded history and selected chapter when the drawer closes', () => {

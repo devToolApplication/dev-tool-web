@@ -5,8 +5,11 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { PermissionService } from '@core/auth/permission.service';
 import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
 import type { WorkflowRunTimelineDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import { Button } from '@shared/ui/primitives/button/button';
+import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { WorkflowModule } from '../../workflow.module';
 import { RunTimelinePage } from './run-timeline.page';
 
@@ -14,6 +17,7 @@ const timeline: WorkflowRunTimelineDto = {
   run: {
     runId: 'run-1',
     flowKey: 'translation.chapter',
+    businessKey: 'n1/c1',
     version: 3,
     status: 'DONE',
     reason: 'COMPLETED',
@@ -39,7 +43,7 @@ const timeline: WorkflowRunTimelineDto = {
   ],
 };
 
-function setup(api: { getTimeline: ReturnType<typeof vi.fn> }) {
+function setup(api: { getTimeline: ReturnType<typeof vi.fn>; cancelRun?: ReturnType<typeof vi.fn> }, canExecute = false) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [WorkflowModule],
@@ -49,6 +53,7 @@ function setup(api: { getTimeline: ReturnType<typeof vi.fn> }) {
         useValue: { snapshot: { paramMap: convertToParamMap({ runId: 'run-1' }) } },
       },
       { provide: WorkflowRunHistoryApiService, useValue: api },
+      { provide: PermissionService, useValue: { has: () => canExecute } },
       // Real bpmn-js would still be loading when the environment is torn down.
       { provide: BPMN_ADAPTER_FACTORY, useValue: () => new Promise(() => undefined) },
     ],
@@ -59,6 +64,61 @@ function setup(api: { getTimeline: ReturnType<typeof vi.fn> }) {
 }
 
 describe('RunTimelinePage', () => {
+  it('shows cancel only for running translation runs with execution permission', () => {
+    const activeTranslation: WorkflowRunTimelineDto = {
+      ...timeline,
+      run: { ...timeline.run, status: 'RUNNING', finishedAt: null },
+    };
+    const { fixture, host } = setup({ getTimeline: vi.fn(() => of(activeTranslation)) }, true);
+
+    expect(
+      fixture.debugElement.queryAll(By.directive(Button)).some(
+        (element) => (element.componentInstance as Button).label === 'novelTranslate.runHistory.cancel',
+      ),
+    ).toBe(true);
+    expect(host.textContent).toContain('Huỷ');
+
+    const noPermission = setup({ getTimeline: vi.fn(() => of(activeTranslation)) });
+    expect(noPermission.host.textContent).not.toContain('Huỷ');
+
+    const completed = setup({ getTimeline: vi.fn(() => of(timeline)) }, true);
+    expect(completed.host.textContent).not.toContain('Huỷ');
+
+    const otherFlow = setup({
+      getTimeline: vi.fn(() => of({ ...activeTranslation, run: { ...activeTranslation.run, flowKey: 'review.chapter' } })),
+    }, true);
+    expect(otherFlow.host.textContent).not.toContain('Huỷ');
+  });
+
+  it('confirms, cancels using the novel ID in businessKey, and reloads the timeline', async () => {
+    const activeTranslation: WorkflowRunTimelineDto = {
+      ...timeline,
+      run: { ...timeline.run, businessKey: 'novel-7/chapter-61', status: 'RUNNING', finishedAt: null },
+    };
+    const getTimeline = vi.fn(() => of(activeTranslation));
+    const cancelRun = vi.fn(() => of(undefined));
+    const { fixture } = setup({ getTimeline, cancelRun }, true);
+    const confirm = vi
+      .spyOn(TestBed.inject(ConfirmDialogService), 'confirm')
+      .mockResolvedValue(true);
+    const cancelButton = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .find((element) => (element.componentInstance as Button).label === 'novelTranslate.runHistory.cancel');
+
+    cancelButton?.componentInstance.buttonClick.emit();
+    await fixture.whenStable();
+
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'novelTranslate.runHistory.cancelTitle',
+        confirmText: 'novelTranslate.runHistory.cancel',
+        variant: 'danger',
+      }),
+    );
+    expect(cancelRun).toHaveBeenCalledWith('novel-7', 'run-1');
+    expect(getTimeline).toHaveBeenCalledTimes(2);
+  });
+
   it('shows run summary, timeline rows, and expandable notes', () => {
     const { fixture, host } = setup({ getTimeline: vi.fn(() => of(timeline)) });
 

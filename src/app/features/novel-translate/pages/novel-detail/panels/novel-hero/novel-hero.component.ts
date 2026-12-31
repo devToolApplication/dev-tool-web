@@ -15,7 +15,9 @@ export class NovelHeroComponent {
   readonly progress = input<Progress | null>(null);
   readonly canExecute = input(false);
   readonly busy = input(false);
+  readonly stopAllBusy = input(false);
   readonly translateNext = output<void>();
+  readonly stopAll = output<void>();
 
   protected readonly stats = ['done', 'review', 'running', 'pending'] as const;
   protected readonly languages = computed(() =>

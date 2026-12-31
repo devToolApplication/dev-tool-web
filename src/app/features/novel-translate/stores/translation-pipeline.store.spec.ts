@@ -29,12 +29,14 @@ function setup(getStatus = vi.fn().mockReturnValue(of(running))) {
   const translate = vi.fn().mockReturnValue(of({ pipelineId: 'p1' }));
   const retryWaiting = vi.fn().mockReturnValue(of(undefined));
   const stopWaiting = vi.fn().mockReturnValue(of(undefined));
+  const cancelRun = vi.fn().mockReturnValue(of(undefined));
+  const stopNovel = vi.fn().mockReturnValue(of({ dequeued: 1, cancelled: 2, failed: 0 }));
   TestBed.configureTestingModule({
     providers: [
       TranslationPipelineStore,
       {
         provide: TranslationPipelineApiService,
-        useValue: { translate, getStatus, retryWaiting, stopWaiting },
+        useValue: { translate, getStatus, retryWaiting, stopWaiting, cancelRun, stopNovel },
       },
       { provide: ResourceRefreshService, useValue: { watch } },
     ],
@@ -47,6 +49,8 @@ function setup(getStatus = vi.fn().mockReturnValue(of(running))) {
     translate,
     retryWaiting,
     stopWaiting,
+    cancelRun,
+    stopNovel,
     watched: () => watched,
     early: () => subscribedBeforeFirstRead,
   };
@@ -81,6 +85,16 @@ describe('TranslationPipelineStore', () => {
 
     expect(t.stopWaiting).toHaveBeenCalledWith('n1', 'c1');
     expect(t.store.finished()).toBe(1);
+  });
+
+  it('cancels a workflow run and returns the novel stop counts', async () => {
+    const t = setup();
+
+    await t.store.cancelRun('n1', 'r1');
+    await expect(t.store.stopNovel('n1')).resolves.toEqual({ dequeued: 1, cancelled: 2, failed: 0 });
+
+    expect(t.cancelRun).toHaveBeenCalledWith('n1', 'r1');
+    expect(t.stopNovel).toHaveBeenCalledWith('n1');
   });
 
   it('releases the waiting action when the API fails', async () => {

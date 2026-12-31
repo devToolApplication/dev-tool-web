@@ -18,6 +18,52 @@ const run: WorkflowRunDto = {
 };
 
 describe('RunHistoryComponent', () => {
+  it('shows cancel only for a running run when execution permission is present', async () => {
+    TestBed.configureTestingModule({
+      imports: [NovelTranslateModule],
+      providers: provideSharedTesting(),
+    });
+    const fixture = TestBed.createComponent(RunHistoryComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('canExecute', true);
+    fixture.componentRef.setInput('runs', [{ ...run, status: 'RUNNING', finishedAt: null }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const cancelButton = Array.from(document.body.querySelectorAll<HTMLButtonElement>('app-button button')).find(
+      (candidate) => candidate.textContent?.includes('Huỷ'),
+    );
+    expect(cancelButton).toBeDefined();
+
+    const cancelled: string[] = [];
+    fixture.componentInstance.cancelRun.subscribe(
+      (value) => cancelled.push(value.runId),
+    );
+    cancelButton?.click();
+    expect(cancelled).toEqual(['r1']);
+    fixture.destroy();
+  });
+
+  it('does not show cancel for completed runs or without execution permission', async () => {
+    TestBed.configureTestingModule({
+      imports: [NovelTranslateModule],
+      providers: provideSharedTesting(),
+    });
+    const fixture = TestBed.createComponent(RunHistoryComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('canExecute', true);
+    fixture.componentRef.setInput('runs', [run]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.body.textContent).not.toContain('Huỷ');
+
+    fixture.componentRef.setInput('canExecute', false);
+    fixture.componentRef.setInput('runs', [{ ...run, status: 'RUNNING', finishedAt: null }]);
+    fixture.detectChanges();
+    expect(document.body.textContent).not.toContain('Huỷ');
+    fixture.destroy();
+  });
+
   it('shows runs and emits the selected timeline', async () => {
     TestBed.configureTestingModule({
       imports: [NovelTranslateModule],
@@ -76,6 +122,25 @@ describe('RunHistoryComponent', () => {
     expect(document.body.textContent).toContain('AI hết thời gian chờ');
     expect(document.body.textContent).not.toContain('FLOW_STOP');
     expect(document.body.textContent).not.toContain('AI_TIMEOUT');
+    fixture.destroy();
+  });
+  it('names each run by what it did and falls back to the flow key', async () => {
+    TestBed.configureTestingModule({ imports: [NovelTranslateModule], providers: provideSharedTesting() });
+    const fixture = TestBed.createComponent(RunHistoryComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('runs', [
+      { ...run, runId: 'a', kind: 'TRANSLATE' },
+      { ...run, runId: 'b', kind: 'REMEMBER' },
+      { ...run, runId: 'c', kind: 'FIX' },
+      { ...run, runId: 'd' },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const titles = Array.from(document.body.querySelectorAll('.nt-run-history__heading strong')).map(
+      (title) => title.textContent?.trim(),
+    );
+    expect(titles).toEqual(['Dịch chương', 'Ghi nhớ ngữ cảnh', 'Sửa lỗi', 'translation.chapter']);
     fixture.destroy();
   });
 });

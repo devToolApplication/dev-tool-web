@@ -1,5 +1,5 @@
 import { formatDateTime } from '@shared/utils/date-time';
-import type { WorkflowRunDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import type { ChapterRunDto, WorkflowRunDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
 import {
   workflowRunReasonKey,
   workflowRunStatusKey,
@@ -9,6 +9,7 @@ import {
 import type { BadgeVariant } from '@shared/ui/data-display/badge/badge.component';
 
 export interface WorkflowRunHistoryView extends WorkflowRunDto {
+  readonly titleLabel: string;
   readonly dateLabel: string;
   readonly durationLabel: string;
   readonly statusLabel: string;
@@ -17,9 +18,10 @@ export interface WorkflowRunHistoryView extends WorkflowRunDto {
   readonly waitingReasonLabel: string | null;
 }
 
-export function toWorkflowRunHistoryViews(runs: readonly WorkflowRunDto[]): readonly WorkflowRunHistoryView[] {
+export function toWorkflowRunHistoryViews(runs: readonly ChapterRunDto[]): readonly WorkflowRunHistoryView[] {
   return runs.map((run) => ({
     ...run,
+    titleLabel: run.kind ? `novelTranslate.runHistory.kind.${run.kind}` : run.flowKey,
     dateLabel: formatDateTime(run.createdAt),
     durationLabel: durationLabel(run.createdAt, run.finishedAt),
     statusLabel: workflowRunStatusKey(run.status, run.waitingReason),

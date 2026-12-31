@@ -7,6 +7,8 @@ import { unwrapData } from '@core/http/error-message';
 import type { WorkflowRunDto, WorkflowRunTimelineDto } from './workflow-run-history.dto';
 
 const workflowRunsUrl = () => `${environment.apiUrl.adminAiGenerator}/workflow-runs`;
+const novelUrl = (novelId: string) =>
+  `${environment.apiUrl.novelTranslateUrl}/novels/${encodeURIComponent(novelId)}`;
 
 @Injectable({ providedIn: 'root' })
 export class WorkflowRunHistoryApiService {
@@ -22,6 +24,24 @@ export class WorkflowRunHistoryApiService {
     return this.http
       .get<BaseResponse<WorkflowRunTimelineDto>>(
         `${workflowRunsUrl()}/${encodeURIComponent(runId)}/timeline`,
+      )
+      .pipe(map(unwrapData));
+  }
+
+  cancelRun(novelId: string, runId: string): Observable<void> {
+    return this.http
+      .post<BaseResponse<{ readonly runId: string }>>(
+        `${novelUrl(novelId)}/workflow-runs/${encodeURIComponent(runId)}/cancel`,
+        {},
+      )
+      .pipe(map(unwrapData), map(() => undefined));
+  }
+
+  stopNovel(novelId: string): Observable<{ dequeued: number; cancelled: number; failed: number }> {
+    return this.http
+      .post<BaseResponse<{ dequeued: number; cancelled: number; failed: number }>>(
+        `${novelUrl(novelId)}/stop`,
+        {},
       )
       .pipe(map(unwrapData));
   }

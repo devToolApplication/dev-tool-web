@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { environment } from '../../../../enviroment/environment';
 import { ApiEnvelopeError } from '@core/http/error-message';
 import { WorkflowRunHistoryApiService } from './workflow-run-history-api.service';
 import type { WorkflowRunDto, WorkflowRunTimelineDto } from './workflow-run-history.dto';
@@ -45,7 +46,13 @@ describe('WorkflowRunHistoryApiService', () => {
   });
 
   it('loads one timeline with an encoded run ID', () => {
-    const timeline: WorkflowRunTimelineDto = { run, xml: '<definitions />', steps: [] };
+    const timeline: WorkflowRunTimelineDto & {
+      run: WorkflowRunTimelineDto['run'] & { businessKey: string };
+    } = {
+      run: { ...run, businessKey: 'n1/c1' },
+      xml: '<definitions />',
+      steps: [],
+    };
     let result: WorkflowRunTimelineDto | undefined;
     service.getTimeline('run/1').subscribe((value) => (result = value));
 
@@ -54,6 +61,32 @@ describe('WorkflowRunHistoryApiService', () => {
     request.flush({ data: timeline });
 
     expect(result).toEqual(timeline);
+  });
+
+  it('cancels a workflow run through novel-translate-service', () => {
+    let completed = false;
+    service.cancelRun('n 1', 'run/1').subscribe(() => (completed = true));
+
+    const request = http.expectOne(
+      `${environment.apiUrl.novelTranslateUrl}/novels/n%201/workflow-runs/run%2F1/cancel`,
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({});
+    request.flush({ data: { runId: 'run/1' } });
+
+    expect(completed).toBe(true);
+  });
+
+  it('stops a novel and returns dequeued, cancelled, and failed counts', () => {
+    let result: { dequeued: number; cancelled: number; failed: number } | undefined;
+    service.stopNovel('n 1').subscribe((value) => (result = value));
+
+    const request = http.expectOne(`${environment.apiUrl.novelTranslateUrl}/novels/n%201/stop`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({});
+    request.flush({ data: { dequeued: 4, cancelled: 2, failed: 1 } });
+
+    expect(result).toEqual({ dequeued: 4, cancelled: 2, failed: 1 });
   });
 
   it('preserves API envelope errors', () => {
