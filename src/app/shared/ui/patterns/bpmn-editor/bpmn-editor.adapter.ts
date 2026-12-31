@@ -1,4 +1,3 @@
-import '@bpmn-io/properties-panel/assets/properties-panel.css';
 import { InjectionToken } from '@angular/core';
 import { toFlowGraph } from './bpmn-graph';
 import type { ModdleDefinitions } from './bpmn-graph';

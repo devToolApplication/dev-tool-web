@@ -54,4 +54,3 @@ declare module '@bpmn-io/properties-panel/preact/jsx-runtime' {
   export function jsx(type: string, props: Record<string, unknown>, key?: string): unknown;
 }
 
-declare module '@bpmn-io/properties-panel/assets/properties-panel.css';
