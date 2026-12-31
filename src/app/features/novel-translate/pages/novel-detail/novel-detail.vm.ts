@@ -55,3 +55,7 @@ export function toDetailTabs(canRead: boolean, proposals = 0): AppTabItem[] {
       : []),
   ];
 }
+
+export function toDetailTab(_query: string | null, _canRead: boolean): string {
+  return 'chapters';
+}

@@ -1,4 +1,4 @@
-import { formatWaitingTime, toChapterFilters, toDetailTabs } from './novel-detail.vm';
+import { formatWaitingTime, toChapterFilters, toDetailTab, toDetailTabs } from './novel-detail.vm';
 
 describe('novel-detail.vm', () => {
   it('gắn số chương vào từng bộ lọc, chưa có số thì để trống', () => {
@@ -8,10 +8,23 @@ describe('novel-detail.vm', () => {
   });
 
   it('chỉ hiện các tab ngữ cảnh khi được đọc', () => {
-    expect(toDetailTabs(false)).toHaveLength(1);
-    const tabs = toDetailTabs(true);
-    expect(tabs.map((tab) => tab.value)).toContain('rules');
-    expect(tabs.map((tab) => tab.value)).not.toContain('facts');
+    expect(toDetailTabs(false).map((tab) => tab.value)).toEqual(['chapters']);
+    expect(toDetailTabs(true).map((tab) => tab.value)).toEqual([
+      'chapters',
+      'proposals',
+      'terms',
+      'style',
+      'publish',
+    ]);
+  });
+
+  it('maps old tab queries to grouped tabs without bypassing read permission', () => {
+    expect(toDetailTab('address', true)).toBe('style');
+    expect(toDetailTab('rules', true)).toBe('style');
+    expect(toDetailTab('genres', true)).toBe('publish');
+    expect(toDetailTab('audio', true)).toBe('publish');
+    expect(toDetailTab('unknown', true)).toBe('chapters');
+    expect(toDetailTab('rules', false)).toBe('chapters');
   });
 
   it('formats a valid wait time in the browser timezone and omits invalid times', () => {

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GenreApiService } from '../../api/genre-api.service';
 import { PermissionService } from '@core/auth/permission.service';
 import { NovelsApiService } from '../../api/novels-api.service';
@@ -73,5 +73,15 @@ describe('NovelListPage', () => {
     expect(titles()).toEqual(['T']);
     expect(host.querySelector('app-quick-filters')?.textContent).toContain('Cần duyệt');
     expect(host.querySelector('app-quick-filters')?.textContent).toContain('1');
+  });
+
+  it('keeps the source search button on the novel list', () => {
+    const fixture = setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('app-button button');
+
+    button?.click();
+    expect(button).not.toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/novel-translate/source-search']);
   });
 });
