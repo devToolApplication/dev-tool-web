@@ -124,4 +124,23 @@ describe('RunHistoryComponent', () => {
     expect(document.body.textContent).not.toContain('AI_TIMEOUT');
     fixture.destroy();
   });
+  it('names each run by what it did and falls back to the flow key', async () => {
+    TestBed.configureTestingModule({ imports: [NovelTranslateModule], providers: provideSharedTesting() });
+    const fixture = TestBed.createComponent(RunHistoryComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('runs', [
+      { ...run, runId: 'a', kind: 'TRANSLATE' },
+      { ...run, runId: 'b', kind: 'REMEMBER' },
+      { ...run, runId: 'c', kind: 'FIX' },
+      { ...run, runId: 'd' },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const titles = Array.from(document.body.querySelectorAll('.nt-run-history__heading strong')).map(
+      (title) => title.textContent?.trim(),
+    );
+    expect(titles).toEqual(['Dịch chương', 'Ghi nhớ ngữ cảnh', 'Sửa lỗi', 'translation.chapter']);
+    fixture.destroy();
+  });
 });

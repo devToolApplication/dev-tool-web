@@ -5,6 +5,7 @@ import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
+import type { TranslationRunKind } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
 import type { PipelineJob, PipelineStatus } from '../models/pipeline.model';
 
 const novelsBase = () => `${environment.apiUrl.novelTranslateUrl}/novels`;
@@ -49,6 +50,17 @@ export class TranslationPipelineApiService {
     return this.http
       .post<BaseResponse<unknown>>(waitingUrl(novelId, chapterId, 'stop'), {})
       .pipe(map(() => undefined));
+  }
+
+  runKinds(
+    novelId: string,
+    chapterId: string,
+  ): Observable<readonly { runId: string; kind: TranslationRunKind }[]> {
+    return this.http
+      .get<BaseResponse<{ runId: string; kind: TranslationRunKind }[]>>(
+        `${novelsBase()}/${encodeURIComponent(novelId)}/chapters/${encodeURIComponent(chapterId)}/workflow-runs`,
+      )
+      .pipe(map(unwrapData));
   }
 
   cancelRun(novelId: string, runId: string): Observable<void> {

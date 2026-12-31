@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { WorkflowRunDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import type { ChapterRunDto, WorkflowRunDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
 import { toWorkflowRunHistoryViews } from './run-history.vm';
 
 @Component({
@@ -12,7 +12,7 @@ import { toWorkflowRunHistoryViews } from './run-history.vm';
 export class RunHistoryComponent {
   readonly open = input(false);
   readonly chapterTitle = input('');
-  readonly runs = input<readonly WorkflowRunDto[]>([]);
+  readonly runs = input<readonly ChapterRunDto[]>([]);
   readonly canExecute = input(false);
   readonly loading = input(false);
   readonly error = input<string | null>(null);

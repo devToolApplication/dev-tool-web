@@ -103,6 +103,7 @@ function setup(
       {
         provide: TranslationPipelineApiService,
         useValue: {
+          runKinds: vi.fn(() => of([])),
           translate,
           retryWaiting,
           stopWaiting,

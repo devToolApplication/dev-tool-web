@@ -10,6 +10,13 @@ export interface WorkflowRunDto {
   readonly waitingUntil: string | null;
 }
 
+/** What a translation run was for. The flow engine does not know it; novel-translate does. */
+export type TranslationRunKind = 'TRANSLATE' | 'FIX' | 'REMEMBER';
+
+export interface ChapterRunDto extends WorkflowRunDto {
+  readonly kind?: TranslationRunKind;
+}
+
 export interface WorkflowRunTimelineRunDto extends WorkflowRunDto {
   readonly businessKey: string;
 }

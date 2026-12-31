@@ -15,7 +15,7 @@
     @for (run of views(); track run.runId) {
       <article class="nt-run-history__item">
         <div class="nt-run-history__heading">
-          <strong>{{ run.flowKey }}</strong>
+          <strong>{{ run.titleLabel | translateContent }}</strong>
           <app-badge [label]="run.statusLabel" [variant]="run.statusVariant"></app-badge>
         </div>
         <dl>
