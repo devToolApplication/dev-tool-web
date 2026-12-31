@@ -1,4 +1,8 @@
-<section class="wf-run-timeline" role="tabpanel" aria-label="{{ 'workflow.runs.tab.timeline' | translateContent }}">
+<section
+  class="wf-run-timeline"
+  role="tabpanel"
+  aria-label="{{ 'workflow.runs.tab.timeline' | translateContent }}"
+>
   <div class="wf-run-timeline__tools">
     <app-toggle-switch
       label="workflow.runs.onlyErrorsAndWaits"
@@ -9,21 +13,29 @@
 
   <div class="wf-run-timeline__columns" aria-hidden="true">
     <span></span>
-    <span class="wf-run-timeline__name-head">{{ 'workflow.runs.stepColumn' | translateContent }}</span>
+    <span class="wf-run-timeline__name-head">{{
+      'workflow.runs.stepColumn' | translateContent
+    }}</span>
     <span>{{ 'workflow.runs.note.time' | translateContent }}</span>
     <span class="wf-run-timeline__axis">
       @for (tick of axisTicks(); track tick.percent) {
         <span [style.left.%]="tick.percent">{{ tick.label }}</span>
       }
     </span>
-    <span class="wf-run-timeline__duration-head">{{ 'workflow.runs.duration' | translateContent }}</span>
+    <span class="wf-run-timeline__duration-head">{{
+      'workflow.runs.duration' | translateContent
+    }}</span>
     <span></span>
   </div>
 
   @for (row of rows(); track row.id; let index = $index) {
     <article
       class="wf-run-step"
-      [class]="'wf-run-step wf-run-step--' + row.state.toLowerCase() + (row.kind === 'wait' ? ' wf-run-step--wait' : '')"
+      [class]="
+        'wf-run-step wf-run-step--' +
+        row.state.toLowerCase() +
+        (row.kind === 'wait' ? ' wf-run-step--wait' : '')
+      "
     >
       <button
         type="button"
@@ -39,19 +51,33 @@
             <i>{{ 'workflow.runs.attemptLabel' | translateContent }} {{ row.attempt }}</i>
           }
           <small>
-            @if (row.outcomeLabel) { {{ row.outcomeLabel | translateContent }} }
-            @if (row.waitReasonLabel) { {{ row.waitReasonLabel | translateContent }} }
-            @if (row.until) { · {{ 'workflow.runs.waitingUntil' | translateContent }} {{ dateTime(row.until) }} }
+            @if (row.outcomeLabel) {
+              {{ row.outcomeLabel | translateContent }}
+            }
+            @if (row.waitReasonLabel) {
+              {{ row.waitReasonLabel | translateContent }}
+            }
+            @if (row.until) {
+              · {{ 'workflow.runs.waitingUntil' | translateContent }} {{ dateTime(row.until) }}
+            }
             @if (row.errorCodeLabel) {
-              @if (row.outcomeLabel || row.waitReasonLabel) { · }
+              @if (row.outcomeLabel || row.waitReasonLabel) {
+                ·
+              }
               {{ row.errorCodeLabel | translateContent }}
-              @if (row.errorMessage) { · {{ row.errorMessage }} }
+              @if (row.errorMessage) {
+                · {{ row.errorMessage }}
+              }
             }
           </small>
         </span>
         <span class="wf-run-step__time">{{ dateTime(row.startedAt) }}</span>
         <span class="wf-run-step__track">
-          <span class="wf-run-step__bar" [style.left.%]="row.leftPercent" [style.width.%]="row.widthPercent"></span>
+          <span
+            class="wf-run-step__bar"
+            [style.left.%]="row.leftPercent"
+            [style.width.%]="row.widthPercent"
+          ></span>
         </span>
         <span class="wf-run-step__duration">{{ row.durationLabel }}</span>
         <app-badge [label]="row.stateLabel" [variant]="row.stateVariant"></app-badge>
@@ -59,26 +85,92 @@
       @if (expandedSteps().has(index)) {
         <div class="wf-run-step__notes" [id]="'workflow-run-step-' + index">
           <dl class="wf-run-note">
-            <div><dt>{{ 'workflow.runs.note.startedAt' | translateContent }}</dt><dd>{{ dateTime(row.startedAt) }}</dd></div>
+            <div>
+              <dt>{{ 'workflow.runs.note.startedAt' | translateContent }}</dt>
+              <dd>{{ dateTime(row.startedAt) }}</dd>
+            </div>
             @if (row.state !== 'RUNNING' && row.state !== 'WAITING') {
-              <div><dt>{{ 'workflow.runs.note.endedAt' | translateContent }}</dt><dd>{{ dateTime(row.endedAt) }}</dd></div>
+              <div>
+                <dt>{{ 'workflow.runs.note.endedAt' | translateContent }}</dt>
+                <dd>{{ dateTime(row.endedAt) }}</dd>
+              </div>
             }
             @if (row.details.models.length) {
-              <div><dt>{{ 'workflow.runs.note.model' | translateContent }}</dt><dd>@for (model of row.details.models; track model; let last = $last) { {{ model }}@if (!last) { · } }</dd></div>
+              <div>
+                <dt>{{ 'workflow.runs.note.model' | translateContent }}</dt>
+                <dd>
+                  @for (model of row.details.models; track model; let last = $last) {
+                    {{ model }}
+                    @if (!last) {
+                      ·
+                    }
+                  }
+                </dd>
+              </div>
             }
             @if (row.details.attempts.length) {
-              <div><dt>{{ 'workflow.runs.note.attempt' | translateContent }}</dt><dd>@for (attempt of row.details.attempts; track attempt; let last = $last) { {{ attempt }}@if (!last) { · } }</dd></div>
+              <div>
+                <dt>{{ 'workflow.runs.note.attempt' | translateContent }}</dt>
+                <dd>
+                  @for (attempt of row.details.attempts; track attempt; let last = $last) {
+                    {{ attempt }}
+                    @if (!last) {
+                      ·
+                    }
+                  }
+                </dd>
+              </div>
             }
             @if (row.details.errorCodes.length) {
-              <div><dt>{{ 'workflow.runs.note.errorCode' | translateContent }}</dt><dd>@for (errorCode of row.details.errorCodes; track errorCode; let last = $last) { {{ errorCode | translateContent }}@if (!last) { · } }</dd></div>
+              <div>
+                <dt>{{ 'workflow.runs.note.errorCode' | translateContent }}</dt>
+                <dd>
+                  @for (errorCode of row.details.errorCodes; track errorCode; let last = $last) {
+                    {{ errorCode | translateContent }}
+                    @if (!last) {
+                      ·
+                    }
+                  }
+                </dd>
+              </div>
             }
             @if (row.details.messages.length) {
-              <div><dt>{{ 'workflow.runs.note.errorMessage' | translateContent }}</dt><dd>@for (message of row.details.messages; track message; let last = $last) { {{ message }}@if (!last) { · } }</dd></div>
+              <div>
+                <dt>{{ 'workflow.runs.note.errorMessage' | translateContent }}</dt>
+                <dd>
+                  @for (message of row.details.messages; track message; let last = $last) {
+                    {{ message }}
+                    @if (!last) {
+                      ·
+                    }
+                  }
+                </dd>
+              </div>
             }
             @if (row.details.waitReasons.length) {
-              <div><dt>{{ 'workflow.runs.note.waitReason' | translateContent }}</dt><dd>@for (waitReason of row.details.waitReasons; track waitReason; let last = $last) { {{ waitReason | translateContent }}@if (!last) { · } }</dd></div>
+              <div>
+                <dt>{{ 'workflow.runs.note.waitReason' | translateContent }}</dt>
+                <dd>
+                  @for (waitReason of row.details.waitReasons; track waitReason; let last = $last) {
+                    {{ waitReason | translateContent }}
+                    @if (!last) {
+                      ·
+                    }
+                  }
+                </dd>
+              </div>
             }
           </dl>
+          @for (taskId of row.taskIds; track taskId) {
+            <app-button
+              class="wf-run-step__result-button"
+              variant="ai"
+              size="sm"
+              icon="pi pi-eye"
+              label="workflow.runs.aiResult.open"
+              (buttonClick)="openAiResult(row, taskId)"
+            ></app-button>
+          }
         </div>
       }
     </article>

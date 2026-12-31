@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { Button } from '@shared/ui/primitives/button/button';
+import { By } from '@angular/platform-browser';
 import { WorkflowModule } from '../../../workflow.module';
 import type { WorkflowStepView } from '../run-timeline.vm';
 import { RunTimelineStepsTabComponent } from './run-timeline-steps-tab.component';
@@ -31,7 +33,42 @@ describe('RunTimelineStepsTabComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('gpt-6-luna');
-    expect(fixture.nativeElement.querySelector('.wf-run-step__toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      fixture.nativeElement.querySelector('.wf-run-step__toggle')?.getAttribute('aria-expanded'),
+    ).toBe('true');
+  });
+
+  it('shows the result action only for notes with a task ID and emits the selected task', () => {
+    TestBed.configureTestingModule({ imports: [WorkflowModule] });
+    const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
+    fixture.componentRef.setInput('steps', [
+      {
+        ...step,
+        notes: [
+          { taskId: 'task-1', attempt: 1, errorCodeLabel: null, waitReasonLabel: null },
+          { attempt: 2, errorCodeLabel: null, waitReasonLabel: null },
+        ],
+      },
+    ]);
+    fixture.detectChanges();
+    const selected = vi.fn();
+    fixture.componentInstance.aiResultSelected.subscribe(selected);
+    (fixture.nativeElement.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const actions = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .filter(
+        (element) => (element.componentInstance as Button).label === 'workflow.runs.aiResult.open',
+      );
+    expect(actions).toHaveLength(1);
+
+    actions[0]!.componentInstance.buttonClick.emit();
+    expect(selected).toHaveBeenCalledWith({
+      taskId: 'task-1',
+      title: 'Chấm sát nghĩa',
+      block: 'meaning',
+    });
   });
 
   it('shows one labeled summary with unique note details', () => {
@@ -103,7 +140,9 @@ describe('RunTimelineStepsTabComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).toContain('Bắt đầu');
-    expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).not.toContain('Kết thúc');
+    expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).not.toContain(
+      'Kết thúc',
+    );
   });
 
   it('shows one start/end summary when a row has no notes', () => {
@@ -130,9 +169,12 @@ describe('RunTimelineStepsTabComponent', () => {
     ]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent.replace(/\s+/g, ' '))
-      .toContain('FUTURE_ERROR · The service returned a new failure');
-    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent).not.toContain('Lỗi không xác định');
+    expect(
+      fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent.replace(/\s+/g, ' '),
+    ).toContain('FUTURE_ERROR · The service returned a new failure');
+    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent).not.toContain(
+      'Lỗi không xác định',
+    );
   });
 
   it('keeps the original message next to a known error label in a collapsed row', () => {
@@ -143,7 +185,9 @@ describe('RunTimelineStepsTabComponent', () => {
     ]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent).toContain('socket hang up');
+    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent).toContain(
+      'socket hang up',
+    );
   });
 
   it('translates wait reasons and error codes in expanded notes', () => {
@@ -184,8 +228,12 @@ describe('RunTimelineStepsTabComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.wf-run-timeline__axis')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.wf-run-step__track .wf-run-step__bar')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.wf-run-step__duration')?.textContent).toContain('1m 00s');
+    expect(
+      fixture.nativeElement.querySelector('.wf-run-step__track .wf-run-step__bar'),
+    ).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.wf-run-step__duration')?.textContent).toContain(
+      '1m 00s',
+    );
   });
 
   it('renders retries and their wait as separate timeline rows', () => {
@@ -249,7 +297,9 @@ describe('RunTimelineStepsTabComponent', () => {
     fixture.componentRef.setInput('steps', [step]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="switch"][aria-label="Chỉ lỗi và chờ"]')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[role="switch"][aria-label="Chỉ lỗi và chờ"]'),
+    ).not.toBeNull();
   });
 
   it('filters successful rows out when only errors and waits is enabled', () => {
@@ -257,7 +307,14 @@ describe('RunTimelineStepsTabComponent', () => {
     const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
     fixture.componentRef.setInput('steps', [
       step,
-      { ...step, nodeId: 'failed', name: 'Failed step', state: 'FAILED', outcome: null, outcomeLabel: null },
+      {
+        ...step,
+        nodeId: 'failed',
+        name: 'Failed step',
+        state: 'FAILED',
+        outcome: null,
+        outcomeLabel: null,
+      },
     ]);
     fixture.detectChanges();
 

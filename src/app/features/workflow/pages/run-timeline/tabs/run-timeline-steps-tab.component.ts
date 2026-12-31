@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { formatDateTime } from '@shared/utils/date-time';
 import {
   deriveWorkflowTimeline,
@@ -18,22 +18,27 @@ import {
 export class RunTimelineStepsTabComponent {
   readonly steps = input.required<readonly WorkflowStepView[]>();
   readonly projection = input<WorkflowTimelineProjection | null>(null);
+  readonly aiResultSelected = output<{ taskId: string; title: string; block: string | null }>();
   protected readonly expandedSteps = signal<ReadonlySet<number>>(new Set());
   protected readonly onlyErrorsAndWaits = signal(false);
   protected readonly dateTime = formatDateTime;
   protected readonly rows = computed(() =>
-    filterWorkflowTimelineRows(this.projection()?.rows ?? this.derivedRows(), this.onlyErrorsAndWaits()),
+    filterWorkflowTimelineRows(
+      this.projection()?.rows ?? this.derivedRows(),
+      this.onlyErrorsAndWaits(),
+    ),
   );
   protected readonly axisTicks = computed(() => this.projection()?.axisTicks ?? []);
 
   private derivedRows(): readonly WorkflowTimelineRow[] {
     const steps = this.steps();
     const start = steps.find((step) => step.startedAt)?.startedAt ?? new Date().toISOString();
-    const end = steps
-      .flatMap((step) => [step.endedAt, ...step.notes.map((note) => note.at)])
-      .filter((value): value is string => !!value)
-      .sort()
-      .at(-1) ?? null;
+    const end =
+      steps
+        .flatMap((step) => [step.endedAt, ...step.notes.map((note) => note.at)])
+        .filter((value): value is string => !!value)
+        .sort()
+        .at(-1) ?? null;
     return deriveWorkflowTimeline(steps, start, end, Date.now()).rows;
   }
 
@@ -48,5 +53,9 @@ export class RunTimelineStepsTabComponent {
 
   toggleOnlyErrorsAndWaits(value: boolean | null): void {
     this.onlyErrorsAndWaits.set(value === true);
+  }
+
+  openAiResult(row: WorkflowTimelineRow, taskId: string): void {
+    this.aiResultSelected.emit({ taskId, title: row.name, block: row.block });
   }
 }

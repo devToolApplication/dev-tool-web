@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { PermissionService } from '@core/auth/permission.service';
@@ -19,6 +26,12 @@ import {
   workflowWaitReasonKey,
 } from './run-timeline.vm';
 
+interface AiResultSelection {
+  readonly taskId: string;
+  readonly title: string;
+  readonly block: string | null;
+}
+
 @Component({
   selector: 'wf-run-timeline-page',
   standalone: false,
@@ -37,8 +50,11 @@ export class RunTimelinePage {
   protected readonly canExecute = computed(() => this.permissions.has('NOVEL_TRANSLATE_EXECUTE'));
   protected readonly runId = this.route.snapshot.paramMap.get('runId') ?? '';
   protected readonly cancelling = signal(false);
+  protected readonly aiResult = signal<AiResultSelection | null>(null);
   protected readonly tab = signal<'timeline' | 'diagram'>('timeline');
-  protected readonly steps = computed(() => toWorkflowStepViews(this.store.timeline()?.steps ?? []));
+  protected readonly steps = computed(() =>
+    toWorkflowStepViews(this.store.timeline()?.steps ?? []),
+  );
   protected readonly timelineView = computed(() => {
     const timeline = this.store.timeline();
     return timeline
@@ -50,7 +66,9 @@ export class RunTimelinePage {
         )
       : null;
   });
-  protected readonly diagramView = computed(() => toBpmnRunView(this.store.timeline()?.steps ?? []));
+  protected readonly diagramView = computed(() =>
+    toBpmnRunView(this.store.timeline()?.steps ?? []),
+  );
   protected readonly statusVariant = computed(() => {
     const run = this.store.timeline()?.run;
     return run ? workflowRunStatusVariant(run.status, run.waitingReason) : 'muted';
@@ -58,9 +76,14 @@ export class RunTimelinePage {
   protected readonly errorMessage = computed(
     () => extractErrorMessage(this.store.error()) ?? 'workflow.runs.loadFailed',
   );
+  protected readonly taskErrorMessage = computed(
+    () => extractErrorMessage(this.store.taskError()) ?? 'workflow.runs.aiResult.loadFailed',
+  );
   protected readonly statusKey = computed(() => {
     const run = this.store.timeline()?.run;
-    return run ? workflowRunStatusKey(run.status, run.waitingReason) : 'workflow.runs.status.UNKNOWN';
+    return run
+      ? workflowRunStatusKey(run.status, run.waitingReason)
+      : 'workflow.runs.status.UNKNOWN';
   });
   protected readonly reasonKey = computed(() => {
     const reason = this.store.timeline()?.run.reason;
@@ -121,15 +144,27 @@ export class RunTimelinePage {
         },
         error: (error: unknown) => {
           this.cancelling.set(false);
-          this.toast.error(
-            extractErrorMessage(error) ?? 'novelTranslate.runHistory.cancelFailed',
-          );
+          this.toast.error(extractErrorMessage(error) ?? 'novelTranslate.runHistory.cancelFailed');
         },
       });
+  }
+
+  openAiResult(selection: AiResultSelection): void {
+    this.aiResult.set(selection);
+    this.store.loadTask(this.runId, selection.taskId);
+  }
+
+  closeAiResult(): void {
+    this.aiResult.set(null);
+    this.store.clearTask();
+  }
+
+  retryAiResult(): void {
+    const selection = this.aiResult();
+    if (selection) this.store.loadTask(this.runId, selection.taskId);
   }
 
   setTab(value: string): void {
     if (value === 'timeline' || value === 'diagram') this.tab.set(value);
   }
-
 }

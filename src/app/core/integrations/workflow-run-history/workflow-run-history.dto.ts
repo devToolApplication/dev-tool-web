@@ -62,3 +62,19 @@ export interface WorkflowRunTimelineDto {
   readonly xml: string;
   readonly steps: readonly WorkflowStepDto[];
 }
+
+export interface WorkflowTaskDto {
+  readonly taskId: string;
+  readonly status: string;
+  readonly errorCode: string | null;
+  readonly errorMessage: string | null;
+  readonly provider: string | null;
+  readonly model: string | null;
+  readonly createdAt: string | null;
+  readonly startedAt: string | null;
+  readonly finishedAt: string | null;
+  readonly prompt: string | null;
+  readonly outputSchema: Readonly<Record<string, unknown>> | null;
+  readonly result: unknown | null;
+  readonly rawText: string | null;
+}

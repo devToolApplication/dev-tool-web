@@ -12,6 +12,7 @@ import { PromptDrawerComponent } from './components/prompt-drawer/prompt-drawer.
 import { RunTimelinePage } from './pages/run-timeline/run-timeline.page';
 import { RunTimelineStepsTabComponent } from './pages/run-timeline/tabs/run-timeline-steps-tab.component';
 import { RunTimelineDiagramTabComponent } from './pages/run-timeline/tabs/run-timeline-diagram-tab.component';
+import { AiResultDrawerComponent } from './components/ai-result-drawer/ai-result-drawer.component';
 
 @NgModule({
   declarations: [
@@ -23,6 +24,7 @@ import { RunTimelineDiagramTabComponent } from './pages/run-timeline/tabs/run-ti
     RunTimelinePage,
     RunTimelineStepsTabComponent,
     RunTimelineDiagramTabComponent,
+    AiResultDrawerComponent,
   ],
   imports: [CommonModule, SharedModule, RouterModule.forChild(workflowRoutes)],
   providers: provideWorkflowApi(),

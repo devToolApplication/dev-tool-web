@@ -49,12 +49,18 @@ describe('workflow translations', () => {
 
   it('includes localized diagram import recovery messages', () => {
     expect(translations.vi['workflow.editor.importFailed.title']).toBe('Không mở được sơ đồ này');
-    expect(translations.vi['workflow.editor.importFailed.draft']).toBe('Bản nháp bị hỏng. Bấm Bỏ nháp để quay về bản đang chạy.');
-    expect(translations.vi['workflow.editor.importFailed.phoneDraft'])
-      .toBe('Bản nháp bị hỏng. Hãy mở luồng trên máy tính để bỏ nháp và quay về bản đang chạy.');
-    expect(translations.vi['workflow.editor.importFailed.published'])
-      .toBe('Tải lại trang; nếu vẫn lỗi thì xem file BPMN để kiểm tra.');
-    expect(translations.en['workflow.editor.importFailed.title']).toBe('Could not open this diagram');
+    expect(translations.vi['workflow.editor.importFailed.draft']).toBe(
+      'Bản nháp bị hỏng. Bấm Bỏ nháp để quay về bản đang chạy.',
+    );
+    expect(translations.vi['workflow.editor.importFailed.phoneDraft']).toBe(
+      'Bản nháp bị hỏng. Hãy mở luồng trên máy tính để bỏ nháp và quay về bản đang chạy.',
+    );
+    expect(translations.vi['workflow.editor.importFailed.published']).toBe(
+      'Tải lại trang; nếu vẫn lỗi thì xem file BPMN để kiểm tra.',
+    );
+    expect(translations.en['workflow.editor.importFailed.title']).toBe(
+      'Could not open this diagram',
+    );
     expect(translations.en['workflow.editor.importFailed.draft']).toBeTruthy();
     expect(translations.en['workflow.editor.importFailed.phoneDraft']).toBeTruthy();
     expect(translations.en['workflow.editor.importFailed.published']).toBeTruthy();
@@ -79,6 +85,39 @@ describe('workflow translations', () => {
       expect(vi[key]).toBeTruthy();
       expect(en[key]).toBeTruthy();
     }
+  });
+
+  it('includes bilingual AI result drawer labels', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    for (const key of [
+      'workflow.runs.aiResult.open',
+      'workflow.runs.aiResult.tab.result',
+      'workflow.runs.aiResult.tab.prompt',
+      'workflow.runs.aiResult.tab.json',
+      'workflow.runs.aiResult.expired',
+      'workflow.runs.aiResult.running',
+      'workflow.runs.aiResult.notSaved',
+      'workflow.runs.aiResult.copyPrompt',
+      'workflow.runs.aiResult.showMore',
+      'workflow.runs.aiResult.field',
+      'workflow.runs.aiResult.value',
+      'workflow.runs.aiResult.severity.BLOCKER',
+      'workflow.runs.aiResult.severity.MAJOR',
+      'workflow.runs.aiResult.severity.MINOR',
+    ]) {
+      expect(vi[key]).toBeTruthy();
+      expect(en[key]).toBeTruthy();
+    }
+    expect(
+      Object.keys(vi)
+        .filter((key) => key.startsWith('workflow.runs.aiResult.'))
+        .sort(),
+    ).toEqual(
+      Object.keys(en)
+        .filter((key) => key.startsWith('workflow.runs.aiResult.'))
+        .sort(),
+    );
   });
 
   it('translates the backend STOPPED run status in both languages', () => {

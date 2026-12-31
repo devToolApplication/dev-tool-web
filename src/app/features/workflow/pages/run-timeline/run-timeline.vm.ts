@@ -1,5 +1,8 @@
 import type { BadgeVariant } from '@shared/ui/data-display/badge/badge.component';
-import type { BpmnElementMarker, BpmnElementOverlay } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.adapter';
+import type {
+  BpmnElementMarker,
+  BpmnElementOverlay,
+} from '@shared/ui/patterns/bpmn-editor/bpmn-editor.adapter';
 import type {
   WorkflowStepDto,
   WorkflowStepNoteDto,
@@ -43,6 +46,8 @@ export interface WorkflowTimelineRow {
   readonly id: string;
   readonly nodeId: string;
   readonly name: string;
+  readonly block: string | null;
+  readonly taskIds: readonly string[];
   readonly kind: 'step' | 'wait';
   readonly state: WorkflowStepState;
   readonly attempt: number | null;
@@ -99,7 +104,9 @@ export function formatDuration(startedAt: string | null, endedAt: string | null)
   return `${remainder}s`;
 }
 
-export function toWorkflowStepViews(steps: readonly WorkflowStepDto[]): readonly WorkflowStepView[] {
+export function toWorkflowStepViews(
+  steps: readonly WorkflowStepDto[],
+): readonly WorkflowStepView[] {
   return steps.map((step) => ({
     ...step,
     duration: formatDuration(step.startedAt, step.endedAt),
@@ -186,6 +193,7 @@ function timelineRowsForStep(
       id: `${step.nodeId}:attempt:${index + 1}`,
       nodeId: step.nodeId,
       name: step.name,
+      block: step.block,
       kind: 'step',
       state,
       attempt: runs.length > 1 ? index + 1 : laterAttempt(run.notes),
@@ -211,6 +219,7 @@ function timelineRowsForStep(
         id: `${step.nodeId}:wait:${index}`,
         nodeId: step.nodeId,
         name: step.name,
+        block: step.block,
         kind: 'wait',
         state: pending ? 'WAITING' : 'DONE',
         stateLabel: pending ? undefined : 'workflow.runs.stepState.WAIT_FINISHED',
@@ -240,7 +249,10 @@ interface StepRun {
  * One entry each time the block actually ran: from STARTED until it finished or had to wait.
  * The backend keeps the attempt number when a parked step resumes, so the events decide, not the number.
  */
-function stepRuns(step: WorkflowStepDto, notes: readonly WorkflowStepNoteDto[]): readonly StepRun[] {
+function stepRuns(
+  step: WorkflowStepDto,
+  notes: readonly WorkflowStepNoteDto[],
+): readonly StepRun[] {
   const runs: StepRun[] = [];
   let open: StepRun | null = null;
   const begin = (note: WorkflowStepNoteDto): StepRun => {
@@ -280,7 +292,11 @@ function sortStepNotes(notes: readonly WorkflowStepNoteDto[]): readonly Workflow
   return notes
     .map((note, index) => ({ note, index, at: parseTime(note.at) }))
     .sort((left, right) => {
-      if (left.note.seq !== undefined && right.note.seq !== undefined && left.note.seq !== right.note.seq) {
+      if (
+        left.note.seq !== undefined &&
+        right.note.seq !== undefined &&
+        left.note.seq !== right.note.seq
+      ) {
         return left.note.seq - right.note.seq;
       }
       if (left.at !== null && right.at !== null && left.at !== right.at) return left.at - right.at;
@@ -293,6 +309,7 @@ function makeTimelineRow(input: {
   readonly id: string;
   readonly nodeId: string;
   readonly name: string;
+  readonly block: string | null;
   readonly kind: 'step' | 'wait';
   readonly state: WorkflowStepState;
   readonly stateLabel?: string;
@@ -313,12 +330,16 @@ function makeTimelineRow(input: {
   const notes = input.notes ?? [];
   const errorCodeLabel = input.errorCode ? workflowRunErrorCodeKey(input.errorCode) : null;
   const errorMessage = input.errorCode
-    ? notes.find((note) => note.errorCode === input.errorCode && note.message)?.message ?? null
+    ? (notes.find((note) => note.errorCode === input.errorCode && note.message)?.message ?? null)
     : null;
   return {
     id: input.id,
     nodeId: input.nodeId,
     name: input.name,
+    block: input.block,
+    taskIds: [
+      ...new Set(notes.map((note) => note.taskId).filter((taskId): taskId is string => !!taskId)),
+    ],
     kind: input.kind,
     state: input.state,
     attempt: input.attempt,
@@ -352,7 +373,11 @@ function makeTimelineRow(input: {
 }
 
 function uniqueValues<T>(values: readonly (T | null | undefined)[]): T[] {
-  return [...new Set(values.filter((value): value is T => value !== null && value !== undefined && value !== ''))];
+  return [
+    ...new Set(
+      values.filter((value): value is T => value !== null && value !== undefined && value !== ''),
+    ),
+  ];
 }
 
 function toWorkflowStepNoteView(note: WorkflowStepNoteDto): WorkflowStepNoteView {

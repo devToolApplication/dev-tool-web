@@ -4,10 +4,14 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '@core/auth/permission.service';
 import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
-import type { WorkflowRunTimelineDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import type {
+  WorkflowRunTimelineDto,
+  WorkflowTaskDto,
+} from '@core/integrations/workflow-run-history/workflow-run-history.dto';
 import { Button } from '@shared/ui/primitives/button/button';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { WorkflowModule } from '../../workflow.module';
@@ -43,7 +47,14 @@ const timeline: WorkflowRunTimelineDto = {
   ],
 };
 
-function setup(api: { getTimeline: ReturnType<typeof vi.fn>; cancelRun?: ReturnType<typeof vi.fn> }, canExecute = false) {
+function setup(
+  api: {
+    getTimeline: ReturnType<typeof vi.fn>;
+    getTask?: ReturnType<typeof vi.fn>;
+    cancelRun?: ReturnType<typeof vi.fn>;
+  },
+  canExecute = false,
+) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [WorkflowModule],
@@ -64,6 +75,112 @@ function setup(api: { getTimeline: ReturnType<typeof vi.fn>; cancelRun?: ReturnT
 }
 
 describe('RunTimelinePage', () => {
+  it('opens the task drawer and requests the selected task for the current run', () => {
+    const task: WorkflowTaskDto = {
+      taskId: 'task-1',
+      status: 'COMPLETED',
+      errorCode: null,
+      errorMessage: null,
+      provider: 'provider-a',
+      model: 'model-a',
+      createdAt: '2026-12-30T10:00:00Z',
+      startedAt: '2026-12-30T10:00:01Z',
+      finishedAt: '2026-12-30T10:00:02Z',
+      prompt: '{}',
+      outputSchema: {},
+      result: { answer: 'AI answer.' },
+      rawText: null,
+    };
+    const getTask = vi.fn(() => of(task));
+    const withTask: WorkflowRunTimelineDto = {
+      ...timeline,
+      steps: [{ ...timeline.steps[0]!, notes: [{ taskId: 'task-1', attempt: 1 }] }],
+    };
+    const { fixture, host } = setup({ getTimeline: vi.fn(() => of(withTask)), getTask });
+    (host.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const openButton = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .find(
+        (element) => (element.componentInstance as Button).label === 'workflow.runs.aiResult.open',
+      );
+
+    openButton?.componentInstance.buttonClick.emit();
+    fixture.detectChanges();
+
+    expect(getTask).toHaveBeenCalledWith('run-1', 'task-1');
+    expect(document.body.textContent).toContain('AI answer.');
+    fixture.destroy();
+  });
+
+  it('ignores a late response from the previously selected task', () => {
+    const first = new Subject<WorkflowTaskDto>();
+    const second = new Subject<WorkflowTaskDto>();
+    const getTask = vi.fn((_runId: string, taskId: string) =>
+      taskId === 'task-1' ? first : second,
+    );
+    const withTasks: WorkflowRunTimelineDto = {
+      ...timeline,
+      steps: [
+        {
+          ...timeline.steps[0]!,
+          notes: [
+            { taskId: 'task-1', attempt: 1 },
+            { taskId: 'task-2', attempt: 2 },
+          ],
+        },
+      ],
+    };
+    const { fixture, host } = setup({ getTimeline: vi.fn(() => of(withTasks)), getTask });
+    (host.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const openButtons = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .filter(
+        (element) => (element.componentInstance as Button).label === 'workflow.runs.aiResult.open',
+      );
+
+    openButtons[0]?.componentInstance.buttonClick.emit();
+    openButtons[1]?.componentInstance.buttonClick.emit();
+    second.next({
+      taskId: 'task-2',
+      status: 'COMPLETED',
+      errorCode: null,
+      errorMessage: null,
+      provider: 'provider-a',
+      model: 'model-a',
+      createdAt: '2026-12-30T10:00:00Z',
+      startedAt: null,
+      finishedAt: null,
+      prompt: '{}',
+      outputSchema: {},
+      result: { answer: 'New task answer.' },
+      rawText: null,
+    });
+    first.next({
+      taskId: 'task-1',
+      status: 'COMPLETED',
+      errorCode: null,
+      errorMessage: null,
+      provider: 'provider-a',
+      model: 'model-a',
+      createdAt: '2026-12-30T10:00:00Z',
+      startedAt: null,
+      finishedAt: null,
+      prompt: '{}',
+      outputSchema: {},
+      result: { answer: 'Late old answer.' },
+      rawText: null,
+    });
+    fixture.detectChanges();
+
+    expect(getTask).toHaveBeenNthCalledWith(1, 'run-1', 'task-1');
+    expect(getTask).toHaveBeenNthCalledWith(2, 'run-1', 'task-2');
+    expect(document.body.textContent).toContain('New task answer.');
+    expect(document.body.textContent).not.toContain('Late old answer.');
+    fixture.destroy();
+  });
+
   it('shows cancel only for running translation runs with execution permission', () => {
     const activeTranslation: WorkflowRunTimelineDto = {
       ...timeline,
@@ -72,9 +189,12 @@ describe('RunTimelinePage', () => {
     const { fixture, host } = setup({ getTimeline: vi.fn(() => of(activeTranslation)) }, true);
 
     expect(
-      fixture.debugElement.queryAll(By.directive(Button)).some(
-        (element) => (element.componentInstance as Button).label === 'novelTranslate.runHistory.cancel',
-      ),
+      fixture.debugElement
+        .queryAll(By.directive(Button))
+        .some(
+          (element) =>
+            (element.componentInstance as Button).label === 'novelTranslate.runHistory.cancel',
+        ),
     ).toBe(true);
     expect(host.textContent).toContain('Huỷ');
 
@@ -84,16 +204,29 @@ describe('RunTimelinePage', () => {
     const completed = setup({ getTimeline: vi.fn(() => of(timeline)) }, true);
     expect(completed.host.textContent).not.toContain('Huỷ');
 
-    const otherFlow = setup({
-      getTimeline: vi.fn(() => of({ ...activeTranslation, run: { ...activeTranslation.run, flowKey: 'review.chapter' } })),
-    }, true);
+    const otherFlow = setup(
+      {
+        getTimeline: vi.fn(() =>
+          of({
+            ...activeTranslation,
+            run: { ...activeTranslation.run, flowKey: 'review.chapter' },
+          }),
+        ),
+      },
+      true,
+    );
     expect(otherFlow.host.textContent).not.toContain('Huỷ');
   });
 
   it('confirms, cancels using the novel ID in businessKey, and reloads the timeline', async () => {
     const activeTranslation: WorkflowRunTimelineDto = {
       ...timeline,
-      run: { ...timeline.run, businessKey: 'novel-7/chapter-61', status: 'RUNNING', finishedAt: null },
+      run: {
+        ...timeline.run,
+        businessKey: 'novel-7/chapter-61',
+        status: 'RUNNING',
+        finishedAt: null,
+      },
     };
     const getTimeline = vi.fn(() => of(activeTranslation));
     const cancelRun = vi.fn(() => of(undefined));
@@ -103,7 +236,10 @@ describe('RunTimelinePage', () => {
       .mockResolvedValue(true);
     const cancelButton = fixture.debugElement
       .queryAll(By.directive(Button))
-      .find((element) => (element.componentInstance as Button).label === 'novelTranslate.runHistory.cancel');
+      .find(
+        (element) =>
+          (element.componentInstance as Button).label === 'novelTranslate.runHistory.cancel',
+      );
 
     cancelButton?.componentInstance.buttonClick.emit();
     await fixture.whenStable();
@@ -143,7 +279,9 @@ describe('RunTimelinePage', () => {
   });
 
   it('renders the backend error instead of an empty timeline', () => {
-    const { host } = setup({ getTimeline: vi.fn(() => throwError(() => new Error('Backend down'))) });
+    const { host } = setup({
+      getTimeline: vi.fn(() => throwError(() => new Error('Backend down'))),
+    });
 
     expect(host.textContent).toContain('Không tải được lịch sử chạy.');
     expect(host.textContent).not.toContain('This run has no recorded steps.');
@@ -152,7 +290,12 @@ describe('RunTimelinePage', () => {
   it('shows a running run with a wait reason as waiting in the summary', () => {
     const waitingTimeline: WorkflowRunTimelineDto = {
       ...timeline,
-      run: { ...timeline.run, status: 'RUNNING', waitingReason: 'MODEL_UNAVAILABLE', finishedAt: null },
+      run: {
+        ...timeline.run,
+        status: 'RUNNING',
+        waitingReason: 'MODEL_UNAVAILABLE',
+        finishedAt: null,
+      },
     };
     const { host } = setup({ getTimeline: vi.fn(() => of(waitingTimeline)) });
 
@@ -190,7 +333,9 @@ describe('RunTimelinePage', () => {
     expect(summary?.textContent).toContain('Tổng thời gian');
     expect(summary?.textContent).toContain('Số lỗi');
     expect(summary).not.toBeNull();
-    expect(summary!.compareDocumentPosition(tabs as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      summary!.compareDocumentPosition(tabs as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('hands the step colours and repeat counts to the diagram', () => {
@@ -202,17 +347,26 @@ describe('RunTimelinePage', () => {
     fixture.componentInstance.setTab('diagram');
     fixture.detectChanges();
 
-    const editor = fixture.debugElement.query(By.directive(BpmnEditorComponent)).componentInstance as BpmnEditorComponent;
+    const editor = fixture.debugElement.query(By.directive(BpmnEditorComponent))
+      .componentInstance as BpmnEditorComponent;
 
     expect(editor.elementMarkers()).toEqual([{ id: 'meaning', marker: 'app-bpmn-run-done' }]);
-    expect(editor.overlays()).toEqual([{ id: 'meaning', label: '×2', className: 'app-bpmn-overlay--done' }]);
+    expect(editor.overlays()).toEqual([
+      { id: 'meaning', label: '×2', className: 'app-bpmn-overlay--done' },
+    ]);
   });
 
   it('does not start a failed row with a separator when there is no outcome', () => {
     const failed: WorkflowRunTimelineDto = {
       ...timeline,
-      steps: [{ ...timeline.steps[0]!, state: 'FAILED', outcome: null,
-        notes: [{ attempt: 1, errorCode: 'ACCOUNT_UNAVAILABLE' }] }],
+      steps: [
+        {
+          ...timeline.steps[0]!,
+          state: 'FAILED',
+          outcome: null,
+          notes: [{ attempt: 1, errorCode: 'ACCOUNT_UNAVAILABLE' }],
+        },
+      ],
     };
     const { host } = setup({ getTimeline: vi.fn(() => of(failed)) });
 

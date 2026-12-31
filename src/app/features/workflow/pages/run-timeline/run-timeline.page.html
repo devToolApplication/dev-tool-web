@@ -1,6 +1,15 @@
-<app-page-shell title="workflow.runs.title" layout="wide" [loading]="store.loading()" [error]="null">
+<app-page-shell
+  title="workflow.runs.title"
+  layout="wide"
+  [loading]="store.loading()"
+  [error]="null"
+>
   @if (store.error()) {
-    <app-error-state [message]="errorMessage()" retryLabel="retry" (retry)="retry()"></app-error-state>
+    <app-error-state
+      [message]="errorMessage()"
+      retryLabel="retry"
+      (retry)="retry()"
+    ></app-error-state>
   } @else if (store.timeline(); as timeline) {
     <section class="wf-run-summary" aria-label="{{ 'workflow.runs.summary' | translateContent }}">
       <div class="wf-run-summary__identity">
@@ -17,7 +26,10 @@
           ></app-button>
         }
         @if (timeline.run.reason) {
-          <app-badge [label]="reasonKey() ?? 'workflow.runs.reason.UNKNOWN'" variant="muted"></app-badge>
+          <app-badge
+            [label]="reasonKey() ?? 'workflow.runs.reason.UNKNOWN'"
+            variant="muted"
+          ></app-badge>
         }
       </div>
       <dl class="wf-run-summary__facts">
@@ -43,12 +55,20 @@
           variant="info"
           [message]="
             (waitingReasonKey() ?? 'workflow.runs.waitReason.UNKNOWN') +
-            (timeline.run.waitingUntil ? ' · ' + ('workflow.runs.waitingUntil' | translateContent) + ' ' + dateTime(timeline.run.waitingUntil) : '')
+            (timeline.run.waitingUntil
+              ? ' · ' +
+                ('workflow.runs.waitingUntil' | translateContent) +
+                ' ' +
+                dateTime(timeline.run.waitingUntil)
+              : '')
           "
         ></app-alert>
       }
       @if (timelineView(); as totals) {
-        <dl class="wf-run-summary__totals" aria-label="{{ 'workflow.runs.summary' | translateContent }}">
+        <dl
+          class="wf-run-summary__totals"
+          aria-label="{{ 'workflow.runs.summary' | translateContent }}"
+        >
           <div>
             <dt>{{ 'workflow.runs.workingTime' | translateContent }}</dt>
             <dd>{{ timelineDuration(totals.workingTimeMs) }}</dd>
@@ -83,6 +103,7 @@
       <wf-run-timeline-steps-tab
         [steps]="steps()"
         [projection]="timelineView()"
+        (aiResultSelected)="openAiResult($event)"
       ></wf-run-timeline-steps-tab>
     } @else {
       <wf-run-timeline-diagram-tab
@@ -91,5 +112,19 @@
         [overlays]="diagramView().overlays"
       ></wf-run-timeline-diagram-tab>
     }
+
+    <wf-ai-result-drawer
+      [open]="aiResult() !== null"
+      [runId]="runId"
+      [taskId]="aiResult()?.taskId ?? ''"
+      [title]="aiResult()?.title ?? ''"
+      [block]="aiResult()?.block ?? null"
+      [task]="store.task()"
+      [loading]="store.taskLoading()"
+      [expired]="store.taskExpired()"
+      [error]="store.taskError() ? taskErrorMessage() : null"
+      (close)="closeAiResult()"
+      (retry)="retryAiResult()"
+    ></wf-ai-result-drawer>
   }
 </app-page-shell>

@@ -1,0 +1,109 @@
+<app-drawer
+  [open]="open()"
+  [title]="title()"
+  [subtitle]="taskId()"
+  size="lg"
+  (openChange)="close.emit()"
+>
+  <div class="wf-ai-result">
+    @if (loading()) {
+      <app-loading-skeleton type="detail" [rows]="5"></app-loading-skeleton>
+    } @else if (expired()) {
+      <app-empty-state title="workflow.runs.aiResult.expired" size="compact"></app-empty-state>
+    } @else if (error()) {
+      <app-error-state
+        [message]="error() ?? ''"
+        retryLabel="retry"
+        (retry)="retry.emit()"
+      ></app-error-state>
+    } @else if (!task()) {
+      <app-loading-skeleton type="detail" [rows]="3"></app-loading-skeleton>
+    } @else {
+      <app-key-value-list [items]="metadata()" layout="two-column"></app-key-value-list>
+      @if (task()?.errorMessage && task()?.status !== 'RUNNING') {
+        <app-alert variant="danger" [message]="task()?.errorMessage ?? ''"></app-alert>
+      }
+
+      <app-tabs
+        idPrefix="workflow-ai-result"
+        [tabs]="[
+          { value: 'result', label: 'workflow.runs.aiResult.tab.result' },
+          { value: 'prompt', label: 'workflow.runs.aiResult.tab.prompt' },
+          { value: 'json', label: 'workflow.runs.aiResult.tab.json' },
+        ]"
+        [value]="activeTab()"
+        (valueChange)="selectTab($event)"
+      ></app-tabs>
+
+      @switch (activeTab()) {
+        @case ('result') {
+          @if (taskRunning()) {
+            <app-empty-state
+              title="workflow.runs.aiResult.running"
+              size="compact"
+            ></app-empty-state>
+          } @else if (resultMode() === 'missing') {
+            <app-empty-state
+              title="workflow.runs.aiResult.notSaved"
+              size="compact"
+            ></app-empty-state>
+          } @else if (resultMode() === 'text') {
+            <pre class="wf-ai-result__text">{{ rawText() || task()?.result }}</pre>
+          } @else if (resultMode() === 'review') {
+            @if (reviewView(); as review) {
+              <div class="wf-ai-result__review-summary">
+                <app-badge
+                  [label]="
+                    review.passed
+                      ? 'workflow.runs.aiResult.passed'
+                      : 'workflow.runs.aiResult.notPassed'
+                  "
+                  [variant]="review.passed ? 'success' : 'danger'"
+                ></app-badge>
+                @for (item of reviewCounts(); track item.severity) {
+                  @if (item.count > 0) {
+                    <app-badge
+                      [label]="'workflow.runs.aiResult.severity.' + item.severity"
+                      [variant]="item.variant"
+                    ></app-badge>
+                  }
+                }
+              </div>
+            }
+            <app-table [config]="tableConfig()" [rows]="visibleRows()"></app-table>
+          } @else if (resultMode() === 'translation' || resultMode() === 'table') {
+            <app-table [config]="tableConfig()" [rows]="visibleRows()"></app-table>
+          } @else {
+            <app-json-viewer [value]="task()?.result" [showSearch]="false"></app-json-viewer>
+          }
+          @if (hasMoreRows()) {
+            <div class="wf-ai-result__more">
+              <app-button
+                variant="secondary"
+                label="workflow.runs.aiResult.showMore"
+                (buttonClick)="showMore()"
+              ></app-button>
+            </div>
+          }
+        }
+        @case ('prompt') {
+          <div class="wf-ai-result__prompt-actions">
+            <app-button
+              variant="secondary"
+              size="sm"
+              icon="pi pi-copy"
+              label="workflow.runs.aiResult.copyPrompt"
+              (buttonClick)="copyPrompt()"
+            ></app-button>
+          </div>
+          <pre class="wf-ai-result__text">{{
+            promptText() || ('workflow.runs.aiResult.notSaved' | translateContent)
+          }}</pre>
+        }
+        @case ('json') {
+          <app-json-viewer [value]="rawResult()" [showSearch]="false"></app-json-viewer>
+        }
+      }
+    }
+  </div>
+</app-drawer>
