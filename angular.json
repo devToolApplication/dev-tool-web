@@ -44,6 +44,7 @@
               "node_modules/diagram-js/assets/diagram-js.css",
               "node_modules/bpmn-js/dist/assets/bpmn-js.css",
               "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "node_modules/@bpmn-io/properties-panel/dist/assets/properties-panel.css",
               "src/theme/bpmn.css"
             ]
           },
@@ -121,6 +122,7 @@
               "node_modules/diagram-js/assets/diagram-js.css",
               "node_modules/bpmn-js/dist/assets/bpmn-js.css",
               "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "node_modules/@bpmn-io/properties-panel/dist/assets/properties-panel.css",
               "src/theme/bpmn.css"
             ]
           }
@@ -146,6 +148,7 @@
               "node_modules/diagram-js/assets/diagram-js.css",
               "node_modules/bpmn-js/dist/assets/bpmn-js.css",
               "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "node_modules/@bpmn-io/properties-panel/dist/assets/properties-panel.css",
               "src/theme/bpmn.css"
             ]
           }
