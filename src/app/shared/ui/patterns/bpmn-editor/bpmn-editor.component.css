@@ -29,22 +29,6 @@
   border-left: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
-  --bio-surface: var(--app-surface);
-  --bio-surface-overlay: var(--app-surface);
-  --bio-surface-subtle: var(--app-surface-alt);
-  --bio-surface-medium: var(--app-surface-soft);
-  --bio-surface-strong: var(--app-border-strong);
-  --bio-text: var(--app-text);
-  --bio-text-subtle: var(--app-text-muted);
-  --bio-text-subtlest: var(--app-text-muted);
-  --bio-border: var(--app-border);
-  --bio-border-subtle: var(--app-border-soft);
-  --bio-border-input: var(--app-input-border);
-  --bio-primary: var(--app-primary);
-  --bio-primary-hover: var(--app-primary-hover);
-  --bio-primary-surface: var(--app-active-bg);
-  --bio-focus: var(--app-primary);
-  --bio-focus-ring: var(--app-primary);
 }
 
 @media (max-width: 1279.98px) {
@@ -55,6 +39,47 @@
   .app-bpmn-editor__canvas {
     min-width: 0;
   }
+}
+
+/* The library sets its light palette on .bio-theme-parent, so the app colours go on that same element. */
+:host ::ng-deep .bio-theme-parent {
+  --bio-surface: var(--app-surface);
+  --bio-surface-overlay: var(--app-surface);
+  --bio-surface-subtle: var(--app-surface-alt);
+  --bio-surface-medium: var(--app-surface-soft);
+  --bio-surface-strong: var(--app-border-strong);
+  --bio-surface-inverted: var(--app-surface-strong);
+  --bio-text: var(--app-text);
+  --bio-text-subtle: var(--app-text-muted);
+  --bio-text-subtlest: var(--app-text-muted);
+  --bio-text-on-primary: var(--app-control-on-primary);
+  --bio-text-on-inverted: var(--app-text);
+  --bio-border: var(--app-border);
+  --bio-border-subtle: var(--app-border-soft);
+  --bio-border-disabled: var(--app-border-soft);
+  --bio-border-input: var(--app-input-border);
+  --bio-primary: var(--app-primary);
+  --bio-primary-hover: var(--app-primary-hover);
+  --bio-primary-surface: var(--app-active-bg);
+  --bio-primary-surface-strong: var(--app-active-border);
+  --bio-neutral: var(--app-neutral-text);
+  --bio-danger: var(--app-bad);
+  --bio-danger-hover: var(--app-bad);
+  --bio-danger-surface: var(--app-bad-bg);
+  --bio-danger-surface-subtle: var(--app-bad-bg);
+  --bio-warning: var(--app-warn-border);
+  --bio-warning-hover: var(--app-warn-border);
+  --bio-warning-text: var(--app-warn-text);
+  --bio-warning-surface: var(--app-warn-bg);
+  --bio-info: var(--app-link);
+  --bio-info-marker: var(--app-link);
+  --bio-info-on-inverted: var(--app-link);
+  --bio-focus: var(--app-primary);
+  --bio-focus-ring: var(--app-primary);
+  --bio-focus-ring-danger: var(--app-bad);
+  --bio-focus-ring-warning: var(--app-warn-border);
+  --bio-shadow: var(--app-overlay-scrim);
+  --bio-shadow-subtle: var(--app-overlay-scrim);
 }
 
 :host ::ng-deep .bio-properties-panel {
