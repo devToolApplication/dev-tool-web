@@ -55,7 +55,14 @@ export class AiResultDrawerComponent {
   protected readonly dateTime = formatDateTime;
   protected readonly resultView = computed(() => {
     const task = this.task();
-    return task ? toResultView(this.block() ?? '', task.result, task.prompt ?? '') : null;
+    return task
+      ? toResultView(
+          this.block() ?? '',
+          task.result,
+          task.prompt ?? '',
+          task.input,
+        )
+      : null;
   });
   protected readonly resultMode = computed<ResultMode>(() => {
     const task = this.task();
@@ -116,7 +123,12 @@ export class AiResultDrawerComponent {
       header,
       type: 'text',
       value: (row) => row.values[index] ?? '',
-      mobilePriority: index < 3 ? ((index + 1) as 1 | 2 | 3) : undefined,
+      mobilePriority:
+        this.resultView()?.type === 'review'
+          ? (Math.min(index + 1, 3) as 1 | 2 | 3)
+          : index < 3
+            ? ((index + 1) as 1 | 2 | 3)
+            : undefined,
       mono: index === 0,
     })),
   }));
@@ -239,11 +251,18 @@ export class AiResultDrawerComponent {
         'workflow.runs.aiResult.sentenceId',
         'workflow.runs.aiResult.severity',
         'workflow.runs.aiResult.feedback',
+        'workflow.runs.aiResult.source',
         'workflow.runs.aiResult.translation',
       ],
       rows: view.issues.map((issue, index) => ({
         id: `${issue.segmentId}:${index}`,
-        values: [issue.segmentId, issue.severity, issue.note, issue.translated ?? ''],
+        values: [
+          issue.segmentId,
+          issue.severity,
+          issue.note,
+          issue.source ?? '',
+          issue.translated ?? '',
+        ],
       })),
     };
   }

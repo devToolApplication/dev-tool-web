@@ -74,6 +74,7 @@ export interface WorkflowTaskDto {
   readonly startedAt: string | null;
   readonly finishedAt: string | null;
   readonly prompt: string | null;
+  readonly input?: Readonly<Record<string, unknown>> | null;
   readonly outputSchema: Readonly<Record<string, unknown>> | null;
   readonly result: unknown | null;
   readonly rawText: string | null;

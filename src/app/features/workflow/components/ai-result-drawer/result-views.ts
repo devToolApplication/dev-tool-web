@@ -15,6 +15,7 @@ export interface ReviewResultIssue {
   readonly segmentId: string;
   readonly severity: ReviewSeverity;
   readonly note: string;
+  readonly source: string | null;
   readonly translated: string | null;
 }
 
@@ -43,6 +44,7 @@ export function toResultView(
   block: string,
   result: unknown,
   prompt: string,
+  input: unknown = null,
 ): TranslationView | ReviewView | null {
   const normalizedBlock = block.toLowerCase();
   const data = record(result);
@@ -51,7 +53,12 @@ export function toResultView(
   if (normalizedBlock === 'translate' || normalizedBlock === 'fix') {
     const segments = translationSegments(data['segments']);
     if (!segments) return null;
-    const sourceById = new Map(promptSegments(prompt).map((segment) => [segment.id, segment.text]));
+    const sourceById = new Map(
+      (inputSegments(input, 'segments') ?? promptSegments(prompt)).map((segment) => [
+        segment.id,
+        segment.text,
+      ]),
+    );
     return {
       type: 'translation',
       rows: segments.map((segment) => ({
@@ -73,8 +80,16 @@ export function toResultView(
     }
     const issues = rawIssues.map(reviewIssue);
     if (issues.some((issue) => issue === null)) return null;
+    const sourceById = new Map(
+      (inputSegments(input, 'segments') ?? promptSegments(prompt)).map((item) => [
+        item.id,
+        item.text,
+      ]),
+    );
     const translationById = new Map(
-      promptSegments(prompt, 'translation').map((item) => [item.id, item.text]),
+      (inputSegments(input, 'translation') ?? promptSegments(prompt, 'translation')).map(
+        (item) => [item.id, item.text],
+      ),
     );
     const ordered = (issues as RawReviewIssue[])
       .map((issue, index) => ({
@@ -90,6 +105,7 @@ export function toResultView(
         segmentId: issue.segmentId,
         severity: issue.severity,
         note: issue.note,
+        source: sourceById.get(issue.segmentId) ?? null,
         translated: issue.translated,
       }));
     return { type: 'review', passed: status === 'PASS', issues: ordered };
@@ -118,6 +134,10 @@ export function formatTaskDuration(
 function promptSegments(prompt: string, key = 'segments'): PromptSegment[] {
   const parsed = promptData(prompt);
   return translationSegments(parsed?.[key]) ?? [];
+}
+
+function inputSegments(input: unknown, key: 'segments' | 'translation'): PromptSegment[] | null {
+  return translationSegments(record(input)?.[key]);
 }
 
 function promptData(prompt: string): Record<string, unknown> | null {

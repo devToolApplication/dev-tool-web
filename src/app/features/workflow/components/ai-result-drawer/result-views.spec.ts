@@ -60,18 +60,21 @@ describe('toResultView', () => {
             segmentId: 's1',
             severity: 'BLOCKER',
             note: 'Blocking issue.',
+            source: null,
             translated: 'Translated sentence.',
           },
           {
             segmentId: 's1',
             severity: 'MAJOR',
             note: 'Major issue.',
+            source: null,
             translated: 'Translated sentence.',
           },
           {
             segmentId: 's1',
             severity: 'MINOR',
             note: 'Small issue.',
+            source: null,
             translated: 'Translated sentence.',
           },
         ],
@@ -91,6 +94,84 @@ describe('toResultView', () => {
     ).toEqual({
       type: 'translation',
       rows: [{ id: 's1', source: null, translated: 'Target.' }],
+    });
+  });
+
+  it('uses input segments before parsing inline prompt variables for translation sources', () => {
+    const prompt = `## Dữ liệu\n${JSON.stringify({
+      segments: [{ id: 's1', text: 'Source from prompt.' }],
+    })}`;
+    expect(
+      toResultView(
+        'translate',
+        { segments: [{ id: 's1', text: 'New translation.' }] },
+        prompt,
+        { segments: [{ id: 's1', text: 'Source from input.' }] },
+      ),
+    ).toEqual({
+      type: 'translation',
+      rows: [{ id: 's1', source: 'Source from input.', translated: 'New translation.' }],
+    });
+  });
+
+  it('uses input segments and translation before parsing inline prompt variables for reviews', () => {
+    const prompt = `## Dữ liệu\n${JSON.stringify({
+      segments: [{ id: 's1', text: 'Source from prompt.' }],
+      translation: [{ id: 's1', text: 'Translation from prompt.' }],
+    })}`;
+    expect(
+      toResultView(
+        'meaning',
+        {
+          status: 'FAIL',
+          issues: [{ segmentId: 's1', severity: 'MAJOR', note: 'Issue.' }],
+        },
+        prompt,
+        {
+          segments: [{ id: 's1', text: 'Source from input.' }],
+          translation: [{ id: 's1', text: 'Current translation from input.' }],
+        },
+      ),
+    ).toEqual({
+      type: 'review',
+      passed: false,
+      issues: [
+        {
+          segmentId: 's1',
+          severity: 'MAJOR',
+          note: 'Issue.',
+          source: 'Source from input.',
+          translated: 'Current translation from input.',
+        },
+      ],
+    });
+  });
+
+  it('falls back to prompt fields independently when input does not provide them', () => {
+    const prompt = `## Dữ liệu\n${JSON.stringify({
+      segments: [{ id: 's1', text: 'Source from prompt.' }],
+      translation: [{ id: 's1', text: 'Translation from prompt.' }],
+    })}`;
+
+    expect(
+      toResultView(
+        'meaning',
+        { status: 'FAIL', issues: [{ segmentId: 's1', severity: 'MAJOR', note: 'Issue.' }] },
+        prompt,
+        { segments: [{ id: 's1', text: 'Source from input.' }] },
+      ),
+    ).toEqual({
+      type: 'review',
+      passed: false,
+      issues: [
+        {
+          segmentId: 's1',
+          severity: 'MAJOR',
+          note: 'Issue.',
+          source: 'Source from input.',
+          translated: 'Translation from prompt.',
+        },
+      ],
     });
   });
 

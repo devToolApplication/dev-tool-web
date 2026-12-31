@@ -171,4 +171,45 @@ describe('AiResultDrawerComponent', () => {
     expect(document.body.textContent).toContain('Text 204');
     fixture.destroy();
   });
+
+  it('uses task input segments for translation sources when prompts contain inline variables', () => {
+    const fixture = render({
+      block: 'translate',
+      task: {
+        ...task,
+        prompt: 'Translate {{segments}} using {{translation}}.',
+        input: {
+          segments: [{ id: 's1', text: 'Source from task input.' }],
+          translation: [{ id: 's1', text: 'Current translation from task input.' }],
+        },
+        result: { segments: [{ id: 's1', text: 'New translated sentence.' }] },
+      },
+    });
+
+    expect(document.body.textContent).toContain('Source from task input.');
+    expect(document.body.textContent).toContain('New translated sentence.');
+    fixture.destroy();
+  });
+
+  it('shows review source and current translation from task input by sentence ID', () => {
+    const fixture = render({
+      block: 'meaning',
+      task: {
+        ...task,
+        prompt: 'Review {{segments}} against {{translation}}.',
+        input: {
+          segments: [{ id: 's1', text: 'Source sentence from task input.' }],
+          translation: [{ id: 's1', text: 'Current translation from task input.' }],
+        },
+        result: {
+          status: 'FAIL',
+          issues: [{ segmentId: 's1', severity: 'MAJOR', note: 'Issue note.' }],
+        },
+      },
+    });
+
+    expect(document.body.textContent).toContain('Source sentence from task input.');
+    expect(document.body.textContent).toContain('Current translation from task input.');
+    fixture.destroy();
+  });
 });
