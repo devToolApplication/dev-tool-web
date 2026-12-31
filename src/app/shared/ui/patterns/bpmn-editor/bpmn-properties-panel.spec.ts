@@ -185,6 +185,7 @@ describe('BPMN properties panel with real bpmn-js', () => {
             service: 'text',
             name: 'Writer',
             usesAi: true,
+            defaultModelRole: 'fast',
             needs: [{ key: 'source', label: 'Source' }],
             gives: [{ key: 'draft', label: 'Draft' }],
             prompts: [{ key: 'draft', name: 'Draft prompt' }],
@@ -198,7 +199,12 @@ describe('BPMN properties panel with real bpmn-js', () => {
         ai: 'AI',
         prompt: 'Prompt',
         block: 'Block',
+        provider: 'Provider',
         model: 'Model',
+        noModelsAvailable: 'No models offered for this provider.',
+        claude: 'claude',
+        codex: 'codex',
+        agy: 'agy',
         retryDelays: 'Retry delays',
         needs: 'Needs',
         gives: 'Gives',
@@ -220,8 +226,12 @@ describe('BPMN properties panel with real bpmn-js', () => {
         [
           'writer',
           {
-            models: [{ provider: 'provider-x', model: 'model-y' }],
-            aliases: { fast: { provider: 'provider-x', model: 'model-y' } },
+            models: [
+              { provider: 'claude', model: 'sonnet' },
+              { provider: 'codex', model: 'gpt-codex' },
+              { provider: 'codex', model: 'codex-mini' },
+            ],
+            aliases: { fast: { provider: 'claude', model: 'sonnet' } },
           },
         ],
       ]),
@@ -265,7 +275,7 @@ describe('BPMN properties panel with real bpmn-js', () => {
     expect(groupsFor('End_1').map((group) => group.id)).toContain('end-behavior');
     expect(groupsFor('Rounds_1').map((group) => group.id)).toContain('rounds');
     expect(taskGroups.find((group) => group.id === 'ai')?.entries.map((entry) => entry.id)).toEqual(
-      ['ai-block', 'ai-model', 'ai-retry-delays', 'ai-needs-gives'],
+      ['ai-block', 'ai-provider', 'ai-model', 'ai-retry-delays', 'ai-needs-gives'],
     );
     expect(
       taskGroups.find((group) => group.id === 'prompt')?.entries.map((entry) => entry.id),
@@ -273,15 +283,42 @@ describe('BPMN properties panel with real bpmn-js', () => {
     const aiProvider = providers.find(
       (provider) => provider instanceof AiTaskPropertiesProvider,
     ) as AiTaskPropertiesProvider;
-    expect(aiProvider.resolveModel(element)).toEqual({ provider: 'provider-x', model: 'model-y' });
-    expect(aiProvider.modelOptions(element)).toContainEqual({
-      label: 'provider-x / model-y',
-      value: JSON.stringify(['provider-x', 'model-y']),
-    });
+    expect(aiProvider.providerOptions(element)).toEqual([
+      { label: 'fast', value: 'role:fast' },
+      { label: 'claude', value: 'claude' },
+      { label: 'codex', value: 'codex' },
+      { label: 'agy', value: 'agy' },
+    ]);
+    expect(aiProvider.selectedProvider(element)).toBe('role:fast');
+    expect(aiProvider.modelOptions(element, 'codex')).toEqual([
+      { label: 'gpt-codex', value: 'gpt-codex' },
+      { label: 'codex-mini', value: 'codex-mini' },
+    ]);
+    expect(aiProvider.modelOptions(element, 'agy')).toEqual([]);
     const legacyExport = await realAdapter.exportXml();
     expect(legacyExport).toContain('dt:modelRole="fast"');
     expect(legacyExport).not.toContain('dt:provider=');
     expect(legacyExport).not.toContain('dt:model=');
+    aiProvider.chooseProvider(element, 'agy');
+    const unchangedXml = await realAdapter.exportXml();
+    expect(unchangedXml).toContain('dt:modelRole="fast"');
+    expect(unchangedXml).not.toContain('dt:provider=');
+    expect(unchangedXml).not.toContain('dt:model=');
+    aiProvider.chooseProvider(element, 'codex');
+    const codexXml = await realAdapter.exportXml();
+    expect(codexXml).toContain('dt:provider="codex"');
+    expect(codexXml).toContain('dt:model="gpt-codex"');
+    expect(codexXml).not.toContain('dt:modelRole=');
+    const commandStack = engine.instance.get<{ undo(): void; redo(): void }>('commandStack');
+    commandStack.undo();
+    expect(await realAdapter.exportXml()).toContain('dt:modelRole="fast"');
+    commandStack.redo();
+    expect(await realAdapter.exportXml()).toContain('dt:model="gpt-codex"');
+    aiProvider.chooseProvider(element, 'role:fast');
+    const roleXml = await realAdapter.exportXml();
+    expect(roleXml).toContain('dt:modelRole="fast"');
+    expect(roleXml).not.toContain('dt:provider=');
+    expect(roleXml).not.toContain('dt:model=');
     const serviceProvider = engine.instance.get<{
       functionOptions(element: PropertiesElement): readonly { value: string }[];
       setImplementation(element: PropertiesElement, value: string): void;
@@ -443,7 +480,7 @@ describe('BPMN properties panel with real bpmn-js', () => {
     });
   });
 
-  it('keeps explicit provider/model values visible when the block has no model catalog', async () => {
+  it('keeps explicit provider/model values visible when no models are offered', async () => {
     const { adapter: realAdapter } = await createAdapter({
       ...EMPTY_BPMN_PANEL,
       blocks: {
@@ -453,12 +490,14 @@ describe('BPMN properties panel with real bpmn-js', () => {
             service: 'text',
             name: 'Writer',
             usesAi: true,
+            defaultModelRole: 'fast',
             needs: [],
             gives: [],
             prompts: [],
           },
         ],
       },
+      modelsByBlock: new Map([['writer', { models: [], aliases: {} }]]),
     });
     const xml = LEGACY_XML.replace(
       'dt:modelRole="fast"',
@@ -470,18 +509,20 @@ describe('BPMN properties panel with real bpmn-js', () => {
       .get<{ get(id: string): PropertiesElement }>('elementRegistry')
       .get('Task_1');
     const provider = engine.instance.get<{
-      resolveModel(element: PropertiesElement): unknown;
-      modelOptions(element: PropertiesElement): readonly { value: string }[];
+      providerOptions(element: PropertiesElement): readonly { value: string }[];
+      selectedProvider(element: PropertiesElement): string;
+      modelOptions(element: PropertiesElement, provider: string): readonly { value: string }[];
     }>('aiTaskPropertiesProvider');
 
     expect(graph.nodes[0]).toMatchObject({ provider: 'saved-provider', model: 'saved-model' });
-    expect(provider.resolveModel(element)).toEqual({
-      provider: 'saved-provider',
-      model: 'saved-model',
+    expect(provider.selectedProvider(element)).toBe('saved-provider');
+    expect(provider.providerOptions(element).at(-1)).toEqual({
+      label: 'saved-provider',
+      value: 'saved-provider',
     });
-    expect(provider.modelOptions(element)).toContainEqual({
-      label: 'saved-provider / saved-model',
-      value: JSON.stringify(['saved-provider', 'saved-model']),
+    expect(provider.modelOptions(element, 'saved-provider')).toContainEqual({
+      label: 'saved-model',
+      value: 'saved-model',
     });
     expect(await realAdapter.exportXml()).toContain('dt:model="saved-model"');
   });
