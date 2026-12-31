@@ -68,7 +68,12 @@ describe('workflow translations', () => {
       'workflow.runs.tab.timeline',
       'workflow.runs.tab.diagram',
       'workflow.runs.stepState.FAILED',
+      'workflow.runs.stepState.WAIT_FINISHED',
       'workflow.runs.note.model',
+      'workflow.runs.note.startedAt',
+      'workflow.runs.note.endedAt',
+      'workflow.runs.note.errorMessage',
+      'workflow.runs.note.waitReason',
       'workflow.runs.diagramUnavailable',
     ]) {
       expect(vi[key]).toBeTruthy();
@@ -79,6 +84,11 @@ describe('workflow translations', () => {
   it('translates the backend STOPPED run status in both languages', () => {
     expect(translations.vi['workflow.runs.status.STOPPED']).toBe('Đã dừng');
     expect(translations.en['workflow.runs.status.STOPPED']).toBe('Stopped');
+  });
+
+  it('labels finished waits in both languages', () => {
+    expect(translations.vi['workflow.runs.stepState.WAIT_FINISHED']).toBe('Đã chờ xong');
+    expect(translations.en['workflow.runs.stepState.WAIT_FINISHED']).toBe('Wait finished');
   });
 
   it('translates every run and wait reason without exposing enum codes', () => {
@@ -98,6 +108,19 @@ describe('workflow translations', () => {
       'USER_CANCELLED',
     ];
     const waitReasons = ['MODEL_UNAVAILABLE', 'AI_RETRY'];
+    const errorCodes = [
+      'SERVICE_RESTARTED',
+      'CANCELLED',
+      'TIMEOUT',
+      'PROVIDER_OVERLOADED',
+      'NETWORK_ERROR',
+      'CONTEXT_TOO_LONG',
+      'MCP_ERROR',
+      'MODEL_ERROR',
+      'CLI_ERROR',
+      'OUTPUT_SCHEMA_INVALID',
+      'TASK_ERROR',
+    ];
 
     for (const reason of reasons) {
       expect(vi[`workflow.runs.reason.${reason}`]).toBeTruthy();
@@ -106,6 +129,10 @@ describe('workflow translations', () => {
     for (const reason of waitReasons) {
       expect(vi[`workflow.runs.waitReason.${reason}`]).toBeTruthy();
       expect(en[`workflow.runs.waitReason.${reason}`]).toBeTruthy();
+    }
+    for (const code of errorCodes) {
+      expect(vi[`workflow.runs.error.${code}`]).toBeTruthy();
+      expect(en[`workflow.runs.error.${code}`]).toBeTruthy();
     }
     expect(vi['workflow.runs.reason.UNKNOWN']).toBeTruthy();
     expect(en['workflow.runs.reason.UNKNOWN']).toBeTruthy();

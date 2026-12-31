@@ -34,6 +34,107 @@ describe('RunTimelineStepsTabComponent', () => {
     expect(fixture.nativeElement.querySelector('.wf-run-step__toggle')?.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('shows one labeled summary with unique note details', () => {
+    TestBed.configureTestingModule({ imports: [WorkflowModule] });
+    const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
+    fixture.componentRef.setInput('steps', [
+      {
+        ...step,
+        notes: [
+          {
+            event: 'STARTED',
+            at: '2026-12-30T10:00:00Z',
+            model: 'gpt-6-luna',
+            attempt: 1,
+            errorCode: 'NETWORK_ERROR',
+            message: 'Network dropped',
+            waitReason: 'AI_RETRY',
+          },
+          {
+            event: 'FINISHED',
+            at: '2026-12-30T10:01:00Z',
+            model: 'gpt-6-luna',
+            attempt: 1,
+            errorCode: 'NETWORK_ERROR',
+            message: 'Network dropped',
+            waitReason: 'AI_RETRY',
+          },
+          {
+            event: 'FINISHED',
+            at: '2026-12-30T10:02:00Z',
+            errorCode: 'TIMEOUT',
+            message: 'Request timed out',
+          },
+        ],
+      },
+    ]);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.wf-run-note')).toHaveLength(1);
+    const summary = fixture.nativeElement.querySelector('.wf-run-note') as HTMLElement;
+    expect(summary.textContent).toContain('Bắt đầu');
+    expect(summary.textContent).toContain('Kết thúc');
+    expect(summary.textContent).toContain('Model');
+    expect(summary.textContent).toContain('Mã lỗi');
+    expect(summary.textContent).toContain('Thông báo lỗi');
+    expect(summary.textContent).toContain('Lý do chờ');
+    expect(summary.textContent?.match(/gpt-6-luna/g)).toHaveLength(1);
+    const attempt = [...summary.querySelectorAll('div')].find(
+      (field) => field.querySelector('dt')?.textContent?.trim() === 'Lần thử',
+    );
+    expect(attempt?.querySelector('dd')?.textContent?.trim()).toBe('1');
+    expect(summary.textContent?.match(/Lỗi mạng/g)).toHaveLength(1);
+    expect(summary.textContent?.match(/Quá thời gian chờ/g)).toHaveLength(1);
+    expect(summary.textContent?.match(/Network dropped/g)).toHaveLength(1);
+    expect(summary.textContent?.match(/Request timed out/g)).toHaveLength(1);
+    expect(summary.textContent).toContain('Request timed out');
+    expect(summary.textContent?.match(/Đang chờ thử lại AI/g)).toHaveLength(1);
+    expect(summary.textContent).not.toContain('1m 00s');
+  });
+
+  it('omits the end time while a step is running', () => {
+    TestBed.configureTestingModule({ imports: [WorkflowModule] });
+    const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
+    fixture.componentRef.setInput('steps', [{ ...step, state: 'RUNNING', endedAt: null }]);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).toContain('Bắt đầu');
+    expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).not.toContain('Kết thúc');
+  });
+
+  it('shows one start/end summary when a row has no notes', () => {
+    TestBed.configureTestingModule({ imports: [WorkflowModule] });
+    const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
+    fixture.componentRef.setInput('steps', [{ ...step, notes: [] }]);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.wf-run-note')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).toContain('Bắt đầu');
+    expect(fixture.nativeElement.querySelector('.wf-run-note')?.textContent).toContain('Kết thúc');
+  });
+
+  it('shows the note message instead of the unknown error label in a collapsed row', () => {
+    TestBed.configureTestingModule({ imports: [WorkflowModule] });
+    const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);
+    fixture.componentRef.setInput('steps', [
+      {
+        ...step,
+        notes: [{ errorCode: 'FUTURE_ERROR', message: 'The service returned a new failure' }],
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent)
+      .toContain('The service returned a new failure');
+    expect(fixture.nativeElement.querySelector('.wf-run-step__main')?.textContent).not.toContain('Lỗi không xác định');
+  });
+
   it('translates wait reasons and error codes in expanded notes', () => {
     TestBed.configureTestingModule({ imports: [WorkflowModule] });
     const fixture = TestBed.createComponent(RunTimelineStepsTabComponent);

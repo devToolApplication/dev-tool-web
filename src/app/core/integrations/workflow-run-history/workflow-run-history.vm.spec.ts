@@ -75,6 +75,17 @@ describe('codes the backend really sends', () => {
     'AGENT_OUTPUT_INVALID',
     'AGENT_RUN_FAILED',
     'AGENT_SDK_UNAVAILABLE',
+    'SERVICE_RESTARTED',
+    'CANCELLED',
+    'TIMEOUT',
+    'PROVIDER_OVERLOADED',
+    'NETWORK_ERROR',
+    'CONTEXT_TOO_LONG',
+    'MCP_ERROR',
+    'MODEL_ERROR',
+    'CLI_ERROR',
+    'OUTPUT_SCHEMA_INVALID',
+    'TASK_ERROR',
   ])('names the error %s in both languages', (code) => {
     const key = workflowRunErrorCodeKey(code);
     expect(key).toBe(`workflow.runs.error.${code}`);

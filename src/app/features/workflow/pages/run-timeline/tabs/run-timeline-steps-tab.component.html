@@ -44,7 +44,11 @@
             @if (row.until) { · {{ 'workflow.runs.waitingUntil' | translateContent }} {{ dateTime(row.until) }} }
             @if (row.errorCodeLabel) {
               @if (row.outcomeLabel || row.waitReasonLabel) { · }
-              {{ row.errorCodeLabel | translateContent }}
+              @if (row.errorCodeLabel === 'workflow.runs.error.UNKNOWN' && row.errorMessage) {
+                {{ row.errorMessage }}
+              } @else {
+                {{ row.errorCodeLabel | translateContent }}
+              }
             }
           </small>
         </span>
@@ -57,32 +61,27 @@
       </button>
       @if (expandedSteps().has(index)) {
         <div class="wf-run-step__notes" [id]="'workflow-run-step-' + index">
-          @if (row.notes.length === 0) {
-            <p class="wf-run-muted">{{ 'workflow.runs.noNotes' | translateContent }}</p>
-          } @else {
-            @for (note of row.notes; track note.seq ?? $index) {
-              <dl class="wf-run-note">
-                @if (note.at) {
-                  <div><dt>{{ 'workflow.runs.note.time' | translateContent }}</dt><dd>{{ dateTime(note.at) }}</dd></div>
-                }
-                @if (note.model) {
-                  <div><dt>{{ 'workflow.runs.note.model' | translateContent }}</dt><dd>{{ note.model }}</dd></div>
-                }
-                @if (note.attempt !== undefined) {
-                  <div><dt>{{ 'workflow.runs.note.attempt' | translateContent }}</dt><dd>{{ note.attempt }}</dd></div>
-                }
-                @if (note.errorCodeLabel) {
-                  <div><dt>{{ 'workflow.runs.note.errorCode' | translateContent }}</dt><dd>{{ note.errorCodeLabel | translateContent }}</dd></div>
-                }
-                @if (note.message) {
-                  <div><dt>{{ 'workflow.runs.note.message' | translateContent }}</dt><dd>{{ note.message }}</dd></div>
-                }
-                @if (note.waitReasonLabel || note.until) {
-                  <div><dt>{{ 'workflow.runs.note.wait' | translateContent }}</dt><dd>{{ note.waitReasonLabel | translateContent }}@if (note.until) { · {{ dateTime(note.until) }} }</dd></div>
-                }
-              </dl>
+          <dl class="wf-run-note">
+            <div><dt>{{ 'workflow.runs.note.startedAt' | translateContent }}</dt><dd>{{ dateTime(row.startedAt) }}</dd></div>
+            @if (row.state !== 'RUNNING' && row.state !== 'WAITING') {
+              <div><dt>{{ 'workflow.runs.note.endedAt' | translateContent }}</dt><dd>{{ dateTime(row.endedAt) }}</dd></div>
             }
-          }
+            @if (row.details.models.length) {
+              <div><dt>{{ 'workflow.runs.note.model' | translateContent }}</dt><dd>@for (model of row.details.models; track model; let last = $last) { {{ model }}@if (!last) { · } }</dd></div>
+            }
+            @if (row.details.attempts.length) {
+              <div><dt>{{ 'workflow.runs.note.attempt' | translateContent }}</dt><dd>@for (attempt of row.details.attempts; track attempt; let last = $last) { {{ attempt }}@if (!last) { · } }</dd></div>
+            }
+            @if (row.details.errorCodes.length) {
+              <div><dt>{{ 'workflow.runs.note.errorCode' | translateContent }}</dt><dd>@for (errorCode of row.details.errorCodes; track errorCode; let last = $last) { {{ errorCode | translateContent }}@if (!last) { · } }</dd></div>
+            }
+            @if (row.details.messages.length) {
+              <div><dt>{{ 'workflow.runs.note.errorMessage' | translateContent }}</dt><dd>@for (message of row.details.messages; track message; let last = $last) { {{ message }}@if (!last) { · } }</dd></div>
+            }
+            @if (row.details.waitReasons.length) {
+              <div><dt>{{ 'workflow.runs.note.waitReason' | translateContent }}</dt><dd>@for (waitReason of row.details.waitReasons; track waitReason; let last = $last) { {{ waitReason | translateContent }}@if (!last) { · } }</dd></div>
+            }
+          </dl>
         </div>
       }
     </article>

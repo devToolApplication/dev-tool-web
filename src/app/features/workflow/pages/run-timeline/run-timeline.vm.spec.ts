@@ -125,14 +125,77 @@ describe('run-timeline.vm', () => {
 
     expect(projection.rows.map((row) => [row.kind, row.attempt, row.state])).toEqual([
       ['step', 1, 'FAILED'],
-      ['wait', 1, 'WAITING'],
+      ['wait', 1, 'DONE'],
       ['step', 2, 'DONE'],
     ]);
     expect(projection.rows[1]).toMatchObject({
       waitReasonLabel: 'workflow.runs.waitReason.MODEL_UNAVAILABLE',
-      until: '2026-12-30T10:05:00Z',
+      stateLabel: 'workflow.runs.stepState.WAIT_FINISHED',
+      stateVariant: 'success',
+      until: null,
     });
     expect(projection.rows[0]?.errorCodeLabel).toBe('workflow.runs.reason.AI_TIMEOUT');
+  });
+
+  it('marks a wait finished after a later event or when its step is no longer waiting', () => {
+    const projection = deriveWorkflowTimeline(
+      [
+        step({
+          nodeId: 'resumed',
+          state: 'WAITING',
+          endedAt: null,
+          notes: [
+            { event: 'WAITING', at: '2026-12-30T10:01:00Z', until: '2026-12-30T10:05:00Z' },
+            { event: 'STARTED', at: '2026-12-30T10:05:00Z' },
+          ],
+        }),
+        step({
+          nodeId: 'finished-note',
+          state: 'WAITING',
+          endedAt: null,
+          notes: [
+            { event: 'WAITING', at: '2026-12-30T10:01:00Z', until: '2026-12-30T10:05:00Z' },
+            { event: 'FINISHED', at: '2026-12-30T10:05:00Z' },
+          ],
+        }),
+        step({
+          nodeId: 'ended',
+          state: 'WAITING',
+          endedAt: '2026-12-30T10:06:00Z',
+          notes: [{ event: 'WAITING', at: '2026-12-30T10:01:00Z', until: '2026-12-30T10:05:00Z' }],
+        }),
+        step({
+          nodeId: 'completed',
+          state: 'DONE',
+          endedAt: null,
+          notes: [{ event: 'WAITING', at: '2026-12-30T10:01:00Z', until: '2026-12-30T10:05:00Z' }],
+        }),
+        step({
+          nodeId: 'pending',
+          state: 'WAITING',
+          endedAt: null,
+          notes: [{ event: 'WAITING', at: '2026-12-30T10:01:00Z', until: '2026-12-30T10:05:00Z' }],
+        }),
+      ],
+      '2026-12-30T10:00:00Z',
+      '2026-12-30T10:10:00Z',
+      Date.parse('2026-12-30T10:10:00Z'),
+    );
+
+    expect(projection.rows.filter((row) => row.kind === 'wait').map((row) => [
+      row.nodeId,
+      row.state,
+      row.stateLabel,
+      row.stateVariant,
+      row.until,
+    ]))
+      .toEqual([
+        ['resumed', 'DONE', 'workflow.runs.stepState.WAIT_FINISHED', 'success', null],
+        ['finished-note', 'DONE', 'workflow.runs.stepState.WAIT_FINISHED', 'success', null],
+        ['ended', 'DONE', 'workflow.runs.stepState.WAIT_FINISHED', 'success', null],
+        ['completed', 'DONE', 'workflow.runs.stepState.WAIT_FINISHED', 'success', null],
+        ['pending', 'WAITING', 'workflow.runs.stepState.WAITING', 'warning', '2026-12-30T10:05:00Z'],
+      ]);
   });
 
   it('does not invent attempts missing from sparse execution notes', () => {
@@ -324,7 +387,7 @@ describe('run-timeline.vm', () => {
 
     expect(projection.rows.map((row) => [row.kind, row.state, row.attempt, row.durationMs / 1000])).toEqual([
       ['step', 'FAILED', 1, 120],
-      ['wait', 'WAITING', 1, 1080],
+      ['wait', 'DONE', 1, 1080],
       ['step', 'DONE', 2, 300],
     ]);
     expect(projection.workingTimeMs).toBe(420_000);

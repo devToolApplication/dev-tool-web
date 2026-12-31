@@ -58,8 +58,16 @@ export interface WorkflowTimelineRow {
   readonly waitReasonLabel: string | null;
   readonly until: string | null;
   readonly errorCodeLabel: string | null;
+  readonly errorMessage: string | null;
   readonly error: boolean;
   readonly notes: readonly WorkflowStepNoteView[];
+  readonly details: {
+    readonly models: readonly string[];
+    readonly attempts: readonly number[];
+    readonly errorCodes: readonly string[];
+    readonly messages: readonly string[];
+    readonly waitReasons: readonly string[];
+  };
 }
 
 export interface WorkflowTimelineAxisTick {
@@ -196,14 +204,16 @@ function timelineRowsForStep(
     if (note.event !== 'WAITING' || !note.at) return;
     const next = notes
       .slice(index + 1)
-      .find((candidate) => ['STARTED', 'FINISHED'].includes(candidate.event ?? '') && candidate.at);
+      .find((candidate) => ['STARTED', 'FINISHED'].includes(candidate.event ?? ''));
+    const pending = !next && step.state === 'WAITING' && !step.endedAt;
     rows.push(
       makeTimelineRow({
         id: `${step.nodeId}:wait:${index}`,
         nodeId: step.nodeId,
         name: step.name,
         kind: 'wait',
-        state: 'WAITING',
+        state: pending ? 'WAITING' : 'DONE',
+        stateLabel: pending ? undefined : 'workflow.runs.stepState.WAIT_FINISHED',
         attempt: note.attempt ?? null,
         startedAt: note.at,
         endedAt: next?.at ?? step.endedAt ?? new Date(nowMs).toISOString(),
@@ -212,7 +222,7 @@ function timelineRowsForStep(
         outcome: null,
         errorCode: null,
         waitReason: note.waitReason,
-        until: note.until ?? null,
+        until: pending ? (note.until ?? null) : null,
         notes: [toWorkflowStepNoteView(note)],
       }),
     );
@@ -285,6 +295,7 @@ function makeTimelineRow(input: {
   readonly name: string;
   readonly kind: 'step' | 'wait';
   readonly state: WorkflowStepState;
+  readonly stateLabel?: string;
   readonly attempt: number | null;
   readonly startedAt: string;
   readonly endedAt: string;
@@ -299,6 +310,11 @@ function makeTimelineRow(input: {
   const startedMs = parseTime(input.startedAt) ?? input.runStartMs;
   const endedMs = Math.max(startedMs, parseTime(input.endedAt) ?? startedMs);
   const durationMs = endedMs - startedMs;
+  const notes = input.notes ?? [];
+  const errorCodeLabel = input.errorCode ? workflowRunErrorCodeKey(input.errorCode) : null;
+  const errorMessage = errorCodeLabel === 'workflow.runs.error.UNKNOWN'
+    ? notes.find((note) => note.errorCode === input.errorCode && note.message)?.message ?? null
+    : null;
   return {
     id: input.id,
     nodeId: input.nodeId,
@@ -312,15 +328,31 @@ function makeTimelineRow(input: {
     durationLabel: durationLabelFromMs(durationMs),
     leftPercent: input.totalTimeMs ? ((startedMs - input.runStartMs) / input.totalTimeMs) * 100 : 0,
     widthPercent: input.totalTimeMs ? (durationMs / input.totalTimeMs) * 100 : 0,
-    stateLabel: `workflow.runs.stepState.${input.state}`,
+    stateLabel: input.stateLabel ?? `workflow.runs.stepState.${input.state}`,
     stateVariant: stepStateVariant(input.state),
     outcomeLabel: input.outcome ? workflowRunOutcomeKey(input.outcome) : null,
     waitReasonLabel: input.waitReason ? workflowWaitReasonKey(input.waitReason) : null,
     until: input.until ?? null,
-    errorCodeLabel: input.errorCode ? workflowRunErrorCodeKey(input.errorCode) : null,
+    errorCodeLabel,
+    errorMessage,
     error: input.kind === 'step' && (input.state === 'FAILED' || !!input.errorCode),
-    notes: input.notes ?? [],
+    notes,
+    details: {
+      models: uniqueValues(notes.map((note) => note.model)),
+      attempts: uniqueValues(notes.map((note) => note.attempt)),
+      errorCodes: uniqueValues(
+        notes.map((note) => (note.errorCode ? workflowRunErrorCodeKey(note.errorCode) : null)),
+      ),
+      messages: uniqueValues(notes.map((note) => note.message)),
+      waitReasons: uniqueValues(
+        notes.map((note) => (note.waitReason ? workflowWaitReasonKey(note.waitReason) : null)),
+      ),
+    },
   };
+}
+
+function uniqueValues<T>(values: readonly (T | null | undefined)[]): T[] {
+  return [...new Set(values.filter((value): value is T => value !== null && value !== undefined && value !== ''))];
 }
 
 function toWorkflowStepNoteView(note: WorkflowStepNoteDto): WorkflowStepNoteView {
