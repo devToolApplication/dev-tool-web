@@ -584,3 +584,44 @@ describe('ChapterReadingPage', () => {
     expect(panel()).not.toContain('lỗi vừa đây');
   });
 });
+
+describe('ChapterReadingPage: nhảy tới dòng lỗi', () => {
+  const open = () => {
+    const page = setup();
+    const line = page.host.querySelector<HTMLElement>('[data-segment="s1"]')!;
+    const scroll = vi.fn();
+    line.scrollIntoView = scroll;
+    return { ...page, line, scroll };
+  };
+
+  it('bấm số câu trong cột lỗi thì cuộn tới câu đó và tô viền', () => {
+    const { host, fixture, line, scroll } = open();
+    host.querySelector<HTMLButtonElement>('.nt-item__where button')!.click();
+    fixture.detectChanges();
+
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(line.classList).toContain('nt-active');
+  });
+
+  it('bấm vào nội dung lỗi cũng cuộn tới câu đó, bấm lại thì cuộn lại', () => {
+    const { host, fixture, scroll } = open();
+    const issue = () => host.querySelector<HTMLElement>('.nt-item__issues')!;
+    issue().click();
+    fixture.detectChanges();
+    issue().click();
+
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
+
+  it('bấm chữ ghi chú trong cột lỗi thì cuộn tới câu chứa ghi chú', () => {
+    const page = setup(() => of({ ...reading, notes: [note] }));
+    const line = page.host.querySelector<HTMLElement>('[data-segment="s2"]')!;
+    const scroll = vi.fn();
+    line.scrollIntoView = scroll;
+    page.host.querySelector<HTMLElement>('.nt-note__text')!.click();
+    page.fixture.detectChanges();
+
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(line.classList).toContain('nt-active');
+  });
+});

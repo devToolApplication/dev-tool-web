@@ -38,7 +38,9 @@ export class SentenceNotesComponent {
   readonly quote = input<string | null>(null);
   readonly editable = input(false);
   readonly canAdd = input(true);
+  readonly jumpToSentence = input(false);
   readonly changed = output<void>();
+  readonly sentenceSelect = output<string>();
 
   /** null: đóng; '': đang viết ghi chú mới; khác: đang sửa ghi chú có id đó. */
   protected readonly editing = signal<string | null>(null);
@@ -52,6 +54,9 @@ export class SentenceNotesComponent {
   protected readonly finishedNotes = computed(() => this.notes().filter((note) => !isOpenNote(note)));
   protected readonly visibleNotes = computed(() =>
     this.isFinishedExpanded() ? this.notes() : this.notes().filter(isOpenNote),
+  );
+  protected readonly sentenceJumpEnabled = computed(
+    () => this.jumpToSentence() && !!this.segmentId(),
   );
   protected readonly isOpenNote = isOpenNote;
   protected readonly finishedLabel = computed(() =>
@@ -100,6 +105,12 @@ export class SentenceNotesComponent {
 
   protected toggleFinished(): void {
     this.isFinishedExpanded.update((expanded) => !expanded);
+  }
+
+  protected selectSentence(): void {
+    if (this.sentenceJumpEnabled()) {
+      this.sentenceSelect.emit(this.segmentId());
+    }
   }
 
   private open(id: string, text: string, quote: string | null): void {

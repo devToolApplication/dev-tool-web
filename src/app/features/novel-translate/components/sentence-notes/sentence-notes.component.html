@@ -13,7 +13,16 @@
     @if (note.quote) {
       <q class="nt-note__quote">{{ note.quote }}</q>
     }
-    <span class="nt-note__text">{{ note.text }}</span>
+    <span
+      class="nt-note__text"
+      [class.nt-note__text--jumpable]="sentenceJumpEnabled()"
+      [attr.role]="sentenceJumpEnabled() ? 'button' : null"
+      [attr.tabindex]="sentenceJumpEnabled() ? 0 : null"
+      (click)="selectSentence()"
+      (keydown.enter)="selectSentence()"
+      (keydown.space)="$event.preventDefault(); selectSentence()"
+      >{{ note.text }}</span
+    >
     <app-chip
       [label]="'novelTranslate.notes.status.' + note.status | translateContent"
       [variant]="note.status === 'SENT' ? 'success' : 'default'"

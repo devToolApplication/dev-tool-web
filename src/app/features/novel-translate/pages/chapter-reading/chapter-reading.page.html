@@ -128,7 +128,7 @@
         [open]="panelOpen()"
         [canExecute]="canExecute()"
         [selection]="selected()"
-        (segmentSelect)="active.set($event)"
+        (segmentSelect)="jumpTo($event)"
         (closed)="closePanel()"
         (changed)="changed()"
       />

@@ -58,6 +58,10 @@
   border-bottom-color: var(--app-bad);
 }
 
+[data-segment] {
+  scroll-margin-top: 5rem;
+}
+
 .nt-active {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
