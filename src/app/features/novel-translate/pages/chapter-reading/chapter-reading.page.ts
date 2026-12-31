@@ -165,6 +165,16 @@ export class ChapterReadingPage {
     return entries.find((entry) => entry.segment.id === segmentId)?.mark ?? null;
   }
 
+  /** Chọn câu từ cột lỗi: tô viền và cuộn lên đầu, để bảng trượt trên điện thoại không che. */
+  protected jumpTo(segmentId: string): void {
+    this.active.set(segmentId);
+    const line = Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement>('[data-segment]'),
+    ).find((element) => element.dataset['segment'] === segmentId);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    line?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
+
   protected closePanel(): void {
     this.active.set(null);
     this.panelOpen.set(false);

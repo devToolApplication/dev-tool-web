@@ -65,12 +65,22 @@
               "
               (buttonClick)="segmentSelect.emit(entry.segment.id)"
             />
-            @for (issue of entry.issues; track $index) {
-              <app-chip
-                [label]="'novelTranslate.reading.severity.' + issue.severity | translateContent"
-                [variant]="issue.severity === 'MINOR' ? 'warning' : 'danger'"
-              ></app-chip>
-              <p>{{ issue.note }}</p>
+            @if (entry.issues.length) {
+              <div
+                class="nt-item__issues"
+                role="button"
+                tabindex="0"
+                (click)="segmentSelect.emit(entry.segment.id)"
+                (keydown.enter)="segmentSelect.emit(entry.segment.id)"
+              >
+                @for (issue of entry.issues; track $index) {
+                  <app-chip
+                    [label]="'novelTranslate.reading.severity.' + issue.severity | translateContent"
+                    [variant]="issue.severity === 'MINOR' ? 'warning' : 'danger'"
+                  ></app-chip>
+                  <p>{{ issue.note }}</p>
+                }
+              </div>
             }
             <nt-sentence-notes
               [novelId]="novelId()"
