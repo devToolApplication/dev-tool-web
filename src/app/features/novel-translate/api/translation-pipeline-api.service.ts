@@ -5,8 +5,8 @@ import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
 import { unwrapData } from '@core/http/error-message';
 import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
-import type { TranslationRunKind } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
 import type { PipelineJob, PipelineStatus } from '../models/pipeline.model';
+import type { TranslationRunKind } from '../models/chapter-run.model';
 
 const novelsBase = () => `${environment.apiUrl.novelTranslateUrl}/novels`;
 const pipelinesBase = () => `${environment.apiUrl.novelTranslateUrl}/translation-pipelines`;

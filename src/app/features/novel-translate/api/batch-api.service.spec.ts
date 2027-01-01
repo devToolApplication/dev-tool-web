@@ -22,6 +22,28 @@ describe('BatchApiService', () => {
     expect(result).toEqual({ queued: 1, skipped: 2 });
   });
 
+  it('gửi yêu cầu soát bằng kind CHECK', () => {
+    const { api, http } = setup();
+    api.review('n1', ['000001', '000002']).subscribe();
+
+    const request = http.expectOne((r) => r.url.endsWith('/novels/n1/batches'));
+    expect(request.request.body).toEqual({ kind: 'CHECK', chapterIds: ['000001', '000002'] });
+    request.flush({ data: { queued: 2, skipped: 0 } });
+    http.verify();
+  });
+
+  it('không gửi quá 50 chương và trả lý do đã dịch', () => {
+    const { api, http } = setup();
+    let error: unknown;
+    api.review('n1', Array.from({ length: 51 }, (_, index) => String(index))).subscribe({
+      error: (caught: unknown) => (error = caught),
+    });
+
+    expect(error).toEqual(expect.objectContaining({ message: 'novelTranslate.batch.reviewTooMany' }));
+    http.expectNone((request) => request.url.endsWith('/novels/n1/batches'));
+    http.verify();
+  });
+
   it('đọc loạt thiếu trường mà không vỡ, và dừng đúng loạt', () => {
     const { api, http } = setup();
     let rows: BatchRow[] = [];

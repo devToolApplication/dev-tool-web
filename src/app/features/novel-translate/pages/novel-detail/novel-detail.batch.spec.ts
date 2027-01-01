@@ -238,7 +238,7 @@ describe('NovelDetailPage: batch translation', () => {
 
   const review = (counts: Partial<BatchRow['counts']>, pending = 0): BatchRow => ({
     batchId: 'r1',
-    kind: 'REVIEW',
+    kind: 'CHECK',
     total: 3,
     counts: { WAITING: 0, RUNNING: 0, DONE: 0, NEEDS_LOOK: 0, CANCELLED: 0, ...counts },
     needsLook: counts.NEEDS_LOOK ? [{ chapterId: '', position: 1, reason: 'TECHNICAL' }] : [],
