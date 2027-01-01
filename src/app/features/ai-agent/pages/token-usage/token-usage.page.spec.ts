@@ -9,6 +9,18 @@ import { TokenUsageStore } from '../../stores/token-usage.store';
 import { TokenUsagePage } from './token-usage.page';
 
 const emptyReport: TokenUsageReport = { days: [], models: [], steps: [], providers: [], modelOptions: [], dataFrom: '2026-12-25' };
+const zeroUsageReport = (dataFrom: string | null): TokenUsageReport => ({
+  days: [
+    '2026-12-19',
+    '2026-12-20',
+    '2026-12-21',
+    '2026-12-22',
+    '2026-12-23',
+    '2026-12-24',
+    '2026-12-25',
+  ].map((date) => ({ date, tasks: 0, newInput: 0, cachedInput: 0, output: 0 })),
+  models: [], steps: [], providers: ['codex'], modelOptions: ['m1'], dataFrom,
+});
 const populatedReport: TokenUsageReport = {
   days: [
     { date: '2027-01-01', tasks: 2, newInput: 55, cachedInput: 15, output: 7 },
@@ -77,6 +89,8 @@ describe('TokenUsagePage', () => {
   });
 
   it('renders four totals, chart, model breakdown, and newest day first when populated', () => {
+    const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    store.query.update((query) => ({ ...query, to: today }));
     store.report.set(populatedReport);
     fixture.detectChanges();
 
@@ -87,6 +101,41 @@ describe('TokenUsagePage', () => {
     const dayText = fixture.nativeElement.textContent as string;
     expect(dayText.indexOf('2027-01-01')).toBeLessThan(dayText.indexOf('2026-12-31'));
   });
+
+  it.each([
+    { dataFrom: '2026-12-25', emptyText: '2026-12-25' },
+    { dataFrom: null, emptyText: 'aiAgent.tokenUsage.emptyDescriptionUnknown' },
+  ])(
+    'shows the empty state and keeps filters usable when dataFrom is $dataFrom',
+    ({ dataFrom, emptyText }) => {
+      store.report.set(zeroUsageReport(dataFrom));
+      fixture.detectChanges();
+
+      const root = fixture.nativeElement as HTMLElement;
+      const toolbar = root.querySelector('app-page-shell .page-shell__toolbar');
+      expect(root.querySelector('app-page-shell .page-shell__content > app-empty-state')).not.toBeNull();
+      expect(root.textContent).toContain(emptyText);
+      expect(root.querySelector('ai-token-summary')).toBeNull();
+      expect(root.querySelector('app-bar-chart')).toBeNull();
+
+      const csvButton = root.querySelector(
+        '.token-usage__actions app-button button',
+      ) as HTMLButtonElement | null;
+      expect(csvButton).not.toBeNull();
+      expect(csvButton?.disabled).toBe(true);
+
+      expect(toolbar).not.toBeNull();
+      expect(toolbar?.querySelectorAll('app-select-button button')).toHaveLength(3);
+      expect(toolbar?.querySelectorAll('app-filter-panel app-select button')).toHaveLength(2);
+      expect(toolbar?.querySelectorAll('app-date-picker input[type="date"]')).toHaveLength(2);
+      const controls = toolbar?.querySelectorAll('button, input') ?? [];
+      expect(
+        Array.from(controls).every(
+          (control) => !(control as HTMLButtonElement | HTMLInputElement).disabled,
+        ),
+      ).toBe(true);
+    },
+  );
 
   it('forwards range and filter changes, refresh, and rejects a 91-day range before loading', () => {
     fixture.componentInstance.onRangeChange('7d');
