@@ -24,6 +24,20 @@ export interface WorkflowRunTimelineRunDto extends WorkflowRunDto {
 export type WorkflowStepState = 'DONE' | 'RUNNING' | 'WAITING' | 'FAILED' | 'SKIPPED';
 export type WorkflowStepKind = 'TASK' | 'BRANCH' | 'ROUNDS' | 'DONE' | 'STOP';
 
+export interface WorkflowTokenUsageDto {
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cachedInputTokens: number;
+}
+
+export interface WorkflowAiCallDto {
+  readonly taskId: string;
+  readonly attempt: number;
+  readonly model: string | null;
+  readonly status: string;
+  readonly usage: WorkflowTokenUsageDto | null;
+}
+
 export interface WorkflowStepNoteDto {
   readonly seq?: number;
   readonly at?: string;
@@ -55,6 +69,7 @@ export interface WorkflowStepDto {
   readonly round: number | null;
   readonly outcome: string | null;
   readonly notes: readonly WorkflowStepNoteDto[];
+  readonly aiCalls?: readonly WorkflowAiCallDto[];
 }
 
 export interface WorkflowRunTimelineDto {
@@ -78,4 +93,5 @@ export interface WorkflowTaskDto {
   readonly outputSchema: Readonly<Record<string, unknown>> | null;
   readonly result: unknown | null;
   readonly rawText: string | null;
+  readonly usage?: WorkflowTokenUsageDto | null;
 }

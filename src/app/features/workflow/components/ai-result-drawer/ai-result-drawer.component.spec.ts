@@ -22,6 +22,22 @@ const task: WorkflowTaskDto = {
   rawText: null,
 };
 
+interface DisplayedMetric {
+  readonly label: string;
+  readonly value: string;
+}
+
+function displayedMetrics(host: HTMLElement): readonly DisplayedMetric[] {
+  return [...host.querySelectorAll('dt')].map((label) => ({
+    label: label.textContent?.trim() ?? '',
+    value: label.parentElement?.querySelector('dd')?.textContent?.trim() ?? '',
+  }));
+}
+
+function taskWithUsage(usage: unknown): WorkflowTaskDto {
+  return Object.assign({}, task, { usage }) as WorkflowTaskDto;
+}
+
 function render(
   inputs: { task?: WorkflowTaskDto | null; expired?: boolean; block?: string | null } = {},
 ) {
@@ -148,6 +164,71 @@ describe('AiResultDrawerComponent', () => {
     const expired = render({ expired: true, task: null });
     expect(document.body.textContent).toContain('Kết quả đã quá hạn lưu');
     expired.destroy();
+  });
+
+  it('UT-05 AC-05 shows input, cached input, output, and total tokens', () => {
+    const fixture = render({
+      task: taskWithUsage({ inputTokens: 12940, cachedInputTokens: 8192, outputTokens: 1880 }),
+    });
+    const metrics = displayedMetrics(document.body.querySelector('.wf-ai-result') as HTMLElement);
+
+    expect(metrics).toEqual(
+      expect.arrayContaining([
+        { label: 'Token vào', value: '12.940' },
+        { label: 'Đọc từ cache', value: '8.192' },
+        { label: 'Token ra', value: '1.880' },
+        { label: 'Tổng', value: '14.820' },
+      ]),
+    );
+    fixture.destroy();
+  });
+
+  it('UT-06 AC-05 shows four em dashes when usage is missing', () => {
+    const fixture = render();
+    const metrics = displayedMetrics(document.body.querySelector('.wf-ai-result') as HTMLElement);
+
+    expect(metrics).toEqual(
+      expect.arrayContaining([
+        { label: 'Token vào', value: '—' },
+        { label: 'Đọc từ cache', value: '—' },
+        { label: 'Token ra', value: '—' },
+        { label: 'Tổng', value: '—' },
+      ]),
+    );
+    fixture.destroy();
+  });
+
+  it('UT-07 AC-04/05 shows no partial token values when usage has an invalid field type', () => {
+    const fixture = render({
+      task: taskWithUsage({ inputTokens: '12940', cachedInputTokens: 8192, outputTokens: 1880 }),
+    });
+    const metrics = displayedMetrics(document.body.querySelector('.wf-ai-result') as HTMLElement);
+
+    expect(metrics).toEqual(
+      expect.arrayContaining([
+        { label: 'Token vào', value: '—' },
+        { label: 'Đọc từ cache', value: '—' },
+        { label: 'Token ra', value: '—' },
+        { label: 'Tổng', value: '—' },
+      ]),
+    );
+    expect(metrics.map((metric) => metric.value).join(' ')).not.toContain('NaN');
+    fixture.destroy();
+  });
+
+  it('UT-08 AC-05 shows four em dashes for a task expired from retention', () => {
+    const fixture = render({ expired: true, task: null });
+    const metrics = displayedMetrics(document.body.querySelector('.wf-ai-result') as HTMLElement);
+
+    expect(metrics).toEqual(
+      expect.arrayContaining([
+        { label: 'Token vào', value: '—' },
+        { label: 'Đọc từ cache', value: '—' },
+        { label: 'Token ra', value: '—' },
+        { label: 'Tổng', value: '—' },
+      ]),
+    );
+    fixture.destroy();
   });
 
   it('reveals translation rows in batches of 200', () => {
