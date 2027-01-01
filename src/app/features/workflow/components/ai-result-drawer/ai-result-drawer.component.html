@@ -13,7 +13,7 @@
       <app-key-value-list
         class="wf-ai-result__usage"
         [items]="usageMetrics()"
-        layout="two-column"
+        layout="four-column"
       ></app-key-value-list>
     } @else if (error()) {
       <app-error-state
@@ -28,7 +28,7 @@
       <app-key-value-list
         class="wf-ai-result__usage"
         [items]="usageMetrics()"
-        layout="two-column"
+        layout="four-column"
       ></app-key-value-list>
       @if (task()?.errorMessage && task()?.status !== 'RUNNING') {
         <app-alert variant="danger" [message]="task()?.errorMessage ?? ''"></app-alert>

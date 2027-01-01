@@ -74,4 +74,19 @@ describe('KeyValueListComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Empty value');
     expect(fixture.nativeElement.querySelector('.key-value-list--one-column')).toBeTruthy();
   });
+
+  it('supports a four-column layout with a two-column mobile fallback', () => {
+    component.layout = 'four-column';
+    component.items = [
+      { label: 'Input', value: '12,940' },
+      { label: 'Cached', value: '8,192' },
+      { label: 'Output', value: '1,880' },
+      { label: 'Total', value: '14,820' },
+    ];
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelectorAll('.key-value-list--four-column .key-value-list__item'),
+    ).toHaveLength(4);
+  });
 });

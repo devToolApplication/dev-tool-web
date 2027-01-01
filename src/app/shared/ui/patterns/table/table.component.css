@@ -174,6 +174,15 @@
   white-space: normal;
 }
 
+.tbl--cards .tbl__cell[data-label]:not(.tbl__cell--aside)::before {
+  content: attr(data-label);
+  display: inline-block;
+  margin-inline-end: var(--app-space-2);
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+  font-weight: var(--app-font-weight-medium);
+}
+
 .tbl--cards .tbl__cell--end {
   text-align: start;
 }
