@@ -58,6 +58,9 @@
 .wf-run-timeline__duration-head {
   text-align: right;
 }
+.wf-run-timeline__token-head {
+  text-align: right;
+}
 .wf-run-timeline__columns > span:not(.wf-run-timeline__name-head, .wf-run-timeline__token-head) {
   display: none;
 }
@@ -257,5 +260,8 @@
   }
   .wf-run-step__token {
     max-width: none;
+  }
+  .wf-run-step__ai-duration {
+    display: none;
   }
 }
