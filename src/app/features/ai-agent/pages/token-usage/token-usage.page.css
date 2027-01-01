@@ -18,6 +18,32 @@
   flex: 1 1 25rem;
 }
 
+.token-usage__filters {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+:host ::ng-deep app-filter-panel.token-usage__filters .filter-panel--inline {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+:host ::ng-deep app-filter-panel.token-usage__filters .filter-panel__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--app-space-2);
+}
+
+:host ::ng-deep app-filter-panel.token-usage__filters .filter-panel__actions:empty {
+  display: none;
+}
+
+:host ::ng-deep app-filter-panel.token-usage__filters app-select {
+  min-width: 10rem;
+}
+
 .token-usage__range app-date-picker {
   flex: 1 1 16rem;
   min-width: 13rem;
@@ -59,6 +85,12 @@ app-table {
 }
 
 @media (max-width: 767.98px) {
+  .token-usage__range,
+  .token-usage__filters {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
   .token-usage__overview {
     grid-template-columns: minmax(0, 1fr);
   }

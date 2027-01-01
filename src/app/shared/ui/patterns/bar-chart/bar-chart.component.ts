@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { BarDatum, BarSeries } from './bar-chart.models';
 
@@ -14,6 +23,19 @@ export class BarChartComponent {
   readonly bars = input<readonly BarDatum[]>([]);
   readonly series = input<readonly BarSeries[]>([]);
   readonly ariaLabel = input('');
+  readonly locale = input<string | undefined>();
+  readonly scrollToEnd = input(false);
+  private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.bars();
+      this.series();
+      if (!this.scrollToEnd()) return;
+      const viewport = this.viewport()?.nativeElement;
+      if (viewport) viewport.scrollLeft = viewport.scrollWidth;
+    });
+  }
 
   readonly maxValue = computed(() =>
     Math.max(
@@ -46,7 +68,13 @@ export class BarChartComponent {
     return [
       bar.label,
       bar.valueText,
-      ...this.series().map((item) => `${this.i18n.t(item.labelKey)}: ${bar.values[item.key] ?? 0}`),
+      ...this.series().map((item) => {
+        const value = bar.values[item.key] ?? 0;
+        const formatted = this.locale()
+          ? new Intl.NumberFormat(this.locale()).format(value)
+          : String(value);
+        return `${this.i18n.t(item.labelKey)}: ${formatted}`;
+      }),
     ].join(', ');
   }
 

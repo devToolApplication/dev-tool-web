@@ -38,7 +38,8 @@
 
 .flow-usage__diagram {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
   background: var(--app-surface);
@@ -46,7 +47,7 @@
 
 .flow-usage__diagram app-bpmn-editor {
   display: block;
-  min-width: 0;
+  min-width: 46rem;
   min-height: 24rem;
 }
 
@@ -91,7 +92,8 @@
 }
 
 :host ::ng-deep .app-bpmn-overlay.app-token-node--used,
-:host ::ng-deep .app-bpmn-overlay.app-token-node--top {
+:host ::ng-deep .app-bpmn-overlay.app-token-node--top,
+:host ::ng-deep .app-bpmn-overlay.app-token-node--missing {
   display: inline-flex;
   align-items: center;
   gap: var(--app-space-1);
@@ -111,8 +113,19 @@
   color: var(--app-active-text);
 }
 
+:host ::ng-deep .app-bpmn-overlay.app-token-node--missing {
+  white-space: nowrap;
+}
+
+:host ::ng-deep app-bpmn-editor,
+:host ::ng-deep app-bpmn-editor .app-bpmn-editor__frame,
+:host ::ng-deep app-bpmn-editor .app-bpmn-editor__canvas {
+  min-width: 46rem;
+}
+
 @media (max-width: 760px) {
   .flow-usage__diagram app-bpmn-editor {
+    width: 46rem;
     min-height: 18rem;
   }
 

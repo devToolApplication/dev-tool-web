@@ -12,6 +12,7 @@ import type {
 } from '../../../../models/token-usage.model';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { stepRows } from '../../../../models/token-usage.vm';
+import { formatCompactTokens, formatTokenCount } from '../../../../models/token-usage.format';
 import { diagramDecorations } from './flow-usage.vm';
 
 @Component({
@@ -49,7 +50,8 @@ export class FlowUsageComponent implements OnInit {
     if (!flowKey) return [];
     const diagram = this.diagram();
     if (diagram) {
-      return stepRows(this.report(), flowKey, this.diagramNodeIds(diagram.xml, flowKey)).current;
+      const names = this.diagramNodeNames(diagram.xml, flowKey);
+      return stepRows(this.report(), flowKey, [...names.keys()], names).current;
     }
     return this.report()
       .steps.filter((step) => step.flowKey === flowKey)
@@ -60,7 +62,8 @@ export class FlowUsageComponent implements OnInit {
     const flowKey = this.selectedFlow()?.key;
     const diagram = this.diagram();
     if (!flowKey || !diagram) return [];
-    return stepRows(this.report(), flowKey, this.diagramNodeIds(diagram.xml, flowKey)).legacy;
+    const names = this.diagramNodeNames(diagram.xml, flowKey);
+    return stepRows(this.report(), flowKey, [...names.keys()], names).legacy;
   });
   readonly legacyStepNames = () =>
     this.legacyRows()
@@ -71,12 +74,16 @@ export class FlowUsageComponent implements OnInit {
     const flowKey = this.selectedFlow()?.key;
     if (!diagram || !flowKey) return [];
     const rowsByStep = new Map(this.rows().map((row) => [row.stepKey, row]));
-    return this.diagramNodeIds(diagram.xml, flowKey)
+    return [...this.diagramNodeNames(diagram.xml, flowKey).keys()]
       .map((stepKey) => rowsByStep.get(stepKey))
       .filter((row): row is StepRow => row !== undefined);
   });
   readonly decorations = computed(() =>
-    diagramDecorations(this.diagramRows(), this.text('aiAgent.tokenUsage.noUsage')),
+    diagramDecorations(
+      this.diagramRows(),
+      this.text('aiAgent.tokenUsage.noUsage'),
+      this.i18n.language(),
+    ),
   );
   readonly diagramText = computed(() =>
     this.decorations().overlays.map((overlay, index) => {
@@ -90,9 +97,14 @@ export class FlowUsageComponent implements OnInit {
   );
   readonly overlays = computed(() =>
     this.decorations().overlays.map((overlay) => {
-      if (this.viewport.isTabletUp() || !overlay.className) return overlay;
+      const positioned = {
+        ...overlay,
+        className: overlay.className ?? 'app-token-node--missing',
+        position: 'below' as const,
+      };
+      if (this.viewport.isTabletUp() || !overlay.className) return positioned;
       const separator = overlay.label.lastIndexOf(' · ');
-      return { ...overlay, label: overlay.label.slice(separator + 3) };
+      return { ...positioned, label: overlay.label.slice(separator + 3) };
     }),
   );
   readonly tableConfig: TableConfig<StepRow> = {
@@ -113,6 +125,7 @@ export class FlowUsageComponent implements OnInit {
         align: 'end',
         mono: true,
         mobilePriority: 3,
+        value: (row) => (row.calls ? formatTokenCount(row.calls, this.i18n.language()) : null),
       },
       {
         key: 'reruns',
@@ -121,15 +134,17 @@ export class FlowUsageComponent implements OnInit {
         align: 'end',
         mono: true,
         hideBelow: 'md',
+        value: (row) => (row.reruns ? formatTokenCount(row.reruns, this.i18n.language()) : null),
       },
       {
         key: 'average',
-        header: 'aiAgent.tokenUsage.average',
+        header: 'aiAgent.tokenUsage.averagePerCall',
         type: 'number',
         align: 'end',
         mono: true,
         hideBelow: 'md',
-        value: (row) => (row.calls ? Math.round(row.average) : null),
+        value: (row) =>
+          row.calls ? formatCompactTokens(Math.round(row.average), this.i18n.language()) : null,
       },
       {
         key: 'total',
@@ -138,6 +153,7 @@ export class FlowUsageComponent implements OnInit {
         align: 'end',
         mono: true,
         mobilePriority: 2,
+        value: (row) => (row.total ? formatCompactTokens(row.total, this.i18n.language()) : null),
       },
       {
         key: 'percent',
@@ -146,7 +162,7 @@ export class FlowUsageComponent implements OnInit {
         align: 'end',
         mono: true,
         mobilePriority: 2,
-        value: (row) => `${row.percent}%`,
+        value: (row) => `${formatTokenCount(row.percent, this.i18n.language())}%`,
       },
     ],
     emptyTitle: 'aiAgent.tokenUsage.noSteps',
@@ -248,21 +264,20 @@ export class FlowUsageComponent implements OnInit {
     };
   }
 
-  private diagramNodeIds(xml: string, flowKey: string): string[] {
-    if (typeof DOMParser === 'undefined') return [];
+  private diagramNodeNames(xml: string, flowKey: string): Map<string, string> {
+    if (typeof DOMParser === 'undefined') return new Map();
     const parsed = new DOMParser().parseFromString(xml, 'application/xml');
-    if (parsed.querySelector('parsererror')) return [];
+    if (parsed.querySelector('parsererror')) return new Map();
     const reported = new Set(
       this.report()
         .steps.filter((step) => step.flowKey === flowKey)
         .map((step) => step.stepKey),
     );
-    const nodeIds = [...parsed.getElementsByTagNameNS('*', 'serviceTask')]
+    return new Map([...parsed.getElementsByTagNameNS('*', 'serviceTask')]
       .filter(
         (node) => node.id && (node.getAttribute('dt:aiTask') === 'true' || reported.has(node.id)),
       )
-      .map((node) => node.id);
-    return nodeIds;
+      .map((node) => [node.id, node.getAttribute('name') || node.id]));
   }
 
   private errorText(error: unknown): string {

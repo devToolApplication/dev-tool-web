@@ -24,7 +24,7 @@
           ></i>
         </span>
       </div>
-      <small>{{ formatNumber(model.tasks) }} {{ text('aiAgent.tokenUsage.tasks') }}</small>
+      <small>{{ formatTasks(model.tasks) }} {{ text('aiAgent.tokenUsage.taskUnit') }}</small>
     </li>
   } @empty {
     <li class="model-usage__empty">{{ text('aiAgent.tokenUsage.noModels') }}</li>

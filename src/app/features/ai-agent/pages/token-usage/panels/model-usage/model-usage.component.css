@@ -64,13 +64,13 @@
 }
 
 .model-usage__segment--cache {
-  background: var(--app-chart-zone);
+  background: var(--app-token-cache);
 }
 
 .model-usage__segment--new {
-  background: var(--app-chart-success);
+  background: var(--app-token-new);
 }
 
 .model-usage__segment--output {
-  background: var(--app-chart-ma);
+  background: var(--app-token-output);
 }

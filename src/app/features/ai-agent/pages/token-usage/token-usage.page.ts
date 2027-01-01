@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
+import { formatMonthDay } from '@shared/utils/date-time';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { daysCsv, totals } from '../../models/token-usage.vm';
+import { formatCompactTokens, formatTokenCount } from '../../models/token-usage.format';
 import type { TokenUsageDay } from '../../models/token-usage.model';
 import { TokenUsageStore } from '../../stores/token-usage.store';
 
@@ -37,6 +39,7 @@ function dateInputValue(value: Date | null | undefined): string | null {
 export class TokenUsagePage {
   readonly store = inject(TokenUsageStore);
   private readonly i18n = inject(I18nService);
+  readonly locale = this.i18n.language;
   readonly rangeChoice = signal<'7d' | '30d' | 'custom'>('7d');
   readonly includeCache = signal(true);
   readonly invalidRange = signal(false);
@@ -58,19 +61,23 @@ export class TokenUsagePage {
         key: 'provider',
         label: 'aiAgent.tokenUsage.provider',
         type: 'select',
+        inline: true,
         options: [
           { label: 'aiAgent.tokenUsage.allProviders', value: '' },
           ...(report?.providers ?? []).map((provider) => ({ label: provider, value: provider })),
         ],
+        showEmptyValueLabel: true,
       },
       {
         key: 'model',
         label: 'aiAgent.tokenUsage.model',
         type: 'select',
+        inline: true,
         options: [
           { label: 'aiAgent.tokenUsage.allModels', value: '' },
           ...(report?.modelOptions ?? []).map((model) => ({ label: model, value: model })),
         ],
+        showEmptyValueLabel: true,
       },
     ];
   });
@@ -91,29 +98,32 @@ export class TokenUsagePage {
       .map((day) => ({ ...day, total: day.newInput + day.cachedInput + day.output })),
   );
   readonly chartSeries = computed(() => [
-    { key: 'newInput', labelKey: 'aiAgent.tokenUsage.newInput', color: '--app-chart-success' },
+    { key: 'newInput', labelKey: 'aiAgent.tokenUsage.newInput', color: '--app-token-new' },
     ...(this.includeCache()
       ? [
           {
             key: 'cachedInput',
             labelKey: 'aiAgent.tokenUsage.cachedInput',
-            color: '--app-chart-zone',
+            color: '--app-token-cache',
           },
         ]
       : []),
-    { key: 'output', labelKey: 'aiAgent.tokenUsage.output', color: '--app-chart-ma' },
+    { key: 'output', labelKey: 'aiAgent.tokenUsage.output', color: '--app-token-output' },
   ]);
   readonly chartBars = computed(() =>
     [...(this.store.report()?.days ?? [])]
       .sort((left, right) => left.date.localeCompare(right.date))
       .map((day) => ({
-        label: day.date.slice(5),
+        label: formatMonthDay(day.date, this.i18n.language()),
         values: {
           newInput: day.newInput,
           cachedInput: day.cachedInput,
           output: day.output,
         },
-        valueText: `${day.newInput + day.cachedInput + day.output}`,
+        valueText: formatCompactTokens(
+          day.newInput + day.cachedInput + day.output,
+          this.i18n.language(),
+        ),
         highlighted:
           day.date === new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10),
       })),
@@ -136,7 +146,7 @@ export class TokenUsagePage {
         align: 'end',
         mono: true,
         hideBelow: 'md',
-        value: (row) => row.tasks,
+        value: (row) => formatTokenCount(row.tasks, this.i18n.language()),
       },
       {
         key: 'newInput',
@@ -145,7 +155,7 @@ export class TokenUsagePage {
         align: 'end',
         mono: true,
         hideBelow: 'md',
-        value: (row) => row.newInput,
+        value: (row) => formatTokenCount(row.newInput, this.i18n.language()),
       },
       {
         key: 'cachedInput',
@@ -154,7 +164,7 @@ export class TokenUsagePage {
         align: 'end',
         mono: true,
         hideBelow: 'md',
-        value: (row) => row.cachedInput,
+        value: (row) => formatTokenCount(row.cachedInput, this.i18n.language()),
       },
       {
         key: 'output',
@@ -163,7 +173,7 @@ export class TokenUsagePage {
         align: 'end',
         mono: true,
         hideBelow: 'md',
-        value: (row) => row.output,
+        value: (row) => formatTokenCount(row.output, this.i18n.language()),
       },
       {
         key: 'total',
@@ -172,7 +182,7 @@ export class TokenUsagePage {
         align: 'end',
         mono: true,
         mobilePriority: 2,
-        value: (row) => row.total,
+        value: (row) => formatTokenCount(row.total, this.i18n.language()),
       },
     ],
     emptyTitle: 'aiAgent.tokenUsage.noDays',

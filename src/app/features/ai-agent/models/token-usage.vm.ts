@@ -19,6 +19,7 @@ export function stepRows(
   report: TokenUsageReport,
   flowKey: string,
   diagramNodeIds: readonly string[],
+  diagramNodeNames: ReadonlyMap<string, string> = new Map(),
 ): StepRows {
   const steps = report.steps.filter((step) => step.flowKey === flowKey);
   const diagramNodeIdSet = new Set(diagramNodeIds);
@@ -40,7 +41,7 @@ export function stepRows(
     return {
       flowKey,
       stepKey,
-      stepName: first?.stepName ?? stepKey,
+      stepName: first?.stepName ?? diagramNodeNames.get(stepKey) ?? stepKey,
       ...combined,
       total,
       percent: 0,

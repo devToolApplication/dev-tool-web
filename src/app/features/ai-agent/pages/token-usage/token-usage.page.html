@@ -54,11 +54,12 @@
       ></app-date-picker>
       @if (invalidRange()) {
         <span id="token-usage-range-error" class="token-usage__range-error" role="alert">
-          aiAgent.tokenUsage.invalidRange
+          {{ text('aiAgent.tokenUsage.invalidRange') }}
         </span>
       }
     </div>
     <app-filter-panel
+      class="token-usage__filters"
       layout="inline"
       mode="auto"
       [filters]="filterFields()"
@@ -88,6 +89,8 @@
           [bars]="chartBars()"
           [series]="chartSeries()"
           [ariaLabel]="text('aiAgent.tokenUsage.chart')"
+          [locale]="locale()"
+          [scrollToEnd]="true"
         ></app-bar-chart>
       </app-section-panel>
       <app-section-panel title="aiAgent.tokenUsage.models">

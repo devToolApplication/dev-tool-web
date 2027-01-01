@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TokenUsageModel } from '../../../../models/token-usage.model';
+import { formatCompactTokens, formatTokenCount } from '../../../../models/token-usage.format';
 
 @Component({
   selector: 'ai-model-usage',
@@ -25,7 +26,11 @@ export class ModelUsageComponent {
   }
 
   formatNumber(value: number): string {
-    return new Intl.NumberFormat(this.i18n.language()).format(value);
+    return formatCompactTokens(value, this.i18n.language());
+  }
+
+  formatTasks(value: number): string {
+    return formatTokenCount(value, this.i18n.language());
   }
 
   text(key: string): string {

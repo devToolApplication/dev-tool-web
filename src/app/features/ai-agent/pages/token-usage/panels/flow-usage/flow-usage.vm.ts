@@ -3,21 +3,18 @@ import type {
   BpmnElementOverlay,
 } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.adapter';
 import type { StepRow } from '../../../../models/token-usage.model';
+import type { AppLanguage } from '@core/i18n/i18n.service';
+import { formatCompactTokens, formatTokenCount } from '../../../../models/token-usage.format';
 
 export interface DiagramDecorations {
   readonly markers: readonly BpmnElementMarker[];
   readonly overlays: readonly BpmnElementOverlay[];
 }
 
-function formatTokens(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace('.', ',')} tr`;
-  if (value >= 1_000) return `${Math.round(value / 1_000)} N`;
-  return String(value);
-}
-
 export function diagramDecorations(
   rows: readonly StepRow[],
   missingLabel = 'chưa có',
+  language: AppLanguage = 'vi',
 ): DiagramDecorations {
   const maximum = Math.max(0, ...rows.map((row) => row.total));
   const markers: BpmnElementMarker[] = [];
@@ -29,7 +26,7 @@ export function diagramDecorations(
     markers.push({ id: row.stepKey, marker });
     return {
       id: row.stepKey,
-      label: `${formatTokens(row.total)} · ${row.percent}%`,
+      label: `${formatCompactTokens(row.total, language)} · ${formatTokenCount(row.percent, language)}%`,
       className: marker,
     };
   });

@@ -11,7 +11,7 @@
       </li>
     }
   </ul>
-  <div class="app-bar-chart__viewport">
+  <div #viewport class="app-bar-chart__viewport">
     <div class="app-bar-chart__plot" role="group" [attr.aria-label]="ariaLabel()">
       @for (bar of bars(); track bar.label) {
         <div

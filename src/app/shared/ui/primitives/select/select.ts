@@ -38,6 +38,7 @@ export class Select extends BaseInput<SelectValue> {
 
   @Input() loading = false;
   @Input() showClear = false;
+  @Input() showEmptyValueLabel = false;
   @Input() inline = false;
 
   dropdownOpen = false;
@@ -58,7 +59,12 @@ export class Select extends BaseInput<SelectValue> {
   }
 
   get selectedLabel(): string {
-    if (this.value == null || this.value === '') return '';
+    if (this.value == null) return '';
+    if (this.value === '') {
+      return this.showEmptyValueLabel
+        ? (this.flatOptions.find((option) => option.value === '')?.label ?? '')
+        : '';
+    }
     if (!this.group) {
       const opt = this.flatOptions.find((o) => o.value === this.value);
       return opt?.label ?? String(this.value);

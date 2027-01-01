@@ -7,9 +7,9 @@ const meta: Meta<BarChartComponent> = {
   args: {
     ariaLabel: 'Token usage by day',
     series: [
-      { key: 'newInput', labelKey: 'New input', color: '--app-chart-success' },
-      { key: 'cachedInput', labelKey: 'Cached input', color: '--app-chart-zone' },
-      { key: 'output', labelKey: 'Output', color: '--app-chart-ma' },
+      { key: 'newInput', labelKey: 'New input', color: '--app-token-new' },
+      { key: 'cachedInput', labelKey: 'Cached input', color: '--app-token-cache' },
+      { key: 'output', labelKey: 'Output', color: '--app-token-output' },
     ],
     bars: [
       { label: 'Dec 30', values: { newInput: 70, cachedInput: 30, output: 20 }, valueText: '120' },

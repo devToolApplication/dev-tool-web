@@ -38,17 +38,17 @@
 
 .token-summary__segment--cache,
 .token-summary__dot--cache {
-  background: var(--app-chart-zone);
+  background: var(--app-token-cache);
 }
 
 .token-summary__segment--new,
 .token-summary__dot--new {
-  background: var(--app-chart-success);
+  background: var(--app-token-new);
 }
 
 .token-summary__segment--output,
 .token-summary__dot--output {
-  background: var(--app-chart-ma);
+  background: var(--app-token-output);
 }
 
 .token-summary__legend {
