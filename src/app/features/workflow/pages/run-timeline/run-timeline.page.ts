@@ -9,11 +9,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { PermissionService } from '@core/auth/permission.service';
+import { I18nService } from '@core/i18n/i18n.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { ToastService } from '@core/notifications/toast.service';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
 import { formatDateTime } from '@shared/utils/date-time';
 import { RunTimelineStore } from './run-timeline.store';
+import { formatTokenCount, summarizeTokenUsage } from '../../models/token-usage';
 import {
   formatDuration,
   formatTimelineDuration,
@@ -44,6 +46,7 @@ export class RunTimelinePage {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly permissions = inject(PermissionService);
+  private readonly i18n = inject(I18nService);
   private readonly confirm = inject(ConfirmDialogService);
   private readonly toast = inject(ToastService);
   protected readonly store = inject(RunTimelineStore);
@@ -54,6 +57,21 @@ export class RunTimelinePage {
   protected readonly tab = signal<'timeline' | 'diagram'>('timeline');
   protected readonly steps = computed(() =>
     toWorkflowStepViews(this.store.timeline()?.steps ?? []),
+  );
+  protected readonly tokenSummary = computed(() => {
+    const calls = this.steps().flatMap((step) => step.aiCalls ?? []);
+    const summary = summarizeTokenUsage(calls.map((call) => call.usage));
+    if (!summary) return null;
+    const language = this.i18n.language();
+    return {
+      total: formatTokenCount(summary.totalTokens, language),
+      input: formatTokenCount(summary.inputTokens, language),
+      output: formatTokenCount(summary.outputTokens, language),
+      cachedInput: formatTokenCount(summary.cachedInputTokens, language),
+    };
+  });
+  protected readonly aiCallCount = computed(() =>
+    this.steps().reduce((count, step) => count + (step.aiCalls?.length ?? 0), 0),
   );
   protected readonly timelineView = computed(() => {
     const timeline = this.store.timeline();

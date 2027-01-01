@@ -10,6 +10,11 @@
       <app-loading-skeleton type="detail" [rows]="5"></app-loading-skeleton>
     } @else if (expired()) {
       <app-empty-state title="workflow.runs.aiResult.expired" size="compact"></app-empty-state>
+      <app-key-value-list
+        class="wf-ai-result__usage"
+        [items]="usageMetrics()"
+        layout="two-column"
+      ></app-key-value-list>
     } @else if (error()) {
       <app-error-state
         [message]="error() ?? ''"
@@ -20,6 +25,11 @@
       <app-loading-skeleton type="detail" [rows]="3"></app-loading-skeleton>
     } @else {
       <app-key-value-list [items]="metadata()" layout="two-column"></app-key-value-list>
+      <app-key-value-list
+        class="wf-ai-result__usage"
+        [items]="usageMetrics()"
+        layout="two-column"
+      ></app-key-value-list>
       @if (task()?.errorMessage && task()?.status !== 'RUNNING') {
         <app-alert variant="danger" [message]="task()?.errorMessage ?? ''"></app-alert>
       }

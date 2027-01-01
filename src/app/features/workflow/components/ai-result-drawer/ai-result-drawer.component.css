@@ -4,6 +4,14 @@
   min-width: 0;
 }
 
+.wf-ai-result__usage {
+  padding: var(--app-space-3);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  font-variant-numeric: tabular-nums;
+}
+
 .wf-ai-result__text {
   max-width: 100%;
   margin: 0;

@@ -1,6 +1,5 @@
 .wf-run-timeline {
-  /* Heading and rows share these fixed columns, so every bar sits on the same time axis. */
-  --wf-run-columns: 1.25rem minmax(10rem, 1.2fr) 8rem minmax(10rem, 2fr) 5.5rem 7rem;
+  --wf-run-columns: 1rem minmax(0, 1fr) minmax(4rem, auto);
 
   display: grid;
   gap: var(--app-space-2);
@@ -11,6 +10,7 @@
 .wf-run-timeline__columns,
 .wf-run-step__time,
 .wf-run-step__duration,
+.wf-run-step__token,
 .wf-run-muted {
   color: var(--app-text-muted);
   font-size: var(--app-font-size-xs);
@@ -24,7 +24,7 @@
 
 .wf-run-timeline__columns {
   display: grid;
-  grid-template-columns: var(--wf-run-columns);
+  grid-template-columns: minmax(0, 1fr) minmax(4rem, auto);
   gap: var(--app-space-2);
   align-items: end;
   padding: var(--app-space-2) var(--app-space-3);
@@ -57,6 +57,9 @@
 }
 .wf-run-timeline__duration-head {
   text-align: right;
+}
+.wf-run-timeline__columns > span:not(.wf-run-timeline__name-head, .wf-run-timeline__token-head) {
+  display: none;
 }
 .wf-run-step app-badge {
   justify-self: start;
@@ -147,6 +150,29 @@
 .wf-run-step__duration {
   text-align: right;
 }
+.wf-run-step__token {
+  display: grid;
+  min-width: 0;
+  justify-items: end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wf-run-step__time,
+.wf-run-step__track,
+.wf-run-step__duration,
+.wf-run-step__toggle app-badge,
+.wf-run-timeline__axis,
+.wf-run-timeline__duration-head {
+  display: none;
+}
+.wf-run-step__token strong {
+  color: var(--app-text);
+  font-size: var(--app-font-size-sm);
+}
+.wf-run-step__token small {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}
 .wf-run-step__track {
   position: relative;
   height: 1.125rem;
@@ -178,6 +204,9 @@
   margin: 0 0 var(--app-space-2);
   padding: 0 var(--app-space-3) var(--app-space-3) 2.25rem;
 }
+.wf-run-step__ai-calls {
+  margin-top: var(--app-space-3);
+}
 .wf-run-note {
   display: grid;
   gap: var(--app-space-2);
@@ -204,23 +233,29 @@
   margin-top: var(--app-space-2);
 }
 
-@media (max-width: 700px) {
-  .wf-run-timeline__columns {
-    grid-template-columns: minmax(0, 1fr) 5rem;
+@media (min-width: 44rem) {
+  .wf-run-timeline {
+    --wf-run-columns: 1.25rem minmax(8rem, 1.2fr) 6rem minmax(5rem, 1.6fr) 4rem minmax(7rem, 0.9fr)
+      5.5rem;
   }
-  .wf-run-timeline__columns
-    > span:not(.wf-run-timeline__name-head, .wf-run-timeline__duration-head) {
-    display: none;
+  .wf-run-timeline__columns {
+    grid-template-columns: var(--wf-run-columns);
   }
   .wf-run-step__toggle {
-    grid-template-columns: 1rem minmax(0, 1fr) auto;
+    grid-template-columns: var(--wf-run-columns);
   }
   .wf-run-step__time,
   .wf-run-step__track,
-  .wf-run-step__toggle app-badge {
-    display: none;
+  .wf-run-step__duration,
+  .wf-run-step__toggle app-badge,
+  .wf-run-timeline__axis,
+  .wf-run-timeline__duration-head {
+    display: initial;
   }
-  .wf-run-step__duration {
-    text-align: right;
+  .wf-run-timeline__columns > span:not(.wf-run-timeline__name-head, .wf-run-timeline__token-head) {
+    display: initial;
+  }
+  .wf-run-step__token {
+    max-width: none;
   }
 }
