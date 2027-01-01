@@ -21,8 +21,23 @@ const rows: Row[] = [
 const config: TableConfig<Row> = {
   rowKey: (r) => r.id,
   columns: [
-    { key: 'name', header: 'Tên', type: 'text', value: (r) => r.name, sortable: true, mobilePriority: 1 },
-    { key: 'score', header: 'Điểm', type: 'number', value: (r) => r.score, mono: true, align: 'end', mobilePriority: 2 },
+    {
+      key: 'name',
+      header: 'Tên',
+      type: 'text',
+      value: (r) => r.name,
+      sortable: true,
+      mobilePriority: 1,
+    },
+    {
+      key: 'score',
+      header: 'Điểm',
+      type: 'number',
+      value: (r) => r.score,
+      mono: true,
+      align: 'end',
+      mobilePriority: 2,
+    },
     { key: 'extra', header: 'Thêm', type: 'text', value: () => 'x' },
   ],
 };
@@ -32,7 +47,11 @@ const bp$ = new BehaviorSubject({ matches: true, breakpoints: {} as Record<strin
 function wide(): void {
   bp$.next({
     matches: true,
-    breakpoints: { '(min-width: 768px)': true, '(min-width: 1024px)': true, '(min-width: 1280px)': true },
+    breakpoints: {
+      '(min-width: 768px)': true,
+      '(min-width: 1024px)': true,
+      '(min-width: 1280px)': true,
+    },
   });
 }
 
@@ -53,16 +72,28 @@ beforeEach(async () => {
   wide();
   await TestBed.configureTestingModule({
     imports: [SharedModule],
-    providers: [...provideSharedTesting(), { provide: BreakpointObserver, useValue: { observe: () => bp$ } }],
+    providers: [
+      ...provideSharedTesting(),
+      { provide: BreakpointObserver, useValue: { observe: () => bp$ } },
+    ],
   }).compileComponents();
 });
 
 describe('TableComponent', () => {
-  const actionConfig: TableConfig<Row> & { rowActions: NonNullable<TableConfig<Row>['rowActions']> } = {
+  const actionConfig: TableConfig<Row> & {
+    rowActions: NonNullable<TableConfig<Row>['rowActions']>;
+  } = {
     ...config,
     rowActions: [
       { id: 'edit', icon: 'pi pi-pencil', label: 'Edit', testId: (row: Row) => `edit-${row.id}` },
-      { id: 'delete', icon: 'pi pi-trash', label: 'Delete', danger: true, visible: (row: Row) => row.id === 'a', disabled: (row: Row) => row.id === 'b' },
+      {
+        id: 'delete',
+        icon: 'pi pi-trash',
+        label: 'Delete',
+        danger: true,
+        visible: (row: Row) => row.id === 'a',
+        disabled: (row: Row) => row.id === 'b',
+      },
     ],
   };
 
@@ -91,11 +122,16 @@ describe('TableComponent', () => {
     fixture.componentInstance.rowAction.subscribe((action) => actions.push(action));
     const disabledConfig: TableConfig<Row> = {
       ...actionConfig,
-      rowActions: actionConfig.rowActions.map((action) => ({ ...action, disabled: (row: Row) => row.id === 'b' })),
+      rowActions: actionConfig.rowActions.map((action) => ({
+        ...action,
+        disabled: (row: Row) => row.id === 'b',
+      })),
     };
     fixture.componentRef.setInput('config', disabledConfig);
     fixture.detectChanges();
-    const disabledButton = fixture.nativeElement.querySelector('[data-testid="edit-b"] button') as HTMLButtonElement;
+    const disabledButton = fixture.nativeElement.querySelector(
+      '[data-testid="edit-b"] button',
+    ) as HTMLButtonElement;
     expect(disabledButton.disabled).toBe(true);
     disabledButton.click();
     expect(actions).toEqual([]);
@@ -105,12 +141,17 @@ describe('TableComponent', () => {
     const fixture = create({
       config: {
         ...actionConfig,
-        rowActions: actionConfig.rowActions.map((action) => ({ ...action, loading: (row: Row) => row.id === 'a' })),
+        rowActions: actionConfig.rowActions.map((action) => ({
+          ...action,
+          loading: (row: Row) => row.id === 'a',
+        })),
       },
     });
     const actions: Array<{ id: string; row: Row }> = [];
     fixture.componentInstance.rowAction.subscribe((action) => actions.push(action));
-    const loadingButton = fixture.nativeElement.querySelector('[data-testid="edit-a"] button') as HTMLButtonElement;
+    const loadingButton = fixture.nativeElement.querySelector(
+      '[data-testid="edit-a"] button',
+    ) as HTMLButtonElement;
     expect(loadingButton.disabled).toBe(true);
     loadingButton.click();
     expect(actions).toEqual([]);
@@ -168,7 +209,9 @@ describe('TableComponent', () => {
       config: { ...config, rowClass: (r: Row) => (r.id === 'a' ? 'is-danger' : null) },
       activeRowKey: 'b',
     });
-    const [a, b] = Array.from(f.nativeElement.querySelectorAll('.tbl__body [role=row]')) as HTMLElement[];
+    const [a, b] = Array.from(
+      f.nativeElement.querySelectorAll('.tbl__body [role=row]'),
+    ) as HTMLElement[];
     expect(a.classList.contains('is-danger')).toBe(true);
     expect(b.getAttribute('aria-current')).toBe('true');
     expect(a.hasAttribute('aria-current')).toBe(false);
@@ -176,8 +219,14 @@ describe('TableComponent', () => {
 
   it('selection.max = 2: đã chọn 2 → checkbox dòng chưa chọn bị disabled', () => {
     const three = [...rows, { id: 'c', name: 'Gamma', score: 0 }];
-    const f = create({ config: { ...config, selection: { max: 2 } }, rows: three, selectedKeys: ['a', 'b'] });
-    const boxes = Array.from(f.nativeElement.querySelectorAll('input[type=checkbox]')) as HTMLInputElement[];
+    const f = create({
+      config: { ...config, selection: { max: 2 } },
+      rows: three,
+      selectedKeys: ['a', 'b'],
+    });
+    const boxes = Array.from(
+      f.nativeElement.querySelectorAll('input[type=checkbox]'),
+    ) as HTMLInputElement[];
     expect(boxes.map((b) => b.disabled)).toEqual([false, false, true]);
   });
 
@@ -223,10 +272,26 @@ describe('TableComponent', () => {
     expect(cells.length).toBe(2);
   });
 
+  it('mobile + cards: mỗi ô dữ liệu giữ nhãn cột để hiển thị trong thẻ', () => {
+    narrow();
+    const f = create({ config: { ...config, mobileLayout: 'cards' } });
+    const cells = f.nativeElement.querySelectorAll(
+      '.tbl__row:first-child [data-label]',
+    ) as NodeListOf<Element>;
+    const labels = Array.from(cells, (cell) => cell.getAttribute('data-label'));
+
+    expect(labels).toEqual(['Tên', 'Điểm']);
+  });
+
   it('mobile + cards: cột cardAside nằm bên phải kèm nhãn tiêu đề', () => {
     narrow();
-    const columns = config.columns.map((c, i) => (i === 0 ? { ...c, mobilePriority: 1 as const } : { ...c, mobilePriority: 2 as const, cardAside: true }));
-    const el = create({ config: { ...config, columns, mobileLayout: 'cards' } }).nativeElement as HTMLElement;
+    const columns = config.columns.map((c, i) =>
+      i === 0
+        ? { ...c, mobilePriority: 1 as const }
+        : { ...c, mobilePriority: 2 as const, cardAside: true },
+    );
+    const el = create({ config: { ...config, columns, mobileLayout: 'cards' } })
+      .nativeElement as HTMLElement;
     expect(el.querySelector('.tbl__row--aside')).not.toBeNull();
     const aside = el.querySelector('.tbl__cell--aside');
     expect(aside?.getAttribute('data-label')).toBeTruthy();
@@ -235,7 +300,12 @@ describe('TableComponent', () => {
   it('hideBelow ẩn cột ở màn hẹp', () => {
     bp$.next({ matches: true, breakpoints: { '(min-width: 768px)': true } });
     const f = create({
-      config: { ...config, columns: config.columns.map((c) => (c.key === 'extra' ? { ...c, hideBelow: 'xl' as const } : c)) },
+      config: {
+        ...config,
+        columns: config.columns.map((c) =>
+          c.key === 'extra' ? { ...c, hideBelow: 'xl' as const } : c,
+        ),
+      },
     });
     expect(f.nativeElement.querySelectorAll('[role=columnheader]').length).toBe(2);
   });
@@ -248,9 +318,15 @@ describe('TableComponent', () => {
     expect(pages).toEqual([1]);
   });
 
-  const selectable: TableConfig<Row> = { ...config, selection: { header: true }, mobileLayout: 'cards' };
+  const selectable: TableConfig<Row> = {
+    ...config,
+    selection: { header: true },
+    mobileLayout: 'cards',
+  };
   const boxes = (f: ReturnType<typeof create>) =>
-    Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[type=checkbox]'));
+    Array.from(
+      (f.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[type=checkbox]'),
+    );
 
   it('selects and clears the rows on screen, keeping other keys', () => {
     const f = create({ config: selectable, selectedKeys: ['other'] });

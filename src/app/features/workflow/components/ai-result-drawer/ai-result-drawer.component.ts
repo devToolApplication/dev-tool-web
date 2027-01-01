@@ -2,16 +2,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
   signal,
 } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
 import type { KeyValueItem } from '@shared/ui/data-display/key-value-list/key-value-list.component';
 import type { BadgeVariant } from '@shared/ui/data-display/badge/badge.component';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { formatDateTime } from '@shared/utils/date-time';
 import type { WorkflowTaskDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import { formatTokenCount, readTokenUsage } from '../../models/token-usage';
 import { formatTaskDuration, toResultView } from './result-views';
 import type { ReviewView, TranslationView } from './result-views';
 
@@ -35,6 +38,7 @@ type ResultMode = 'translation' | 'review' | 'table' | 'text' | 'json' | 'missin
   styleUrl: './ai-result-drawer.component.css',
 })
 export class AiResultDrawerComponent {
+  private readonly i18n = inject(I18nService);
   readonly open = input(false);
   readonly runId = input.required<string>();
   readonly taskId = input.required<string>();
@@ -56,12 +60,7 @@ export class AiResultDrawerComponent {
   protected readonly resultView = computed(() => {
     const task = this.task();
     return task
-      ? toResultView(
-          this.block() ?? '',
-          task.result,
-          task.prompt ?? '',
-          task.input,
-        )
+      ? toResultView(this.block() ?? '', task.result, task.prompt ?? '', task.input)
       : null;
   });
   protected readonly resultMode = computed<ResultMode>(() => {
@@ -175,6 +174,21 @@ export class AiResultDrawerComponent {
       ...(task.errorMessage
         ? [{ label: 'workflow.runs.aiResult.errorMessage', value: task.errorMessage }]
         : []),
+    ];
+  });
+  protected readonly usageMetrics = computed<KeyValueItem[]>(() => {
+    const usage = readTokenUsage(this.task()?.usage);
+    const language = this.i18n.language();
+    const format = (value: number | undefined) =>
+      value === undefined ? '—' : formatTokenCount(value, language);
+    return [
+      { label: 'workflow.runs.token.input', value: format(usage?.inputTokens) },
+      { label: 'workflow.runs.token.cachedInput', value: format(usage?.cachedInputTokens) },
+      { label: 'workflow.runs.token.output', value: format(usage?.outputTokens) },
+      {
+        label: 'workflow.runs.token.resultTotal',
+        value: format(usage ? usage.inputTokens + usage.outputTokens : undefined),
+      },
     ];
   });
 

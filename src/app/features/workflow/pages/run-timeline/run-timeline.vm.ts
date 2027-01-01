@@ -4,10 +4,13 @@ import type {
   BpmnElementOverlay,
 } from '@shared/ui/patterns/bpmn-editor/bpmn-editor.adapter';
 import type {
+  WorkflowAiCallDto,
   WorkflowStepDto,
   WorkflowStepNoteDto,
   WorkflowStepState,
 } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
+import { readTokenUsage } from '../../models/token-usage';
 export {
   workflowRunReasonKey,
   workflowRunOutcomeKey,
@@ -29,12 +32,13 @@ export interface WorkflowStepNoteView extends WorkflowStepNoteDto {
   readonly waitReasonLabel: string | null;
 }
 
-export interface WorkflowStepView extends Omit<WorkflowStepDto, 'notes'> {
+export interface WorkflowStepView extends Omit<WorkflowStepDto, 'notes' | 'aiCalls'> {
   readonly duration: string | null;
   readonly stateLabel: string;
   readonly stateVariant: BadgeVariant;
   readonly outcomeLabel: string | null;
   readonly notes: readonly WorkflowStepNoteView[];
+  readonly aiCalls?: readonly WorkflowAiCallDto[];
 }
 
 export interface BpmnRunView {
@@ -66,6 +70,7 @@ export interface WorkflowTimelineRow {
   readonly errorMessage: string | null;
   readonly error: boolean;
   readonly notes: readonly WorkflowStepNoteView[];
+  readonly aiCalls: readonly WorkflowAiCallDto[];
   readonly details: {
     readonly models: readonly string[];
     readonly attempts: readonly number[];
@@ -74,6 +79,74 @@ export interface WorkflowTimelineRow {
     readonly waitReasons: readonly string[];
   };
 }
+
+export interface WorkflowAiCallTableRow {
+  readonly taskId: string;
+  readonly attempt: string;
+  readonly model: string;
+  readonly inputTokens: string;
+  readonly cachedInputTokens: string;
+  readonly outputTokens: string;
+  readonly totalTokens: string;
+}
+
+export const WORKFLOW_AI_CALL_TABLE_CONFIG: TableConfig<WorkflowAiCallTableRow> = {
+  rowKey: (row) => row.taskId,
+  mobileLayout: 'cards',
+  columns: [
+    {
+      key: 'attempt',
+      header: 'workflow.runs.token.attempt',
+      type: 'text',
+      value: (row) => row.attempt,
+      mobilePriority: 1,
+    },
+    {
+      key: 'model',
+      header: 'workflow.runs.note.model',
+      type: 'text',
+      value: (row) => row.model,
+      mobilePriority: 1,
+    },
+    {
+      key: 'inputTokens',
+      header: 'workflow.runs.token.input',
+      type: 'text',
+      align: 'end',
+      mono: true,
+      value: (row) => row.inputTokens,
+      mobilePriority: 2,
+    },
+    {
+      key: 'cachedInputTokens',
+      header: 'workflow.runs.token.cachedInput',
+      type: 'text',
+      align: 'end',
+      mono: true,
+      value: (row) => row.cachedInputTokens,
+      mobilePriority: 2,
+    },
+    {
+      key: 'outputTokens',
+      header: 'workflow.runs.token.output',
+      type: 'text',
+      align: 'end',
+      mono: true,
+      value: (row) => row.outputTokens,
+      mobilePriority: 3,
+    },
+    {
+      key: 'totalTokens',
+      header: 'workflow.runs.token.resultTotal',
+      type: 'text',
+      align: 'end',
+      mono: true,
+      value: (row) => row.totalTokens,
+      mobilePriority: 3,
+      cardAside: true,
+    },
+  ],
+};
 
 export interface WorkflowTimelineAxisTick {
   readonly label: string;
@@ -113,12 +186,38 @@ export function toWorkflowStepViews(
     stateLabel: `workflow.runs.stepState.${step.state}`,
     stateVariant: stepStateVariant(step.state),
     outcomeLabel: step.outcome ? workflowRunOutcomeKey(step.outcome) : null,
+    aiCalls: workflowAiCallsForStep(step),
     notes: step.notes.map((note) => ({
       ...note,
       errorCodeLabel: note.errorCode ? workflowRunErrorCodeKey(note.errorCode) : null,
       waitReasonLabel: note.waitReason ? workflowWaitReasonKey(note.waitReason) : null,
     })),
   }));
+}
+
+export function workflowAiCallsForStep(step: WorkflowStepDto): readonly WorkflowAiCallDto[] {
+  if (step.aiCalls !== undefined) {
+    const calls = new Map<string, WorkflowAiCallDto>();
+    for (const call of step.aiCalls) {
+      if (!calls.has(call.taskId)) {
+        calls.set(call.taskId, { ...call, usage: readTokenUsage(call.usage) });
+      }
+    }
+    return [...calls.values()];
+  }
+
+  const calls = new Map<string, WorkflowAiCallDto>();
+  for (const note of step.notes) {
+    if (!note.taskId || calls.has(note.taskId)) continue;
+    calls.set(note.taskId, {
+      taskId: note.taskId,
+      attempt: note.attempt ?? 1,
+      model: note.model ?? null,
+      status: note.status ?? (note.errorCode ? 'FAILED' : step.state),
+      usage: null,
+    });
+  }
+  return [...calls.values()];
 }
 
 export function deriveWorkflowTimeline(
@@ -181,6 +280,7 @@ function timelineRowsForStep(
   totalTimeMs: number,
 ): WorkflowTimelineRow[] {
   const notes = sortStepNotes(step.notes);
+  const aiCalls = workflowAiCallsForStep(step);
   const runs = stepRuns(step, notes);
   const rows: WorkflowTimelineRow[] = runs.map((run, index) => {
     const last = index === runs.length - 1;
@@ -205,6 +305,7 @@ function timelineRowsForStep(
       outcome: last ? step.outcome : null,
       errorCode: errorNote?.errorCode ?? null,
       notes: run.notes.map(toWorkflowStepNoteView),
+      aiCalls,
     });
   });
 
@@ -323,11 +424,13 @@ function makeTimelineRow(input: {
   readonly waitReason?: string;
   readonly until?: string | null;
   readonly notes?: readonly WorkflowStepNoteView[];
+  readonly aiCalls?: readonly WorkflowAiCallDto[];
 }): WorkflowTimelineRow {
   const startedMs = parseTime(input.startedAt) ?? input.runStartMs;
   const endedMs = Math.max(startedMs, parseTime(input.endedAt) ?? startedMs);
   const durationMs = endedMs - startedMs;
   const notes = input.notes ?? [];
+  const taskIds = new Set(notes.map((note) => note.taskId).filter(Boolean));
   const errorCodeLabel = input.errorCode ? workflowRunErrorCodeKey(input.errorCode) : null;
   const errorMessage = input.errorCode
     ? (notes.find((note) => note.errorCode === input.errorCode && note.message)?.message ?? null)
@@ -340,6 +443,7 @@ function makeTimelineRow(input: {
     taskIds: [
       ...new Set(notes.map((note) => note.taskId).filter((taskId): taskId is string => !!taskId)),
     ],
+    aiCalls: (input.aiCalls ?? []).filter((call) => taskIds.has(call.taskId)),
     kind: input.kind,
     state: input.state,
     attempt: input.attempt,

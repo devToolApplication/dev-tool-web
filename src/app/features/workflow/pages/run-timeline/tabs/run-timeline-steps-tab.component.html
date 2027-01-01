@@ -25,10 +25,13 @@
     <span class="wf-run-timeline__duration-head">{{
       'workflow.runs.duration' | translateContent
     }}</span>
+    <span class="wf-run-timeline__token-head">{{
+      'workflow.runs.token.total' | translateContent
+    }}</span>
     <span></span>
   </div>
 
-  @for (row of rows(); track row.id; let index = $index) {
+  @for (row of displayRows(); track row.id; let index = $index) {
     <article
       class="wf-run-step"
       [class]="
@@ -49,6 +52,18 @@
           <strong>{{ row.name }}</strong>
           @if (row.attempt !== null) {
             <i>{{ 'workflow.runs.attemptLabel' | translateContent }} {{ row.attempt }}</i>
+          }
+          @if (row.aiCalls.length > 0) {
+            <small class="wf-run-step__ai-meta">
+              @for (model of row.details.models; track model; let last = $last) {
+                {{ model }}
+                @if (!last) {
+                  ·
+                }
+              }
+              · {{ row.aiCalls.length }} {{ 'workflow.runs.token.callsShort' | translateContent }}
+              <span class="wf-run-step__ai-duration">· {{ row.durationLabel }}</span>
+            </small>
           }
           <small>
             @if (row.outcomeLabel) {
@@ -80,6 +95,23 @@
           ></span>
         </span>
         <span class="wf-run-step__duration">{{ row.durationLabel }}</span>
+        <span class="wf-run-step__token">
+          @switch (row.tokenState) {
+            @case ('none') {
+              <span>{{ 'workflow.runs.token.none' | translateContent }}</span>
+            }
+            @case ('unavailable') {
+              <strong>—</strong>
+            }
+            @case ('running') {
+              <span>{{ 'workflow.runs.token.running' | translateContent }}</span>
+            }
+            @case ('available') {
+              <strong>{{ row.tokenTotal }}</strong>
+              <small>{{ row.tokenBreakdown }}</small>
+            }
+          }
+        </span>
         <app-badge [label]="row.stateLabel" [variant]="row.stateVariant"></app-badge>
       </button>
       @if (expandedSteps().has(index)) {
@@ -161,6 +193,13 @@
               </div>
             }
           </dl>
+          @if (row.aiCallRows.length > 0) {
+            <app-table
+              class="wf-run-step__ai-calls"
+              [config]="aiCallTableConfig"
+              [rows]="row.aiCallRows"
+            ></app-table>
+          }
           @for (taskId of row.taskIds; track taskId) {
             <app-button
               class="wf-run-step__result-button"

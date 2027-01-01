@@ -38,3 +38,10 @@ export const OneColumn: Story = {
     layout: 'one-column',
   },
 };
+
+export const FourColumn: Story = {
+  args: {
+    items: sampleItems.slice(0, 4),
+    layout: 'four-column',
+  },
+};

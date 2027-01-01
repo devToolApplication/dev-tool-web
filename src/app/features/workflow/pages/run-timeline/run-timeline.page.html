@@ -87,6 +87,27 @@
           </div>
         </dl>
       }
+      <dl
+        class="wf-run-summary__token"
+        aria-label="{{ 'workflow.runs.token.total' | translateContent }}"
+      >
+        <div>
+          <dt>{{ 'workflow.runs.token.total' | translateContent }}</dt>
+          <dd>{{ tokenSummary()?.total ?? '—' }}</dd>
+          @if (tokenSummary(); as tokens) {
+            <small>
+              {{ 'workflow.runs.token.inputShort' | translateContent }} {{ tokens.input }} ·
+              {{ 'workflow.runs.token.outputShort' | translateContent }} {{ tokens.output }} ·
+              {{ 'workflow.runs.token.cachedInputShort' | translateContent }}
+              {{ tokens.cachedInput }}
+            </small>
+          }
+        </div>
+        <div>
+          <dt>{{ 'workflow.runs.token.calls' | translateContent }}</dt>
+          <dd>{{ aiCallCount() }}</dd>
+        </div>
+      </dl>
     </section>
 
     <app-tabs

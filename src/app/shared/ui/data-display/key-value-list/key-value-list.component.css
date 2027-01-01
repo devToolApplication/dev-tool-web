@@ -14,6 +14,16 @@
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
 }
 
+.key-value-list--four-column {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 48rem) {
+  .key-value-list--four-column {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .key-value-list__item {
   display: grid;
   gap: 0.25rem;

@@ -12,7 +12,7 @@ export type KeyValueType =
   | 'badge'
   | 'copyable'
   | 'json';
-export type KeyValueLayout = 'one-column' | 'two-column';
+export type KeyValueLayout = 'one-column' | 'two-column' | 'four-column';
 
 export interface KeyValueItem {
   label: string;

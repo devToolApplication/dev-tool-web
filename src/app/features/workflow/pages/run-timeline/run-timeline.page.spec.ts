@@ -3,6 +3,7 @@ import { BpmnEditorComponent } from '@shared/ui/patterns/bpmn-editor/bpmn-editor
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -46,6 +47,70 @@ const timeline: WorkflowRunTimelineDto = {
     },
   ],
 };
+
+interface AiCallFixture {
+  readonly taskId: string;
+  readonly attempt: number;
+  readonly model: string;
+  readonly status: string;
+  readonly usage: {
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly cachedInputTokens: number;
+  } | null;
+}
+
+type WorkflowStepWithAiCalls = WorkflowRunTimelineDto['steps'][number] & {
+  readonly aiCalls: readonly AiCallFixture[];
+};
+
+function aiCall(
+  taskId: string,
+  attempt: number,
+  model: string,
+  status: string,
+  inputTokens: number,
+  outputTokens: number,
+  cachedInputTokens: number,
+): AiCallFixture {
+  return {
+    taskId,
+    attempt,
+    model,
+    status,
+    usage: { inputTokens, outputTokens, cachedInputTokens },
+  };
+}
+
+function aiStep(
+  aiCalls: readonly AiCallFixture[],
+  overrides: Partial<WorkflowRunTimelineDto['steps'][number]> = {},
+): WorkflowStepWithAiCalls {
+  return {
+    ...timeline.steps[0]!,
+    ...overrides,
+    notes:
+      overrides.notes ??
+      aiCalls.map((call) => ({
+        taskId: call.taskId,
+        attempt: call.attempt,
+        model: call.model,
+        status: call.status,
+      })),
+    aiCalls,
+  };
+}
+
+function timelineWithAiCalls(
+  steps: readonly WorkflowStepWithAiCalls[],
+  run = timeline.run,
+): WorkflowRunTimelineDto {
+  return {
+    ...timeline,
+    run,
+    steps: steps as unknown as WorkflowRunTimelineDto['steps'],
+  };
+}
 
 function setup(
   api: {
@@ -373,5 +438,146 @@ describe('RunTimelinePage', () => {
     const detail = host.querySelector('.wf-run-step__main small')?.textContent?.trim() ?? '';
 
     expect(detail).toBe('Hết lượt model hoặc tài khoản tạm không dùng được');
+  });
+
+  it('UT-01 AC-04 shows the mockup run token total, split, and six AI calls', () => {
+    const calls = [
+      aiCall('task-1', 1, 'gpt-6-luna', 'COMPLETED', 12940, 1880, 0),
+      aiCall('task-2', 1, 'gpt-6-luna', 'COMPLETED', 8760, 550, 0),
+      aiCall('task-3', 1, 'gemini', 'FAILED', 9020, 2110, 0),
+      aiCall('task-4', 2, 'gemini', 'COMPLETED', 9080, 2195, 6400),
+      aiCall('task-5', 1, 'gpt-6-luna', 'COMPLETED', 7420, 520, 0),
+      {
+        taskId: 'task-6',
+        attempt: 1,
+        model: 'gpt-6-luna',
+        status: 'RUNNING',
+        usage: null,
+      },
+    ];
+    const sample = timelineWithAiCalls([
+      aiStep([calls[0]!], { name: 'Đọc và tìm lỗi' }),
+      aiStep([calls[1]!], { name: 'Chấm lỗi đáng sửa' }),
+      aiStep([calls[2]!, calls[3]!], {
+        name: 'Sửa các câu lỗi',
+        notes: [
+          { taskId: 'task-3', attempt: 1, model: 'gemini', status: 'FAILED' },
+          { taskId: 'task-4', attempt: 2, model: 'gemini', status: 'COMPLETED' },
+          { taskId: 'task-4', attempt: 2, model: 'gemini', status: 'COMPLETED' },
+        ],
+      }),
+      aiStep([calls[4]!], { name: 'Kiểm tra lại bản sửa' }),
+      aiStep([], { name: 'Lưu bản dịch' }),
+      aiStep([calls[5]!], { name: 'Viết báo cáo soát', state: 'RUNNING', endedAt: null }),
+    ]);
+    const { host } = setup({ getTimeline: vi.fn(() => of(sample)) });
+    const summary = host.querySelector('.wf-run-summary')?.textContent?.replace(/\s+/g, ' ') ?? '';
+
+    expect(summary).toContain('Token đã dùng');
+    expect(summary).toContain('54.475');
+    expect(summary).toContain('47.220');
+    expect(summary).toContain('7.255');
+    expect(summary).toContain('6.400');
+    const callCount = [...host.querySelectorAll('.wf-run-summary dt')]
+      .find((label) => label.textContent?.trim() === 'Lượt gọi AI')
+      ?.parentElement?.querySelector('dd')
+      ?.textContent?.trim();
+    expect(callCount).toBe('6');
+    expect(host.textContent).toContain('14.820');
+    expect(host.textContent).toContain('9.310');
+    expect(host.textContent).toContain('22.405');
+    expect(host.textContent).toContain('7.940');
+    const firstStep = [...host.querySelectorAll<HTMLElement>('.wf-run-step')].find((element) =>
+      element.textContent?.includes('Đọc và tìm lỗi'),
+    );
+    expect(firstStep?.textContent?.replace(/\s+/g, ' ')).toContain('vào 12.940 · ra 1.880');
+  });
+
+  it('UT-02 AC-04 distinguishes no AI, missing usage, and a running call', () => {
+    const sample = timelineWithAiCalls([
+      aiStep([], { name: 'Lưu bản dịch' }),
+      aiStep(
+        [{ taskId: 'task-missing', attempt: 1, model: 'gemini', status: 'COMPLETED', usage: null }],
+        { name: 'Thiếu usage' },
+      ),
+      aiStep(
+        [{ taskId: 'task-running', attempt: 1, model: 'gemini', status: 'RUNNING', usage: null }],
+        { name: 'Đang chạy', state: 'RUNNING', endedAt: null },
+      ),
+    ]);
+    const { host } = setup({ getTimeline: vi.fn(() => of(sample)) });
+    const stepText = (name: string) =>
+      [...host.querySelectorAll<HTMLElement>('.wf-run-step')]
+        .find((element) => element.textContent?.includes(name))
+        ?.textContent?.replace(/\s+/g, ' ') ?? '';
+
+    expect(stepText('Lưu bản dịch')).toContain('không dùng AI');
+    expect(stepText('Thiếu usage')).toContain('—');
+    expect(stepText('Đang chạy')).toContain('đang chạy…');
+  });
+
+  it('UT-03 AC-04 includes failed and retried calls once when notes repeat a taskId', () => {
+    const retriedStep = aiStep(
+      [
+        aiCall('task-failed', 1, 'gemini', 'FAILED', 9020, 2110, 0),
+        aiCall('task-retry', 2, 'gemini', 'COMPLETED', 9080, 2195, 6400),
+      ],
+      {
+        name: 'Sửa các câu lỗi',
+        notes: [
+          { taskId: 'task-failed', attempt: 1, model: 'gemini', status: 'FAILED' },
+          { taskId: 'task-retry', attempt: 2, model: 'gemini', status: 'COMPLETED' },
+          { taskId: 'task-retry', attempt: 2, model: 'gemini', status: 'COMPLETED' },
+        ],
+      },
+    );
+    const { fixture, host } = setup({
+      getTimeline: vi.fn(() => of(timelineWithAiCalls([retriedStep]))),
+    });
+    (host.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const attemptRows = host.querySelectorAll('[role="table"] [role="rowgroup"] [role="row"]');
+    const attemptsTable = host.querySelector('[role="table"]');
+
+    expect(host.textContent).toContain('22.405');
+    expect(host.textContent).toContain('11.130');
+    expect(host.textContent).toContain('11.275');
+    expect(attemptRows).toHaveLength(2);
+    expect(attemptsTable?.textContent).toContain('Lần 1');
+    expect(attemptsTable?.textContent).toContain('Lần 2');
+    expect(attemptsTable?.textContent).toContain('6.400');
+  });
+
+  it('UT-04 AC-04 retains an expired task call with no token usage', () => {
+    const expiredCall: AiCallFixture = {
+      taskId: 'task-expired',
+      attempt: 1,
+      model: 'gemini',
+      status: 'COMPLETED',
+      usage: null,
+    };
+    const getTask = vi.fn(() =>
+      throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' })),
+    );
+    const { fixture, host } = setup({
+      getTimeline: vi.fn(() =>
+        of(timelineWithAiCalls([aiStep([expiredCall], { name: 'Kết quả hết hạn' })])),
+      ),
+      getTask,
+    });
+    const step = host.querySelector('.wf-run-step') as HTMLElement;
+    (step.querySelector('.wf-run-step__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const openResult = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .find(
+        (element) => (element.componentInstance as Button).label === 'workflow.runs.aiResult.open',
+      );
+    openResult?.componentInstance.buttonClick.emit();
+    fixture.detectChanges();
+
+    expect(getTask).toHaveBeenCalledWith('run-1', 'task-expired');
+    expect(document.body.textContent).toContain('Kết quả đã quá hạn lưu');
+    expect(step.textContent).toContain('—');
   });
 });

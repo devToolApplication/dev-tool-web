@@ -210,4 +210,22 @@ describe('workflow translations', () => {
       expect(en[key]).toBeTruthy();
     }
   });
+
+  it('UT-10 AC-04/05 includes bilingual AI token labels and empty states', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    for (const key of [
+      'workflow.runs.token.total',
+      'workflow.runs.token.input',
+      'workflow.runs.token.output',
+      'workflow.runs.token.cachedInput',
+      'workflow.runs.token.calls',
+      'workflow.runs.token.none',
+      'workflow.runs.token.unavailable',
+      'workflow.runs.token.running',
+    ]) {
+      expect(vi[key]).toBeTruthy();
+      expect(en[key]).toBeTruthy();
+    }
+  });
 });
