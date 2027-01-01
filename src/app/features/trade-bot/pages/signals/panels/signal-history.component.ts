@@ -13,6 +13,8 @@ import { buildSignalsTableConfig } from '../signals.vm';
     :host { display: block; min-width: 0; }
     .card { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface); display: grid; gap: 10px; min-width: 0; }
     h3 { margin: 0; font-size: 1rem; }
+    .grade { display: grid; justify-items: start; gap: var(--app-space-1); min-width: 0; }
+    .grade__comment { min-width: 0; color: var(--app-text-muted); font-size: var(--app-font-size-xs); line-height: 1.4; overflow-wrap: anywhere; }
   `,
   template: `
     <section class="card">
@@ -20,7 +22,16 @@ import { buildSignalsTableConfig } from '../signals.vm';
       @if (newCount() > 0) {
         <app-alert variant="info" message="tradeBot.signals.newBanner" actionLabel="tradeBot.signals.newAction" (action)="showNew.emit()"></app-alert>
       }
-      <app-table [config]="config()" [rows]="rows()" [loading]="loading()" [error]="error()" [page]="page()" [clickableRows]="true" (rowClick)="pick.emit($event)" (pageChange)="pageChange.emit($event)" (retry)="retry.emit()"></app-table>
+      <app-table [config]="config()" [rows]="rows()" [loading]="loading()" [error]="error()" [page]="page()" [clickableRows]="true" (rowClick)="pick.emit($event)" (pageChange)="pageChange.emit($event)" (retry)="retry.emit()">
+        <ng-template appTableCell="grade" let-row>
+          @if (row.grade; as grade) {
+            <span class="grade">
+              <app-badge [label]="'tradeBot.signals.grade.' + grade.level" variant="info" size="sm"></app-badge>
+              <span class="grade__comment">{{ grade.comment }}</span>
+            </span>
+          }
+        </ng-template>
+      </app-table>
     </section>
   `,
 })
