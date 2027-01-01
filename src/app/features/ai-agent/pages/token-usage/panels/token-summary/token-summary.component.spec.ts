@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { SharedModule } from '@shared/shared.module';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
+import { AiAgentModule } from '../../../../ai-agent.module';
 import type { TokenUsageTotals } from '../../../../models/token-usage.model';
 import { TokenSummaryComponent } from './token-summary.component';
 
@@ -9,7 +9,7 @@ describe('TokenSummaryComponent', () => {
   let fixture: ComponentFixture<TokenSummaryComponent>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [SharedModule], declarations: [TokenSummaryComponent], providers: provideSharedTesting() });
+    TestBed.configureTestingModule({ imports: [AiAgentModule], providers: provideSharedTesting() });
     fixture = TestBed.createComponent(TokenSummaryComponent);
     fixture.componentRef.setInput('totals', { newInput: 70, cachedInput: 30, output: 20, total: 120, tasks: 3 } satisfies TokenUsageTotals);
     fixture.componentRef.setInput('today', 42);

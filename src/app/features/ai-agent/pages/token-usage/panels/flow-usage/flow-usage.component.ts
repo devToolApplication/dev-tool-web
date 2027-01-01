@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import type { OnInit } from '@angular/core';
+import { ViewportService } from '@core/browser/viewport.service';
 import { PermissionService } from '@core/auth/permission.service';
+import { I18nService } from '@core/i18n/i18n.service';
 import { FlowDiagramApiService } from '../../../../api/flow-diagram-api.service';
-import type { FlowOption, PublishedFlowDiagram, TokenUsageReport } from '../../../../models/token-usage.model';
-import { TokenUsageStore } from '../../../../stores/token-usage.store';
+import type {
+  FlowOption,
+  PublishedFlowDiagram,
+  StepRow,
+  TokenUsageReport,
+} from '../../../../models/token-usage.model';
+import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
+import { stepRows } from '../../../../models/token-usage.vm';
+import { diagramDecorations } from './flow-usage.vm';
 
 @Component({
   selector: 'ai-flow-usage',
@@ -11,29 +21,263 @@ import { TokenUsageStore } from '../../../../stores/token-usage.store';
   templateUrl: './flow-usage.component.html',
   styleUrl: './flow-usage.component.css',
 })
-export class FlowUsageComponent {
+export class FlowUsageComponent implements OnInit {
   private readonly api = inject(FlowDiagramApiService);
   private readonly permissions = inject(PermissionService);
-  private readonly store = inject(TokenUsageStore);
+  private readonly viewport = inject(ViewportService);
+  private readonly i18n = inject(I18nService);
   readonly report = input.required<TokenUsageReport>();
   readonly flows = signal<readonly FlowOption[]>([]);
+  readonly flowOptions = computed(() =>
+    this.flows().map((flow) => ({ label: flow.name, value: flow.key })),
+  );
   readonly selectedFlow = signal<FlowOption | null>(null);
   readonly diagram = signal<PublishedFlowDiagram | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly canViewDiagram = this.permissions.has('AI_AGENT_READ');
+  private flowsLoaded = false;
+  readonly rows = computed(() => {
+    if (!this.canViewDiagram) {
+      return this.report()
+        .steps.map((step) => this.asRow(step))
+        .sort(
+          (left, right) => left.flowKey.localeCompare(right.flowKey) || right.total - left.total,
+        );
+    }
+    const flowKey = this.selectedFlow()?.key;
+    if (!flowKey) return [];
+    const diagram = this.diagram();
+    if (diagram) {
+      return stepRows(this.report(), flowKey, this.diagramNodeIds(diagram.xml, flowKey)).current;
+    }
+    return this.report()
+      .steps.filter((step) => step.flowKey === flowKey)
+      .map((step) => this.asRow(step))
+      .sort((left, right) => right.total - left.total);
+  });
+  readonly legacyRows = computed(() => {
+    const flowKey = this.selectedFlow()?.key;
+    const diagram = this.diagram();
+    if (!flowKey || !diagram) return [];
+    return stepRows(this.report(), flowKey, this.diagramNodeIds(diagram.xml, flowKey)).legacy;
+  });
+  readonly legacyStepNames = () =>
+    this.legacyRows()
+      .map((row) => row.stepName)
+      .join(', ');
+  readonly diagramRows = computed(() => {
+    const diagram = this.diagram();
+    const flowKey = this.selectedFlow()?.key;
+    if (!diagram || !flowKey) return [];
+    const rowsByStep = new Map(this.rows().map((row) => [row.stepKey, row]));
+    return this.diagramNodeIds(diagram.xml, flowKey)
+      .map((stepKey) => rowsByStep.get(stepKey))
+      .filter((row): row is StepRow => row !== undefined);
+  });
+  readonly decorations = computed(() =>
+    diagramDecorations(this.diagramRows(), this.text('aiAgent.tokenUsage.noUsage')),
+  );
+  readonly diagramText = computed(() =>
+    this.decorations().overlays.map((overlay, index) => {
+      const separator = overlay.label.lastIndexOf(' · ');
+      return {
+        name: this.diagramRows()[index]?.stepName ?? overlay.id,
+        total: separator < 0 ? '' : overlay.label.slice(0, separator),
+        percentage: separator < 0 ? overlay.label : overlay.label.slice(separator + 3),
+      };
+    }),
+  );
+  readonly overlays = computed(() =>
+    this.decorations().overlays.map((overlay) => {
+      if (this.viewport.isTabletUp() || !overlay.className) return overlay;
+      const separator = overlay.label.lastIndexOf(' · ');
+      return { ...overlay, label: overlay.label.slice(separator + 3) };
+    }),
+  );
+  readonly tableConfig: TableConfig<StepRow> = {
+    rowKey: (row) => row.stepKey,
+    mobileLayout: 'cards',
+    columns: [
+      {
+        key: 'stepName',
+        header: 'aiAgent.tokenUsage.step',
+        type: 'text',
+        mobilePriority: 1,
+        value: (row) => (this.canViewDiagram ? row.stepName : `${row.stepName} · ${row.flowKey}`),
+      },
+      {
+        key: 'calls',
+        header: 'aiAgent.tokenUsage.calls',
+        type: 'number',
+        align: 'end',
+        mono: true,
+        mobilePriority: 3,
+      },
+      {
+        key: 'reruns',
+        header: 'aiAgent.tokenUsage.reruns',
+        type: 'number',
+        align: 'end',
+        mono: true,
+        hideBelow: 'md',
+      },
+      {
+        key: 'average',
+        header: 'aiAgent.tokenUsage.average',
+        type: 'number',
+        align: 'end',
+        mono: true,
+        hideBelow: 'md',
+        value: (row) => (row.calls ? Math.round(row.average) : null),
+      },
+      {
+        key: 'total',
+        header: 'aiAgent.tokenUsage.total',
+        type: 'number',
+        align: 'end',
+        mono: true,
+        mobilePriority: 2,
+      },
+      {
+        key: 'percent',
+        header: 'aiAgent.tokenUsage.share',
+        type: 'text',
+        align: 'end',
+        mono: true,
+        mobilePriority: 2,
+        value: (row) => `${row.percent}%`,
+      },
+    ],
+    emptyTitle: 'aiAgent.tokenUsage.noSteps',
+    emptyDescription: 'aiAgent.tokenUsage.noStepsDescription',
+  };
 
-  load(): void {
-    void this.api;
-    void this.permissions;
-    void this.store;
-    throw new Error('not implemented');
+  ngOnInit(): void {
+    this.load();
   }
 
-  selectFlow(_key: string): void {
-    throw new Error('not implemented');
+  load(): void {
+    if (this.flowsLoaded) return;
+    if (!this.canViewDiagram) {
+      this.flowsLoaded = true;
+      this.selectedFlow.set(null);
+      return;
+    }
+    this.flowsLoaded = true;
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.flows().subscribe({
+      next: (flows) => {
+        this.flows.set(flows);
+        const selected = this.mostUsed(flows);
+        this.loading.set(false);
+        if (selected) this.selectFlow(selected.key);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.flowsLoaded = false;
+        this.error.set(this.errorText(error));
+        const fallback = this.localFlowOptions();
+        this.flows.set(fallback);
+        this.selectedFlow.set(this.mostUsed(fallback));
+      },
+    });
+  }
+
+  selectFlow(key: string | number | boolean | null): void {
+    if (typeof key !== 'string') return;
+    const selected = this.flows().find((flow) => flow.key === key);
+    if (!selected) return;
+    this.selectedFlow.set(selected);
+    this.diagram.set(null);
+    this.error.set(null);
+    if (!this.canViewDiagram) return;
+
+    this.loading.set(true);
+    this.api.diagram(key).subscribe({
+      next: (diagram) => {
+        this.diagram.set(diagram);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.error.set(this.errorText(error));
+      },
+    });
   }
 
   retryDiagram(): void {
-    throw new Error('not implemented');
+    const selected = this.selectedFlow();
+    if (selected) this.selectFlow(selected.key);
+    else {
+      this.flowsLoaded = false;
+      this.load();
+    }
+  }
+
+  private mostUsed(flows: readonly FlowOption[]): FlowOption | null {
+    return (
+      [...flows].sort((left, right) => this.flowTotal(right.key) - this.flowTotal(left.key))[0] ??
+      null
+    );
+  }
+
+  private localFlowOptions(): FlowOption[] {
+    return [...new Set(this.report().steps.map((step) => step.flowKey))].map((key) => ({
+      key,
+      name: key,
+      publishedVersion: 0,
+    }));
+  }
+
+  private flowTotal(key: string): number {
+    return this.report()
+      .steps.filter((step) => step.flowKey === key)
+      .reduce((sum, step) => sum + step.newInput + step.cachedInput + step.output, 0);
+  }
+
+  private asRow(step: TokenUsageReport['steps'][number]): StepRow {
+    const total = step.newInput + step.cachedInput + step.output;
+    const flowTotal = this.flowTotal(step.flowKey);
+    return {
+      ...step,
+      total,
+      percent: flowTotal === 0 ? 0 : Math.round((total / flowTotal) * 100),
+      average: step.calls === 0 ? 0 : total / step.calls,
+    };
+  }
+
+  private diagramNodeIds(xml: string, flowKey: string): string[] {
+    if (typeof DOMParser === 'undefined') return [];
+    const parsed = new DOMParser().parseFromString(xml, 'application/xml');
+    if (parsed.querySelector('parsererror')) return [];
+    const reported = new Set(
+      this.report()
+        .steps.filter((step) => step.flowKey === flowKey)
+        .map((step) => step.stepKey),
+    );
+    const nodeIds = [...parsed.getElementsByTagNameNS('*', 'serviceTask')]
+      .filter(
+        (node) => node.id && (node.getAttribute('dt:aiTask') === 'true' || reported.has(node.id)),
+      )
+      .map((node) => node.id);
+    return nodeIds;
+  }
+
+  private errorText(error: unknown): string {
+    if (typeof error === 'object' && error && 'status' in error) return String(error.status);
+    return 'aiAgent.tokenUsage.diagramError';
+  }
+
+  displayError(): string {
+    const error = this.error();
+    if (!error) return '';
+    if (error.startsWith('aiAgent.')) return this.i18n.t(error);
+    return `${this.i18n.t('aiAgent.tokenUsage.diagramError')} (${error})`;
+  }
+
+  text(key: string): string {
+    return this.i18n.t(key);
   }
 }

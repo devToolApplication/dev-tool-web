@@ -92,7 +92,16 @@ describe('FlowUsageComponent', () => {
   });
 
   it('splits the overlay total from its percentage so compact styles can hide the total', () => {
-    create();
+    create({
+      diagram: vi.fn().mockReturnValue(
+        of({
+          key: 'chapter',
+          name: 'Chapter flow',
+          version: 4,
+          xml: '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:dt="urn:devtool:flow"><bpmn:process id="chapter"><bpmn:serviceTask id="qa" dt:aiTask="true" /><bpmn:serviceTask id="write" dt:aiTask="true" /></bpmn:process></bpmn:definitions>',
+        }),
+      ),
+    });
     const total = fixture.nativeElement.querySelector('.app-token-overlay__total') as HTMLElement | null;
     const percentage = fixture.nativeElement.querySelector('.app-token-overlay__percentage') as HTMLElement | null;
 

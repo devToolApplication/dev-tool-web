@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { SharedModule } from '@shared/shared.module';
+import { I18nService } from '@core/i18n/i18n.service';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
+import { AiAgentModule } from '../../ai-agent.module';
 import type { TokenUsageQuery, TokenUsageReport } from '../../models/token-usage.model';
 import { TokenUsageStore } from '../../stores/token-usage.store';
 import { TokenUsagePage } from './token-usage.page';
@@ -42,9 +43,15 @@ describe('TokenUsagePage', () => {
       load: vi.fn(), setRange: vi.fn(), setProvider: vi.fn(), setModel: vi.fn(),
     };
     TestBed.configureTestingModule({
-      imports: [SharedModule],
-      declarations: [TokenUsagePage],
-      providers: [...provideSharedTesting(), { provide: TokenUsageStore, useValue: store }],
+      imports: [AiAgentModule],
+      providers: [
+        ...provideSharedTesting(),
+        { provide: TokenUsageStore, useValue: store },
+        {
+          provide: I18nService,
+          useValue: { language: () => 'en', t: (key: unknown) => String(key ?? '') },
+        },
+      ],
     });
     fixture = TestBed.createComponent(TokenUsagePage);
   });
@@ -92,6 +99,7 @@ describe('TokenUsagePage', () => {
     expect(store.load).toHaveBeenCalledOnce();
 
     fixture.componentInstance.onRangeChange({ from: '2026-10-03', to: '2027-01-01' });
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[aria-invalid="true"]')).not.toBeNull();
     expect(store.load).toHaveBeenCalledOnce();
   });

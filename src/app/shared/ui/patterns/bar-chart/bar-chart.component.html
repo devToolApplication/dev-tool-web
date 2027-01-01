@@ -1,0 +1,40 @@
+<section class="app-bar-chart" [attr.aria-label]="ariaLabel()">
+  <ul class="app-bar-chart__legend" aria-label="Legend">
+    @for (item of series(); track item.key) {
+      <li>
+        <span
+          class="app-bar-chart__swatch"
+          [style.background-color]="'var(' + item.color + ')'"
+          aria-hidden="true"
+        ></span>
+        <span>{{ label(item.labelKey) }}</span>
+      </li>
+    }
+  </ul>
+  <div class="app-bar-chart__viewport">
+    <div class="app-bar-chart__plot" role="group" [attr.aria-label]="ariaLabel()">
+      @for (bar of bars(); track bar.label) {
+        <div
+          class="app-bar-chart__item"
+          [class.app-bar-chart__item--highlighted]="bar.highlighted"
+          tabindex="0"
+          role="img"
+          [style.height]="height(bar)"
+          [attr.aria-label]="ariaText(bar)"
+        >
+          <div class="app-bar-chart__stack" aria-hidden="true">
+            @for (item of series(); track item.key) {
+              <span
+                class="app-bar-chart__segment"
+                [style.height]="segmentHeight(bar, item.key)"
+                [style.background-color]="'var(' + item.color + ')'"
+              ></span>
+            }
+          </div>
+          <span class="app-bar-chart__value">{{ bar.valueText }}</span>
+          <span class="app-bar-chart__label">{{ bar.label }}</span>
+        </div>
+      }
+    </div>
+  </div>
+</section>
