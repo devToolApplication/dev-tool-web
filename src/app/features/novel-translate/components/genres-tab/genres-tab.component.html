@@ -12,6 +12,9 @@
     @if (canWrite()) {
       <app-select-multi placeholder="novelTranslate.context.genres.choose" [options]="options()" [value]="selected()" (valueChange)="onSelect($event)"></app-select-multi>
       <app-button label="novelTranslate.context.genres.save" [loading]="saving()" [disabled]="!changed()" (buttonClick)="assign()"></app-button>
+      @if (manageInDialog()) {
+        <app-button variant="secondary" label="novelTranslate.context.genres.manage" (buttonClick)="catalogOpen.set(true)"></app-button>
+      }
     } @else {
       <div class="nt-context__actions">
         @for (genre of chosen(); track genre.id) {
@@ -21,6 +24,23 @@
     }
   </app-card>
 
+  @if (!manageInDialog()) {
+    <ng-container [ngTemplateOutlet]="catalogContent"></ng-container>
+  }
+}
+
+@if (manageInDialog()) {
+  <app-dialog
+    [visible]="catalogOpen()"
+    header="novelTranslate.context.genres.catalog"
+    width="640px"
+    (visibleChange)="catalogOpen.set($event)"
+  >
+    <ng-container [ngTemplateOutlet]="catalogContent"></ng-container>
+  </app-dialog>
+}
+
+<ng-template #catalogContent>
   <app-card>
     <strong>{{ 'novelTranslate.context.genres.catalog' | translateContent }}</strong>
     @for (genre of catalog(); track genre.id) {
@@ -38,7 +58,7 @@
       </form>
     }
   </app-card>
-}
+</ng-template>
 
 <app-dialog
   [visible]="removing() !== null"

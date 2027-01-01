@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
 import { AddressApiService, AddressInput, AddressRow } from '../../api/address-api.service';
 import { ContextTab } from '../context-tab';
 
@@ -16,11 +18,49 @@ interface AddressForm extends AddressInput {
 })
 export class AddressTabComponent extends ContextTab<AddressRow[]> {
   private readonly api = inject(AddressApiService);
+  private readonly translator = inject(I18nService);
 
   protected readonly loadFailed = 'novelTranslate.context.address.loadFailed';
   protected readonly rows = signal<readonly AddressRow[]>([]);
   protected readonly form = signal<AddressForm | null>(null);
   protected readonly removing = signal<AddressRow | null>(null);
+  protected readonly tableConfig = computed<TableConfig<AddressRow>>(() => {
+    this.translator.language();
+    return {
+      rowKey: (row) => row.id,
+      mobileLayout: 'cards',
+      columns: [
+        { key: 'speaker', header: 'novelTranslate.context.address.speaker', type: 'text', value: (row) => row.speakerName, mobilePriority: 1 },
+        { key: 'listener', header: 'novelTranslate.context.address.listener', type: 'text', value: (row) => row.listenerName || '—', hideBelow: 'md' },
+        { key: 'selfTerm', header: 'novelTranslate.context.address.self', type: 'text', value: (row) => row.selfTerm || '—' },
+        {
+          key: 'addressTerm',
+          header: 'novelTranslate.context.address.calls',
+          type: 'text',
+          value: (row) => {
+            const self = row.selfTerm && `${this.translator.t('novelTranslate.context.address.self')}: ${row.selfTerm}`;
+            const calls = (row.listenerName ? row.addressTerm : row.addressTerm || row.selfTerm) && `${this.translator.t(row.listenerName ? 'novelTranslate.context.address.calls' : 'novelTranslate.context.address.narrationCalls')}: ${row.addressTerm || row.selfTerm}`;
+            return [self, calls].filter(Boolean).join(' · ') || '—';
+          },
+          mobilePriority: 2,
+        },
+        {
+          key: 'fromChapter',
+          header: 'novelTranslate.context.address.from',
+          type: 'text',
+          value: (row) => `${this.translator.t('novelTranslate.context.address.from')} ${row.fromChapter} · ${this.translator.t(`novelTranslate.context.by.${row.by}`)}`,
+          mobilePriority: 3,
+        },
+      ],
+      ...(this.canWrite() && {
+        rowActions: [
+          { id: 'edit', icon: 'pi pi-pencil', label: 'novelTranslate.context.edit' },
+          { id: 'delete', icon: 'pi pi-trash', label: 'novelTranslate.context.delete', danger: true },
+        ],
+      }),
+      emptyTitle: 'novelTranslate.context.address.empty',
+    };
+  });
 
   protected fetch() {
     return this.api.list(this.novelId());
@@ -28,6 +68,11 @@ export class AddressTabComponent extends ContextTab<AddressRow[]> {
 
   protected show(rows: AddressRow[]): void {
     this.rows.set(rows);
+  }
+
+  protected onRowAction(event: { id: string; row: AddressRow }): void {
+    if (event.id === 'edit') this.edit(event.row);
+    if (event.id === 'delete') this.askRemove(event.row);
   }
 
   protected add(): void {

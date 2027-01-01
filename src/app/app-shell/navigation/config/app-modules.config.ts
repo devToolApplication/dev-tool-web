@@ -187,13 +187,6 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/novel-translate/novels',
             permissions: NOVEL_READ,
           },
-          {
-            id: 'novelTranslate.sourceSearch',
-            label: 'novelTranslate.sourceSearch.title',
-            icon: 'search',
-            route: '/novel-translate/source-search',
-            permissions: NOVEL_READ,
-          },
         ],
       },
     ],

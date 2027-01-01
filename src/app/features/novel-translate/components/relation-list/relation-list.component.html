@@ -1,5 +1,3 @@
-<h3>{{ 'novelTranslate.context.relation.title' | translateContent }}</h3>
-
 @if (canWrite()) {
   <div class="nt-context__toolbar">
     <app-button label="novelTranslate.context.relation.add" (buttonClick)="add()"></app-button>
@@ -11,28 +9,7 @@
 } @else if (loadError(); as message) {
   <app-error-state [message]="message"></app-error-state>
 } @else {
-  @if (rows().length === 0) {
-    <app-empty-state title="novelTranslate.context.relation.empty"></app-empty-state>
-  }
-  @for (row of rows(); track row.id) {
-    <div class="nt-fact">
-      <strong class="nt-fact__entity">{{ row.characterAName }} – {{ row.characterBName }}</strong>
-      <span class="nt-fact__value">
-        {{ row.type }}
-        @if (row.note) {
-          · {{ row.note }}
-        }
-      </span>
-      <span class="nt-fact__meta">{{ 'novelTranslate.context.address.from' | translateContent }} {{ row.fromChapter }}</span>
-      <app-chip [label]="'novelTranslate.context.by.' + row.by | translateContent" [variant]="row.by === 'PERSON' ? 'success' : 'default'"></app-chip>
-      @if (canWrite()) {
-        <div class="nt-context__actions">
-          <app-button size="sm" variant="secondary" label="novelTranslate.context.edit" (buttonClick)="edit(row)"></app-button>
-          <app-button size="sm" variant="secondary" label="novelTranslate.context.delete" (buttonClick)="askRemove(row)"></app-button>
-        </div>
-      }
-    </div>
-  }
+  <app-table [config]="tableConfig()" [rows]="rows()" (rowAction)="onRowAction($event)"></app-table>
 }
 
 <app-dialog

@@ -1,6 +1,6 @@
 <app-card>
   <div class="nt-publish">
-    <strong>{{ 'novelTranslate.publish.web.title' | translateContent }}</strong>
+    <h2 class="nt-publication-status__title">{{ 'novelTranslate.publish.reader.title' | translateContent }}</h2>
 
     @if (!view().readerAvailable) {
       <app-alert variant="warning" message="novelTranslate.publish.readerDown"></app-alert>

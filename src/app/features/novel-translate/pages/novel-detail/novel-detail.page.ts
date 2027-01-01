@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, distinctUntilChanged, identity } from 'rxjs';
+import { Subscription, distinctUntilChanged, identity, map } from 'rxjs';
 import { PermissionService } from '@core/auth/permission.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -32,7 +32,7 @@ import type {
   StateCounts,
 } from '../../models/novel.model';
 import { TranslationPipelineStore } from '../../stores/translation-pipeline.store';
-import { toDetailTabs } from './novel-detail.vm';
+import { toDetailTab, toDetailTabs } from './novel-detail.vm';
 import { BatchStore } from '../../stores/batch.store';
 import { ChapterSelectionStore } from '../../stores/chapter-selection.store';
 import { ConfirmDialogService } from '@shared/ui/overlay/confirm-dialog/confirm-dialog.service';
@@ -110,7 +110,10 @@ export class NovelDetailPage {
   });
   protected readonly canRead = computed(() => this.permissions.has('NOVEL_TRANSLATE_READ'));
   protected readonly tab = signal(
-    this.route.snapshot.queryParamMap?.get('tab') === 'proposals' ? 'proposals' : 'chapters',
+    toDetailTab(this.route.snapshot.queryParamMap?.get('tab') ?? null, this.canRead()),
+  );
+  protected readonly visibleTab = computed(() =>
+    this.canRead() ? this.tab() : 'chapters',
   );
   protected readonly tabs = computed(() => toDetailTabs(this.canRead(), this.proposals.pendingCount()));
 
@@ -153,6 +156,19 @@ export class NovelDetailPage {
           this.load();
         }
       });
+    this.route.queryParamMap
+      ?.pipe(map((params) => params.get('tab')), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((value) => this.tab.set(toDetailTab(value, this.canRead())));
+  }
+
+  protected selectTab(value: string): void {
+    this.tab.set(toDetailTab(value, this.canRead()));
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: value },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** Chương đã duyệt chờ người dùng xác nhận trước khi dịch đè. */

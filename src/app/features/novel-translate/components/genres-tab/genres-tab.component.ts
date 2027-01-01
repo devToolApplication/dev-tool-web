@@ -18,6 +18,7 @@ export class GenresTabComponent implements OnInit {
   private readonly i18n = inject(I18nService);
 
   readonly novelId = input.required<string>();
+  readonly manageInDialog = input(false);
 
   protected readonly canWrite = computed(() => this.permissions.has('NOVEL_TRANSLATE_CONFIG_WRITE'));
   protected readonly catalog = signal<readonly Genre[]>([]);
@@ -30,6 +31,7 @@ export class GenresTabComponent implements OnInit {
   );
   protected readonly name = signal('');
   protected readonly removing = signal<Genre | null>(null);
+  protected readonly catalogOpen = signal(false);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);

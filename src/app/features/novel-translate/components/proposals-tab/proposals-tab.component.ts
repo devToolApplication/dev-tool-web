@@ -63,7 +63,9 @@ export class ProposalsTabComponent {
     const option = (value: ProposalType | '', label: string, count: number) => ({ value, label, count });
     return [
       option('', 'novelTranslate.common.all', all.length),
-      ...PROPOSAL_TYPES.map((t) => option(t, `novelTranslate.proposals.type.${t}`, all.filter((r) => r.type === t).length)),
+      ...PROPOSAL_TYPES.filter((type) => type !== 'FACT' && type !== 'GENRE').map((type) =>
+        option(type, `novelTranslate.proposals.type.${type}`, all.filter((row) => row.type === type).length),
+      ),
     ];
   });
   protected readonly viewOptions = [

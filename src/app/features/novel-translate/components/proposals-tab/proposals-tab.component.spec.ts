@@ -68,7 +68,7 @@ function setup(
       view.settle();
     }
   };
-  return { api, view, tickAll };
+  return { api, fixture, view, tickAll };
 }
 
 describe('ProposalsTabComponent', () => {
@@ -105,6 +105,35 @@ describe('ProposalsTabComponent', () => {
     expect(view.text()).toContain('Thông báo trò chơi');
     expect(view.text()).toContain('Câu dài.');
     expect(view.text()).toContain('Câu ngắn và rõ.');
+  });
+
+  it('offers only the five supported type filters and keeps other types in all', () => {
+    const fact = row('p-fact', {
+      type: 'FACT',
+      action: 'ADD',
+      before: undefined,
+      value: { entityId: 'n1', field: 'setting', value: 'Harbor' },
+    });
+    const genre = row('p-genre', {
+      type: 'GENRE',
+      action: 'ADD',
+      before: undefined,
+      value: { genreId: 'g1' },
+    });
+    const { fixture } = setup({ pending: [fact, genre] });
+    const component = fixture.componentInstance as unknown as {
+      typeOptions: () => { value: string }[];
+      rows: () => ProposalRow[];
+    };
+
+    expect(component.typeOptions().map((option) => option.value)).toEqual([
+      '',
+      'TERM',
+      'ADDRESS',
+      'RELATION',
+      'STYLE',
+    ]);
+    expect(component.rows().map((proposal) => proposal.id)).toEqual(['p-fact', 'p-genre']);
   });
 
   it('applies the selected ones, reports the skipped ones and reloads', () => {

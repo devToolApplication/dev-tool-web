@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.nt-voice-tab,
+.nt-voice-tab__top {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.nt-voice-tab__title {
+  margin: 0 0 1rem;
+  color: var(--app-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.nt-voice-tab__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .nt-voice-tab__top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

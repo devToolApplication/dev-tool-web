@@ -1,0 +1,30 @@
+<div class="nt-voice-tab">
+  <div class="nt-voice-tab__top">
+    <app-card>
+      <h2 class="nt-voice-tab__title">{{ 'novelTranslate.context.voice.generalStyle' | translateContent }}</h2>
+      <nt-style-tab [novelId]="novelId()"></nt-style-tab>
+    </app-card>
+
+    <app-card>
+      <h2 class="nt-voice-tab__title">{{ 'novelTranslate.context.voice.requiredRules' | translateContent }}</h2>
+      <nt-rules-tab [novelId]="novelId()"></nt-rules-tab>
+    </app-card>
+  </div>
+
+  <app-card>
+    <div class="nt-voice-tab__section-head">
+      <h2 class="nt-voice-tab__title">{{ 'novelTranslate.context.voice.characters' | translateContent }}</h2>
+      @if (canWrite) {
+        <app-select-button
+          [options]="characterOptions"
+          [allowEmpty]="false"
+          [value]="characterMode()"
+          (valueChange)="characterMode.set($any($event) ?? 'ADDRESS')"
+        ></app-select-button>
+      }
+    </div>
+
+    <nt-address-tab [hidden]="characterMode() !== 'ADDRESS'" [novelId]="novelId()"></nt-address-tab>
+    <nt-relation-list [hidden]="characterMode() !== 'RELATION'" [novelId]="novelId()"></nt-relation-list>
+  </app-card>
+</div>

@@ -45,11 +45,10 @@ describe('APP_MODULES', () => {
   describe('novelTranslate', () => {
     const novel = APP_MODULES.find((m) => m.id === 'novelTranslate');
 
-    it('mở được danh sách tiểu thuyết và tìm nguồn truyện từ menu, cần NOVEL_TRANSLATE_READ', () => {
+    it('chỉ giữ danh sách tiểu thuyết trong menu, cần NOVEL_TRANSLATE_READ', () => {
       expect(novel).toMatchObject({ label: 'novelTranslate.nav.module', rootRoute: '/novel-translate' });
       expect(novel?.groups.flatMap((g) => g.items).map((i) => [i.label, i.route, i.permissions])).toEqual([
         ['novelTranslate.nav.novels', '/novel-translate/novels', ['NOVEL_TRANSLATE_READ']],
-        ['novelTranslate.sourceSearch.title', '/novel-translate/source-search', ['NOVEL_TRANSLATE_READ']],
       ]);
     });
   });

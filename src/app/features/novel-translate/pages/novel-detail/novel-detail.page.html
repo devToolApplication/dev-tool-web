@@ -33,39 +33,33 @@
   <app-tabs
     idPrefix="nt-novel"
     [tabs]="tabs()"
-    [value]="tab()"
-    (valueChange)="tab.set($event)"
+    [value]="visibleTab()"
+    (valueChange)="selectTab($event)"
   ></app-tabs>
 
-  <div class="nt-context__panel" role="tabpanel" [id]="'nt-novel-panel-' + tab()">
-    @switch (tab()) {
-      @case ('audio') {
-        <nt-audio-settings-tab [novelId]="novelId"></nt-audio-settings-tab>
-      }
+  <div class="nt-context__panel" role="tabpanel" [id]="'nt-novel-panel-' + visibleTab()">
+    @switch (visibleTab()) {
       @case ('proposals') {
         <nt-proposals-tab [novelId]="novelId"></nt-proposals-tab>
       }
       @case ('terms') {
         <nt-glossary-tab [novelId]="novelId"></nt-glossary-tab>
       }
+      @case ('audio') {
+        <nt-audio-settings-tab [novelId]="novelId"></nt-audio-settings-tab>
+      }
       @case ('genres') {
         <nt-genres-tab [novelId]="novelId"></nt-genres-tab>
       }
       @case ('style') {
-        <nt-style-tab [novelId]="novelId"></nt-style-tab>
-      }
-      @case ('address') {
-        <nt-address-tab [novelId]="novelId"></nt-address-tab>
-      }
-      @case ('rules') {
-        <nt-rules-tab [novelId]="novelId"></nt-rules-tab>
+        <nt-voice-tab [novelId]="novelId"></nt-voice-tab>
       }
       @case ('publish') {
-        <nt-publish-tab
+        <nt-story-tab
           [novelId]="novelId"
           [defaultTitle]="novel()?.title ?? ''"
           [defaultAuthor]="novel()?.author ?? ''"
-        ></nt-publish-tab>
+        ></nt-story-tab>
       }
       @default {
         @if (batchStore.error(); as message) {
@@ -85,7 +79,7 @@
               (stopped)="batchStore.cancel($event)"
               (hidden)="batchStore.hide($event)"
               (again)="reviewAgain($event)"
-              (view)="tab.set('proposals')"
+              (view)="selectTab('proposals')"
             />
           } @else {
             <nt-batch-progress
