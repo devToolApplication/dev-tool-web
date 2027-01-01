@@ -1,14 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, throwError } from 'rxjs';
 import { environment } from '../../../../enviroment/environment';
 import type { BaseResponse } from '@core/http/base-response.model';
-import { unwrapData } from '@core/http/error-message';
+import { ApiEnvelopeError, unwrapData } from '@core/http/error-message';
 import { toChapterWaiting } from '../models/chapter-status.mapper';
 import type { BatchRow } from '../models/batch.model';
 
 const base = (novelId: string) =>
   `${environment.apiUrl.novelTranslateUrl}/novels/${encodeURIComponent(novelId)}/batches`;
+const MAX_CHECKED_CHAPTERS = 50;
 
 type Dto = Record<string, unknown>;
 const dto = (v: unknown): Dto => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Dto) : {});
@@ -76,7 +77,10 @@ export class BatchApiService {
 
   /** Soát ngữ cảnh: cả danh sách trong một lần. */
   review(novelId: string, chapterIds: readonly string[]): Observable<QueuedResult> {
-    return this.queue(novelId, { kind: 'REVIEW', chapterIds });
+    if (chapterIds.length > MAX_CHECKED_CHAPTERS) {
+      return throwError(() => new ApiEnvelopeError(null, 'novelTranslate.batch.reviewTooMany', null, null));
+    }
+    return this.queue(novelId, { kind: 'CHECK', chapterIds });
   }
 
   private queue(novelId: string, body: object): Observable<QueuedResult> {

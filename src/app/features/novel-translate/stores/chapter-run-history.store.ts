@@ -4,7 +4,7 @@ import { EMPTY, Subject, catchError, finalize, forkJoin, map, of, switchMap, tap
 import { TranslationPipelineApiService } from '../api/translation-pipeline-api.service';
 import { extractErrorMessage } from '@core/http/error-message';
 import { WorkflowRunHistoryApiService } from '@core/integrations/workflow-run-history/workflow-run-history-api.service';
-import type { ChapterRunDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import type { ChapterRun } from '../models/chapter-run.model';
 
 @Injectable()
 export class ChapterRunHistoryStore {
@@ -12,7 +12,7 @@ export class ChapterRunHistoryStore {
   private readonly pipelines = inject(TranslationPipelineApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly requests = new Subject<{ novelId: string; chapterId: string } | null>();
-  private readonly runsState = signal<readonly ChapterRunDto[]>([]);
+  private readonly runsState = signal<readonly ChapterRun[]>([]);
   private readonly loadingState = signal(false);
   private readonly errorState = signal<unknown | null>(null);
   private current: { novelId: string; chapterId: string } | null = null;

@@ -2,10 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { NovelTranslateModule } from '../../../../novel-translate.module';
 import { RunHistoryComponent } from './run-history.component';
-import type { WorkflowRunDto } from '@core/integrations/workflow-run-history/workflow-run-history.dto';
+import type { ChapterRun } from '../../../../models/chapter-run.model';
 import { provideSharedTesting } from '@shared/testing/shared-test.providers';
 
-const run: WorkflowRunDto = {
+const run: ChapterRun = {
   runId: 'r1',
   flowKey: 'translation.chapter',
   version: 3,
@@ -141,6 +141,25 @@ describe('RunHistoryComponent', () => {
       (title) => title.textContent?.trim(),
     );
     expect(titles).toEqual(['Dịch chương', 'Ghi nhớ ngữ cảnh', 'Sửa lỗi', 'translation.chapter']);
+    fixture.destroy();
+  });
+
+  it('labels CHECK, CHECK_FIX, and AUDIT runs', async () => {
+    TestBed.configureTestingModule({ imports: [NovelTranslateModule], providers: provideSharedTesting() });
+    const fixture = TestBed.createComponent(RunHistoryComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('runs', [
+      { ...run, runId: 'check', kind: 'CHECK' },
+      { ...run, runId: 'check-fix', kind: 'CHECK_FIX' },
+      { ...run, runId: 'audit', kind: 'AUDIT' },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const titles = Array.from(document.body.querySelectorAll('.nt-run-history__heading strong')).map(
+      (title) => title.textContent?.trim(),
+    );
+    expect(titles).toEqual(['Soát ngữ cảnh', 'Sửa sau khi soát', 'Kiểm định']);
     fixture.destroy();
   });
 });
