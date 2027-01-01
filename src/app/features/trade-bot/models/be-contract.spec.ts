@@ -49,6 +49,12 @@ describe('hợp đồng BE: tín hiệu', () => {
     expect(toSignal(raw)).toMatchObject({ time: '2026-12-20T10:00:00Z', setupCode: 'V20', version: 2, entry: 101, sl: 95, tp: 110, r: 1.5, closedAt: '2026-12-21T00:00:00Z', status: 'TP' });
   });
 
+  it('mapper_readsGrade', () => {
+    const mapped = toSignal({ ...raw, grade: { level: 'STRONG', comment: 'e2e-tradebot-ai-flows-grade', gradedAt: '2026-12-20T12:00:00Z' } }) as unknown as Record<string, unknown>;
+    expect(mapped['grade'])
+      .toEqual({ level: 'STRONG', comment: 'e2e-tradebot-ai-flows-grade' });
+  });
+
   it('trạng thái suy từ status + outcome', () => {
     const state = (status: string, outcome: string | null) => toSignal({ ...raw, status, outcome: outcome ? { state: outcome } : null }).status;
     expect([state('PENDING_ENTRY', null), state('ENTERED', 'OPEN'), state('ENTERED', 'LOSS'), state('ENTERED', 'TIME_EXIT'), state('INVALIDATED', null), state('EXPIRED', null)])

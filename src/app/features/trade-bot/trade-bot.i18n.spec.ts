@@ -14,4 +14,15 @@ describe('trade-bot i18n', () => {
       expect(translations.vi).toHaveProperty(`tradeBot.nav.group.${g}`);
     }
   });
+
+  it('có bản dịch vi/en cho đủ ba mức grade tín hiệu', () => {
+    const vi = translations.vi as Record<string, string>;
+    const en = translations.en as Record<string, string>;
+    expect(vi['tradeBot.signals.grade.STRONG']).toBe('Mạnh');
+    expect(vi['tradeBot.signals.grade.NORMAL']).toBe('Trung bình');
+    expect(vi['tradeBot.signals.grade.WEAK']).toBe('Yếu');
+    expect(en['tradeBot.signals.grade.STRONG']).toBe('Strong');
+    expect(en['tradeBot.signals.grade.NORMAL']).toBe('Normal');
+    expect(en['tradeBot.signals.grade.WEAK']).toBe('Weak');
+  });
 });
