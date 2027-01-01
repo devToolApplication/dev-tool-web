@@ -3,7 +3,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { formatMonthDay } from '@shared/utils/date-time';
 import type { FilterPanelField } from '@shared/ui/layout/filter-panel/filter-panel.component';
 import type { TableConfig } from '@shared/ui/patterns/table/table-config.model';
-import { daysCsv, totals } from '../../models/token-usage.vm';
+import { daysCsv, hasUsage, totals } from '../../models/token-usage.vm';
 import { formatCompactTokens, formatTokenCount } from '../../models/token-usage.format';
 import type { TokenUsageDay } from '../../models/token-usage.model';
 import { TokenUsageStore } from '../../stores/token-usage.store';
@@ -43,6 +43,8 @@ export class TokenUsagePage {
   readonly rangeChoice = signal<'7d' | '30d' | 'custom'>('7d');
   readonly includeCache = signal(true);
   readonly invalidRange = signal(false);
+  readonly reportHasUsage = computed(() => hasUsage(this.store.report()));
+  readonly empty = computed(() => this.store.report() !== null && !this.reportHasUsage());
   readonly filterValues = computed(() => ({
     provider: this.store.query().provider ?? '',
     model: this.store.query().model ?? '',

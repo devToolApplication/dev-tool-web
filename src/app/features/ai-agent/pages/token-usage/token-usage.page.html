@@ -4,7 +4,7 @@
   layout="wide"
   [loading]="store.loading()"
   [error]="store.error()"
-  [empty]="store.report()?.days?.length === 0"
+  [empty]="empty()"
   [emptyTitle]="'aiAgent.tokenUsage.emptyTitle'"
   [emptyDescription]="emptyDescription()"
   (retry)="onRefresh()"
@@ -14,7 +14,7 @@
       variant="secondary"
       icon="pi pi-download"
       [label]="'aiAgent.tokenUsage.csv'"
-      [disabled]="!store.report()?.days?.length"
+      [disabled]="!reportHasUsage()"
       (buttonClick)="downloadCsv()"
     ></app-button>
     <app-button

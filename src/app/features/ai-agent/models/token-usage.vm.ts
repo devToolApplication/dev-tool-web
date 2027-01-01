@@ -1,6 +1,10 @@
 import type { StepRows, TokenUsageReport, TokenUsageTotals } from './token-usage.model';
 import type { TokenUsageDay } from './token-usage.model';
 
+export function hasUsage(report: TokenUsageReport | null | undefined): boolean {
+  return report?.days.some((day) => day.tasks > 0) ?? false;
+}
+
 export function totals(_report: TokenUsageReport): TokenUsageTotals {
   const counts = _report.days.reduce(
     (sum, day) => ({
