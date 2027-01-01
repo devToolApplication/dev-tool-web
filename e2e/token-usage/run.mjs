@@ -182,6 +182,8 @@ class FixtureScope {
   }
 
   addRun(run) {
+    run.created_at ??= new Date();
+    run.updated_at ??= run.created_at;
     this.runIds.add(run.taskId);
     return run;
   }
@@ -234,6 +236,17 @@ function fixtureId(label) {
   return `${prefix}-${label}-${randomUUID()}`;
 }
 
+async function selectThemeMode(mode) {
+  const accountMenu = page.locator('details.header__account > summary[aria-label]');
+  const themeSwitch = page.getByRole('group', { name: /appearance|giao diện/i });
+  if (!(await themeSwitch.isVisible())) await accountMenu.click();
+  await themeSwitch.waitFor({ state: 'visible' });
+  const label = mode === 'light' ? /light|sáng/i : /dark|tối/i;
+  await themeSwitch.getByRole('button', { name: label }).click();
+  await accountMenu.click();
+  await themeSwitch.waitFor({ state: 'hidden' });
+}
+
 function utc(value) {
   return new Date(value);
 }
@@ -248,6 +261,7 @@ function runFixture(scope, { label, date, provider = 'codex', model = 'e2e-token
     model,
     status,
     created_at: utc(completedAt),
+    updated_at: utc(completedAt),
     completedAt,
     result: { status, provider, execution: { usage: { inputTokens: input, cachedInputTokens: cache, outputTokens: output } } },
     ...(usageContext ? { usageContext } : {}),
@@ -925,11 +939,13 @@ async function runCases() {
     const malformed = scope.addAgentTask(fixtureId('agent-malformed'));
     const existing = scope.addAgentTask(fixtureId('agent-existing'));
     const missingFlow = scope.addAgentTask(fixtureId('agent-missing-flow'));
+    const auditAt = new Date();
+    const auditFields = { created_at: auditAt, updated_at: auditAt };
     await db.collection('ai_task_runs').insertMany([
-      { taskId: sdkTaskId, result: { execution: { usage: { inputTokens: 10, cachedInputTokens: 2, outputTokens: 3 } } } },
-      { taskId: existingId, usageContext: { flowKey: 'preserve-me', runId, stepKey: 'old', stepName: 'Keep', round: 9 } },
-      { taskId: malformedId },
-      { taskId: missingFlowId },
+      { taskId: sdkTaskId, ...auditFields, result: { execution: { usage: { inputTokens: 10, cachedInputTokens: 2, outputTokens: 3 } } } },
+      { taskId: existingId, ...auditFields, usageContext: { flowKey: 'preserve-me', runId, stepKey: 'old', stepName: 'Keep', round: 9 } },
+      { taskId: malformedId, ...auditFields },
+      { taskId: missingFlowId, ...auditFields },
     ]);
     scope.addWorkflowRun(runId);
     await db.collection('workflow_runs').insertOne({ _id: runId, flowKey });
@@ -957,7 +973,7 @@ async function runCases() {
     const concurrentTaskId = scope.addRun({ taskId: fixtureId('concurrent-sdk') }).taskId;
     const concurrentAgentId = scope.addAgentTask(fixtureId('concurrent-agent'));
     await db.collection('workflow_runs').insertOne({ _id: concurrentRunId, flowKey });
-    await db.collection('ai_task_runs').insertOne({ taskId: concurrentTaskId });
+    await db.collection('ai_task_runs').insertOne({ taskId: concurrentTaskId, ...auditFields });
     await db.collection('agent_tasks').insertOne({ _id: concurrentAgentId, idempotencyKey: `wf:${concurrentRunId}:qa:2:1`, sdkTaskId: concurrentTaskId, correlationId: concurrentRunId });
     const raced = await Promise.all([runBackfill(['--apply']), runBackfill(['--apply'])]);
     assert.equal(raced.reduce((sum, result) => sum + result.updated, 0), 1);
@@ -1128,7 +1144,7 @@ async function runCases() {
     await page.getByLabel(/Từ ngày|From date/i).fill('2026-12-26');
     assert.equal((await finalFixtureRange).status(), 200);
 
-    await page.getByRole('button', { name: /light|sáng/i }).click();
+    await selectThemeMode('light');
     assert.equal(await page.evaluate(() => document.documentElement.dataset['theme']), 'light');
     assert.ok(await bodyContrastRatio() >= 4.5, 'Light theme body contrast is below WCAG AA text threshold.');
     await page.screenshot({ path: path.join(screenshotsDir, 'token-usage-desktop.png'), fullPage: true });
@@ -1142,7 +1158,7 @@ async function runCases() {
     for (const row of mobileRows) assert.equal(await row.getByRole('cell').count(), 2);
     await page.screenshot({ path: path.join(screenshotsDir, 'token-usage-mobile.png'), fullPage: true });
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByRole('button', { name: /dark|tối/i }).click();
+    await selectThemeMode('dark');
     assert.equal(await page.evaluate(() => document.documentElement.dataset['theme']), 'dark');
     assert.ok(await bodyContrastRatio() >= 4.5, 'Dark theme body contrast is below WCAG AA text threshold.');
     const darkBody = await page.locator('main.page-shell').innerText();
@@ -1154,17 +1170,13 @@ async function runCases() {
     const refresh = page.getByRole('button', { name: /refresh|làm mới/i }).first();
     const currentSdk = serverProcesses.get('sdk')?.child;
     await stopChild(currentSdk);
-    const failedRequest = waitForUsageResponse();
-    await refresh.click();
-    const failedResponse = await failedRequest;
+    const [failedResponse] = await Promise.all([waitForUsageResponse(), refresh.click()]);
     assert.ok([502, 503].includes(failedResponse.status()), `Stopped SDK returned ${failedResponse.status()} instead of 502/503.`);
     await page.getByRole('alert').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.screenshot({ path: path.join(screenshotsDir, 'token-usage-error.png'), fullPage: true });
     const restartedSdk = await startSdk();
     const retry = page.getByRole('button', { name: /retry|thử lại/i }).first();
-    const recovered = waitForUsageResponse();
-    await retry.click();
-    const recoveredResponse = await recovered;
+    const [recoveredResponse] = await Promise.all([waitForUsageResponse(), retry.click()]);
     assert.equal(recoveredResponse.status(), 200);
     await page.getByText('QA', { exact: true }).waitFor({ state: 'visible' });
     assert.equal(serverProcesses.get('sdk')?.child, restartedSdk);
