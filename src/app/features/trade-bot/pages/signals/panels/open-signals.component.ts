@@ -28,6 +28,8 @@ import { priceText } from '../../../utils/price-text';
     .price--sl b { color: var(--app-bad-text); }
     .price--tp b { color: var(--app-ok-text); }
     .setup { font-size: 0.75rem; color: var(--app-text-muted); overflow-wrap: anywhere; }
+    .grade { display: grid; justify-items: start; gap: var(--app-space-1); min-width: 0; }
+    .grade__comment { min-width: 0; color: var(--app-text-muted); font-size: var(--app-font-size-xs); line-height: 1.4; overflow-wrap: anywhere; }
     .empty { margin: 0; font-size: 0.875rem; color: var(--app-text-muted); }
   `,
   template: `
@@ -53,6 +55,12 @@ import { priceText } from '../../../utils/price-text';
                 }
               </span>
               <span class="setup">{{ v.s.setupCode }}&#64;v{{ v.s.version }}</span>
+              @if (v.s.grade; as grade) {
+                <span class="grade">
+                  <app-badge [label]="'tradeBot.signals.grade.' + grade.level" variant="info" size="sm"></app-badge>
+                  <span class="grade__comment">{{ grade.comment }}</span>
+                </span>
+              }
             </button>
           }
         </div>

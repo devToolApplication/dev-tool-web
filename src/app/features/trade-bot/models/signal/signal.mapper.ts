@@ -1,9 +1,19 @@
 import { dto, strOrNull } from '../dto';
-import type { LiveSummaryRow, Signal, SignalSearchCriteria, SignalStatus } from './signal.model';
+import type { Dto } from '../dto';
+import type { SignalDto } from './signal.dto';
+import type { LiveSummaryRow, Signal, SignalGrade, SignalGradeLevel, SignalSearchCriteria, SignalStatus } from './signal.model';
 
-type Dto = Record<string, unknown>;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
+const isSignalGradeLevel = (v: unknown): v is SignalGradeLevel => v === 'STRONG' || v === 'NORMAL' || v === 'WEAK';
+
+function toSignalGrade(v: unknown): SignalGrade | null {
+  const grade = dto(v);
+  const level = grade['level'];
+  const comment = grade['comment'];
+  if (!isSignalGradeLevel(level) || typeof comment !== 'string' || typeof grade['gradedAt'] !== 'string') return null;
+  return { level, comment };
+}
 
 /** `status` của BE chỉ nói đã vào lệnh hay chưa; thắng/thua nằm ở `outcome.state`. */
 function toStatus(status: unknown, outcome: unknown): SignalStatus {
@@ -14,7 +24,7 @@ function toStatus(status: unknown, outcome: unknown): SignalStatus {
 }
 
 /** `SignalResponse` của BE → `Signal`. Giá vào là giá khớp thật, chưa khớp thì lấy giá kế hoạch. */
-export function toSignal(d: Dto): Signal {
+export function toSignal(d: SignalDto): Signal {
   const plan = dto(d['plan']);
   const setup = dto(d['setup']);
   const outcome = dto(d['outcome']);
@@ -31,6 +41,7 @@ export function toSignal(d: Dto): Signal {
     tp: num(plan['tp']),
     r: num(outcome['r']),
     closedAt: strOrNull(outcome['exitTime']),
+    grade: toSignalGrade(d['grade']),
   };
 }
 

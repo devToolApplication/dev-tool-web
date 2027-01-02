@@ -2,6 +2,13 @@ export const SIGNAL_STATUS = ['PENDING_ENTRY', 'ENTERED', 'TP', 'SL', 'TIME_EXIT
 export type SignalStatus = (typeof SIGNAL_STATUS)[number];
 export const SIGNAL_OPEN: readonly SignalStatus[] = ['PENDING_ENTRY', 'ENTERED'];
 
+export type SignalGradeLevel = 'STRONG' | 'NORMAL' | 'WEAK';
+
+export interface SignalGrade {
+  readonly level: SignalGradeLevel;
+  readonly comment: string;
+}
+
 export interface Signal {
   readonly id: string;
   readonly time: string;
@@ -15,6 +22,7 @@ export interface Signal {
   readonly tp: number | null;
   readonly r: number | null;
   readonly closedAt: string | null;
+  readonly grade?: SignalGrade | null;
 }
 
 export interface SignalSearchCriteria {

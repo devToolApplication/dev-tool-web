@@ -61,6 +61,7 @@ export function buildSignalsTableConfig(t: (key: string) => string = (k) => k): 
       { key: 'plan', header: 'tradeBot.signals.col.plan', type: 'text', width: '1.6fr', value: (s) => planText(s), mono: true, hideBelow: 'lg' },
       { key: 'status', header: 'tradeBot.signals.col.status', type: 'text', value: (s) => t(`tradeBot.signals.status.${s.status}`), mobilePriority: 3 },
       { key: 'r', header: 'tradeBot.trades.col.r', type: 'number', value: (s) => (s.r === null ? '—' : formatR(s.r)), align: 'end', mono: true, mobilePriority: 3, tone: (s) => (s.r === null ? null : s.r < 0 ? 'danger' : s.r > 0 ? 'success' : null) },
+      { key: 'grade', header: 'tradeBot.signals.grade.title', type: 'custom', width: '1.4fr', mobilePriority: 3 },
     ],
   };
 }
