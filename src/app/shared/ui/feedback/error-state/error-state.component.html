@@ -23,6 +23,7 @@
           size="sm"
           variant="destructive"
           icon="pi pi-refresh"
+          [ariaLabel]="retryLabel"
           [label]="retryLabel"
           (buttonClick)="retry.emit()"
         ></app-button>

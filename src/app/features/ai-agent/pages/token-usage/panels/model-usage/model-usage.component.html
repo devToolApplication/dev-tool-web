@@ -1,0 +1,32 @@
+<ul class="model-usage" [attr.aria-label]="text('aiAgent.tokenUsage.models')">
+  @for (model of models(); track model.provider + ':' + model.model) {
+    <li class="model-usage__item">
+      <div class="model-usage__heading">
+        <div class="model-usage__identity">
+          <strong>{{ model.model }}</strong>
+          <span>{{ model.provider }}</span>
+        </div>
+        <strong class="model-usage__total">{{ formatNumber(total(model)) }}</strong>
+      </div>
+      <div class="model-usage__track" aria-hidden="true">
+        <span class="model-usage__bar" [style.width.%]="width(model)">
+          <i
+            class="model-usage__segment model-usage__segment--cache"
+            [style.flex-grow]="model.cachedInput"
+          ></i>
+          <i
+            class="model-usage__segment model-usage__segment--new"
+            [style.flex-grow]="model.newInput"
+          ></i>
+          <i
+            class="model-usage__segment model-usage__segment--output"
+            [style.flex-grow]="model.output"
+          ></i>
+        </span>
+      </div>
+      <small>{{ formatTasks(model.tasks) }} {{ text('aiAgent.tokenUsage.taskUnit') }}</small>
+    </li>
+  } @empty {
+    <li class="model-usage__empty">{{ text('aiAgent.tokenUsage.noModels') }}</li>
+  }
+</ul>

@@ -26,7 +26,12 @@
       type="button"
       [id]="inputId"
       [disabled]="disabled"
-      [attr.aria-label]="label || placeholder || inputId | translateContent"
+      [attr.aria-label]="
+        (showEmptyValueLabel && value === '' && selectedLabel
+          ? selectedLabel
+          : label || placeholder || inputId)
+          | translateContent
+      "
       [attr.aria-invalid]="invalid || null"
       [attr.aria-describedby]="describedBy || null"
       [attr.aria-expanded]="dropdownOpen"

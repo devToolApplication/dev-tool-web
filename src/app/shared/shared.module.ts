@@ -98,6 +98,7 @@ import { ConditionDiagramComponent } from './ui/patterns/condition-diagram/condi
 import { PriceChartComponent } from './ui/patterns/price-chart/price-chart.component';
 import { LineChartComponent } from './ui/patterns/line-chart/line-chart.component';
 import { BpmnEditorComponent } from './ui/patterns/bpmn-editor/bpmn-editor.component';
+import { BarChartComponent } from './ui/patterns/bar-chart/bar-chart.component';
 
 const PIPE = [TranslateContentPipe];
 
@@ -218,6 +219,7 @@ const DATA_VIEW_COMPONENTS = [
   LineChartComponent,
   ConditionDiagramComponent,
   BpmnEditorComponent,
+  BarChartComponent,
 ];
 
 const OVERLAY_COMPONENTS = [ConfirmDialogHostComponent, DrawerComponent];

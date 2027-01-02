@@ -95,6 +95,7 @@ export interface BpmnElementOverlay {
   readonly id: string;
   readonly label: string;
   readonly className?: string;
+  readonly position?: 'above' | 'below';
 }
 
 export type BpmnEditorAdapterFactory = (
@@ -635,7 +636,7 @@ export class BpmnEditorAdapter {
         this.overlayIds.add(
           overlayService.add(overlay.id, 'app-bpmn-run-overlay', {
             html: element,
-            position: { top: -11, left: 8 },
+            position: { top: overlay.position === 'below' ? 86 : -11, left: 8 },
           }),
         );
       } catch {

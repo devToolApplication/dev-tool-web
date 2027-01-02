@@ -36,6 +36,13 @@ export function formatDate(value: DateTimeValue, zone: TimeZoneMode = 'local'): 
   return parse(value, zone)?.toFormat('dd/MM/yyyy') ?? DASH;
 }
 
+export function formatMonthDay(value: string, locale: DateLocale = 'vi'): string {
+  const date = DateTime.fromISO(value, { zone: 'utc' });
+  return date.isValid
+    ? date.setLocale(locale).toLocaleString({ month: 'numeric', day: 'numeric' })
+    : DASH;
+}
+
 const RELATIVE: Record<DateLocale, Record<string, (n: number) => string>> = {
   vi: {
     now: () => 'vừa xong',

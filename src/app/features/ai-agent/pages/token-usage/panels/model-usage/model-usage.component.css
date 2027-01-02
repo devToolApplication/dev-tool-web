@@ -1,0 +1,76 @@
+.model-usage {
+  display: grid;
+  gap: var(--app-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-usage__item {
+  display: grid;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.model-usage__heading,
+.model-usage__identity {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.model-usage__identity {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.model-usage__identity strong,
+.model-usage__total {
+  overflow-wrap: anywhere;
+  color: var(--app-text);
+}
+
+.model-usage__identity span,
+.model-usage__item small,
+.model-usage__empty {
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-xs);
+}
+
+.model-usage__total {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-usage__track {
+  height: 0.65rem;
+  overflow: hidden;
+  border-radius: var(--app-radius-full);
+  background: var(--app-surface-soft);
+}
+
+.model-usage__bar {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.model-usage__segment {
+  min-width: 0;
+}
+
+.model-usage__segment--cache {
+  background: var(--app-token-cache);
+}
+
+.model-usage__segment--new {
+  background: var(--app-token-new);
+}
+
+.model-usage__segment--output {
+  background: var(--app-token-output);
+}

@@ -1,0 +1,55 @@
+<section class="token-summary" [attr.aria-label]="text('aiAgent.tokenUsage.total')">
+  <app-card class="token-summary__total" padding="lg">
+    <span class="token-summary__label">{{ text('aiAgent.tokenUsage.total') }}</span>
+    <strong class="token-summary__value">{{ formatTokens(totals().total) }}</strong>
+    <div class="token-summary__split" aria-hidden="true">
+      <span
+        class="token-summary__segment token-summary__segment--cache"
+        [style.flex-grow]="totals().cachedInput"
+      ></span>
+      <span
+        class="token-summary__segment token-summary__segment--new"
+        [style.flex-grow]="totals().newInput"
+      ></span>
+      <span
+        class="token-summary__segment token-summary__segment--output"
+        [style.flex-grow]="totals().output"
+      ></span>
+    </div>
+    <ul class="token-summary__legend" [attr.aria-label]="text('aiAgent.tokenUsage.chart')">
+      <li>
+        <span class="token-summary__dot token-summary__dot--cache" aria-hidden="true"></span
+        >{{ text('aiAgent.tokenUsage.cachedInput') }} ·
+        {{ formatNumber(share(totals().cachedInput)) }}%
+      </li>
+      <li>
+        <span class="token-summary__dot token-summary__dot--new" aria-hidden="true"></span
+        >{{ text('aiAgent.tokenUsage.newInput') }} · {{ formatNumber(share(totals().newInput)) }}%
+      </li>
+      <li>
+        <span class="token-summary__dot token-summary__dot--output" aria-hidden="true"></span
+        >{{ text('aiAgent.tokenUsage.output') }} · {{ formatNumber(share(totals().output)) }}%
+      </li>
+    </ul>
+  </app-card>
+  <app-card padding="lg">
+    <span class="token-summary__label">{{ text('aiAgent.tokenUsage.noCache') }}</span>
+    <strong class="token-summary__value">{{ formatTokens(uncached()) }}</strong>
+    <small class="token-summary__hint">{{ text('aiAgent.tokenUsage.noCacheHint') }}</small>
+  </app-card>
+  @if (today() !== null) {
+    <app-card padding="lg" data-summary="today">
+      <span class="token-summary__label">{{ text('aiAgent.tokenUsage.today') }}</span>
+      <strong class="token-summary__value">{{ formatTokens(today() ?? 0) }}</strong>
+      <small class="token-summary__hint">{{ text('aiAgent.tokenUsage.todayHint') }}</small>
+    </app-card>
+  }
+  <app-card padding="lg">
+    <span class="token-summary__label">{{ text('aiAgent.tokenUsage.tasks') }}</span>
+    <strong class="token-summary__value">{{ formatTasks(totals().tasks) }}</strong>
+    <small class="token-summary__hint"
+      >{{ formatTokens(totals().tasks ? totals().total / totals().tasks : 0) }}
+      {{ text('aiAgent.tokenUsage.average') }}</small
+    >
+  </app-card>
+</section>

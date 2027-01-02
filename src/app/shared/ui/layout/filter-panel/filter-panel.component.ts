@@ -31,6 +31,8 @@ export interface FilterPanelField {
   error?: string | null;
   emptyMessage?: string;
   disabled?: boolean;
+  showEmptyValueLabel?: boolean;
+  inline?: boolean;
 }
 
 export interface FilterPanelConfig {

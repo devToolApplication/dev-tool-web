@@ -77,9 +77,11 @@
         [label]="field.label"
         [placeholder]="field.placeholder"
         [options]="field.options ?? []"
+        [inline]="field.inline ?? false"
         [disabled]="field.disabled ?? false"
         [value]="selectValue(field.key)"
         [showClear]="true"
+        [showEmptyValueLabel]="field.showEmptyValueLabel ?? false"
         (valueChange)="setValue(field.key, $event)"
       ></app-select>
     }

@@ -1,0 +1,83 @@
+<app-section-panel title="aiAgent.tokenUsage.flows" class="flow-usage">
+  <div class="flow-usage__heading">
+    <p class="flow-usage__hint">{{ text('aiAgent.tokenUsage.flowHint') }}</p>
+    @if (flows().length > 0) {
+      <app-select
+        [label]="'aiAgent.tokenUsage.selectFlow'"
+        [options]="flowOptions()"
+        [value]="selectedFlow()?.key ?? null"
+        (valueChange)="selectFlow($event)"
+      ></app-select>
+    }
+  </div>
+
+  @if (!canViewDiagram) {
+    <p class="flow-usage__notice" role="note">
+      {{ text('aiAgent.tokenUsage.noDiagramPermission') }}
+      <code>AI_AGENT_READ</code>
+    </p>
+  } @else if (error()) {
+    <div class="flow-usage__error" role="alert">
+      <p>{{ displayError() }}</p>
+      <app-button
+        variant="secondary"
+        icon="pi pi-refresh"
+        [label]="'aiAgent.tokenUsage.retry'"
+        (buttonClick)="retryDiagram()"
+      ></app-button>
+    </div>
+  } @else if (loading() && !diagram()) {
+    <app-loading-skeleton type="detail" [rows]="4"></app-loading-skeleton>
+  } @else if (diagram(); as publishedDiagram) {
+    <div class="flow-usage__diagram" [attr.aria-label]="publishedDiagram.name">
+      <app-bpmn-editor
+        [xml]="publishedDiagram.xml"
+        [readOnly]="true"
+        [elementMarkers]="decorations().markers"
+        [overlays]="overlays()"
+      ></app-bpmn-editor>
+    </div>
+    <ul
+      class="flow-usage__diagram-summary"
+      [attr.aria-label]="text('aiAgent.tokenUsage.diagramSummary')"
+    >
+      @for (label of diagramText(); track label.percentage + label.total) {
+        <li>
+          {{ label.name }} ·
+          @if (label.total) {
+            <span class="app-token-overlay__total">{{ label.total }}</span> ·
+          }
+          <span class="app-token-overlay__percentage">{{ label.percentage }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-empty-state
+      [title]="'aiAgent.tokenUsage.noDiagram'"
+      [description]="'aiAgent.tokenUsage.noDiagramDescription'"
+      size="compact"
+    ></app-empty-state>
+  }
+
+  @if (rows().length > 0) {
+    <div class="flow-usage__table-wrap">
+      <app-table [config]="tableConfig" [rows]="rows()"></app-table>
+    </div>
+  } @else {
+    <app-empty-state
+      [title]="'aiAgent.tokenUsage.noSteps'"
+      [description]="'aiAgent.tokenUsage.noStepsDescription'"
+      size="compact"
+    ></app-empty-state>
+  }
+
+  @if (legacyRows().length > 0) {
+    <details class="flow-usage__legacy">
+      <summary>
+        {{ text('aiAgent.tokenUsage.legacySteps') }} ({{ legacyRows().length }}):
+        {{ legacyStepNames() }}
+      </summary>
+      <app-table [config]="tableConfig" [rows]="legacyRows()"></app-table>
+    </details>
+  }
+</app-section-panel>

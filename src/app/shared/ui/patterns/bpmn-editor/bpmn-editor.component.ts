@@ -441,7 +441,8 @@ function sameElementOverlays(
       (item, index) =>
         item.id === right[index]?.id &&
         item.label === right[index]?.label &&
-        item.className === right[index]?.className,
+        item.className === right[index]?.className &&
+        item.position === right[index]?.position,
     )
   );
 }

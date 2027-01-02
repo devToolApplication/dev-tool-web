@@ -308,10 +308,33 @@ export const APP_MODULES: readonly AppModule[] = [
     ],
   },
   {
-    id: 'aiAgent', label: 'aiAgent.nav.module', icon: 'bot', rootRoute: '/ai-agent',
-    groups: [{ id: 'accounts', label: 'aiAgent.nav.group', collapsible: false, items: [
-      { id: 'aiAgent.providerAccounts', label: 'aiAgent.nav.providerAccounts', icon: 'bot', route: '/ai-agent/provider-accounts', permissions: AI_SDK_MANAGE },
-    ] }],
+    id: 'aiAgent',
+    label: 'aiAgent.nav.module',
+    icon: 'bot',
+    rootRoute: '/ai-agent',
+    groups: [
+      {
+        id: 'accounts',
+        label: 'aiAgent.nav.group',
+        collapsible: false,
+        items: [
+          {
+            id: 'aiAgent.providerAccounts',
+            label: 'aiAgent.nav.providerAccounts',
+            icon: 'bot',
+            route: '/ai-agent/provider-accounts',
+            permissions: AI_SDK_MANAGE,
+          },
+          {
+            id: 'aiAgent.tokenUsage',
+            label: 'aiAgent.nav.tokenUsage',
+            icon: 'signal',
+            route: '/ai-agent/token-usage',
+            permissions: AI_SDK_MANAGE,
+          },
+        ],
+      },
+    ],
   },
 ];
 

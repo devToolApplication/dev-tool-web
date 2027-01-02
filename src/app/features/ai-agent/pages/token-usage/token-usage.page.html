@@ -1,0 +1,107 @@
+<app-page-shell
+  title="aiAgent.tokenUsage.title"
+  subtitle="aiAgent.tokenUsage.subtitle"
+  layout="wide"
+  [loading]="store.loading()"
+  [error]="store.error()"
+  [empty]="empty()"
+  [emptyTitle]="'aiAgent.tokenUsage.emptyTitle'"
+  [emptyDescription]="emptyDescription()"
+  (retry)="onRefresh()"
+>
+  <div page-actions class="token-usage__actions">
+    <app-button
+      variant="secondary"
+      icon="pi pi-download"
+      [label]="'aiAgent.tokenUsage.csv'"
+      [disabled]="!reportHasUsage()"
+      (buttonClick)="downloadCsv()"
+    ></app-button>
+    <app-button
+      variant="ghost"
+      icon="pi pi-refresh"
+      [iconOnly]="true"
+      [ariaLabel]="'aiAgent.tokenUsage.refresh'"
+      (buttonClick)="onRefresh()"
+    ></app-button>
+  </div>
+
+  <div page-toolbar class="token-usage__toolbar">
+    <div
+      class="token-usage__range"
+      role="group"
+      [attr.aria-label]="text('aiAgent.tokenUsage.range')"
+    >
+      <app-select-button
+        [options]="[
+          { label: 'aiAgent.tokenUsage.range7d', value: '7d' },
+          { label: 'aiAgent.tokenUsage.range30d', value: '30d' },
+          { label: 'aiAgent.tokenUsage.customRange', value: 'custom' },
+        ]"
+        [value]="rangeChoice()"
+        [allowEmpty]="false"
+        (valueChange)="onRangeChoiceChange($event)"
+      ></app-select-button>
+      <app-date-picker
+        [labelFrom]="'aiAgent.tokenUsage.from'"
+        [labelTo]="'aiAgent.tokenUsage.to'"
+        selectionMode="range"
+        [value]="dateRange()"
+        [invalid]="invalidRange()"
+        [errorMessage]="invalidRange() ? 'aiAgent.tokenUsage.invalidRange' : undefined"
+        [describedBy]="invalidRange() ? 'token-usage-range-error' : null"
+        (valueChange)="onCustomRangeChange($event)"
+      ></app-date-picker>
+      @if (invalidRange()) {
+        <span id="token-usage-range-error" class="token-usage__range-error" role="alert">
+          {{ text('aiAgent.tokenUsage.invalidRange') }}
+        </span>
+      }
+    </div>
+    <app-filter-panel
+      class="token-usage__filters"
+      layout="inline"
+      mode="auto"
+      [filters]="filterFields()"
+      [values]="filterValues()"
+      [initialValues]="filterValues()"
+      (valueChange)="onFilterValueChange($event)"
+    ></app-filter-panel>
+  </div>
+
+  @if (store.report(); as report) {
+    <ai-token-summary [totals]="reportTotals()" [today]="todayTotal()"></ai-token-summary>
+
+    <div class="token-usage__overview">
+      <app-section-panel title="aiAgent.tokenUsage.chart" class="token-usage__chart-panel">
+        <div section-actions class="token-usage__chart-mode">
+          <app-select-button
+            [options]="[
+              { label: 'aiAgent.tokenUsage.all', value: 'all' },
+              { label: 'aiAgent.tokenUsage.withoutCache', value: 'uncached' },
+            ]"
+            [value]="includeCache() ? 'all' : 'uncached'"
+            [allowEmpty]="false"
+            (valueChange)="toggleCache($event)"
+          ></app-select-button>
+        </div>
+        <app-bar-chart
+          [bars]="chartBars()"
+          [series]="chartSeries()"
+          [ariaLabel]="text('aiAgent.tokenUsage.chart')"
+          [locale]="locale()"
+          [scrollToEnd]="true"
+        ></app-bar-chart>
+      </app-section-panel>
+      <app-section-panel title="aiAgent.tokenUsage.models">
+        <ai-model-usage [models]="report.models"></ai-model-usage>
+      </app-section-panel>
+    </div>
+
+    <ai-flow-usage [report]="report"></ai-flow-usage>
+
+    <app-section-panel title="aiAgent.tokenUsage.days">
+      <app-table [config]="dayTableConfig" [rows]="days()"></app-table>
+    </app-section-panel>
+  }
+</app-page-shell>

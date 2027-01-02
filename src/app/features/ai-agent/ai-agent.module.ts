@@ -12,6 +12,11 @@ import { ProviderAccountsStore } from './stores/provider-accounts.store';
 import { AccountLoginStore } from './stores/account-login.store';
 import { VaultLinkStore } from './stores/vault-link.store';
 import { VaultFieldsComponent } from './pages/provider-accounts/panels/vault-fields/vault-fields.component';
+import { TokenUsagePage } from './pages/token-usage/token-usage.page';
+import { TokenSummaryComponent } from './pages/token-usage/panels/token-summary/token-summary.component';
+import { ModelUsageComponent } from './pages/token-usage/panels/model-usage/model-usage.component';
+import { FlowUsageComponent } from './pages/token-usage/panels/flow-usage/flow-usage.component';
+import { TokenUsageStore } from './stores/token-usage.store';
 
-@NgModule({ declarations: [ProviderAccountsPage, LoginDialogComponent, VaultFieldsComponent, ApiKeyDialogComponent, AccountDrawerComponent], imports: [CommonModule, FormsModule, SharedModule, RouterModule.forChild(aiAgentRoutes)], providers: [ProviderAccountsStore, AccountLoginStore, VaultLinkStore] })
+@NgModule({ declarations: [ProviderAccountsPage, LoginDialogComponent, VaultFieldsComponent, ApiKeyDialogComponent, AccountDrawerComponent, TokenUsagePage, TokenSummaryComponent, ModelUsageComponent, FlowUsageComponent], imports: [CommonModule, FormsModule, SharedModule, RouterModule.forChild(aiAgentRoutes)], providers: [ProviderAccountsStore, AccountLoginStore, VaultLinkStore, TokenUsageStore] })
 export class AiAgentModule {}

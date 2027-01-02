@@ -103,6 +103,9 @@
   --app-chart-grid: #eef2f6;
   --app-chart-zone: #f59e0b;
   --app-chart-ma: #2563eb;
+  --app-token-cache: #c7d2fe;
+  --app-token-new: var(--app-primary);
+  --app-token-output: var(--app-chart-zone);
   --app-custom-light-primary: #4338ca;
   --app-custom-dark-primary: #22c55e;
   --app-custom-light-surface: #ffffff;
